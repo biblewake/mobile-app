@@ -241,12 +241,19 @@ function RootLayoutNav() {
       // so no reverse-lookup is needed.
       const payload = getLaunchPayload();
       if (!payload?.alarmId) return;
-      // Omit 'type' so alarm-ringing.tsx derives it from alarm.wakeUpCheck.
-      // fromAlarmKit=true signals that the native UI already handled dismiss/sound,
-      // so alarm-ringing.tsx should skip the slide-to-stop ringing phase.
+      // Wake-up check secondary alarms have the suffix "_wakeup" on their ID.
+      // Strip it to recover the base alarm ID for the context lookup, and pass
+      // type:"wakeup" so alarm-ringing.tsx shows the phrase-typing challenge.
+      const rawId = payload.alarmId as string;
+      const isWakeUp = rawId.endsWith("_wakeup");
+      const baseAlarmId = isWakeUp ? rawId.slice(0, -"_wakeup".length) : rawId;
       router.push({
         pathname: "/alarm-ringing",
-        params: { alarmId: payload.alarmId, fromAlarmKit: "true" },
+        params: {
+          alarmId: baseAlarmId,
+          fromAlarmKit: "true",
+          ...(isWakeUp ? { type: "wakeup" } : {}),
+        },
       });
     };
 

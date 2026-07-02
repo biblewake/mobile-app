@@ -304,8 +304,9 @@ export async function scheduleAlarmKit(
     }
   }
 
-  // Cancel any previously scheduled AlarmKit alarm for this app alarm ID.
-  await cancelAlarmKit(alarm.id);
+  // Cancel any previously scheduled AlarmKit alarm for this app alarm ID,
+  // including the wake-up check secondary alarm if one was scheduled.
+  await Promise.all([cancelAlarmKit(alarm.id), cancelAlarmKit(`${alarm.id}_wakeup`)]);
   if (!alarm.enabled) return "ok";
 
   const hour24 = alarm.isPM
@@ -366,6 +367,36 @@ export async function scheduleAlarmKit(
     }
   } catch {
     return "error";
+  }
+
+  // Schedule a secondary wake-up check alarm 10 minutes after the main alarm.
+  // This fires as a separate one-time AlarmKit alarm; the main alarm always
+  // rings as a verse recital regardless of the wakeUpCheck flag.
+  if (alarm.wakeUpCheck) {
+    const wakeupId = `${alarm.id}_wakeup`;
+    const totalMinutes = hour24 * 60 + alarm.minute + 10;
+    const wakeupHour = Math.floor(totalMinutes / 60) % 24;
+    const wakeupMinute = totalMinutes % 60;
+
+    const now = new Date();
+    const wakeupTarget = new Date();
+    wakeupTarget.setHours(wakeupHour, wakeupMinute, 0, 0);
+    if (wakeupTarget <= now) {
+      wakeupTarget.setDate(wakeupTarget.getDate() + 1);
+    }
+
+    // Best-effort: a failure to schedule the secondary alarm doesn't fail the
+    // main alarm scheduling.
+    ak.scheduleAlarm({
+      id: wakeupId,
+      epochSeconds: Math.floor(wakeupTarget.getTime() / 1000),
+      title: "Bible Wake",
+      soundName,
+      launchAppOnDismiss: true,
+      launchAppOnSnooze: true,
+      dismissPayload: wakeupId,
+      snoozePayload: wakeupId,
+    }).catch(() => {});
   }
 
   return "ok";

@@ -63,7 +63,7 @@ export default function AlarmRingingScreen() {
   const { time, ampm } = formatClock(now);
 
   const alarm = alarms.find((a) => a.id === params.alarmId) ?? alarms[0] ?? null;
-  const alarmType: "verse" | "wakeup" = params.type ?? (alarm?.wakeUpCheck ? "wakeup" : "verse");
+  const alarmType: "verse" | "wakeup" = params.type ?? "verse";
 
   // When launched via AlarmKit dismiss, the native alarm UI already handled sound
   // and the user already slid to stop at the native level — skip our ringing screen.
@@ -74,7 +74,7 @@ export default function AlarmRingingScreen() {
   // Navigate home immediately; the native alarm UI was the full experience.
   useEffect(() => {
     if (!fromAlarmKit) return;
-    const needsRecital = alarm?.alarmType === "verse" || alarm?.wakeUpCheck;
+    const needsRecital = alarm?.alarmType === "verse" || alarm?.wakeUpCheck || params.type === "wakeup";
     if (!needsRecital) {
       router.replace("/(tabs)");
     }

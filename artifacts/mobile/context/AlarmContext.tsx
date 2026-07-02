@@ -193,6 +193,7 @@ function cancelForPlatform(alarmId: string): Promise<void> {
     // window when an old notification may still be scheduled for the same alarm.
     return Promise.all([
       cancelAlarmKit(alarmId),
+      cancelAlarmKit(`${alarmId}_wakeup`),
       cancelAlarmNotifications(alarmId),
     ]).then(() => {});
   }
