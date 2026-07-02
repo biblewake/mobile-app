@@ -18,7 +18,6 @@ interface ReciteFromMemoryProps {
   text?: string;
   verseMode?: "memory" | "declare";
   onTranscript: (text: string) => void;
-  onAlarmStop?: () => void;
 }
 
 export default function ReciteFromMemory({
@@ -26,7 +25,6 @@ export default function ReciteFromMemory({
   text = "",
   verseMode = "memory",
   onTranscript,
-  onAlarmStop,
 }: ReciteFromMemoryProps) {
   const insets = useSafeAreaInsets();
   const [permission] = useCameraPermissions();
@@ -34,7 +32,6 @@ export default function ReciteFromMemory({
   const dotOpacity = useRef(new Animated.Value(1)).current;
   const dotAnim = useRef<Animated.CompositeAnimation | null>(null);
   const startedRef = useRef(false);
-  const alarmStoppedRef = useRef(false);
   const [startFailed, setStartFailed] = useState(false);
 
   const tryStart = async (): Promise<boolean> => {
@@ -71,10 +68,6 @@ export default function ReciteFromMemory({
     }
     if (state === "recording") {
       setStartFailed(false);
-      if (!alarmStoppedRef.current) {
-        alarmStoppedRef.current = true;
-        onAlarmStop?.();
-      }
       dotAnim.current = Animated.loop(
         Animated.sequence([
           Animated.timing(dotOpacity, { toValue: 0.2, duration: 600, useNativeDriver: true }),

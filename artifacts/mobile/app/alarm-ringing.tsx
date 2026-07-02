@@ -88,7 +88,6 @@ export default function AlarmRingingScreen() {
   const [slid, setSlid] = useState(false);
 
   useEffect(() => {
-    if (fromAlarmKit) return; // Native AlarmKit already handled alarm sound; no need to play here
     let mounted = true;
     const playAlarm = async () => {
       try {

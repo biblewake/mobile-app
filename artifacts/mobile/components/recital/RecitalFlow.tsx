@@ -151,6 +151,7 @@ export default function RecitalFlow({
 
   const handleWakeUpSuccess = () => {
     wakeUpAttemptsRef.current += 1;
+    onAlarmStop?.();
     setStep("success");
   };
 
@@ -163,6 +164,7 @@ export default function RecitalFlow({
             text={verseText}
             verseMode={effectiveVerseMode}
             onContinue={() => {
+              onAlarmStop?.();
               recitalStartRef.current = Date.now();
               setStep("reciteMemory");
             }}
@@ -175,7 +177,6 @@ export default function RecitalFlow({
             text={verseText}
             verseMode={effectiveVerseMode}
             onTranscript={handleTranscript}
-            onAlarmStop={onAlarmStop}
           />
         );
       case "analyzing":
