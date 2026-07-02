@@ -331,6 +331,10 @@ export async function scheduleAlarmKit(
     if (alarm.days[i]) weekdays.push(i + 1);
   }
 
+  // Track the concrete next fire epoch for both branches so the wake-up
+  // secondary alarm can be anchored exactly 10 minutes after the main alarm.
+  let mainTargetEpoch: number | null = null;
+
   try {
     if (isRepeating) {
       const ok = await ak.scheduleRepeatingAlarm({
@@ -346,6 +350,10 @@ export async function scheduleAlarmKit(
         snoozePayload: alarm.id,
       });
       if (!ok) return "error";
+      // Compute next concrete occurrence respecting the active weekdays so the
+      // wake-up check fires exactly 10 min after the real next ring, not at a
+      // wall-clock time that could precede the main alarm on non-active days.
+      mainTargetEpoch = Math.floor(nextRepeatingOccurrence(hour24, alarm.minute, weekdays).getTime() / 1000);
     } else {
       const now = new Date();
       const target = new Date();
@@ -364,32 +372,22 @@ export async function scheduleAlarmKit(
         snoozePayload: alarm.id,
       });
       if (!ok) return "error";
+      mainTargetEpoch = Math.floor(target.getTime() / 1000);
     }
   } catch {
     return "error";
   }
 
-  // Schedule a secondary wake-up check alarm 10 minutes after the main alarm.
-  // This fires as a separate one-time AlarmKit alarm; the main alarm always
-  // rings as a verse recital regardless of the wakeUpCheck flag.
-  if (alarm.wakeUpCheck) {
+  // Schedule a secondary wake-up check alarm exactly 10 minutes after the main
+  // alarm's next fire time.  Uses a concrete epoch derived from mainTargetEpoch
+  // so it always fires after the main alarm, on the same day, regardless of
+  // whether the main alarm is one-time or repeating.
+  if (alarm.wakeUpCheck && mainTargetEpoch !== null) {
     const wakeupId = `${alarm.id}_wakeup`;
-    const totalMinutes = hour24 * 60 + alarm.minute + 10;
-    const wakeupHour = Math.floor(totalMinutes / 60) % 24;
-    const wakeupMinute = totalMinutes % 60;
-
-    const now = new Date();
-    const wakeupTarget = new Date();
-    wakeupTarget.setHours(wakeupHour, wakeupMinute, 0, 0);
-    if (wakeupTarget <= now) {
-      wakeupTarget.setDate(wakeupTarget.getDate() + 1);
-    }
-
-    // Best-effort: a failure to schedule the secondary alarm doesn't fail the
-    // main alarm scheduling.
+    const wakeupEpoch = mainTargetEpoch + 600;
     ak.scheduleAlarm({
       id: wakeupId,
-      epochSeconds: Math.floor(wakeupTarget.getTime() / 1000),
+      epochSeconds: wakeupEpoch,
       title: "Bible Wake",
       soundName,
       launchAppOnDismiss: true,
@@ -400,6 +398,31 @@ export async function scheduleAlarmKit(
   }
 
   return "ok";
+}
+
+/**
+ * Finds the next concrete Date on which a repeating alarm would fire, given
+ * a 24-hour time and a set of iOS weekdays (1=Sunday … 7=Saturday).
+ * Searches up to 7 days ahead to find the next valid day.
+ */
+function nextRepeatingOccurrence(hour24: number, minute: number, weekdays: number[]): Date {
+  const now = new Date();
+  for (let daysAhead = 0; daysAhead <= 7; daysAhead++) {
+    const candidate = new Date();
+    candidate.setHours(hour24, minute, 0, 0);
+    candidate.setDate(candidate.getDate() + daysAhead);
+    // JS getDay(): 0=Sunday…6=Saturday → iOS weekday: 1=Sunday…7=Saturday
+    const iosDay = candidate.getDay() + 1;
+    if (weekdays.includes(iosDay) && candidate > now) {
+      return candidate;
+    }
+  }
+  // Fallback: one week from now at the same time (shouldn't be reached when
+  // weekdays is non-empty, but avoids an undefined return).
+  const fallback = new Date();
+  fallback.setHours(hour24, minute, 0, 0);
+  fallback.setDate(fallback.getDate() + 7);
+  return fallback;
 }
 
 /**
