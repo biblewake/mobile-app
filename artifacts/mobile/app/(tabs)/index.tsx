@@ -68,7 +68,7 @@ export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const isNativeTabs = useIsNativeTabs();
-  const { alarms, toggleAlarm, addAlarm, updateAlarm, streak, getNextAlarm } = useAlarms();
+  const { alarms, toggleAlarm, addAlarm, updateAlarm, streak, getNextAlarm, completedDaysThisWeek } = useAlarms();
   const { hasPermission, hasExactAlarmPermission, alarmKitAuthorized } = useAlarmPermission();
   const allPermissionsGranted =
     hasPermission &&
@@ -183,7 +183,7 @@ export default function HomeScreen() {
 
         {/* Week Dots */}
         <View style={styles.weekSection}>
-          <WeekDots activeDayIndex={todayIndex} />
+          <WeekDots activeDayIndex={todayIndex} completedDayIndices={completedDaysThisWeek} />
         </View>
 
         {/* Permission Warning Banner */}

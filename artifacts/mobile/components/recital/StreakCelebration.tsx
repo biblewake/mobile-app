@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import LottieView from "lottie-react-native";
 import * as Haptics from "expo-haptics";
 import WeekDots from "@/components/WeekDots";
+import { useAlarms } from "@/context/AlarmContext";
 
 interface StreakCelebrationProps {
   streak: number;
@@ -12,6 +13,7 @@ interface StreakCelebrationProps {
 
 export default function StreakCelebration({ streak, onContinue }: StreakCelebrationProps) {
   const todayIndex = new Date().getDay();
+  const { completedDaysThisWeek } = useAlarms();
 
   const lottieRef = useRef<LottieView>(null);
   const lottieFade = useRef(new Animated.Value(0)).current;
@@ -83,7 +85,7 @@ export default function StreakCelebration({ streak, onContinue }: StreakCelebrat
       </Animated.View>
 
       <Animated.View style={[styles.weekDotsWrap, { opacity: dotsFade }]}>
-        <WeekDots activeDayIndex={todayIndex} size="sm" />
+        <WeekDots activeDayIndex={todayIndex} size="sm" completedDayIndices={completedDaysThisWeek} />
       </Animated.View>
 
       <Animated.View

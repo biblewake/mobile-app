@@ -8,11 +8,13 @@ const FLAME_ICON = require("@/assets/images/check_mark.png");
 interface WeekDotsProps {
   activeDayIndex?: number;
   size?: "sm" | "md";
+  completedDayIndices?: number[];
 }
 
 export default function WeekDots({
   activeDayIndex,
   size = "md",
+  completedDayIndices = [],
 }: WeekDotsProps) {
   const dotSize = size === "sm" ? 28 : 34;
   const inactiveDotColor = "#E2E9F1";
@@ -21,6 +23,7 @@ export default function WeekDots({
     <View style={styles.row}>
       {DAY_LETTERS.map((letter, index) => {
         const isToday = index === activeDayIndex;
+        const isCompleted = completedDayIndices.includes(index);
         return (
           <View key={index} style={styles.col}>
             <Text
@@ -47,20 +50,31 @@ export default function WeekDots({
                     { width: dotSize, height: dotSize, borderRadius: dotSize / 2, backgroundColor: inactiveDotColor },
                   ]}
                 >
-                  <Image
-                    source={FLAME_ICON}
-                    style={styles.checkIcon}
-                    resizeMode="contain"
-                  />
+                  {isCompleted && (
+                    <Image
+                      source={FLAME_ICON}
+                      style={styles.checkIcon}
+                      resizeMode="contain"
+                    />
+                  )}
                 </View>
               </LinearGradient>
             ) : (
               <View
                 style={[
                   styles.dot,
+                  styles.dotInner,
                   { width: dotSize, height: dotSize, borderRadius: dotSize / 2, backgroundColor: inactiveDotColor },
                 ]}
-              />
+              >
+                {isCompleted && (
+                  <Image
+                    source={FLAME_ICON}
+                    style={styles.checkIcon}
+                    resizeMode="contain"
+                  />
+                )}
+              </View>
             )}
           </View>
         );
