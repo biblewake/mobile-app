@@ -233,14 +233,20 @@ function RootLayoutNav() {
     });
 
     const handleForeground = () => {
-      // Reschedule — guards against OS notification purge after reboot.
-      rescheduleAllAlarms().catch(() => {});
-
-      // Check whether AlarmKit foregrounded the app (dismiss/snooze action).
-      // payload.alarmId is the same id passed to scheduleAlarm/scheduleRepeatingAlarm
-      // so no reverse-lookup is needed.
+      // Read the AlarmKit payload FIRST — before any reschedule.
+      // If this foreground was triggered by an AlarmKit dismiss/snooze, we must
+      // NOT call rescheduleAllAlarms(): that would cancel + recreate the pending
+      // _wakeup secondary alarm (scheduled 10 min after the main alarm) and push
+      // it to the next day's occurrence instead of the current 10-minute window.
+      // When no AlarmKit payload is present (regular foreground after background),
+      // rescheduleAllAlarms() guards against OS alarm purge after device reboot.
       const payload = getLaunchPayload();
-      if (!payload?.alarmId) return;
+
+      if (!payload?.alarmId) {
+        rescheduleAllAlarms().catch(() => {});
+        return;
+      }
+
       // Wake-up check secondary alarms have the suffix "_wakeup" on their ID.
       // Strip it to recover the base alarm ID for the context lookup, and pass
       // type:"wakeup" so alarm-ringing.tsx shows the phrase-typing challenge.
