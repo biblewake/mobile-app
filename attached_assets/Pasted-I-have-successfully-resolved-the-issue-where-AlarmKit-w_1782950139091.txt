@@ -1,0 +1,26 @@
+I have successfully resolved the issue where AlarmKit was playing the default iOS ringtone instead of the custom .mp3 files. Here is the post-mortem of the root causes and the final solution we implemented, so you have the correct context moving forward:
+
+The Original Problem (The Chain Reaction)
+
+The Native Fallback: iOS was playing the default ringtone because the custom .mp3 files (e.g., chirps.mp3) were never actually bundled into the compiled .app binary. When AlertSound.named("chirps.mp3") was called, AlarmKit couldn't find the file and silently fell back to the system default.
+
+The Plugin Loop Bug: The previous iteration of withAlarmSounds.js had a brittle de-duplication and caching loop. It was failing to iterate correctly, resulting in it grabbing the same file (toy_soldier.mp3) and injecting it 5+ times into the .pbxproj while ignoring all other 35 files.
+
+The node-xcode Fatal Flaws: When we tried to simplify the plugin using standard APIs like addResourceFile(), we hit hardcoded bugs in Expo's underlying node-xcode library. Specifically:
+
+addResourceFile() crashed instantly when given a path with a directory separator (the well-known correctForPath slash bug).
+
+It also crashed trying to read path on null because modern Expo projects do not generate the legacy "Resources" folder that the library blindly expects to exist.
+
+Helper functions like pbxGroupSection() were undefined in our specific package version.
+
+The Solution (Raw AST Injection)
+We completely abandoned the buggy node-xcode helper functions. I rewrote withAlarmSounds.js to bypass them entirely and perform direct AST (Abstract Syntax Tree) manipulation on the Xcode project file.
+
+Flattened Copying: The plugin now recursively finds all .mp3 files in assets/sounds and copies them directly to the root of the ios/ folder (bypassing any sub-directory slash issues).
+
+Pure UUID Generation: We use Node's crypto module to generate clean, collision-free UUIDs for the Xcode references, abandoning the old hash-map tracking.
+
+Direct .pbxproj Surgery: The script accesses xcodeProject.hash.project.objects directly. It manually constructs the PBXFileReference and PBXBuildFile objects, and then directly pushes those UUIDs into the PBXResourcesBuildPhase (Copy Bundle Resources) and the Main Group.
+
+Because we are writing raw JSON directly to the Xcode tree, it bypasses all library crashes and perfectly injects all 36 unique audio files. The alarms are now ringing with the correct custom sounds. I am going to provide you with the final withAlarmSounds.js code next.

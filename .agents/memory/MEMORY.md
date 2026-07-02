@@ -2,3 +2,4 @@
 - [New Architecture enabled](new-arch-enabled.md) — newArchEnabled flipped to true; iOS 26 drops Old Arch bridge entirely; RevenueCat removal was the prerequisite.
 - [expo-alarm-kit has no config plugin](expo-alarm-kit-no-plugin.md) — do NOT list expo-alarm-kit in app.json plugins; it ships no app.plugin.js and crashes expo start.
 - [RN layout null navigator trap](rn-layout-null-navigator.md) — returning null from Expo Router _layout.tsx unmounts the Stack; router.replace() then can't render → permanent black screen.
+- [Alarm sounds Xcode bundling](alarm-sounds-bundling.md) — use raw AST injection into xcodeProject.hash.project.objects; node-xcode helpers all crash in Expo context. AlertSound.named() wants filename with .mp3 extension, files copied flat to ios/ root.
