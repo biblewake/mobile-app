@@ -21,7 +21,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
-import { Alert, Platform } from "react-native";
+import { Alert, AppState, AppStateStatus, Platform } from "react-native";
 import { Session, User } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
@@ -269,6 +269,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
 
     return () => subscription.unsubscribe();
+  }, []);
+
+  // ── AppState-driven token auto-refresh ──────────────────────────────────────
+  // Per Supabase's React Native setup guide: supabase-js does not know about
+  // app foreground/background transitions on its own, so autoRefreshToken can
+  // miss a refresh cycle while the app sits backgrounded for a long time
+  // (e.g. overnight). Calling startAutoRefresh()/stopAutoRefresh() in lockstep
+  // with AppState ensures the token is refreshed proactively on foreground,
+  // instead of only being discovered stale the next time a query runs.
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+
+    if (AppState.currentState === "active") {
+      supabase.auth.startAutoRefresh();
+    }
+
+    const subscription = AppState.addEventListener(
+      "change",
+      (state: AppStateStatus) => {
+        if (state === "active") {
+          supabase.auth.startAutoRefresh();
+        } else {
+          supabase.auth.stopAutoRefresh();
+        }
+      }
+    );
+
+    return () => subscription.remove();
   }, []);
 
   /**

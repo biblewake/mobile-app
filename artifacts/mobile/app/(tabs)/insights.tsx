@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import { useIsNativeTabs } from "@/hooks/useIsNativeTabs";
 import { useAlarms } from "@/context/AlarmContext";
+import { useAuth } from "@/context/AuthContext";
 import { useInsightsData, MemorizedVerseRow } from "@/hooks/useInsightsData";
 import HeatmapCalendar from "@/components/HeatmapCalendar";
 import BottomSheet from "@/components/BottomSheet";
@@ -101,6 +102,7 @@ export default function InsightsScreen() {
   const insets = useSafeAreaInsets();
   const isNativeTabs = useIsNativeTabs();
   const { streak, longestStreak } = useAlarms();
+  const { user } = useAuth();
   const [showMemoryInfo, setShowMemoryInfo] = useState(false);
 
   const {
@@ -115,7 +117,7 @@ export default function InsightsScreen() {
     successRate,
     memorizedVerses,
     refetch,
-  } = useInsightsData();
+  } = useInsightsData(user?.id ?? null);
 
   // Refresh stats every time the tab comes into focus
   useFocusEffect(useCallback(() => { refetch(); }, [refetch]));

@@ -21,6 +21,7 @@ import React, {
 } from "react";
 import { AppState, type AppStateStatus, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
 import {
   cancelAlarmNotifications,
@@ -236,12 +237,20 @@ function getWeekDateStrings(): string[] {
 }
 
 export function AlarmProvider({ children }: { children: React.ReactNode }) {
+  // Auth state is resolved once, canonically, in AuthContext (which drives
+  // navigation). Deriving userId from it here — instead of running an
+  // independent getSession()/onAuthStateChange listener — guarantees this
+  // provider always agrees with AuthContext, even in the edge cases (long
+  // background token refresh, notification-triggered cold launch) where a
+  // second independent listener could resolve late or inconsistently.
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [streak, setStreak] = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
   const [lastWakeDate, setLastWakeDate] = useState<string | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
   const [alarmKitDenied, setAlarmKitDenied] = useState(false);
   const [alarmKitConfigureError, setAlarmKitConfigureError] = useState(false);
   const [completedDaysThisWeek, setCompletedDaysThisWeek] = useState<number[]>([]);
@@ -257,21 +266,6 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // ── iOS legacy notification migration (runs once on first AlarmKit launch) ────
   useEffect(() => {
     cancelLegacyIosNotifications();
-  }, []);
-
-  // ── Detect auth state ────────────────────────────────────────────────────────
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUserId(session?.user?.id ?? null);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUserId(session?.user?.id ?? null);
-      }
-    );
-
-    return () => subscription.unsubscribe();
   }, []);
 
   // ── Load alarms (Supabase when authed, AsyncStorage in guest mode) ───────────

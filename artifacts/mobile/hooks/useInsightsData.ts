@@ -46,7 +46,14 @@ export interface InsightsDataWithRefetch extends InsightsData {
   refetch: () => void;
 }
 
-export function useInsightsData(): InsightsDataWithRefetch {
+/**
+ * @param userId - the current auth user id (or null when signed out/guest),
+ * sourced from `useAuth()` in the caller. Accepting it as a parameter — rather
+ * than calling `supabase.auth.getSession()` independently inside this hook —
+ * keeps this hook in sync with the single canonical auth resolution in
+ * AuthContext, instead of racing its own separate session check.
+ */
+export function useInsightsData(userId: string | null): InsightsDataWithRefetch {
   const [loading, setLoading] = useState(true);
   const [activeDays, setActiveDays] = useState<Set<string>>(new Set());
   const [successfulWakeUps, setSuccessfulWakeUps] = useState(0);
@@ -59,15 +66,12 @@ export function useInsightsData(): InsightsDataWithRefetch {
   const [memorizedVerses, setMemorizedVerses] = useState<MemorizedVerseRow[]>([]);
 
   const fetchData = useCallback(async () => {
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
-        setLoading(false);
-        return;
-      }
-
-      const userId = session.user.id;
       const twelveMonthsAgo = new Date();
       twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
 
@@ -182,9 +186,10 @@ export function useInsightsData(): InsightsDataWithRefetch {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
-  // Fetch on mount
+  // Fetch on mount, and re-fetch whenever the resolved user identity changes
+  // (e.g. sign-in completes after this hook already mounted with userId=null).
   useEffect(() => {
     fetchData();
   }, [fetchData]);
