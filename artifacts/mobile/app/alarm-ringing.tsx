@@ -63,23 +63,23 @@ export default function AlarmRingingScreen() {
   const { time, ampm } = formatClock(now);
 
   const alarm = alarms.find((a) => a.id === params.alarmId) ?? alarms[0] ?? null;
-  const alarmType: "verse" | "wakeup" = params.type ?? "verse";
+  // Whether this specific ring is the wake-up-check follow-up (a separate
+  // event that fires ~10 minutes after the main alarm) as opposed to the main
+  // alarm itself. This is derived ONLY from the "_wakeup" suffix / follow-up
+  // notification marker (see _layout.tsx) and must never be conflated with
+  // the alarm's own challenge type below.
+  const isWakeUpFollowUp = params.type === "wakeup";
+  // What challenge the main alarm itself asks for — read directly from the
+  // alarm record, independent of the wake-up-check follow-up flag above.
+  // Every alarm always needs some challenge (verse recital or typed phrase),
+  // so this always resolves to a real value once the alarm has loaded.
+  const alarmType: "verse" | "normal" = alarm?.alarmType ?? "verse";
 
   // When launched via AlarmKit dismiss, the native alarm UI already handled sound
-  // and the user already slid to stop at the native level — skip our ringing screen.
+  // and the user already slid to stop at the native level — skip straight to
+  // the recital/challenge flow (both "verse" and "normal" alarms need one).
   const fromAlarmKit = params.fromAlarmKit === "true";
   const [phase, setPhase] = useState<"ringing" | "recital">(fromAlarmKit ? "recital" : "ringing");
-
-  // For AlarmKit launches with non-verse / non-wakeup alarms, no recitation is needed.
-  // Navigate home immediately; the native alarm UI was the full experience.
-  useEffect(() => {
-    if (!fromAlarmKit) return;
-    const needsRecital = alarm?.alarmType === "verse" || alarm?.wakeUpCheck || params.type === "wakeup";
-    if (!needsRecital) {
-      router.replace("/(tabs)");
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const soundRef = useRef<Audio.Sound | null>(null);
 
@@ -213,7 +213,8 @@ export default function AlarmRingingScreen() {
     return (
       <RecitalFlow
         alarmId={alarm?.id ?? ""}
-        type={alarmType}
+        alarmType={alarmType}
+        isWakeUpFollowUp={isWakeUpFollowUp}
         verseReference={alarm?.verseRef ?? ""}
         verseText={alarm?.verseText ?? ""}
         verseVersion={profile?.preferred_translation ?? guestTranslation}
@@ -230,7 +231,7 @@ export default function AlarmRingingScreen() {
       {Platform.OS !== "web" && <StatusBar hidden />}
       <View style={[styles.topContent, { paddingTop: insets.top + 40 }]}>
         <Text style={styles.label}>
-          {alarmType === "verse" ? "Recite Verse" : "Wake-up Check"}
+          {isWakeUpFollowUp || alarmType === "normal" ? "Wake-up Check" : "Recite Verse"}
         </Text>
         <Text style={styles.clockTime}>{time}</Text>
         <Text style={styles.ampm}>{ampm}</Text>

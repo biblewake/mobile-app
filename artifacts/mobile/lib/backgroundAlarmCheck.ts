@@ -27,8 +27,8 @@ import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
 
 import { Alarm, ALARM_CACHE_KEY } from "@/context/AlarmContext";
-import { scheduleAlarmNotifications } from "./alarmScheduler";
-import { scheduleAlarmKit } from "./alarmKitScheduler";
+import { isWithinPendingWakeUpWindow as isWithinPendingWakeUpWindowAndroid, scheduleAlarmNotifications } from "./alarmScheduler";
+import { isWithinPendingWakeUpWindow as isWithinPendingWakeUpWindowIos, scheduleAlarmKit } from "./alarmKitScheduler";
 
 export const BACKGROUND_ALARM_TASK = "BACKGROUND_ALARM_CHECK";
 
@@ -44,17 +44,29 @@ export async function rescheduleAllAlarms(): Promise<void> {
   // iOS 26+: reschedule via AlarmKit with skipAuth=true so the iOS Alarms
   // permission dialog is never triggered outside an explicit user action.
   // Android: reschedule via expo-notifications (no auth concept).
+  //
+  // Both branches skip any alarm that is currently within its pending
+  // wake-up-check window (main alarm already fired today, follow-up still
+  // pending ~10 min later). Rescheduling in that window would recompute the
+  // main alarm's next occurrence — which resolves to tomorrow since today's
+  // time has passed — and overwrite/lose the follow-up that's still due today.
   if (Platform.OS === "ios") {
     await Promise.all(
       alarms
         .filter((a) => a.enabled)
-        .map((a) => scheduleAlarmKit(a, { skipAuth: true }))
+        .map(async (a) => {
+          if (await isWithinPendingWakeUpWindowIos(a.id)) return;
+          await scheduleAlarmKit(a, { skipAuth: true });
+        })
     );
   } else {
     await Promise.all(
       alarms
         .filter((a) => a.enabled)
-        .map((a) => scheduleAlarmNotifications(a))
+        .map(async (a) => {
+          if (await isWithinPendingWakeUpWindowAndroid(a.id)) return;
+          await scheduleAlarmNotifications(a);
+        })
     );
   }
 }

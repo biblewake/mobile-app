@@ -27,7 +27,21 @@ type Step =
 
 interface RecitalFlowProps {
   alarmId: string;
-  type: "verse" | "wakeup";
+  /**
+   * The main alarm's own challenge type — "verse" shows the verse recital
+   * flow, "normal" shows a typed wake-up phrase challenge. This is
+   * independent of `isWakeUpFollowUp` below: a normal alarm's own ring uses
+   * this to decide its challenge, while the follow-up always types a phrase
+   * regardless of alarmType.
+   */
+  alarmType: "verse" | "normal";
+  /**
+   * True when this ring is the wake-up-check follow-up event that fires
+   * ~10 minutes after the main alarm, rather than the main alarm itself.
+   * Always shows the typed phrase challenge and skips the streak/verse-of-day
+   * flow on completion.
+   */
+  isWakeUpFollowUp?: boolean;
   verseReference?: string;
   verseText?: string;
   verseVersion?: string;
@@ -41,7 +55,8 @@ interface RecitalFlowProps {
 
 export default function RecitalFlow({
   alarmId,
-  type,
+  alarmType,
+  isWakeUpFollowUp = false,
   verseReference = "",
   verseText = "",
   verseVersion = "NIV",
@@ -55,7 +70,7 @@ export default function RecitalFlow({
   const { streak, incrementStreak, alarms } = useAlarms();
   const { promptOnFirstAlarmDismissal } = useRatingRequest();
   const [step, setStep] = useState<Step>(
-    type === "wakeup" ? "wakeUpPhrase" : "reciteVisible"
+    isWakeUpFollowUp || alarmType === "normal" ? "wakeUpPhrase" : "reciteVisible"
   );
   const [spokenText, setSpokenText] = useState("");
   const [streakJustIncremented, setStreakJustIncremented] = useState(false);
@@ -89,7 +104,7 @@ export default function RecitalFlow({
       verseRef: verseReference || null,
       verseText: verseText || null,
       verseMode: effectiveVerseMode,
-      wakeUpCheckRequired: type === "wakeup",
+      wakeUpCheckRequired: isWakeUpFollowUp,
       wakeUpCheckCompleted: opts.wakeUpCheckCompleted ?? false,
       wakeUpPhraseAttempts: wakeUpAttemptsRef.current,
       recitalTranscript: recitalResultRef.current?.transcript ?? null,
@@ -129,7 +144,7 @@ export default function RecitalFlow({
   };
 
   const handleSuccessContinue = () => {
-    if (type === "wakeup") {
+    if (isWakeUpFollowUp) {
       persistWakeEvent({ wakeUpCheckCompleted: true });
       onDismiss();
       return;
@@ -146,6 +161,12 @@ export default function RecitalFlow({
 
   const handleStreakContinue = () => {
     void promptOnFirstAlarmDismissal();
+    // Normal (non-verse) alarms have no verse to show — dismiss straight
+    // from the streak celebration instead of routing through VerseCard.
+    if (alarmType === "normal") {
+      onDismiss();
+      return;
+    }
     setStep("verseOfDay");
   };
 

@@ -139,6 +139,58 @@ export async function persistAlarmKitAuthStatus(
   }
 }
 
+// ── Pending wake-up-check window tracking ───────────────────────────────────
+// Tracks, per alarm ID, the epoch at which its scheduled "_wakeup" secondary
+// alarm is due to fire. Used by rescheduleAllAlarms() (backgroundAlarmCheck.ts)
+// to detect "we're currently in the 10-minute gap between this alarm's main
+// ring and its pending wake-up check" and skip touching that alarm this cycle
+// — recomputing/overwriting it here would push the pending follow-up to the
+// next occurrence instead of leaving today's one alone.
+
+const PENDING_WAKEUP_KEY = "@bible_wake_pending_wakeup_epochs_ios";
+
+async function loadPendingWakeups(): Promise<Record<string, number>> {
+  try {
+    const raw = await AsyncStorage.getItem(PENDING_WAKEUP_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+async function savePendingWakeups(map: Record<string, number>): Promise<void> {
+  try {
+    await AsyncStorage.setItem(PENDING_WAKEUP_KEY, JSON.stringify(map));
+  } catch {}
+}
+
+/** Remove any tracked pending wake-up window for this alarm (used on cancel). */
+export async function clearPendingWakeUpWindow(alarmId: string): Promise<void> {
+  const map = await loadPendingWakeups();
+  if (map[alarmId] !== undefined) {
+    delete map[alarmId];
+    await savePendingWakeups(map);
+  }
+}
+
+/**
+ * True when `alarmId`'s main alarm has already fired today and its
+ * secondary wake-up-check alarm (10 min later) is still pending.
+ */
+export async function isWithinPendingWakeUpWindow(alarmId: string): Promise<boolean> {
+  const map = await loadPendingWakeups();
+  const wakeupEpoch = map[alarmId];
+  if (wakeupEpoch === undefined) return false;
+  const nowEpoch = Math.floor(Date.now() / 1000);
+  const mainEpoch = wakeupEpoch - 600;
+  if (nowEpoch >= mainEpoch && nowEpoch < wakeupEpoch) return true;
+  if (nowEpoch >= wakeupEpoch) {
+    delete map[alarmId];
+    await savePendingWakeups(map);
+  }
+  return false;
+}
+
 // ── Lazy require guard ────────────────────────────────────────────────────────
 // expo-alarm-kit is iOS-only. Using require() keeps the module from being
 // evaluated on Android/web and avoids a hard import that would fail on those
@@ -394,7 +446,16 @@ export async function scheduleAlarmKit(
       launchAppOnSnooze: true,
       dismissPayload: wakeupId,
       snoozePayload: wakeupId,
-    }).catch(() => {});
+    })
+      .then(async (ok) => {
+        if (!ok) return;
+        const pending = await loadPendingWakeups();
+        pending[alarm.id] = wakeupEpoch;
+        await savePendingWakeups(pending);
+      })
+      .catch(() => {});
+  } else {
+    clearPendingWakeUpWindow(alarm.id).catch(() => {});
   }
 
   return "ok";

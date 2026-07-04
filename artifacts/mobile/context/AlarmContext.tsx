@@ -30,6 +30,7 @@ import {
 import {
   scheduleAlarmKit,
   cancelAlarmKit,
+  clearPendingWakeUpWindow,
   requestAlarmKitPermission,
   type AlarmKitScheduleResult,
 } from "@/lib/alarmKitScheduler";
@@ -200,12 +201,17 @@ function cancelForPlatform(alarmId: string): Promise<void> {
     // Belt-and-suspenders: cancel both AlarmKit UUID and any legacy notification
     // IDs for this alarm.  Keeps delete/update/toggle safe during the migration
     // window when an old notification may still be scheduled for the same alarm.
+    // Also clears the tracked pending wake-up window so a stale entry can't
+    // block a future reschedule for an alarm that no longer exists/is disabled.
     return Promise.all([
       cancelAlarmKit(alarmId),
       cancelAlarmKit(`${alarmId}_wakeup`),
       cancelAlarmNotifications(alarmId),
+      clearPendingWakeUpWindow(alarmId),
     ]).then(() => {});
   }
+  // cancelAlarmNotifications (Android) already cancels the "_wakeup" follow-up
+  // notification and clears its own pending-window tracking internally.
   return cancelAlarmNotifications(alarmId);
 }
 
