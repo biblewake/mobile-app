@@ -83,7 +83,7 @@ interface AlarmContextType {
   getNextAlarm: () => Alarm | null;
   streak: number;
   longestStreak: number;
-  incrementStreak: (recitalSuccess?: boolean) => void;
+  incrementStreak: (recitalSuccess?: boolean, onUpdated?: (newStreak: number) => void) => void;
   /** Whether alarms are loaded from their source (Supabase or AsyncStorage) */
   isLoaded: boolean;
   /**
@@ -120,7 +120,7 @@ const AlarmContext = createContext<AlarmContextType>({
   getNextAlarm: () => null,
   streak: 1,
   longestStreak: 1,
-  incrementStreak: (_recitalSuccess?: boolean) => {},
+  incrementStreak: (_recitalSuccess?: boolean, _onUpdated?: (newStreak: number) => void) => {},
   isLoaded: false,
   alarmKitDenied: false,
   clearAlarmKitDenied: () => {},
@@ -458,7 +458,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   }, [alarms, loaded]);
 
   // ── Streak (local + Supabase) ─────────────────────────────────────────────────
-  const incrementStreak = useCallback((recitalSuccess?: boolean) => {
+  const incrementStreak = useCallback((recitalSuccess?: boolean, onUpdated?: (newStreak: number) => void) => {
     // Guard: only verse alarms with a passed recital increment the streak
     if (recitalSuccess === false) return;
 
@@ -520,6 +520,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
         return newLongest;
       });
+      onUpdated?.(next);
       return next;
     });
   }, [userId, lastWakeDate]);

@@ -68,7 +68,7 @@ export default function RecitalFlow({
   onAlarmStop,
 }: RecitalFlowProps) {
   const { streak, incrementStreak, alarms } = useAlarms();
-  const { promptOnFirstAlarmDismissal } = useRatingRequest();
+  const { promptOnFirstAlarmDismissal, promptOnStreakMilestone } = useRatingRequest();
   const [step, setStep] = useState<Step>(
     isWakeUpFollowUp || alarmType === "normal" ? "wakeUpPhrase" : "reciteVisible"
   );
@@ -153,7 +153,9 @@ export default function RecitalFlow({
     const recitalPassed = recitalResultRef.current?.success ?? true;
     persistWakeEvent({ recitalSuccess: recitalPassed });
     if (!isTest) {
-      incrementStreak(recitalPassed);
+      incrementStreak(recitalPassed, (newStreak) => {
+        void promptOnStreakMilestone(newStreak);
+      });
       setStreakJustIncremented(true);
     }
     setStep("streak");
