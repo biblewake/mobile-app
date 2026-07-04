@@ -173,6 +173,9 @@ const styles = StyleSheet.create({
   },
   backgroundImage: {
     borderRadius: 24,
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
   },
   imageDimOverlay: {
     ...StyleSheet.absoluteFillObject,
