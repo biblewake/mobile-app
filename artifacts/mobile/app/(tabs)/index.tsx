@@ -18,7 +18,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 import { useIsNativeTabs } from "@/hooks/useIsNativeTabs";
 import { useActiveVerseBackground } from "@/hooks/useActiveVerseBackground";
-import { useAlarms } from "@/context/AlarmContext";
+import { useAlarms, type Alarm } from "@/context/AlarmContext";
 import { useAlarmPermission } from "@/hooks/useAlarmPermission";
 import { useAuth } from "@/context/AuthContext";
 import WeekDots from "@/components/WeekDots";
@@ -44,15 +44,26 @@ function getAmPm(isPM: boolean) {
   return isPM ? "pm" : "am";
 }
 
-function getRingsIn(hour: number, minute: number, isPM: boolean): string {
+function getRingsIn(alarm: Pick<Alarm, "hour" | "minute" | "isPM" | "days">): string {
   const now = new Date();
-  const alarmHour24 = isPM
-    ? hour === 12 ? 12 : hour + 12
-    : hour === 12 ? 0 : hour;
-  const alarmMins = alarmHour24 * 60 + minute;
+  const todayDay = now.getDay();
+  const alarmHour24 = alarm.isPM
+    ? alarm.hour === 12 ? 12 : alarm.hour + 12
+    : alarm.hour === 12 ? 0 : alarm.hour;
+  const alarmMins = alarmHour24 * 60 + alarm.minute;
   const nowMins = now.getHours() * 60 + now.getMinutes();
-  let diff = alarmMins - nowMins;
-  if (diff <= 0) diff += 1440;
+  // Alarms with no specific days set repeat daily; otherwise only count days
+  // the alarm is actually scheduled for (fixes "Rings in Xm" showing on a day
+  // the alarm isn't set to go off, e.g. a Mon-Fri alarm checked on Saturday).
+  const hasSpecificDays = alarm.days.some(Boolean);
+  let diff = 10080;
+  for (let d = 0; d < 7; d++) {
+    const dayIndex = (todayDay + d) % 7;
+    if (hasSpecificDays && !alarm.days[dayIndex]) continue;
+    if (d === 0 && alarmMins <= nowMins) continue;
+    diff = d * 1440 + alarmMins - nowMins;
+    break;
+  }
   const h = Math.floor(diff / 60);
   const m = diff % 60;
   if (h === 0) return `Rings in ${m}m`;
@@ -266,7 +277,7 @@ export default function HomeScreen() {
                 />
                 <Text style={styles.ringsText}>
                   {" "}
-                  {getRingsIn(nextAlarm.hour, nextAlarm.minute, nextAlarm.isPM)}
+                  {getRingsIn(nextAlarm)}
                 </Text>
               </View>
             </Pressable>
