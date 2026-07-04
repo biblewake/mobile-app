@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
-  ImageBackground,
   Platform,
   Pressable,
   Share,
@@ -9,6 +8,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { Image as ExpoImage } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
@@ -106,15 +106,20 @@ export default function VerseCard({
         {/* Outer View holds the ref used by captureRef for screenshot sharing */}
         <View ref={cardRef} collapsable={false}>
           {backgroundImageUrl ? (
-            <ImageBackground
-              source={{ uri: backgroundImageUrl }}
-              style={styles.gradient}
-              imageStyle={styles.backgroundImage}
-              resizeMode="cover"
-            >
+            // The card's own container carries the photo as its background —
+            // a single absolutely-filled image behind the content, rather
+            // than a separate ImageBackground layer with its own sizing
+            // logic (which previously rendered the photo small and
+            // mispositioned instead of covering the card).
+            <View style={styles.gradient}>
+              <ExpoImage
+                source={{ uri: backgroundImageUrl }}
+                style={StyleSheet.absoluteFillObject}
+                contentFit="cover"
+              />
               <View style={styles.imageDimOverlay} />
               {cardInner}
-            </ImageBackground>
+            </View>
           ) : (
             <LinearGradient colors={gradient} style={styles.gradient}>
               {cardInner}
@@ -170,12 +175,8 @@ const styles = StyleSheet.create({
     gap: 28,
     minHeight: 320,
     justifyContent: "space-between",
-  },
-  backgroundImage: {
-    borderRadius: 24,
-    width: "100%",
-    height: "100%",
-    resizeMode: "cover",
+    position: "relative",
+    overflow: "hidden",
   },
   imageDimOverlay: {
     ...StyleSheet.absoluteFillObject,

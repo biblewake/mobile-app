@@ -21,18 +21,6 @@ async function requestReviewIfAvailable(): Promise<void> {
 }
 
 export function useRatingRequest() {
-  const promptOnOnboardingComplete = async (): Promise<void> => {
-    try {
-      const already = await AsyncStorage.getItem(REVIEW_PROMPTED_KEY);
-      if (already) return;
-
-      await requestReviewIfAvailable();
-      await AsyncStorage.setItem(REVIEW_PROMPTED_KEY, "1");
-    } catch {
-      // never let rating errors surface to the user
-    }
-  };
-
   const promptOnFirstAlarmDismissal = async (): Promise<void> => {
     try {
       const already = await AsyncStorage.getItem(REVIEW_PROMPTED_KEY);
@@ -73,7 +61,6 @@ export function useRatingRequest() {
   };
 
   return {
-    promptOnOnboardingComplete,
     promptOnFirstAlarmDismissal,
     promptOnStreakMilestone,
   };

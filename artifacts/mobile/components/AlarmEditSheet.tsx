@@ -12,7 +12,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -46,19 +45,17 @@ const ITEM_HEIGHT = 56;
 const VISIBLE_ITEMS = 5;
 const PICKER_HEIGHT = ITEM_HEIGHT * VISIBLE_ITEMS;
 
-type PanelType = "time" | "verse" | "wakeup" | "sound";
+type PanelType = "time" | "verse" | "sound";
 
 const PANEL_HEIGHTS: Record<PanelType, number> = {
   time: 480,
   verse: SCREEN_HEIGHT * 0.88,
-  wakeup: 560,
   sound: SCREEN_HEIGHT * 0.85,
 };
 
 const PANEL_TITLES: Record<PanelType, string> = {
   time: "Set Time",
   verse: "Choose a Verse",
-  wakeup: "Wake-up Check",
   sound: "Alarm Sound",
 };
 
@@ -814,95 +811,6 @@ export default function AlarmEditSheet({
           </Animated.View>
         );
 
-      case "wakeup":
-        return (
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={styles.wakeupBody}
-            showsVerticalScrollIndicator={false}
-          >
-            <Text style={[styles.wakeupSubtitle, { color: colors.mutedForeground }]}>
-              A second alarm 10 minutes after the first — so you can't just go back to sleep.
-            </Text>
-
-            <View style={styles.wakeupFeatures}>
-              <View style={styles.wakeupFeatureRow}>
-                <View style={[styles.featureIconCircle, { backgroundColor: "#FF6B0015" }]}>
-                  <Ionicons name="flash" size={22} color="#FF6B00" />
-                </View>
-                <View style={styles.featureText}>
-                  <Text style={[styles.featureTitle, { color: colors.foreground }]}>
-                    Mental Challenge
-                  </Text>
-                  <Text style={[styles.featureSubtitle, { color: colors.mutedForeground }]}>
-                    You have to type a quick phrase to prove you're awake.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={[styles.featureDivider, { backgroundColor: colors.border }]} />
-
-              <View style={styles.wakeupFeatureRow}>
-                <View style={[styles.featureIconCircle, { backgroundColor: "#34C75915" }]}>
-                  <Ionicons name="shield-checkmark" size={22} color="#34C759" />
-                </View>
-                <View style={styles.featureText}>
-                  <Text style={[styles.featureTitle, { color: colors.foreground }]}>
-                    Snooze Protection
-                  </Text>
-                  <Text style={[styles.featureSubtitle, { color: colors.mutedForeground }]}>
-                    Prevents accidental dismissal while still half-asleep, a second alarm goes off 10 minutes later to make sure you really got up.
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <Pressable
-              style={[
-                styles.toggleRow,
-                { backgroundColor: colors.secondary },
-              ]}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setWakeUpCheck((v) => !v);
-              }}
-            >
-              <View style={styles.toggleLabel}>
-                <Ionicons
-                  name="checkmark-circle"
-                  size={20}
-                  color={wakeUpCheck ? colors.success : colors.mutedForeground}
-                />
-                <Text style={[styles.toggleText, { color: colors.foreground }]}>
-                  Enable Wake-up Check
-                </Text>
-              </View>
-              <Switch
-                value={wakeUpCheck}
-                onValueChange={(val) => {
-                  Haptics.selectionAsync();
-                  setWakeUpCheck(val);
-                }}
-                trackColor={{ false: colors.border, true: colors.success }}
-                thumbColor="#fff"
-              />
-            </Pressable>
-
-            <Pressable
-              style={[
-                styles.doneBtn,
-                { backgroundColor: "#1C1C1E", marginBottom: Math.max(insets.bottom, 16) + 8 },
-              ]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                closePanel();
-              }}
-            >
-              <Text style={styles.doneBtnText}>Done</Text>
-            </Pressable>
-          </ScrollView>
-        );
-
       case "sound": {
         const categorySounds = getSoundsByCategory(activeSoundCategory);
         return (
@@ -1246,26 +1154,6 @@ export default function AlarmEditSheet({
                 <View style={styles.rowRight}>
                   <Text style={[styles.rowValue, { color: colors.mutedForeground }]}>
                     {selectedSoundId ? getSoundById(selectedSoundId)?.label ?? "Default" : "Default"}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
-                </View>
-              </Pressable>
-
-              <View style={{ height: 10 }} />
-
-              <Pressable
-                style={[styles.card, styles.rowCard]}
-                onPress={() => openPanel("wakeup")}
-              >
-                <View style={[styles.rowIconBg, { backgroundColor: "#34C75918" }]}>
-                  <Ionicons name="checkmark-circle-outline" size={18} color="#34C759" />
-                </View>
-                <Text style={[styles.rowLabel, { color: colors.foreground }]}>
-                  Wake-up Check
-                </Text>
-                <View style={styles.rowRight}>
-                  <Text style={[styles.rowValue, { color: colors.mutedForeground }]}>
-                    {wakeUpCheck ? "On" : "Off"}
                   </Text>
                   <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
                 </View>
@@ -1830,68 +1718,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: "Inter_400Regular",
     lineHeight: 18,
-  },
-  wakeupBody: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    gap: 16,
-  },
-  wakeupSubtitle: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 20,
-  },
-  wakeupFeatures: {
-    gap: 0,
-  },
-  wakeupFeatureRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 16,
-    paddingVertical: 14,
-  },
-  featureIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  featureText: {
-    flex: 1,
-  },
-  featureTitle: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-    marginBottom: 3,
-  },
-  featureSubtitle: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 18,
-  },
-  featureDivider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 64,
-  },
-  toggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  toggleLabel: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    flex: 1,
-  },
-  toggleText: {
-    fontSize: 15,
-    fontFamily: "Inter_500Medium",
   },
   emptyState: {
     borderRadius: 16,

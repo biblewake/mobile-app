@@ -16,7 +16,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useAuth } from "@/context/AuthContext";
 import { useAlarms } from "@/context/AlarmContext";
-import { useRatingRequest } from "@/hooks/useRatingRequest";
 import { supabase } from "@/lib/supabase";
 import { BibleVerse } from "@/constants/verses";
 import {
@@ -137,7 +136,6 @@ export default function OnboardingNavigator() {
   const { completeOnboarding, session, onboardingComplete } = useAuth();
   const { addAlarm } = useAlarms();
   const queryClient = useQueryClient();
-  const { promptOnOnboardingComplete } = useRatingRequest();
   const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
 
   // If onboarding is already complete, skip straight to the paywall (step 30)
@@ -244,10 +242,7 @@ export default function OnboardingNavigator() {
     // linger until the app backgrounds and comes back to the foreground.
     void queryClient.invalidateQueries();
     router.replace("/(tabs)");
-    setTimeout(() => {
-      void promptOnOnboardingComplete();
-    }, 1500);
-  }, [draft, addAlarm, completeOnboarding, queryClient, router, promptOnOnboardingComplete]);
+  }, [draft, addAlarm, completeOnboarding, queryClient, router]);
 
   // ── Progress + continue-enabled ──────────────────────────────────────────
   const progress = step / TOTAL_STEPS;
