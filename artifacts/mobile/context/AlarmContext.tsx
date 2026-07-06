@@ -109,6 +109,17 @@ interface AlarmContextType {
    * successful verse recital during the current Sun–Sat week.
    */
   completedDaysThisWeek: number[];
+  /**
+   * True when the authenticated alarms fetch from Supabase failed (network
+   * error or non-empty error response) — as opposed to a legitimate "no
+   * alarms yet" empty result. Distinguishing these matters: silently falling
+   * back to (likely empty) AsyncStorage on a real error looked identical to
+   * "you have no alarms," hiding real connectivity/auth problems from the
+   * user. Surface a retry banner instead.
+   */
+  alarmsFetchError: boolean;
+  /** Retry the authenticated alarms/streak fetch after alarmsFetchError. */
+  retryLoadAlarms: () => void;
 }
 
 const AlarmContext = createContext<AlarmContextType>({
@@ -127,6 +138,8 @@ const AlarmContext = createContext<AlarmContextType>({
   alarmKitConfigureError: false,
   clearAlarmKitConfigureError: () => {},
   completedDaysThisWeek: [],
+  alarmsFetchError: false,
+  retryLoadAlarms: () => {},
 });
 
 // ── Supabase helpers ───────────────────────────────────────────────────────────
@@ -260,6 +273,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   const [alarmKitDenied, setAlarmKitDenied] = useState(false);
   const [alarmKitConfigureError, setAlarmKitConfigureError] = useState(false);
   const [completedDaysThisWeek, setCompletedDaysThisWeek] = useState<number[]>([]);
+  const [alarmsFetchError, setAlarmsFetchError] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   // Refs that always hold the latest state values so the AppState handler can
   // read them without stale closure issues (avoids re-subscribing on every change).
@@ -275,8 +290,19 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // ── Load alarms (Supabase when authed, AsyncStorage in guest mode) ───────────
+  //
+  // IMPORTANT: a real Supabase error (network failure, RLS/auth issue, etc.)
+  // must NOT be treated the same as "this account legitimately has zero
+  // alarms." Previously, any error silently fell back to AsyncStorage (which
+  // is empty for most authenticated users, since their alarms live in
+  // Supabase) — producing an indistinguishable "no alarms" UI whether the
+  // fetch failed or genuinely succeeded with zero rows. That masked real
+  // outages/bugs as "your data is gone." Now a real error sets
+  // `alarmsFetchError` and leaves the previous alarms state untouched so the
+  // UI can show a retry banner instead of a false-empty state.
   useEffect(() => {
     setLoaded(false);
+    setAlarmsFetchError(false);
 
     if (userId) {
       // Authenticated — load from Supabase
@@ -288,21 +314,22 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           .order("created_at", { ascending: true })
       )
         .then(({ data, error }) => {
-          if (error || !data) {
-            return AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
-              setAlarms(raw ? JSON.parse(raw) : []);
-            });
+          if (error) {
+            console.warn("[BibleWake] Failed to load alarms from Supabase:", error);
+            setAlarmsFetchError(true);
+            return;
           }
-          setAlarms(data.length > 0 ? data.map(rowToAlarm) : []);
+          setAlarms(data && data.length > 0 ? data.map(rowToAlarm) : []);
         })
-        .catch(() => {
-          AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
-            setAlarms(raw ? JSON.parse(raw) : []);
-          });
+        .catch((err) => {
+          console.warn("[BibleWake] Failed to load alarms from Supabase (network):", err);
+          setAlarmsFetchError(true);
         })
         .finally(() => setLoaded(true));
 
-      // Load streak from Supabase
+      // Load streak from Supabase. PGRST116 ("no rows returned") from
+      // `.single()` is expected for a brand-new account with no streak row
+      // yet — not a real error — so it must not trip the error path.
       Promise.resolve(
         supabase
           .from("streaks")
@@ -310,7 +337,11 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           .eq("user_id", userId)
           .single()
       )
-        .then(({ data }) => {
+        .then(({ data, error }) => {
+          if (error && error.code !== "PGRST116") {
+            console.warn("[BibleWake] Failed to load streak from Supabase:", error);
+            return;
+          }
           if (data) {
             setStreak(data.current_streak ?? 0);
             setLongestStreak(data.longest_streak ?? 0);
@@ -323,7 +354,9 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
             }
           }
         })
-        .catch(() => {});
+        .catch((err) => {
+          console.warn("[BibleWake] Failed to load streak from Supabase (network):", err);
+        });
     } else {
       // Guest mode — AsyncStorage
       Promise.all([
@@ -341,7 +374,11 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         .catch(() => setAlarms([]))
         .finally(() => setLoaded(true));
     }
-  }, [userId]);
+  }, [userId, reloadNonce]);
+
+  const retryLoadAlarms = useCallback(() => {
+    setReloadNonce((n) => n + 1);
+  }, []);
 
   // ── Persist to AsyncStorage when in guest mode ───────────────────────────────
   useEffect(() => {
@@ -796,6 +833,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         alarmKitConfigureError,
         clearAlarmKitConfigureError: () => setAlarmKitConfigureError(false),
         completedDaysThisWeek,
+        alarmsFetchError,
+        retryLoadAlarms,
       }}
     >
       {children}

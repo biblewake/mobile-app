@@ -454,10 +454,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const signOut = useCallback(async () => {
-    // Flip onboardingComplete=false BEFORE calling supabase.auth.signOut() so
-    // that the very first gatekeeper re-render sees !onboardingComplete and
-    // routes to /onboarding (step 0) rather than hitting the !user && !isGuest
-    // branch (step 29) that fires when user becomes null ahead of this flag.
+    // Clear session/user/profile SYNCHRONOUSLY (in the same batched update as
+    // onboardingComplete=false) instead of waiting for the async
+    // onAuthStateChange listener to catch up after `await
+    // supabase.auth.signOut()` resolves. Previously, session/user only became
+    // null once that listener fired — leaving a window where onboardingComplete
+    // was already false (so the router had redirected to /onboarding) but the
+    // stale `session` object was still truthy. AccountScreen's mount-time
+    // effect checks `session && !session.user?.is_anonymous` and would treat
+    // that stale session as "already logged in", calling onContinue()
+    // immediately and skipping the login screen entirely. Clearing all of this
+    // state up front closes that window — AccountScreen always mounts with
+    // session/user already null after a real sign-out.
+    setSession(null);
+    setUser(null);
     setProfile(null);
     setIsGuest(false);
     setOnboardingComplete(false);

@@ -11,6 +11,14 @@ export interface MemorizedVerseRow {
 
 export interface InsightsData {
   loading: boolean;
+  /**
+   * True when the most recent fetch threw (network/server error). Distinct
+   * from a legitimate "no data yet" state — previously a failed fetch just
+   * logged a console.warn and left every stat at its default "—"/0, which
+   * looked identical to a brand-new account with no history. Surfacing this
+   * lets the UI show a retry affordance instead of silently showing blanks.
+   */
+  error: boolean;
   activeDays: Set<string>;
   successfulWakeUps: number;
   avgWakeTime: string;
@@ -55,6 +63,7 @@ export interface InsightsDataWithRefetch extends InsightsData {
  */
 export function useInsightsData(userId: string | null): InsightsDataWithRefetch {
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [activeDays, setActiveDays] = useState<Set<string>>(new Set());
   const [successfulWakeUps, setSuccessfulWakeUps] = useState(0);
   const [avgWakeTime, setAvgWakeTime] = useState("—");
@@ -71,6 +80,7 @@ export function useInsightsData(userId: string | null): InsightsDataWithRefetch 
       return;
     }
     setLoading(true);
+    setError(false);
     try {
       const twelveMonthsAgo = new Date();
       twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12);
@@ -183,6 +193,7 @@ export function useInsightsData(userId: string | null): InsightsDataWithRefetch 
       setMemorizedVerses(memorizedList);
     } catch (err) {
       console.warn("[BibleWake] useInsightsData fetch error:", err);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -206,6 +217,7 @@ export function useInsightsData(userId: string | null): InsightsDataWithRefetch 
 
   return {
     loading,
+    error,
     activeDays,
     successfulWakeUps,
     avgWakeTime,

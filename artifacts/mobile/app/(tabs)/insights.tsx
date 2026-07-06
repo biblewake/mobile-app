@@ -107,6 +107,7 @@ export default function InsightsScreen() {
 
   const {
     loading,
+    error,
     activeDays,
     successfulWakeUps,
     avgWakeTime,
@@ -136,6 +137,18 @@ export default function InsightsScreen() {
         <Text style={[styles.title, { color: colors.foreground }]}>
           Insights
         </Text>
+
+        {/* Shown when the insights fetch fails (network/server error) — distinct
+            from a legitimate "no history yet" state, so the user knows to
+            retry rather than assuming their stats disappeared. */}
+        {error && !loading && (
+          <Pressable onPress={refetch} style={styles.fetchErrorBanner}>
+            <Ionicons name="cloud-offline-outline" size={16} color="#FFFFFF" style={styles.fetchErrorIcon} />
+            <Text style={styles.fetchErrorText}>
+              Couldn't load your insights. Tap to retry.
+            </Text>
+          </Pressable>
+        )}
 
         <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
           STATS
@@ -382,6 +395,26 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 16,
     marginBottom: 10,
+  },
+  fetchErrorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#D97706",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 8,
+    marginBottom: 16,
+  },
+  fetchErrorIcon: {
+    flexShrink: 0,
+  },
+  fetchErrorText: {
+    flex: 1,
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    lineHeight: 18,
   },
   helpIcon: {
     width: 18,

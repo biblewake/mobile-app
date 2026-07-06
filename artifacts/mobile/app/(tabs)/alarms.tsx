@@ -27,7 +27,7 @@ export default function AlarmsScreen() {
   const insets = useSafeAreaInsets();
   const isNativeTabs = useIsNativeTabs();
   const router = useRouter();
-  const { alarms, addAlarm, updateAlarm, deleteAlarm, toggleAlarm, alarmKitConfigureError, clearAlarmKitConfigureError } = useAlarms();
+  const { alarms, addAlarm, updateAlarm, deleteAlarm, toggleAlarm, alarmKitConfigureError, clearAlarmKitConfigureError, alarmsFetchError, retryLoadAlarms } = useAlarms();
   const [editingAlarm, setEditingAlarm] = useState<Alarm | null>(null);
   const [showNewAlarm, setShowNewAlarm] = useState(false);
   const [newAlarmType, setNewAlarmType] = useState<"verse" | "normal">("verse");
@@ -205,6 +205,18 @@ export default function AlarmsScreen() {
           <Ionicons name="warning-outline" size={16} color="#FFFFFF" style={styles.configureErrorIcon} />
           <Text style={styles.configureErrorText}>
             Alarms may not ring. Tap to dismiss — contact support if this persists.
+          </Text>
+        </Pressable>
+      )}
+
+      {/* Shown when the authenticated alarms fetch fails (network/server error) —
+          distinct from a legitimate empty list, so the user knows to retry
+          rather than assuming their alarms disappeared. */}
+      {alarmsFetchError && (
+        <Pressable onPress={retryLoadAlarms} style={styles.configureErrorBanner}>
+          <Ionicons name="cloud-offline-outline" size={16} color="#FFFFFF" style={styles.configureErrorIcon} />
+          <Text style={styles.configureErrorText}>
+            Couldn't load your alarms. Tap to retry.
           </Text>
         </Pressable>
       )}

@@ -5,3 +5,5 @@
 - [Alarm sounds Xcode bundling](alarm-sounds-bundling.md) — use raw AST injection into xcodeProject.hash.project.objects; node-xcode helpers all crash in Expo context. AlertSound.named() wants filename with .mp3 extension, files copied flat to ios/ root.
 - [Single source of truth for auth state](single-source-auth-state.md) — only one context should call supabase.auth.getSession()/onAuthStateChange; others must derive from it, or independent listeners race and cause stale/empty data on cold launch.
 - [expo-image vs ImageBackground](expo-image-vs-imagebackground.md) — RN ImageBackground mis-sizes remote-URL photos on Fabric; use expo-image absoluteFill pattern for full-bleed backgrounds instead.
+- [Auth sign-out state race](auth-signout-state-race.md) — clear session/user synchronously in signOut(), not just via async onAuthStateChange, or a login gate can be skipped by stale session data.
+- [Silent fallback masks errors](silent-fallback-masks-errors.md) — fetch-error fallbacks must set a distinct error flag; falling back silently makes real outages look like "no data yet".
