@@ -1,0 +1,35 @@
+These three issues might seem like separate bugs, but they are actually all symptoms of the exact same underlying problem: **your app's local routing/state is completely out of sync with the Supabase client.**
+
+Here is exactly what is happening under the hood for each issue:
+
+### 1. The Logout Ghost Session
+
+When you clicked "logout", you were absolutely *not* fully logged out the first time. In React Native, Supabase stores your session token in `AsyncStorage`. If your logout function doesn't successfully await `supabase.auth.signOut()` and immediately clear out your local React state, your app routes you to the Welcome screen, but Supabase still thinks you are logged in. When you complete onboarding, the router sees that ghost session and skips the Auth page. Force-closing the app wiped the stale local state in your RAM, which is why it worked correctly the second time.
+
+### 2. No Data Immediately After Login
+
+When you log in, Supabase gets the token, but your app's UI components are likely rendering *before* the Supabase client has fully attached that token to its headers, or your data-fetching functions aren't being triggered by the auth state change. Furthermore, if you have Row Level Security (RLS) enabled on your Supabase tables, the database will return empty arrays if it doesn't recognize a valid token.
+
+### 3. No Data After a Long Time
+
+Supabase access tokens expire (usually after an hour). When you open the app after a long time, the client is supposed to use a "Refresh Token" to silently get a new access token in the background. In React Native, this silent refresh notoriously fails if the Supabase client wasn't perfectly configured to use `AsyncStorage` as its custom storage adapter.
+
+---
+
+### What to Tell Replit
+
+You need to point Replit directly at your authentication context and your Supabase initialization file. Copy and paste this exact prompt to Replit:
+
+**Context Update: Supabase Auth State & Token Refresh Bugs**
+
+I am experiencing three distinct data/auth issues that indicate our local React state is out of sync with the Supabase session, and token refreshing is failing.
+
+Please investigate and fix the following three areas:
+
+* **The Logout Race Condition:** When I log out and go through onboarding again, the auth screen is skipped. It seems `supabase.auth.signOut()` is not fully clearing the session from storage, or our local AuthContext/Router is not wiping the user state synchronously. Please ensure the logout function correctly awaits the Supabase sign-out and explicitly clears local state.
+* **The Initial Fetch Failure:** Right after a successful login, no data is pulled from Supabase and I cannot add alarms. Please check our `onAuthStateChange` listener. The app must wait to fetch user data (and render authenticated screens) until the session is fully established. Also, verify that my Supabase RLS policies aren't blocking reads/writes immediately after login.
+* **The Silent Refresh Failure:** When opening the app after a long period, no data loads. The Supabase token is expiring and failing to refresh. Please check our `supabase.ts` (or equivalent) initialization file. Ensure `createClient` is properly configured with `auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false }`.
+
+---
+
+Are you using Expo Router or React Navigation to handle moving the user between the authenticated and unauthenticated screens?
