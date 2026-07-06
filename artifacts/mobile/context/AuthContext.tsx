@@ -234,42 +234,70 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOnboardingComplete(true);
   }, []);
 
-  // Handle auth state changes
+  // ── Auth state resolution (session/user only — MUST stay synchronous) ──────
+  // Supabase's JS client serializes auth work behind an internal lock, and
+  // every `.from()` call also needs that same lock momentarily to attach the
+  // session token before it can be sent. If this callback `await`s other
+  // Supabase calls (ensureUserRow, migration, profile fetch, etc.) before
+  // returning, it holds that lock the whole time — so any other Supabase call
+  // made elsewhere in the app (alarms/streak/insights fetches, "save alarm")
+  // blocks forever waiting on the same lock, with no error and nothing ever
+  // reaching the network. Per Supabase's own guidance, this callback must do
+  // nothing more than parse the session and set local state synchronously.
+  // All per-user setup work that itself calls Supabase is deferred to the
+  // effect below, which runs after this callback has already returned and the
+  // lock has been released.
   useEffect(() => {
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
       setIsLoading(false);
-      if (session?.user) {
-        fetchProfile(session.user.id).then(setProfile);
-      }
     });
 
-    // Listen for changes
+    // Listen for changes — no awaited Supabase calls in this body, see note above.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
-
-        if (session?.user) {
-          await ensureUserRow(session.user);
-          await migrateLocalDataToSupabase(session.user.id);
-          const p = await fetchProfile(session.user.id);
-          setProfile(p);
-          // Fire-and-forget: push any locally-stored onboarding answers now that
-          // a session exists (e.g. user skipped auth during onboarding).
-          void syncOnboardingAnswers(supabase, session.user.id);
-        } else {
+        if (!session?.user) {
           setProfile(null);
         }
-
         setIsLoading(false);
       }
     );
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // ── Deferred per-user setup (runs once the auth lock has been released) ───
+  // Handles ensureUserRow, local-data migration, profile fetch, and onboarding
+  // sync — all of which call Supabase and previously lived (awaited) inside
+  // the onAuthStateChange callback above, causing the lock deadlock described
+  // there. The dependency array is intentionally just the resolved user id
+  // (not the `session`/`user` object, which gets a new reference on every
+  // auth event including token refreshes) so this runs exactly once per
+  // login/signup rather than on every render or refresh.
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (!userId || !user) return;
+    let cancelled = false;
+
+    (async () => {
+      await ensureUserRow(user);
+      await migrateLocalDataToSupabase(userId);
+      const p = await fetchProfile(userId);
+      if (!cancelled) setProfile(p);
+      // Fire-and-forget: push any locally-stored onboarding answers now that
+      // a session exists (e.g. user skipped auth during onboarding).
+      void syncOnboardingAnswers(supabase, userId);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   // ── AppState-driven token auto-refresh ──────────────────────────────────────
   // Per Supabase's React Native setup guide: supabase-js does not know about
