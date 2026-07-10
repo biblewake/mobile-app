@@ -651,7 +651,7 @@ function PageC({
             <View>
               <Text style={styles.planCardLabel}>yearly</Text>
               <Text style={styles.planCardPrice}>
-                {perWeekAnnual ?? "…"}
+                {annualPrice ? `${annualPrice}/year` : "…"}
               </Text>
             </View>
             <View
