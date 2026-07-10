@@ -1,0 +1,79 @@
+Hello, 
+
+Thank you for submitting the new app, Bible Wake: Christian Alarm, for review. We noticed some issues that require your attention. Please see below for additional information.
+
+If you have any questions, we are here to help. Reply to this message in App Store Connect and let us know.
+
+Review Environment
+Submission ID: ebbc3e35-55b4-4d0b-9281-87fefdb13c7b
+Review date: July 09, 2026
+Review Device: iPad Air 11-inch (M3)
+Version reviewed: 1.0 (53)
+
+Guideline 3.1.2(c) - Business - Payments - Subscriptions
+
+Issue Description
+
+One or more auto-renewable subscriptions are marketed in the purchase flow in a way that may mislead or confuse users about the subscription terms or pricing. Specifically:
+
+- The auto-renewable subscription displays the weekly calculated pricing for the subscription more clearly and conspicuously than the billed amount.
+
+Next Steps
+
+To resolve this issue, it would be appropriate to:
+
+
+- Revise the auto-renewable subscription purchase flow to ensure that the billed amount is the most clear and conspicuous pricing element in the layout. Any other pricing elements, including free trial, introductory pricing, and calculated pricing information, must be displayed in a subordinate position and size to the total billed amount. Factors that contribute to whether the billed amount is clear and conspicuous include, but are not limited to, the font, size, color, and location of the billed amount in the auto-renewable subscription purchase flow.
+
+
+Resources
+
+See design guidance for auto-renewable subscriptions in the Human Interface Guidelines, including how to create a positive onboarding experience.
+Learn more about offering auto-renewable subscriptions in the app.
+Guideline 2.1(b) - Performance - App Completeness
+
+Issue Description
+
+The In-App Purchase products in the app exhibited one or more bugs which create a poor user experience. 
+
+Specifically, when we attempted to purchase in-app products, the products failed to load. 
+
+Review the details and resources below to troubleshoot this issue.
+
+Review device details: 
+
+- Device type: iPad Air 11-inch (M3) 
+- OS version: iPadOS 26.5.2
+
+Next Steps
+
+Apple reviews In-App Purchase products in the sandbox and the In-App Purchase products do not need prior approval to function in review. Review the product configurations, complete any missing information, and test them in the sandbox.
+
+To offer In-App Purchases in the app, implement the StoreKit framework and the Account Holder must also accept the Paid Apps Agreement in the Business section of App Store Connect. Confirm you have a Paid Apps Agreement in effect.
+
+If you still need assistance after completing the steps and reviewing the resources, visit the Apple Developer Forums. If you can’t find an answer from an existing thread, start a new thread with your question to get guidance from Apple engineers and other developers.
+
+Resources
+
+Learn more about app completeness requirements in guideline 2.1(b).
+Guideline 1.5 - Safety
+Issue Description
+
+The Support URL provided in App Store Connect, https://trybiblewake.com, does not direct to a website with information users can use to ask questions and request support.
+
+
+Next Steps
+
+Update the specified Support URL to direct users to a functional webpage with support information.
+
+Resources
+
+- Learn about Support URLs and other platform version information on App Store Connect Help.
+- Learn more about developer information requirements in guideline 1.5.
+Support
+- Reply to this message in your preferred language if you need assistance. If you need additional support, use the Contact Us module.
+- Consult with fellow developers and Apple engineers on the Apple Developer Forums.
+- Provide feedback on this message and your review experience by completing a short survey.
+
+Test on the latest betas
+Betas of iOS 27, iPadOS 27, macOS 27, tvOS 27 and visionOS 27 are now available. Download the latest betas to prepare your app for upcoming software releases. Learn more about installing and using Apple beta software.
