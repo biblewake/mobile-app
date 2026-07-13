@@ -55,6 +55,14 @@ interface PaywallBottomProps {
   defaultPlan?: Plan;
   /** Called whenever the user switches plan tabs, so parents can sync state. */
   onPlanChange?: (plan: Plan) => void;
+  /**
+   * Whether the current Apple/Google account is eligible for the introductory
+   * offer (free trial).
+   *   true  — show trial badge derived from product metadata
+   *   false — suppress trial badge; show "Most popular" pill instead
+   *   null/undefined — still loading; fall back to product metadata
+   */
+  introEligible?: boolean | null;
 }
 
 export function PaywallBottom({
@@ -66,6 +74,7 @@ export function PaywallBottom({
   isRestoring,
   defaultPlan = "yearly",
   onPlanChange,
+  introEligible,
 }: PaywallBottomProps) {
   const [plan, setPlan] = useState<Plan>(defaultPlan);
   const [confirmVisible, setConfirmVisible] = useState(false);
@@ -88,8 +97,14 @@ export function PaywallBottom({
       ? `$${(Math.floor((annualPriceNum / 52) * 100) / 100).toFixed(2)}/week`
       : null;
 
-  // Trial label and intro price string — both derived from package metadata only.
-  const trialLabel = getTrialLabel(annualPkg);
+  // Trial label derived from product metadata — but only shown when the
+  // current user is eligible for the introductory offer. If introEligible is
+  // explicitly false, suppress the trial badge and show "Most popular" instead.
+  const trialLabelFromMeta = getTrialLabel(annualPkg);
+  const showTrial = introEligible !== false && !!trialLabelFromMeta;
+  const trialLabel = showTrial ? trialLabelFromMeta : null;
+  const showMostPopular = introEligible === false;
+
   const introPriceStr = (
     annualPkg?.product.introPrice as { priceString?: string } | null | undefined
   )?.priceString;
@@ -164,8 +179,8 @@ export function PaywallBottom({
               : { borderColor: OL.border },
           ]}
         >
-          {/* Trial badge — only shown when the store product includes an intro offer */}
-          {trialLabel ? (
+          {/* Badge pill — trial label when eligible, "Most popular" when ineligible */}
+          {(trialLabel || showMostPopular) ? (
             <View style={styles.trialTagWrap}>
               <View
                 style={[
@@ -178,7 +193,7 @@ export function PaywallBottom({
                 ]}
               >
                 <Text style={[styles.trialTagText, { color: isYearly ? "#FFFFFF" : OL.mutedForeground }]}>
-                  {trialLabel}
+                  {trialLabel ?? "Most popular"}
                 </Text>
               </View>
             </View>

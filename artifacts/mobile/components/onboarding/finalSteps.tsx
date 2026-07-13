@@ -22,6 +22,7 @@ import * as Haptics from "expo-haptics";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
+import { PaywallBottom } from "@/components/PaywallBottom";
 import { useSubscription } from "@/lib/revenuecat";
 import type { PurchasesPackage } from "react-native-purchases";
 
@@ -736,11 +737,69 @@ function PageC({
   );
 }
 
+/* ── No-trial paywall — shown when the user's Apple/Google account has already
+      used the introductory offer on this product. ── */
+const NO_TRIAL_FEATURES = [
+  {
+    title: "Dismiss by Reciting Verses",
+    body: "Start every morning with God's Word on your lips to turn off your alarm.",
+  },
+  {
+    title: "Track Your Scripture Growth",
+    body: "Keep track of your memorized scriptures and growth stats.",
+  },
+  {
+    title: "Alarm Built for Your Faith",
+    body: "Turn your wake-up into a purposeful moment of devotion.",
+  },
+];
+
+function PageNoTrial({
+  onPurchase,
+  onRestore,
+  annualPkg,
+  weeklyPkg,
+  isPurchasing,
+  isRestoring,
+}: PageCProps) {
+  return (
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={styles.noTrialContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <Text style={styles.noTrialTitle}>Start waking up{"\n"}with Purpose</Text>
+      <View style={styles.noTrialFeatureList}>
+        {NO_TRIAL_FEATURES.map((f) => (
+          <View key={f.title} style={styles.noTrialRow}>
+            <View style={styles.noTrialCircle}>
+              <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.noTrialFeatureTitle}>{f.title}</Text>
+              <Text style={styles.noTrialFeatureBody}>{f.body}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      <PaywallBottom
+        annualPkg={annualPkg}
+        weeklyPkg={weeklyPkg}
+        onPurchase={onPurchase}
+        onRestore={onRestore}
+        isPurchasing={isPurchasing}
+        isRestoring={isRestoring}
+        introEligible={false}
+      />
+    </ScrollView>
+  );
+}
+
 /* ── Paywall container — manages page flow + RevenueCat integration ── */
 export function Paywall({ onComplete }: { onComplete: () => void }) {
   const [page, setPage] = useState(0);
   const fade = useRef(new Animated.Value(1)).current;
-  const { offerings, purchasePackage, restore, isPurchasing, isRestoring } = useSubscription();
+  const { offerings, purchasePackage, restore, isPurchasing, isRestoring, introEligible } = useSubscription();
 
   // RC is now initialized earlier (step 28 onDone) so by the time the user
   // reaches Page C the offerings fetch has already resolved. No init needed here.
@@ -790,6 +849,21 @@ export function Paywall({ onComplete }: { onComplete: () => void }) {
       Alert.alert("Restore Failed", msg);
     }
   };
+
+  // User has already used their free trial on this Apple/Google account —
+  // show the no-trial paywall instead of the 3-page onboarding flow.
+  if (introEligible === false) {
+    return (
+      <PageNoTrial
+        onPurchase={handlePurchase}
+        onRestore={handleRestore}
+        annualPkg={annualPkg}
+        weeklyPkg={weeklyPkg}
+        isPurchasing={isPurchasing}
+        isRestoring={isRestoring}
+      />
+    );
+  }
 
   return (
     <Animated.View style={[styles.paywallWrap, { opacity: fade }]}>
@@ -1307,5 +1381,53 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_600SemiBold",
     color: "#FFFFFF",
+  },
+
+  /* ── PageNoTrial ── */
+  noTrialContent: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 32,
+    paddingBottom: 16,
+    gap: 28,
+  },
+  noTrialTitle: {
+    fontSize: 34,
+    fontFamily: "Inter_700Bold",
+    color: OL.foreground,
+    letterSpacing: -0.8,
+    lineHeight: 42,
+    textAlign: "center",
+  },
+  noTrialFeatureList: {
+    gap: 20,
+  },
+  noTrialRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+  },
+  noTrialCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: ONBOARDING_ORANGE,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 1,
+  },
+  noTrialFeatureTitle: {
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+    color: OL.foreground,
+    lineHeight: 22,
+  },
+  noTrialFeatureBody: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: OL.mutedForeground,
+    lineHeight: 20,
+    marginTop: 2,
   },
 });

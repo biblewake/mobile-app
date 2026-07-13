@@ -41,7 +41,7 @@ export default function PaywallScreen() {
 
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { offerings, purchasePackage, restore, isPurchasing, isRestoring } =
+  const { offerings, purchasePackage, restore, isPurchasing, isRestoring, introEligible } =
     useSubscription();
 
   const annualPkg = offerings?.current?.availablePackages.find(
@@ -114,6 +114,7 @@ export default function PaywallScreen() {
           onRestore={handleRestore}
           isPurchasing={isPurchasing}
           isRestoring={isRestoring}
+          introEligible={introEligible}
         />
       </View>
     </View>

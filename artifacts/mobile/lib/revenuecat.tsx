@@ -113,6 +113,45 @@ function useSubscriptionContext() {
     retryDelay: 2000,
   });
 
+  // The annual product ID from the loaded offering — used to check per-user
+  // eligibility for the introductory offer (free trial).
+  const annualProductId =
+    offeringsQuery.data?.current?.availablePackages.find(
+      (p) => p.identifier === "$rc_annual",
+    )?.product.identifier ?? null;
+
+  // Check whether the current Apple/Google account is still eligible for the
+  // introductory offer on the annual product.
+  //   true  — eligible (first-time subscriber, show free-trial paywall)
+  //   false — ineligible (already used the trial, show no-trial paywall)
+  //   null  — still loading or unknown (default to showing free-trial paywall)
+  const introEligibilityQuery = useQuery({
+    queryKey: ["revenuecat", "intro-eligibility", annualProductId],
+    queryFn: async (): Promise<boolean | null> => {
+      if (!annualProductId) return null;
+      const Purchases = getPurchases();
+      if (!Purchases) return null;
+      try {
+        const result = await Purchases.checkTrialOrIntroductoryPriceEligibility(
+          [annualProductId],
+        );
+        const eligibility = result[annualProductId] as
+          | { status?: number }
+          | undefined;
+        const status = eligibility?.status ?? 0;
+        if (status === 2) return true;  // INTRO_ELIGIBILITY_STATUS_ELIGIBLE
+        if (status === 1) return false; // INTRO_ELIGIBILITY_STATUS_INELIGIBLE
+        if (status === 3) return false; // INTRO_ELIGIBILITY_STATUS_NO_INTRO_OFFER_EXISTS
+        return null;                    // INTRO_ELIGIBILITY_STATUS_UNKNOWN → treat as eligible
+      } catch {
+        return null; // on error treat as unknown (show trial paywall)
+      }
+    },
+    // Only runs once offerings have loaded — which guarantees RC is initialized.
+    enabled: !!annualProductId,
+    staleTime: 300 * 1000,
+  });
+
   const purchaseMutation = useMutation({
     mutationFn: async (packageToPurchase: PurchasesPackage): Promise<CustomerInfo | null> => {
       if (!rcInitialized) throw new Error("RevenueCat is not initialized");
@@ -160,6 +199,8 @@ function useSubscriptionContext() {
   const isSubscribed =
     customerInfoQuery.data?.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
 
+  const introEligible: boolean | null = introEligibilityQuery.data ?? null;
+
   const purchasePackage = async (pkg: PurchasesPackage): Promise<CustomerInfo | null> => {
     const info = await purchaseMutation.mutateAsync(pkg);
     if (info) {
@@ -184,6 +225,7 @@ function useSubscriptionContext() {
     customerInfo: customerInfoQuery.data ?? null,
     offerings: offeringsQuery.data ?? null,
     isSubscribed,
+    introEligible,
     isLoading: customerInfoQuery.isLoading || offeringsQuery.isLoading,
     purchasePackage,
     restore,
@@ -202,6 +244,7 @@ const WEB_STUB: SubscriptionContextValue = {
   customerInfo: null,
   offerings: null,
   isSubscribed: false,
+  introEligible: null,
   isLoading: false,
   purchasePackage: async (): Promise<CustomerInfo | null> => {
     throw new Error("In-app purchases are not available on web");
