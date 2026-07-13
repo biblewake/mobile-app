@@ -25,19 +25,19 @@ const CONFIG: Record<PermissionKind, PermissionConfig> = {
     image: require("../../assets/images/notification.png"),
     title: "Never miss your wake-up",
     body: "Allow notifications so your Scripture alarms can reach you every morning, right on time.",
-    cta: "Enable notifications",
+    cta: "Continue",
   },
   alarm: {
     image: require("../../assets/images/alarm-clock.png"),
     title: "Wake up on time, every time",
     body: "Breaks through Sleep and Focus modes so your morning Scripture alarm always reaches you.",
-    cta: "Allow alarm sounds",
+    cta: "Continue",
   },
   camera: {
     image: require("../../assets/images/camera.png"),
     title: "Prove you're awake",
     body: "Bible Wake uses your camera to confirm you are awake and present while reciting your verse.",
-    cta: "Enable camera",
+    cta: "Continue",
   },
   review: {
     title: "Enjoying what you see?",
