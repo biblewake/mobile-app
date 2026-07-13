@@ -1386,10 +1386,8 @@ const styles = StyleSheet.create({
   /* ── PageNoTrial ── */
   noTrialContent: {
     flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    paddingBottom: 16,
-    gap: 28,
+    gap: 20,
+    paddingBottom: 0,
   },
   noTrialTitle: {
     fontSize: 34,
