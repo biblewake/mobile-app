@@ -342,36 +342,48 @@ function RootLayoutNav() {
   // its destination — the permanent black screen bug. Let the useEffect handle
   // all post-load redirects while the Stack stays mounted.
   if (onboardingComplete === null) return null;
-  // Subscription state is still loading — show a neutral spinner so we never
-  // render tabs (which would flash) while we wait for the query to settle.
-  if (onboardingComplete && !isAnonymous && subscriptionLoading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center" }}>
-        <ActivityIndicator size="large" color="#F97316" />
-      </View>
-    );
-  }
 
+  // Keep the Stack mounted at all times once onboardingComplete is resolved.
+  // Previously the subscription-loading spinner was returned early (before the
+  // Stack), which unmounted the entire navigator. Any mid-session state blip
+  // that briefly made subscriptionLoading=true (e.g. Supabase token refresh
+  // after an Apple IAP sheet dismissal triggering queryClient.clear()) would
+  // therefore destroy the Paywall component's internal page state, resetting
+  // the user back to Page A. The overlay pattern below keeps the Stack — and
+  // Paywall's page — alive while still blocking the tabs from flashing through.
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="onboarding"
-        options={{ headerShown: false, animation: "none" }}
-      />
-      <Stack.Screen
-        name="paywall"
-        options={{ headerShown: false, animation: "none" }}
-      />
-      <Stack.Screen
-        name="alarm-ringing"
-        options={{
-          headerShown: false,
-          presentation: "fullScreenModal",
-          animation: "fade",
-        }}
-      />
-    </Stack>
+    <View style={{ flex: 1 }}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="onboarding"
+          options={{ headerShown: false, animation: "none" }}
+        />
+        <Stack.Screen
+          name="paywall"
+          options={{ headerShown: false, animation: "none" }}
+        />
+        <Stack.Screen
+          name="alarm-ringing"
+          options={{
+            headerShown: false,
+            presentation: "fullScreenModal",
+            animation: "fade",
+          }}
+        />
+      </Stack>
+      {onboardingComplete && !isAnonymous && subscriptionLoading && (
+        <View style={{
+          position: "absolute",
+          top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: "#ffffff",
+          alignItems: "center",
+          justifyContent: "center",
+        }}>
+          <ActivityIndicator size="large" color="#F97316" />
+        </View>
+      )}
+    </View>
   );
 }
 
