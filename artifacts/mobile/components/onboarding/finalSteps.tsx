@@ -782,6 +782,7 @@ function PageNoTrial({
           </View>
         ))}
       </View>
+      <View style={{ flex: 1 }} />
       <PaywallBottom
         annualPkg={annualPkg}
         weeklyPkg={weeklyPkg}
