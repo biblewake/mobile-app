@@ -202,17 +202,32 @@ function useSubscriptionContext() {
   const introEligible: boolean | null = introEligibilityQuery.data ?? null;
 
   const purchasePackage = async (pkg: PurchasesPackage): Promise<CustomerInfo | null> => {
-    const info = await purchaseMutation.mutateAsync(pkg);
-    if (info) {
-      // Synchronously seed the cache so isSubscribed flips to true on the
-      // very next React render — before onComplete() triggers navigation.
-      // Without this, the async refetch schedules a re-render that may not
-      // have landed by the time the gatekeeper effect in _layout.tsx fires,
-      // causing it to see stale isSubscribed=false and redirect back to Page A.
-      queryClient.setQueryData(["revenuecat", "customer-info"], info);
-      await customerInfoQuery.refetch();
+    try {
+      const info = await purchaseMutation.mutateAsync(pkg);
+      if (info) {
+        // Synchronously seed the cache so isSubscribed flips to true on the
+        // very next React render — before onComplete() triggers navigation.
+        // Without this, the async refetch schedules a re-render that may not
+        // have landed by the time the gatekeeper effect in _layout.tsx fires,
+        // causing it to see stale isSubscribed=false and redirect back to Page A.
+        queryClient.setQueryData(["revenuecat", "customer-info"], info);
+        await customerInfoQuery.refetch();
+      }
+      return info;
+    } catch (err) {
+      // RevenueCat throws when the user tries to purchase a product they already
+      // own (Apple's "You're currently subscribed" popup → OK). If we can see
+      // they already have an active entitlement, return the cached info so the
+      // caller can proceed instead of surfacing a confusing error.
+      if (isSubscribed) {
+        const cached = customerInfoQuery.data ?? null;
+        if (cached) {
+          queryClient.setQueryData(["revenuecat", "customer-info"], cached);
+        }
+        return cached;
+      }
+      throw err;
     }
-    return info;
   };
 
   const restore = async (): Promise<CustomerInfo | null> => {

@@ -204,8 +204,8 @@ export function PaywallBottom({
             </View>
             <View>
               <Text style={[styles.planName, { color: OL.mutedForeground }]}>Yearly</Text>
-              {perWeekAnnual ? (
-                <Text style={[styles.planPriceBold, { color: OL.foreground }]}>{perWeekAnnual}</Text>
+              {annualPrice ? (
+                <Text style={[styles.planPriceBold, { color: OL.foreground }]}>{annualPrice}/year</Text>
               ) : null}
             </View>
           </View>
@@ -236,9 +236,11 @@ export function PaywallBottom({
         )}
       </Pressable>
 
-      {/* Yearly pricing note — show full annual price + per-week breakdown */}
+      {/* Pricing note below CTA */}
       {isYearly && annualPrice && perWeekAnnual ? (
         <Text style={styles.pricingNote}>{annualPrice} per year ({perWeekAnnual})</Text>
+      ) : !isYearly && weeklyPrice ? (
+        <Text style={styles.pricingNote}>Get access today for {weeklyPrice}/week</Text>
       ) : null}
 
       {/* Footer links */}
