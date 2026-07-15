@@ -212,19 +212,26 @@ function useSubscriptionContext() {
         // causing it to see stale isSubscribed=false and redirect back to Page A.
         queryClient.setQueryData(["revenuecat", "customer-info"], info);
         await customerInfoQuery.refetch();
+        return info;
       }
-      return info;
-    } catch (err) {
-      // RevenueCat throws when the user tries to purchase a product they already
-      // own (Apple's "You're currently subscribed" popup → OK). If we can see
-      // they already have an active entitlement, return the cached info so the
-      // caller can proceed instead of surfacing a confusing error.
+
+      // purchaseMutation resolves with null for TWO distinct cases:
+      //   1. User tapped Cancel on the native purchase sheet → stay on paywall (correct)
+      //   2. Apple shows "You're currently subscribed to this" → user taps OK
+      //      This is treated as userCancelled by RC, but the user IS already subscribed
+      //      and should be advanced past the paywall.
+      //
+      // Distinguish case 2 by checking the cached entitlement. If they already
+      // have premium, return the cached CustomerInfo so the caller can advance.
       if (isSubscribed) {
-        const cached = customerInfoQuery.data ?? null;
-        if (cached) {
-          queryClient.setQueryData(["revenuecat", "customer-info"], cached);
-        }
-        return cached;
+        return customerInfoQuery.data ?? null;
+      }
+      return null;
+    } catch (err) {
+      // Safety net: some RC versions throw instead of returning null for
+      // already-owned products. Handle the same way.
+      if (isSubscribed) {
+        return customerInfoQuery.data ?? null;
       }
       throw err;
     }
