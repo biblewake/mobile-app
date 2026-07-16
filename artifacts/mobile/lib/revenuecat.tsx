@@ -221,17 +221,37 @@ function useSubscriptionContext() {
       //      This is treated as userCancelled by RC, but the user IS already subscribed
       //      and should be advanced past the paywall.
       //
-      // Distinguish case 2 by checking the cached entitlement. If they already
-      // have premium, return the cached CustomerInfo so the caller can advance.
-      if (isSubscribed) {
-        return customerInfoQuery.data ?? null;
+      // Distinguish case 2 with a LIVE fetch from RC (not the stale cache).
+      // The cache may be empty/stale for returning users on cold launch who jump
+      // straight to step 30 (skipping step 28 where RC is normally initialized).
+      const Purchases = getPurchases();
+      if (Purchases && rcInitialized) {
+        try {
+          const fresh = await Purchases.getCustomerInfo();
+          if (fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined) {
+            // User is subscribed — seed cache so isSubscribed flips immediately.
+            queryClient.setQueryData(["revenuecat", "customer-info"], fresh);
+            return fresh;
+          }
+        } catch {
+          // getCustomerInfo failed — treat as genuine cancel
+        }
       }
       return null;
     } catch (err) {
       // Safety net: some RC versions throw instead of returning null for
-      // already-owned products. Handle the same way.
-      if (isSubscribed) {
-        return customerInfoQuery.data ?? null;
+      // already-owned products. Same live-fetch approach.
+      const Purchases = getPurchases();
+      if (Purchases && rcInitialized) {
+        try {
+          const fresh = await Purchases.getCustomerInfo();
+          if (fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined) {
+            queryClient.setQueryData(["revenuecat", "customer-info"], fresh);
+            return fresh;
+          }
+        } catch {
+          // ignore
+        }
       }
       throw err;
     }

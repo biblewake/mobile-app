@@ -23,7 +23,8 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 import { PaywallBottom } from "@/components/PaywallBottom";
-import { useSubscription } from "@/lib/revenuecat";
+import { initializeRevenueCat, useSubscription } from "@/lib/revenuecat";
+import { useQueryClient } from "@tanstack/react-query";
 import type { PurchasesPackage } from "react-native-purchases";
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -800,10 +801,29 @@ function PageNoTrial({
 export function Paywall({ onComplete }: { onComplete: () => void }) {
   const [page, setPage] = useState(0);
   const fade = useRef(new Animated.Value(1)).current;
-  const { offerings, purchasePackage, restore, isPurchasing, isRestoring, introEligible } = useSubscription();
+  const queryClient = useQueryClient();
+  const { offerings, purchasePackage, restore, isPurchasing, isRestoring, introEligible: introEligibleLive } = useSubscription();
 
-  // RC is now initialized earlier (step 28 onDone) so by the time the user
-  // reaches Page C the offerings fetch has already resolved. No init needed here.
+  // Ensure RC is initialized even when the user jumps straight to step 30
+  // (returning non-subscribed user who skips step 28 where RC is normally set up).
+  // initializeRevenueCat() is idempotent — safe to call multiple times.
+  useEffect(() => {
+    initializeRevenueCat();
+    void queryClient.invalidateQueries({ queryKey: ["revenuecat"] });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Lock the intro-eligibility value at the first definitive (non-null) answer.
+  // After a successful purchase the RC eligibility check refetches and returns
+  // INELIGIBLE — if that update were applied while the Paywall is still mounted
+  // (animation in progress), the component would switch from Pages A/B/C to
+  // PageNoTrial mid-flow. Locking prevents that race: once we know the user is
+  // eligible for a trial, we keep showing the trial flow for the component's
+  // entire lifetime.
+  const introEligibleRef = useRef<boolean | null>(null);
+  if (introEligibleLive !== null && introEligibleRef.current === null) {
+    introEligibleRef.current = introEligibleLive;
+  }
+  const introEligible = introEligibleRef.current;
 
   const annualPkg = offerings?.current?.availablePackages.find(
     (p) => p.identifier === "$rc_annual",
