@@ -211,6 +211,12 @@ function useSubscriptionContext() {
         // receipt-validation delay and can return no entitlement, overwriting
         // the correct purchase data and bouncing the user back to Part A.
         queryClient.setQueryData(["revenuecat", "customer-info"], info);
+        // Cancel any in-flight refetch (e.g. the AppState foreground refetch
+        // triggered when the Apple IAP sheet closes) so it cannot race against
+        // and overwrite the purchase result before the gatekeeper navigates to
+        // /(tabs). Without this, getCustomerInfo() called mid-purchase can
+        // resolve with no entitlement and flip isSubscribed back to false.
+        void queryClient.cancelQueries({ queryKey: ["revenuecat", "customer-info"] });
         return info;
       }
 
@@ -230,6 +236,7 @@ function useSubscriptionContext() {
           if (fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined) {
             // User is subscribed — seed cache so isSubscribed flips immediately.
             queryClient.setQueryData(["revenuecat", "customer-info"], fresh);
+            void queryClient.cancelQueries({ queryKey: ["revenuecat", "customer-info"] });
             return fresh;
           }
         } catch {
@@ -246,6 +253,7 @@ function useSubscriptionContext() {
           const fresh = await Purchases.getCustomerInfo();
           if (fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined) {
             queryClient.setQueryData(["revenuecat", "customer-info"], fresh);
+            void queryClient.cancelQueries({ queryKey: ["revenuecat", "customer-info"] });
             return fresh;
           }
         } catch {
