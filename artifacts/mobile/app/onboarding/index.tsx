@@ -237,10 +237,18 @@ export default function OnboardingNavigator() {
       // alarm creation failure should not block finishing onboarding
     }
     await completeOnboarding();
-    // Invalidate all cached queries so data loads immediately when the tabs
-    // mount — without this, stale null results from the pre-auth phase would
-    // linger until the app backgrounds and comes back to the foreground.
-    void queryClient.invalidateQueries();
+    // Invalidate all cached queries EXCEPT the RC customer-info cache.
+    // That cache was just seeded from the purchase result — a broad
+    // invalidateQueries() would immediately trigger Purchases.getCustomerInfo()
+    // which races with Apple's receipt-validation delay and can return no
+    // entitlement, flipping isSubscribed back to false and bouncing the user
+    // back to the paywall. All other queries (streak, alarms, etc.) are safe
+    // to invalidate so tabs load fresh data on first render.
+    void queryClient.invalidateQueries({
+      predicate: (query) =>
+        !(query.queryKey[0] === "revenuecat" &&
+          query.queryKey[1] === "customer-info"),
+    });
     router.replace("/(tabs)");
   }, [draft, addAlarm, completeOnboarding, queryClient, router]);
 

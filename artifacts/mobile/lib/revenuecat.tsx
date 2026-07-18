@@ -205,13 +205,12 @@ function useSubscriptionContext() {
     try {
       const info = await purchaseMutation.mutateAsync(pkg);
       if (info) {
-        // Synchronously seed the cache so isSubscribed flips to true on the
-        // very next React render — before onComplete() triggers navigation.
-        // Without this, the async refetch schedules a re-render that may not
-        // have landed by the time the gatekeeper effect in _layout.tsx fires,
-        // causing it to see stale isSubscribed=false and redirect back to Page A.
+        // Seed the cache immediately so isSubscribed flips to true before the
+        // gatekeeper effect in _layout.tsx fires. Do NOT refetch here — an
+        // immediate Purchases.getCustomerInfo() call races with Apple's sandbox
+        // receipt-validation delay and can return no entitlement, overwriting
+        // the correct purchase data and bouncing the user back to Part A.
         queryClient.setQueryData(["revenuecat", "customer-info"], info);
-        await customerInfoQuery.refetch();
         return info;
       }
 
