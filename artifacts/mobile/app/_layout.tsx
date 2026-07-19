@@ -184,31 +184,30 @@ function RootLayoutNav() {
       return;
     }
 
-    // Onboarding complete — block anonymous (guest) users from the main app.
-    // Anonymous Supabase sessions and the in-memory guest flag both count here.
-    // Redirect to onboarding so the user can sign in with Google or Apple.
+    // Wait for subscription to load before making any gating decision.
+    // Returning early keeps the Stack mounted (avoids black-screen trap).
+    if (subscriptionLoading) return;
+
+    // 1. SUBSCRIBED — let them in regardless of anonymous status.
+    //    An anonymous user who paid must reach /(tabs); checking isAnonymous
+    //    first would bounce them back to onboarding every time.
+    if (isSubscribed) {
+      if (inOnboarding || inPaywall) router.replace("/(tabs)");
+      return;
+    }
+
+    // 2. ANONYMOUS & NOT SUBSCRIBED — block from main app.
+    //    Redirect to onboarding so the user can sign in with Google or Apple
+    //    and then purchase (or restore) a subscription.
     if (isAnonymous) {
       if (!inOnboarding) router.replace("/onboarding");
       return;
     }
 
-    // Onboarding complete — check subscription status.
-    // Wait for the subscription query to finish loading before deciding.
-    if (subscriptionLoading) return;
-
-    if (!isSubscribed) {
-      // Send to onboarding (which jumps to the paywall at step 30) unless the
-      // user is already inside onboarding or on the standalone /paywall screen.
-      // The standalone paywall must remain reachable from Settings and other
-      // surfaces, so inPaywall is treated as a safe landing spot too.
-      if (!inOnboarding && !inPaywall) router.replace("/onboarding");
-      return;
-    }
-
-    // Subscribed — navigate to tabs if sitting on onboarding or paywall.
-    if (inOnboarding || inPaywall) {
-      router.replace("/(tabs)");
-    }
+    // 3. SIGNED-IN BUT NOT SUBSCRIBED — send to paywall.
+    //    The standalone /paywall screen remains reachable from Settings, so
+    //    inPaywall is treated as a safe landing spot too.
+    if (!inOnboarding && !inPaywall) router.replace("/onboarding");
   }, [onboardingComplete, isAnonymous, user, isGuest, isSubscribed, subscriptionLoading, segments, router]);
 
   // ── iOS: foreground handler — reschedule alarms + check AlarmKit payload ──
