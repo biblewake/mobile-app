@@ -409,7 +409,7 @@ function PageB({ onContinue }: PageBProps) {
         >
           <Text style={styles.ctaText}>Continue</Text>
         </Pressable>
-        <Text style={styles.pricingNote}>Just $0.76/week ($39.99 per year)</Text>
+        <Text style={styles.pricingNote}>$39.99/year (That's only $0.76/week)</Text>
       </View>
     </View>
   );
