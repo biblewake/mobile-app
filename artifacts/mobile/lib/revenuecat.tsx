@@ -11,8 +11,17 @@ const REVENUECAT_ANDROID_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_AP
 
 export const REVENUECAT_ENTITLEMENT_IDENTIFIER = "premium";
 
-/** Whether RevenueCat was successfully initialized this session. */
+/** Whether RevenueCat was successfully configured this session. */
 let rcInitialized = false;
+
+/**
+ * Set to true once initializeRevenueCat() has run to completion, whether
+ * configure() succeeded or failed. Used in the isLoading computation to
+ * distinguish "SDK not yet attempted" (transient — safe to defer routing)
+ * from "SDK attempted but configure failed" (settled — fail closed, redirect
+ * to paywall so access control is enforced).
+ */
+let rcAttempted = false;
 
 /**
  * Lazily load the native `react-native-purchases` module.
@@ -46,6 +55,7 @@ function getRevenueCatApiKey(): string | null {
 
 export function initializeRevenueCat() {
   // Web: native module is unavailable — skip entirely.
+  // WEB_STUB handles the subscription context on web; rcAttempted is irrelevant.
   if (Platform.OS === "web") return;
 
   // Guard against double-init: Purchases.configure() on iOS 26 / StoreKit2
@@ -55,6 +65,11 @@ export function initializeRevenueCat() {
   // rcInitialized is set to true on first successful configure(), so any
   // subsequent call (e.g. from a re-mounted provider) is a safe no-op.
   if (rcInitialized) return;
+
+  // Mark as attempted regardless of outcome. This lets isLoading in
+  // useSubscriptionContext distinguish "not yet tried" (keep waiting) from
+  // "tried but failed" (clear loading, route to paywall — fail closed).
+  rcAttempted = true;
 
   const apiKey = getRevenueCatApiKey();
   if (!apiKey) {
@@ -94,6 +109,7 @@ async function safeGetCustomerInfo(): Promise<CustomerInfo | null> {
 
 function useSubscriptionContext() {
   const queryClient = useQueryClient();
+
   const customerInfoQuery = useQuery({
     queryKey: ["revenuecat", "customer-info"],
     queryFn: safeGetCustomerInfo,
@@ -270,12 +286,37 @@ function useSubscriptionContext() {
     return info;
   };
 
+  // isLoading is true while RC hasn't settled yet. This covers three windows:
+  //
+  // 1. Initial query fetch in progress (customerInfoQuery.isLoading) — the
+  //    normal "first load" state.
+  //
+  // 2. RC not yet attempted AND no customer data — covers the gap between
+  //    the first queryFn call resolving instantly with null (rcInitialized=false
+  //    → safeGetCustomerInfo returns null) and initializeRevenueCat() running.
+  //    Without this, subscriptionLoading briefly becomes false and the routing
+  //    effect fires with isSubscribed=false, flashing the paywall for returning
+  //    subscribed users.
+  //
+  // 3. RC successfully configured AND a refetch is in progress with no data —
+  //    covers the window between queryClient.invalidateQueries() (called right
+  //    after initializeRevenueCat()) starting a refetch and that refetch
+  //    resolving with real customer data.
+  //
+  // Fail-closed: when rcAttempted=true but rcInitialized=false (configure
+  // failed / missing key), neither condition 2 nor 3 applies, isLoading clears
+  // after the next null-resolve refetch, and the routing effect correctly
+  // redirects to the paywall.
+  const pendingRcFetch =
+    (!rcAttempted && customerInfoQuery.data == null) ||
+    (rcInitialized && customerInfoQuery.isFetching && customerInfoQuery.data == null);
+
   return {
     customerInfo: customerInfoQuery.data ?? null,
     offerings: offeringsQuery.data ?? null,
     isSubscribed,
     introEligible,
-    isLoading: customerInfoQuery.isLoading || offeringsQuery.isLoading,
+    isLoading: customerInfoQuery.isLoading || offeringsQuery.isLoading || pendingRcFetch,
     purchasePackage,
     restore,
     isPurchasing: purchaseMutation.isPending,
