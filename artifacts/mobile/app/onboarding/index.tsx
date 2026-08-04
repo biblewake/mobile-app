@@ -60,6 +60,42 @@ import {
 import { ONBOARDING_ANSWERS_KEY } from "@/services/onboardingSync";
 import { initializeRevenueCat } from "@/lib/revenuecat";
 import { useQueryClient } from "@tanstack/react-query";
+import { mpTrack } from "@/lib/mixpanel";
+
+// Human-readable names for every onboarding step (used in analytics events).
+const ONBOARDING_STEP_NAMES: Record<number, string> = {
+  0:  "welcome",
+  1:  "quiz_morning_person",
+  2:  "quiz_age",
+  3:  "quiz_wake_obstacles",
+  4:  "insight_snooze_chart",
+  5:  "quiz_alarm_trust",
+  6:  "quiz_snooze_habit",
+  7:  "quiz_scripture_type",
+  8:  "insight_one_alarm",
+  9:  "quiz_spiritual_goals",
+  10: "quiz_faith_routines",
+  11: "quiz_verse_memory",
+  12: "quiz_motivation",
+  13: "insight_memorization_stat",
+  14: "quiz_commitment_level",
+  15: "quiz_bible_translation",
+  16: "insight_start_with_scripture",
+  17: "insight_faith_chart",
+  18: "typewriter",
+  19: "alarm_time_picker",
+  20: "alarm_days_picker",
+  21: "alarm_verse_picker",
+  22: "alarm_sound_picker",
+  23: "phone_demo",
+  24: "permissions_notifications",
+  25: "permissions_alarm",
+  26: "permissions_camera",
+  27: "signature",
+  28: "analysis",
+  29: "account_screen",
+  30: "paywall",
+};
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
 
@@ -178,8 +214,34 @@ export default function OnboardingNavigator() {
     }
   }, [step]);
 
+  // Mirror step into a ref so goNext can read the current value without
+  // adding `step` to its dependency array (which would change the callback
+  // identity on every step and force re-renders of every child that receives it).
+  const stepRef = useRef(step);
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+
+  // Fire "Onboarding Started" exactly once when the user first hits step 0.
+  const onboardingStartedRef = useRef(false);
+  useEffect(() => {
+    if (step === 0 && !onboardingComplete && !onboardingStartedRef.current) {
+      onboardingStartedRef.current = true;
+      mpTrack("Onboarding Started");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const goNext = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // Read the current step from the ref BEFORE calling setStep.
+    // mpTrack must not be called inside the state-updater function — updaters
+    // must be pure and may be called more than once in React StrictMode.
+    const completedStep = stepRef.current;
+    mpTrack("Onboarding Step Completed", {
+      step_number: completedStep,
+      step_name: ONBOARDING_STEP_NAMES[completedStep] ?? `step_${completedStep}`,
+    });
     setStep((s) => Math.min(s + 1, TOTAL_STEPS));
   }, []);
 

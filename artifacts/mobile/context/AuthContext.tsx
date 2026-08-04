@@ -30,6 +30,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { syncOnboardingAnswers } from "@/services/onboardingSync";
+import { mpIdentify, mpReset } from "@/lib/mixpanel";
 
 // Required for OAuth on native — allows the browser to close and return to the app
 WebBrowser.maybeCompleteAuthSession();
@@ -291,6 +292,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Fire-and-forget: push any locally-stored onboarding answers now that
       // a session exists (e.g. user skipped auth during onboarding).
       void syncOnboardingAnswers(supabase, userId);
+      // Identify user in Mixpanel (non-fatal — errors are swallowed inside mpIdentify).
+      mpIdentify(userId, {
+        email: user.email ?? undefined,
+        name:
+          user.user_metadata?.full_name ??
+          user.user_metadata?.name ??
+          undefined,
+      });
     })();
 
     return () => {
@@ -499,6 +508,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
     setIsGuest(false);
     setOnboardingComplete(false);
+    // Reset Mixpanel distinct_id so the next account's events are not merged
+    // with this user's profile (silently no-ops if Mixpanel never initialized).
+    mpReset();
     await supabase.auth.signOut();
     try {
       await AsyncStorage.removeItem(ONBOARDING_COMPLETE_KEY);

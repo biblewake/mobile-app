@@ -34,6 +34,7 @@ import {
   SubscriptionProvider,
   useSubscription,
 } from "@/lib/revenuecat";
+import { initMixpanel } from "@/lib/mixpanel";
 
 // ── Module-level: only TaskManager.defineTask calls are safe here ─────────────
 // All other native void-method calls are deferred to useEffect in RootLayout.
@@ -409,6 +410,9 @@ function RootLayout() {
     // a forced refetch rather than waiting for its normal staleTime to expire.
     initializeRevenueCat();
     queryClient.invalidateQueries({ queryKey: ["revenuecat"] });
+
+    // Initialize Mixpanel analytics (silent — no-ops on failure).
+    initMixpanel().catch(() => {});
 
     // Clear any stale AlarmKit "denied" flag written by the buggy configure()-before-auth path.
     clearStaleAlarmKitDenied().catch(() => {});

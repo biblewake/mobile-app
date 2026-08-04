@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { mpTrack } from "@/lib/mixpanel";
 import {
   ActivityIndicator,
   Alert,
@@ -152,8 +153,18 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
   const { signInWithGoogle, signInWithApple, signInAnonymously, session, isGuest } = useAuth();
   const [busy, setBusy] = useState<null | "google" | "apple" | "anon">(null);
 
-  // If a valid non-anonymous session already exists on mount, advance immediately.
-  // This covers the case where the user re-enters onboarding with an existing account.
+  // Records which provider the user most recently tapped. Null at mount so
+  // no tracking fires for existing sessions (returning users). Cleared to null
+  // after the first Sign Up Completed event fires, preventing duplicates.
+  const lastMethodRef = useRef<"google" | "apple" | "anonymous" | null>(null);
+
+  // Track the screen appearing once on mount (no sign-in state required).
+  useEffect(() => {
+    mpTrack("Account Screen Viewed");
+  }, []);
+
+  // Advance immediately if a real non-anonymous session already exists on mount
+  // (returning authenticated user). No Sign Up Completed — this is not a new sign-up.
   useEffect(() => {
     if (session && !session.user?.is_anonymous) {
       onContinue();
@@ -162,20 +173,53 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Advance when a real (non-anonymous) session arrives after mount, or when
-  // the guest flag is set (non-Supabase dev path).
+  // Non-Supabase anonymous path (Expo Go / unconfigured): isGuest is set
+  // synchronously inside signInAnonymously(), and React batches the state
+  // update into the next render. Guard with === "anonymous" so a stale
+  // lastMethodRef from a prior failed Google/Apple attempt is never used
+  // to misattribute this anonymous completion.
   useEffect(() => {
-    if ((session && !session.user?.is_anonymous) || isGuest) onContinue();
+    if (!isGuest) return;
+    if (lastMethodRef.current === "anonymous") {
+      mpTrack("Sign Up Completed", { method: "anonymous" });
+      lastMethodRef.current = null;
+    }
+    onContinue();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, isGuest]);
+  }, [isGuest]);
 
-  // Fallback: subscribe directly to Supabase auth state changes so that PKCE
-  // session delivery (Google sign-in) triggers onContinue() even if the
-  // AuthContext → AccountScreen prop chain has a timing gap.
+  // Supabase auth state changes — covers three cases:
+  //   1. Google/Apple: PKCE session arrives asynchronously after OAuth redirect.
+  //      lastMethodRef is "google"/"apple" → track + advance.
+  //   2. Supabase anonymous: session arrives with is_anonymous === true.
+  //      lastMethodRef is "anonymous" → track + advance.
+  //   3. Existing session (returning user on mount, or token refresh):
+  //      lastMethodRef is null → skip tracking entirely, just advance if real.
+  //
+  // Clearing lastMethodRef after tracking prevents a duplicate event if the
+  // listener fires more than once for the same sign-in event.
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, newSession) => {
-        if (newSession && !newSession.user?.is_anonymous) {
+        if (!newSession) return;
+
+        const isAnon = newSession.user?.is_anonymous === true;
+
+        if (!isAnon) {
+          // Real (non-anonymous) session arrived.
+          if (lastMethodRef.current) {
+            // User tapped a button → new sign-up.
+            mpTrack("Sign Up Completed", { method: lastMethodRef.current });
+            lastMethodRef.current = null;
+          }
+          // Always advance — covers returning users whose session resolved
+          // via this listener rather than the mount-time check.
+          onContinue();
+        } else if (isAnon && lastMethodRef.current === "anonymous") {
+          // Supabase anonymous sign-in succeeded (signInAnonymously() never
+          // re-throws, so we rely on this listener to confirm actual success).
+          mpTrack("Sign Up Completed", { method: "anonymous" });
+          lastMethodRef.current = null;
           onContinue();
         }
       }
@@ -186,6 +230,9 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
 
   const run = async (provider: "google" | "apple") => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // Set the method BEFORE the async call so the onAuthStateChange listener
+    // above can attribute the event correctly when the session resolves.
+    lastMethodRef.current = provider;
     setBusy(provider);
     try {
       if (provider === "google") await signInWithGoogle();
@@ -193,19 +240,36 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
     } catch {
       // surfaced by AuthContext
     } finally {
+      // Clear unconditionally after the async call completes.
+      //
+      // Success path: Supabase fires onAuthStateChange during the PKCE
+      // exchange (supabase.auth.exchangeCodeForSession is awaited inside
+      // signInWithGoogle/signInWithApple), so the listener has already read
+      // lastMethodRef and set it to null before we reach this line. The null
+      // assignment here is a harmless no-op for that case.
+      //
+      // Cancelled / failed path: no auth-state change fires, so the ref
+      // would otherwise stay set and risk false attribution on the next
+      // auth event (e.g. a background token refresh). Clearing here prevents
+      // that stale value from polluting a later Sign Up Completed event.
+      lastMethodRef.current = null;
       setBusy(null);
     }
   };
 
   const runAnon = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // Set the method BEFORE the async call so the listener / isGuest effect
+    // above can track correctly. Do NOT track or call onContinue() here:
+    // signInAnonymously() swallows its own errors and never re-throws, so
+    // we cannot distinguish success from failure at this call-site. Instead,
+    // the onAuthStateChange listener fires onContinue() when the Supabase
+    // anonymous session actually arrives, and the isGuest effect handles the
+    // non-Supabase path. Both are guarded by lastMethodRef.
+    lastMethodRef.current = "anonymous";
     setBusy("anon");
     try {
       await signInAnonymously();
-      // Call onContinue() directly — do not rely on the reactive useEffect.
-      // The anonymous Supabase session sets user.is_anonymous === true, which
-      // would not satisfy the useEffect condition above.
-      onContinue();
     } catch {
       // surfaced by AuthContext
     } finally {
@@ -500,6 +564,7 @@ function PageC({
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const pkg = isYearly ? annualPkg : weeklyPkg;
     if (!pkg) return;
+    mpTrack("Subscription Started", { plan: isYearly ? "annual" : "weekly" });
     if (__DEV__) {
       setPendingPkg(pkg);
       setConfirmVisible(true);
@@ -804,6 +869,11 @@ export function Paywall({ onComplete }: { onComplete: () => void }) {
   const queryClient = useQueryClient();
   const { offerings, purchasePackage, restore, isPurchasing, isRestoring, introEligible: introEligibleLive } = useSubscription();
 
+  // Track paywall viewed once on mount.
+  useEffect(() => {
+    mpTrack("Paywall Viewed");
+  }, []);
+
   // Ensure RC is initialized even when the user jumps straight to step 30
   // (returning non-subscribed user who skips step 28 where RC is normally set up).
   // initializeRevenueCat() is idempotent — safe to call multiple times.
@@ -841,7 +911,7 @@ export function Paywall({ onComplete }: { onComplete: () => void }) {
     setPage(next);
   };
 
-  // Purchase and restore — called only from Page C (PaywallBottom).
+  // Purchase and restore — called from Page C and PageNoTrial (via PaywallBottom).
   const handlePurchase = async (pkg: PurchasesPackage) => {
     try {
       const info = await purchasePackage(pkg);
@@ -850,7 +920,20 @@ export function Paywall({ onComplete }: { onComplete: () => void }) {
       // already-owned receipt — in those cases the cache/gatekeeper will redirect
       // automatically once isSubscribed settles, so calling onComplete() here with
       // stale state would cause the redirect-to-Page-A race condition.
-      if (info) onComplete();
+      if (info) {
+        const isAnnual = pkg.identifier === "$rc_annual";
+        const intro = pkg.product.introPrice as
+          | { priceString?: string; periodNumberOfUnits?: number }
+          | null
+          | undefined;
+        mpTrack("Subscription Completed", {
+          plan: isAnnual ? "annual" : "weekly",
+          price: pkg.product.price,
+          currency: pkg.product.currencyCode,
+          has_trial: !!intro,
+        });
+        onComplete();
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong.";
       Alert.alert("Purchase Failed", msg);
