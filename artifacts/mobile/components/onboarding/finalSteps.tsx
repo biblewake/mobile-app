@@ -21,6 +21,7 @@ import { PhoneDemoVideo } from "@/components/onboarding/PhoneDemoVideo";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useAuth } from "@/context/AuthContext";
+import { useFeatureFlag } from "@/hooks/useFeatureFlag";
 import { supabase } from "@/lib/supabase";
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 import { PaywallBottom } from "@/components/PaywallBottom";
@@ -152,6 +153,7 @@ export function AnalysisScreen({ onDone }: { onDone: () => void }) {
 export function AccountScreen({ onContinue }: { onContinue: () => void }) {
   const { signInWithGoogle, signInWithApple, signInAnonymously, session, isGuest } = useAuth();
   const [busy, setBusy] = useState<null | "google" | "apple" | "anon">(null);
+  const showGuestLogin = useFeatureFlag("show_guest_login");
 
   // Records which provider the user most recently tapped. Null at mount so
   // no tracking fires for existing sessions (returning users). Cleared to null
@@ -336,19 +338,21 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
         </Pressable>
       </View>
 
-      {/* Anonymous skip link */}
-      <Pressable
-        disabled={busy !== null}
-        onPress={() => { void runAnon(); }}
-        hitSlop={10}
-        style={({ pressed }) => [styles.anonLink, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        {busy === "anon" ? (
-          <ActivityIndicator size="small" color={OL.mutedForeground} />
-        ) : (
-          <Text style={styles.anonLinkText}>Continue without an account</Text>
-        )}
-      </Pressable>
+      {/* Anonymous skip link — hidden when show_guest_login flag is off */}
+      {showGuestLogin && (
+        <Pressable
+          disabled={busy !== null}
+          onPress={() => { void runAnon(); }}
+          hitSlop={10}
+          style={({ pressed }) => [styles.anonLink, { opacity: pressed ? 0.6 : 1 }]}
+        >
+          {busy === "anon" ? (
+            <ActivityIndicator size="small" color={OL.mutedForeground} />
+          ) : (
+            <Text style={styles.anonLinkText}>Continue without an account</Text>
+          )}
+        </Pressable>
+      )}
 
     </View>
   );
