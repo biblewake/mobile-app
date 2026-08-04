@@ -58,6 +58,7 @@ import {
   SNOOZE_RISING,
 } from "@/components/onboarding/content";
 import { ONBOARDING_ANSWERS_KEY } from "@/services/onboardingSync";
+import { fetchVerseByReference } from "@/services/verseService";
 import { initializeRevenueCat } from "@/lib/revenuecat";
 import { useQueryClient } from "@tanstack/react-query";
 import { mpTrack } from "@/lib/mixpanel";
@@ -169,7 +170,7 @@ function WelcomeScreen() {
 /* ── Main navigator ──────────────────────────────────────────────────────── */
 export default function OnboardingNavigator() {
   const router = useRouter();
-  const { completeOnboarding, session, onboardingComplete } = useAuth();
+  const { completeOnboarding, session, onboardingComplete, user, updateProfile } = useAuth();
   const { addAlarm } = useAlarms();
   const queryClient = useQueryClient();
   const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
@@ -279,6 +280,38 @@ export default function OnboardingNavigator() {
 
   const finish = useCallback(async () => {
     const { wakeTime, days, verse, verseMode, soundId } = draft;
+
+    // ── Resolve the user's Bible translation from their onboarding answer ──
+    // Options: "KJV" | "NIV" | "ESV" | "NKJV" | "NLT" | "Not sure"
+    // "Not sure" → fall back to NIV.
+    const rawTranslation = answers["bible_translation"];
+    const resolvedTranslation =
+      rawTranslation && rawTranslation !== "Not sure" ? rawTranslation : "NIV";
+
+    // Persist the translation to AsyncStorage so the guest path and
+    // alarm-ringing can read it immediately without waiting for a profile fetch.
+    await AsyncStorage.setItem("@bible_wake_preferred_translation", resolvedTranslation).catch(() => {});
+
+    // Persist to Supabase profile so Settings and verse pickers read it correctly
+    // on future launches (once the profile is fetched post-login).
+    if (user) {
+      void updateProfile({ preferred_translation: resolvedTranslation });
+    }
+
+    // ── Fetch the verse text in the user's chosen translation ──
+    // The local BIBLE_VERSES constant uses NIV text. For any other translation
+    // we call the verse service to get accurate text. Falls back to the local
+    // text on network failure so alarm creation never blocks onboarding.
+    let verseText = verse?.text ?? "";
+    if (verse && resolvedTranslation !== "NIV") {
+      try {
+        const fetched = await fetchVerseByReference(verse.ref, resolvedTranslation);
+        verseText = fetched.text;
+      } catch {
+        // non-fatal: use the cached local NIV text as fallback
+      }
+    }
+
     try {
       addAlarm({
         hour: wakeTime.hour,
@@ -287,7 +320,7 @@ export default function OnboardingNavigator() {
         days,
         name: "Morning Alarm",
         verseRef: verse?.ref ?? "",
-        verseText: verse?.text ?? "",
+        verseText,
         enabled: true,
         alarmType: verse ? "verse" : "normal",
         scheduleType: "scheduled",
@@ -312,7 +345,7 @@ export default function OnboardingNavigator() {
           query.queryKey[1] === "customer-info"),
     });
     router.replace("/(tabs)");
-  }, [draft, addAlarm, completeOnboarding, queryClient, router]);
+  }, [draft, answers, user, updateProfile, addAlarm, completeOnboarding, queryClient, router]);
 
   // ── Progress + continue-enabled ──────────────────────────────────────────
   const progress = step / TOTAL_STEPS;

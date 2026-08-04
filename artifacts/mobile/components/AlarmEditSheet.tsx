@@ -34,6 +34,8 @@ import {
   getSoundsByCategory,
 } from "@/constants/alarmSounds";
 import { fetchVerseByReference, suggestVerse, VersePassage } from "@/services/verseService";
+import { useAuth } from "@/context/AuthContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -195,6 +197,8 @@ interface AlarmEditSheetProps {
   alarmType?: "verse" | "normal";
 }
 
+const TRANSLATION_STORAGE_KEY = "@bible_wake_preferred_translation";
+
 export default function AlarmEditSheet({
   visible,
   onClose,
@@ -205,6 +209,20 @@ export default function AlarmEditSheet({
 }: AlarmEditSheetProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { profile, user } = useAuth();
+
+  // For guest users (no Supabase session), read translation from AsyncStorage.
+  // Signed-in users get it from profile?.preferred_translation below.
+  const [guestTranslation, setGuestTranslation] = useState<string>("NIV");
+  useEffect(() => {
+    if (!user) {
+      AsyncStorage.getItem(TRANSLATION_STORAGE_KEY)
+        .then((val) => { if (val) setGuestTranslation(val); })
+        .catch(() => {});
+    }
+  }, [user]);
+  // The translation to use for all verse service calls in this sheet.
+  const preferredTranslation = profile?.preferred_translation || guestTranslation;
 
   const mainTranslateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
@@ -628,7 +646,7 @@ export default function AlarmEditSheet({
                       setAiError("");
                       setAiPassage(null);
                       try {
-                        const result = await fetchVerseByReference(aiRef.trim());
+                        const result = await fetchVerseByReference(aiRef.trim(), preferredTranslation);
                         setAiPassage(result);
                       } catch {
                         setAiError("Could not find that verse. Check the reference and try again.");
@@ -646,7 +664,7 @@ export default function AlarmEditSheet({
                       setAiError("");
                       setAiPassage(null);
                       try {
-                        const result = await fetchVerseByReference(aiRef.trim());
+                        const result = await fetchVerseByReference(aiRef.trim(), preferredTranslation);
                         setAiPassage(result);
                       } catch {
                         setAiError("Could not find that verse. Check the reference and try again.");
@@ -696,7 +714,7 @@ export default function AlarmEditSheet({
                   setAiPassage(null);
                   setAiRef("");
                   try {
-                    const result = await suggestVerse(aiTheme ?? undefined);
+                    const result = await suggestVerse(aiTheme ?? undefined, preferredTranslation);
                     setAiPassage(result);
                   } catch {
                     setAiError("Could not suggest a verse. Please try again.");
