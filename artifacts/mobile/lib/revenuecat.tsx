@@ -95,16 +95,26 @@ export function initializeRevenueCat() {
   }
 }
 
-/** Safe wrapper — returns null instead of throwing if RC is not initialized. */
+/**
+ * Fetches CustomerInfo from RevenueCat.
+ *
+ * Returns null (as a successful query result) when RC is not yet initialized —
+ * this is the expected pre-init placeholder; the routing guard treats data==null
+ * as "still loading" in that window.
+ *
+ * After RC is initialized, errors are allowed to propagate so that TanStack
+ * Query can retry and eventually reach a terminal error state. The routing
+ * guard checks !customerInfoQuery.isError to exit loading on failure (fail
+ * closed — routes to paywall).  If we caught and returned null here instead,
+ * the query would always succeed with null post-init and the loading gate
+ * would never clear for a user whose device can't reach RevenueCat.
+ */
 async function safeGetCustomerInfo(): Promise<CustomerInfo | null> {
   if (!rcInitialized) return null;
   const Purchases = getPurchases();
   if (!Purchases) return null;
-  try {
-    return await Purchases.getCustomerInfo();
-  } catch {
-    return null;
-  }
+  // Let errors propagate — TanStack Query handles retries and error state.
+  return await Purchases.getCustomerInfo();
 }
 
 function useSubscriptionContext() {
@@ -286,30 +296,41 @@ function useSubscriptionContext() {
     return info;
   };
 
-  // isLoading is true while RC hasn't settled yet. This covers three windows:
+  // isLoading is true while RC hasn't settled yet. This covers two windows:
   //
-  // 1. Initial query fetch in progress (customerInfoQuery.isLoading) — the
-  //    normal "first load" state.
+  // 1. RC not yet attempted — safeGetCustomerInfo() returns null immediately
+  //    (because !rcInitialized), so customerInfoQuery.isLoading clears almost
+  //    instantly. We must keep isLoading=true until initializeRevenueCat() has
+  //    run so the routing effect never sees (isSubscribed=false, isLoading=false)
+  //    and mistakenly redirects a subscribed user to the paywall.
   //
-  // 2. RC not yet attempted AND no customer data — covers the gap between
-  //    the first queryFn call resolving instantly with null (rcInitialized=false
-  //    → safeGetCustomerInfo returns null) and initializeRevenueCat() running.
-  //    Without this, subscriptionLoading briefly becomes false and the routing
-  //    effect fires with isSubscribed=false, flashing the paywall for returning
-  //    subscribed users.
+  // 2. RC successfully configured but data is still null AND no terminal error —
+  //    covers the window between initializeRevenueCat() setting rcInitialized=true
+  //    (a synchronous module-level write, invisible to React) and the refetch
+  //    triggered by invalidateQueries() resolving with real CustomerInfo.
   //
-  // 3. RC successfully configured AND a refetch is in progress with no data —
-  //    covers the window between queryClient.invalidateQueries() (called right
-  //    after initializeRevenueCat()) starting a refetch and that refetch
-  //    resolving with real customer data.
+  //    The previous formula gated this on isFetching=true, but a React render
+  //    can fire between rcInitialized=true being written and isFetching becoming
+  //    true (React Query processes the invalidation asynchronously). In that
+  //    render the old formula evaluated pendingRcFetch=false, clearing isLoading
+  //    while data was still null — causing a paywall flash for subscribed users
+  //    on cold launch.
   //
-  // Fail-closed: when rcAttempted=true but rcInitialized=false (configure
-  // failed / missing key), neither condition 2 nor 3 applies, isLoading clears
-  // after the next null-resolve refetch, and the routing effect correctly
-  // redirects to the paywall.
+  //    getCustomerInfo() always returns a non-null CustomerInfo object (from RC's
+  //    disk cache or network) for both subscribed and unsubscribed users when RC
+  //    is working correctly. data==null therefore reliably means "no real answer
+  //    yet" — UNLESS the query has reached a terminal error state (isError=true),
+  //    in which case all retries are exhausted and we must exit the loading gate
+  //    so the routing effect can fail closed and redirect to the paywall.
+  //
+  // Fail-closed cases — pendingRcFetch resolves to false, routing fires:
+  //   • rcAttempted=true, rcInitialized=false (configure failed / missing key):
+  //     neither condition applies; next null-resolve clears isLoading → paywall.
+  //   • rcInitialized=true, getCustomerInfo() failed after retries (isError=true):
+  //     condition 2 is false; isLoading clears → paywall.
   const pendingRcFetch =
-    (!rcAttempted && customerInfoQuery.data == null) ||
-    (rcInitialized && customerInfoQuery.isFetching && customerInfoQuery.data == null);
+    !rcAttempted ||
+    (rcInitialized && customerInfoQuery.data == null && !customerInfoQuery.isError);
 
   return {
     customerInfo: customerInfoQuery.data ?? null,
