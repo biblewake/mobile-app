@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Animated,
   Dimensions,
   Image,
@@ -170,7 +171,15 @@ function WelcomeScreen() {
 /* ── Main navigator ──────────────────────────────────────────────────────── */
 export default function OnboardingNavigator() {
   const router = useRouter();
-  const { completeOnboarding, session, onboardingComplete, user, updateProfile } = useAuth();
+  const {
+    completeOnboarding,
+    session,
+    onboardingComplete,
+    user,
+    updateProfile,
+    reviewAccess,
+    reviewAccessLoading,
+  } = useAuth();
   const { addAlarm } = useAlarms();
   const queryClient = useQueryClient();
   const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
@@ -346,6 +355,27 @@ export default function OnboardingNavigator() {
     });
     router.replace("/(tabs)");
   }, [draft, answers, user, updateProfile, addAlarm, completeOnboarding, queryClient, router]);
+
+  const hasAndroidReviewAccess =
+    Platform.OS === "android" && reviewAccess;
+  const reviewFinishStartedRef = useRef(false);
+
+  // A newly signed-in Google reviewer completes the normal setup, then skips
+  // Paywall Pages A/B/C. Existing completed accounts are redirected by the
+  // root gate instead, avoiding duplicate alarm creation.
+  useEffect(() => {
+    if (
+      step !== 30 ||
+      onboardingComplete ||
+      !hasAndroidReviewAccess ||
+      reviewFinishStartedRef.current
+    ) {
+      return;
+    }
+
+    reviewFinishStartedRef.current = true;
+    void finish();
+  }, [step, onboardingComplete, hasAndroidReviewAccess, finish]);
 
   // ── Progress + continue-enabled ──────────────────────────────────────────
   const progress = step / TOTAL_STEPS;
@@ -619,6 +649,16 @@ export default function OnboardingNavigator() {
 
       // Paywall (was 31, now 30)
       case 30:
+        if (
+          Platform.OS === "android" &&
+          (reviewAccessLoading || hasAndroidReviewAccess)
+        ) {
+          return (
+            <View style={styles.centeredBody}>
+              <ActivityIndicator size="large" color={ONBOARDING_ORANGE} />
+            </View>
+          );
+        }
         return <Paywall onComplete={finish} />;
 
       default:

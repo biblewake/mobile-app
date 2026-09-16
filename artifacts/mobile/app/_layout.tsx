@@ -119,10 +119,24 @@ function GestureWrapper({ children }: { children: React.ReactNode }) {
 
 
 function RootLayoutNav() {
-  const { onboardingComplete, isAnonymous, user, isGuest } = useAuth();
+  const {
+    onboardingComplete,
+    isAnonymous,
+    user,
+    isGuest,
+    reviewAccess,
+    reviewAccessLoading,
+  } = useAuth();
   const { isSubscribed, isLoading: subscriptionLoading } = useSubscription();
   const segments = useSegments();
   const router = useRouter();
+  const hasAndroidReviewAccess =
+    Platform.OS === "android" && !isAnonymous && reviewAccess;
+  const reviewAccessDecisionLoading =
+    Platform.OS === "android" &&
+    !!user &&
+    !isAnonymous &&
+    reviewAccessLoading;
 
   // ── Query cache lifecycle: clear on sign-out, invalidate on sign-in ─────────
   // prevUserIdRef starts as `undefined` (uninitialized sentinel) so the first
@@ -185,6 +199,21 @@ function RootLayoutNav() {
       return;
     }
 
+    // Resolve the account-scoped Android review grant before treating a
+    // signed-in user as unsubscribed. This prevents a one-frame redirect into
+    // the paywall while the grant is still loading.
+    if (reviewAccessDecisionLoading) {
+      return;
+    }
+
+    // Google Play's designated review account bypasses the entire subscription
+    // sequence on Android. RevenueCat remains authoritative for every other
+    // account and platform.
+    if (hasAndroidReviewAccess) {
+      if (inOnboarding || inPaywall) router.replace("/(tabs)");
+      return;
+    }
+
     // Wait for subscription to load before making any gating decision.
     // Returning early keeps the Stack mounted (avoids black-screen trap).
     if (subscriptionLoading) return;
@@ -209,7 +238,20 @@ function RootLayoutNav() {
     //    The standalone /paywall screen remains reachable from Settings, so
     //    inPaywall is treated as a safe landing spot too.
     if (!inOnboarding && !inPaywall) router.replace("/onboarding");
-  }, [onboardingComplete, isAnonymous, user, isGuest, isSubscribed, subscriptionLoading, segments, router]);
+  }, [
+    onboardingComplete,
+    isAnonymous,
+    user,
+    isGuest,
+    reviewAccess,
+    reviewAccessLoading,
+    reviewAccessDecisionLoading,
+    hasAndroidReviewAccess,
+    isSubscribed,
+    subscriptionLoading,
+    segments,
+    router,
+  ]);
 
   // ── iOS: foreground handler — reschedule alarms + check AlarmKit payload ──
   // Combined into one AppState listener to handle both cold launch and warm
@@ -372,7 +414,10 @@ function RootLayoutNav() {
           }}
         />
       </Stack>
-      {onboardingComplete && !isAnonymous && subscriptionLoading && (
+      {onboardingComplete &&
+        !isAnonymous &&
+        (reviewAccessDecisionLoading ||
+          (subscriptionLoading && !hasAndroidReviewAccess)) && (
         <View style={{
           position: "absolute",
           top: 0, left: 0, right: 0, bottom: 0,

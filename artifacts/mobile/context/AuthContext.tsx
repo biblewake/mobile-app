@@ -19,6 +19,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { Alert, AppState, AppStateStatus, Platform } from "react-native";
@@ -63,6 +64,10 @@ interface AuthContextType {
    * considered anonymous.
    */
   isAnonymous: boolean;
+  /** Account-scoped, server-managed exception for the Google Play Android reviewer. */
+  reviewAccess: boolean;
+  /** True while the current signed-in account's review grant is being resolved. */
+  reviewAccessLoading: boolean;
   /** Mark onboarding done — persists the flag and flips the gate. */
   completeOnboarding: () => Promise<void>;
   /** Update a subset of the user's profile (persists to Supabase and updates local state). */
@@ -81,6 +86,8 @@ const AuthContext = createContext<AuthContextType>({
   onboardingComplete: null,
   isGuest: false,
   isAnonymous: false,
+  reviewAccess: false,
+  reviewAccessLoading: false,
   completeOnboarding: async () => {},
   updateProfile: async () => {},
   signInWithGoogle: async () => {},
@@ -209,12 +216,45 @@ async function fetchProfile(userId: string): Promise<UserProfile | null> {
   return data ?? null;
 }
 
+/** Fetch the current account's read-only Android review grant. */
+async function fetchReviewAccess(userId: string): Promise<boolean> {
+  const query = (async () => {
+    const { data, error } = await supabase
+      .from("review_access_grants")
+      .select("enabled, platform")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (error) {
+      if (__DEV__) {
+        console.warn("[BibleWake] Failed to load review access:", error.message);
+      }
+      return false;
+    }
+
+    return data?.enabled === true && data.platform === "android";
+  })();
+
+  // Access checks must settle even if the network request hangs. Timeout is
+  // fail-closed: an unavailable grant can never unlock the app.
+  return await Promise.race([
+    query,
+    new Promise<boolean>((resolve) => {
+      setTimeout(() => resolve(false), 5000);
+    }),
+  ]);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
+  const [reviewAccess, setReviewAccess] = useState(false);
+  const [reviewAccessLoading, setReviewAccessLoading] = useState(false);
+  const authUserIdRef = useRef<string | null>(null);
+  const reviewAccessRequestRef = useRef(0);
   const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(
     null
   );
@@ -249,22 +289,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // effect below, which runs after this callback has already returned and the
   // lock has been released.
   useEffect(() => {
+    const applySession = (nextSession: Session | null) => {
+      const nextUser = nextSession?.user ?? null;
+      const nextUserId = nextUser?.id ?? null;
+
+      if (authUserIdRef.current !== nextUserId) {
+        authUserIdRef.current = nextUserId;
+        setReviewAccess(false);
+        setReviewAccessLoading(
+          nextUserId !== null && nextUser?.is_anonymous !== true
+        );
+      }
+
+      setSession(nextSession);
+      setUser(nextUser);
+      if (!nextUser) {
+        setProfile(null);
+      }
+      setIsLoading(false);
+    };
+
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setIsLoading(false);
+      applySession(session);
     });
 
     // Listen for changes — no awaited Supabase calls in this body, see note above.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (!session?.user) {
-          setProfile(null);
-        }
-        setIsLoading(false);
+        applySession(session);
       }
     );
 
@@ -280,6 +333,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // auth event including token refreshes) so this runs exactly once per
   // login/signup rather than on every render or refresh.
   const userId = user?.id ?? null;
+
+  // Resolve review access independently from profile/migration setup so the
+  // route gate can make a prompt decision without waiting on unrelated work.
+  useEffect(() => {
+    if (!userId || user?.is_anonymous === true) {
+      setReviewAccess(false);
+      setReviewAccessLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    const refresh = async (blockUntilResolved: boolean) => {
+      const requestId = ++reviewAccessRequestRef.current;
+      if (blockUntilResolved) {
+        // Fail closed while checking. This is important when an administrator
+        // revokes a previously-enabled grant while the app is backgrounded.
+        setReviewAccess(false);
+        setReviewAccessLoading(true);
+      }
+
+      const enabled = await fetchReviewAccess(userId);
+      if (
+        !cancelled &&
+        requestId === reviewAccessRequestRef.current &&
+        authUserIdRef.current === userId
+      ) {
+        setReviewAccess(enabled);
+        setReviewAccessLoading(false);
+      }
+    };
+
+    void refresh(true);
+
+    const subscription = AppState.addEventListener(
+      "change",
+      (state: AppStateStatus) => {
+        if (state === "active") {
+          void refresh(true);
+        }
+      }
+    );
+
+    return () => {
+      cancelled = true;
+      subscription.remove();
+    };
+  }, [userId, user?.is_anonymous]);
+
   useEffect(() => {
     if (!userId || !user) return;
     let cancelled = false;
@@ -507,6 +609,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setProfile(null);
     setIsGuest(false);
+    setReviewAccess(false);
+    setReviewAccessLoading(false);
     setOnboardingComplete(false);
     // Reset Mixpanel distinct_id so the next account's events are not merged
     // with this user's profile (silently no-ops if Mixpanel never initialized).
@@ -530,6 +634,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isGuest,
         isAnonymous,
+        reviewAccess,
+        reviewAccessLoading,
         onboardingComplete,
         completeOnboarding,
         updateProfile,
