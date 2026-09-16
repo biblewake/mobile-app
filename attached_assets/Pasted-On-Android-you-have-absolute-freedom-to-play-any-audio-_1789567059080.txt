@@ -1,0 +1,62 @@
+On Android, you have absolute freedom to play any audio file you want and completely design the alarm screen from scratch. Because you are building the interface as a standard Android screen, there are no layout restrictions like there are on iOS.
+Here is exactly how both features work under the hood on Android:
+## 1. Playing a Specific Alarm Sound
+To play a custom sound, you bundle the audio file directly inside your app and stream it through the device's physical alarm hardware channel.
+
+* File Location: Place your custom audio file (e.g., alarm_tone.mp3 or .wav) inside your project's res/raw/ directory.
+* The Code: You use Android's MediaPlayer class. To ensure the sound plays even if the user has their media volume turned all the way down, you must force the audio to route through the system alarm channel using AudioAttributes.
+
+MediaPlayer mediaPlayer = MediaPlayer.create(context, R.raw.alarm_tone);
+mediaPlayer.setAudioAttributes(
+    new AudioAttributes.Builder()
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+        .setUsage(AudioAttributes.USAGE_ALARM) // Routes to physical alarm volume slider
+        .build()
+);
+mediaPlayer.setLooping(true);
+mediaPlayer.start();
+
+
+* Bypassing Do Not Disturb (DND): If the phone is in strict DND mode, MediaPlayer might be silenced. To guarantee it rings, you must tie the alarm playback to a high-priority Android Notification Channel configured with NotificationManager.IMPORTANCE_HIGH and bypass DND settings.
+
+------------------------------
+## 2. Customizing the Alarm Screen
+Unlike iOS, which forces you to use a standard lock-screen banner, Android allows you to build a 100% custom full-screen UI (with custom graphics, swipe gestures, math puzzles to wake up, etc.) that renders right over the system lock screen.
+To make your custom screen appear over a locked device, you must configure three components:
+## Step A: Manifest Permissions
+You must declare that your app intends to interrupt the user with a full-screen display by adding this to your AndroidManifest.xml:
+
+<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+<uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+
+## Step B: Activity Configuration
+In the [AndroidManifest.xml](https://medium.com/@davidcabreracepeda/android-manifest-best-worst-practices-62068b1aba61), configure the specific Activity (screen) you built for your alarm so it is allowed to show when the device is locked:
+
+<activity 
+    android:name=".AlarmScreenActivity"
+    android:showOnLockScreen="true"
+    android:showWhenLocked="true"
+    android:turnScreenOn="true"
+    android:launchMode="singleInstance">
+</activity>
+
+## Step C: Window Manager Flags (Inside the Code)
+Inside the onCreate method of your AlarmScreenActivity, you must tell the Android OS window manager to dismiss the keyguard lock and turn the physical screen hardware on:
+
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+    setShowWhenLocked(true);
+    setTurnScreenOn(true);
+    KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+    if (km != null) {
+        km.requestDismissKeyguard(this, null);
+    }
+} else {
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+            | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+            | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+}
+
+Once these steps are implemented, your custom layout will launch seamlessly, letting you design whatever wake-up experience you want.
+Are you writing this Android app using native Java/Kotlin, or are you implementing this via a cross-platform framework like React Native / Flutter? I can provide the exact background receiver architecture for your specific setup.
+
