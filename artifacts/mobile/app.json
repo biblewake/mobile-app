@@ -39,6 +39,11 @@
     "android": {
       "package": "com.tinochiwara.biblewake",
       "versionCode": 1,
+      "splash": {
+        "image": "./assets/images/splash-android.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#1C1C1C"
+      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#1C1C1C"
