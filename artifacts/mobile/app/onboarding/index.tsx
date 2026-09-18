@@ -19,7 +19,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAuth } from "@/context/AuthContext";
 import { useAlarms } from "@/context/AlarmContext";
 import { supabase } from "@/lib/supabase";
-import { BibleVerse } from "@/constants/verses";
+import { BibleVerse, BIBLE_VERSES } from "@/constants/verses";
 import {
   BackArrow,
   ContinueButton,
@@ -42,7 +42,6 @@ import {
   DaysGrid,
   SoundPickerInline,
   TimePicker,
-  VersePickerInline,
   WakeTime,
 } from "@/components/onboarding/alarmSetup";
 import { PermissionScreen } from "@/components/onboarding/permissionSteps";
@@ -88,7 +87,7 @@ const ONBOARDING_STEP_NAMES: Record<number, string> = {
   18: "typewriter",
   19: "alarm_time_picker",
   20: "alarm_days_picker",
-  21: "alarm_verse_picker",
+  21: "alarm_verse_picker", // Retired; preserved for historical Mixpanel data.
   22: "alarm_sound_picker",
   23: "phone_demo",
   24: "permissions_notifications",
@@ -113,9 +112,18 @@ interface AlarmDraft {
   soundId?: string;
 }
 
+const DEFAULT_ONBOARDING_VERSE = BIBLE_VERSES.find(
+  (verse) => verse.ref === "John 3:16",
+);
+
+if (!DEFAULT_ONBOARDING_VERSE) {
+  throw new Error("John 3:16 is required for the onboarding alarm.");
+}
+
 const DEFAULT_DRAFT: AlarmDraft = {
   wakeTime: { hour: 6, minute: 30, isPM: false },
   days: [false, true, true, true, true, true, false],
+  verse: DEFAULT_ONBOARDING_VERSE,
   verseMode: "memory",
 };
 
@@ -254,6 +262,9 @@ export default function OnboardingNavigator() {
       step_name: ONBOARDING_STEP_NAMES[completedStep] ?? `step_${completedStep}`,
     });
     setStep((s) => {
+      // Step 21 (verse picker) is retired. Keep the surrounding step numbers
+      // stable so historical Mixpanel step data remains comparable.
+      if (s === 20) return 22;
       // Android onboarding is notification-only for alarm delivery. USE_EXACT_ALARM
       // is install-time and must never be presented as user-grantable.
       if (Platform.OS === "android" && s === 24) return 26;
@@ -263,6 +274,7 @@ export default function OnboardingNavigator() {
 
   const goBack = useCallback(() => {
     setStep((s) => {
+      if (s === 22) return 20;
       if (Platform.OS === "android" && s === 26) return 24;
       return Math.max(s - 1, 0);
     });
@@ -410,7 +422,6 @@ export default function OnboardingNavigator() {
     }
     if (step === 13) return countUpDone;
     if (step === 20) return draft.days.some(Boolean);
-    if (step === 21) return Boolean(draft.verse);
     if (step === 22) return Boolean(draft.soundId);
     if (step === 27) return hasSignature;
     return true;
@@ -570,20 +581,6 @@ export default function OnboardingNavigator() {
                 onChange={(days) => setDraft((d) => ({ ...d, days }))}
               />
             </View>
-          </View>
-        );
-
-      // Alarm — verse (multi-stage picker)
-      case 21:
-        return (
-          <View style={styles.flexBody}>
-            <StepQuestion title="Choose your verse" />
-            <VersePickerInline
-              selectedRef={draft.verse?.ref}
-              onSelect={(verse, mode) =>
-                setDraft((d) => ({ ...d, verse, verseMode: mode }))
-              }
-            />
           </View>
         );
 
