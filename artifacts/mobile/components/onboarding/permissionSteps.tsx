@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Haptics from "expo-haptics";
+import { Haptics } from "@/lib/haptics";
 import * as Notifications from "expo-notifications";
 import * as StoreReview from "expo-store-review";
 import { Camera } from "expo-camera";

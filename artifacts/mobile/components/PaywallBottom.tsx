@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
+import { Haptics } from "@/lib/haptics";
 import type { PurchasesPackage } from "react-native-purchases";
 
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";

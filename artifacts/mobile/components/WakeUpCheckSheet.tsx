@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as Haptics from "expo-haptics";
+import { Haptics } from "@/lib/haptics";
 import { useColors } from "@/hooks/useColors";
 import BottomSheet from "@/components/BottomSheet";
 

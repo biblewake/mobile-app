@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
+import { Haptics } from "@/lib/haptics";
 import { Audio } from "expo-av";
 import { BibleVerse, BIBLE_VERSES } from "@/constants/verses";
 import {

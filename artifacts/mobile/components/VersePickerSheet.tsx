@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { BlurView } from "expo-blur";
-import * as Haptics from "expo-haptics";
+import { Haptics } from "@/lib/haptics";
 import { useColors } from "@/hooks/useColors";
 import { BibleVerse, BIBLE_VERSES } from "@/constants/verses";
 import BottomSheet from "@/components/BottomSheet";

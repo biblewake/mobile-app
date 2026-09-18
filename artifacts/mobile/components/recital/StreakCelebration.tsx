@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import LottieView from "lottie-react-native";
-import * as Haptics from "expo-haptics";
+import { Haptics } from "@/lib/haptics";
 import WeekDots from "@/components/WeekDots";
 import { useAlarms } from "@/context/AlarmContext";
 

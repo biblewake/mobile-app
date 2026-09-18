@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
+import { Haptics } from "@/lib/haptics";
 
 /** Bible Wake onboarding accent color. */
 export const ONBOARDING_ORANGE = "#FF9000";

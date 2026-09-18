@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
-import * as Haptics from "expo-haptics";
+import { Haptics } from "@/lib/haptics";
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";

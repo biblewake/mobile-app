@@ -13,7 +13,7 @@ import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import * as Sharing from "expo-sharing";
-import * as Haptics from "expo-haptics";
+import { Haptics } from "@/lib/haptics";
 import { captureRef } from "react-native-view-shot";
 
 const GRADIENTS: [string, string][] = [
