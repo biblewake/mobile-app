@@ -29,6 +29,8 @@ import { supabase } from "@/lib/supabase";
 import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
 import TroubleshootSheet from "@/components/TroubleshootSheet";
 import BottomSheet from "@/components/BottomSheet";
+import { useAlarmPermission } from "@/hooks/useAlarmPermission";
+import { openAndroidAppSettings } from "@/lib/androidAlarmPermissions";
 
 const TRANSLATION_OPTIONS = ["NIV", "ESV", "KJV", "NKJV", "NLT", "CSB", "AMP"];
 const TRANSLATION_STORAGE_KEY = "@bible_wake_preferred_translation";
@@ -132,6 +134,7 @@ export default function SettingsScreen() {
   const [troubleshootVisible, setTroubleshootVisible] = useState(false);
   const [translationSheetVisible, setTranslationSheetVisible] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const { hasPermission: liveNotificationPermission } = useAlarmPermission();
 
   const paddingTop = insets.top + (Platform.OS === "web" ? 67 : 16);
 
@@ -307,7 +310,7 @@ export default function SettingsScreen() {
             { backgroundColor: colors.card, shadowColor: colors.foreground },
           ]}
         >
-          <SettingsRow
+          {Platform.OS !== "android" && <SettingsRow
             colors={colors}
             isFirst
             icon={
@@ -327,7 +330,7 @@ export default function SettingsScreen() {
               />
             }
             onPress={openAppSettings}
-          />
+          />}
           <SettingsRow
             colors={colors}
             icon={
@@ -426,14 +429,18 @@ export default function SettingsScreen() {
             label="Notifications"
             trailing={
               <Switch
-                value={notificationsEnabled}
+                value={Platform.OS === "android" ? liveNotificationPermission : notificationsEnabled}
                 onValueChange={(v) => {
                   Haptics.selectionAsync();
                   setNotificationsEnabled(v);
                   if (!v) {
                     Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
                   }
-                  Linking.openURL("app-settings:").catch(() => {});
+                  if (Platform.OS === "android") {
+                    void openAndroidAppSettings();
+                  } else {
+                    Linking.openURL("app-settings:").catch(() => {});
+                  }
                 }}
                 trackColor={{ false: colors.border, true: colors.blue }}
                 thumbColor="#fff"

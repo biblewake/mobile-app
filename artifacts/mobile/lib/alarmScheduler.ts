@@ -23,6 +23,18 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import { Alarm } from "@/context/AlarmContext";
+import {
+  canScheduleAndroidExactAlarms,
+  cancelNativeAndroidAlarm,
+  isNativeAndroidAlarmAvailable,
+  scheduleNativeAndroidAlarm,
+} from "@/lib/androidAlarmNative";
+import {
+  assertAndroidSchedulingCapabilities,
+  nextWeeklyAlarmDate,
+  resolveAndroidSoundName,
+  to24Hour,
+} from "@/lib/androidAlarmLogic";
 
 // On iOS 26+, alarm scheduling is handled entirely by AlarmKit (alarmKitScheduler.ts).
 // scheduleAlarmNotifications is a no-op on iOS so alarms are never double-fired.
@@ -147,6 +159,76 @@ export async function scheduleAlarmNotifications(alarm: Alarm): Promise<void> {
   // iOS 26+: AlarmKit handles all alarm scheduling — do not double-fire via notifications.
   if (Platform.OS === "ios") return;
   if (Platform.OS === "web") return;
+  // This is also called by reboot/background restoration, where there is no
+  // preceding UI permission gate. Never claim an alarm was scheduled when
+  // Android notifications are currently blocked.
+  if (Platform.OS === "android") {
+    const permission = await Notifications.getPermissionsAsync();
+    assertAndroidSchedulingCapabilities({
+      nativeSchedulerAvailable: isNativeAndroidAlarmAvailable,
+      exactAlarmCapable: await canScheduleAndroidExactAlarms(),
+      notificationsGranted: permission.status === "granted",
+    });
+    await cancelNativeAndroidAlarm(alarm.id);
+    if (!alarm.enabled) return;
+    const hour24 = to24Hour(alarm.hour, alarm.isPM);
+    const soundName = resolveAndroidSoundName(alarm.soundId);
+    const now = new Date();
+    const dates: Array<{ date: Date; weekday: number }> = [];
+    if (alarm.scheduleType === "one-time" || !alarm.days.some(Boolean)) {
+      const date = new Date(now);
+      date.setHours(hour24, alarm.minute, 0, 0);
+      if (date <= now) date.setDate(date.getDate() + 1);
+      dates.push({ date, weekday: -1 });
+    } else {
+      for (let day = 0; day < 7; day++) {
+        if (!alarm.days[day]) continue;
+        const date = new Date(now);
+        date.setHours(hour24, alarm.minute, 0, 0);
+        date.setDate(now.getDate() + ((day - now.getDay() + 7) % 7));
+        if (date <= now) date.setDate(date.getDate() + 7);
+        dates.push({ date, weekday: day + 1 });
+      }
+    }
+    const scheduled: string[] = [];
+    try {
+      for (const { date, weekday } of dates) {
+        const id = `${alarm.id}:${date.getTime()}`;
+        await scheduleNativeAndroidAlarm({
+          id,
+          alarmId: alarm.id,
+          at: date,
+          type: "verse",
+          soundName,
+          vibrate: true,
+          weekday,
+          hour: hour24,
+          minute: alarm.minute,
+        });
+        scheduled.push(id);
+        if (alarm.wakeUpCheck) {
+          const followUp = new Date(date.getTime() + 10 * 60 * 1000);
+          const followUpId = `${id}:wakeup`;
+          await scheduleNativeAndroidAlarm({
+            id: followUpId,
+            alarmId: alarm.id,
+            at: followUp,
+            type: "wakeup",
+            soundName,
+            vibrate: true,
+            weekday: weekday > 0 ? followUp.getDay() + 1 : -1,
+            hour: followUp.getHours(),
+            minute: followUp.getMinutes(),
+          });
+          scheduled.push(followUpId);
+        }
+      }
+    } catch (error) {
+      await Promise.all(scheduled.map((id) => cancelNativeAndroidAlarm(id).catch(() => {})));
+      throw error;
+    }
+    return;
+  }
 
   await cancelAlarmNotifications(alarm.id);
   if (!alarm.enabled) return;
@@ -168,12 +250,6 @@ export async function scheduleAlarmNotifications(alarm: Alarm): Promise<void> {
     // most Focus modes (Sleep, Work, etc.) without special Apple entitlements.
     sound: "default" as const,
     interruptionLevel: "timeSensitive" as const,
-    // Android: post to the max-importance alarm channel so the notification is
-    // eligible for full-screen intent (lock-screen alarm overlay) and bypasses Doze.
-    ...(Platform.OS === "android" && {
-      categoryIdentifier: "alarm",
-      channelId: ANDROID_ALARM_CHANNEL_ID,
-    }),
   };
 
   const mainContent: Notifications.NotificationContentInput = {
@@ -294,6 +370,9 @@ export async function scheduleAlarmNotifications(alarm: Alarm): Promise<void> {
   }
 }
 
+/** Pure 24-hour conversion shared by scheduling and deterministic tests. */
+export { nextWeeklyAlarmDate, to24Hour } from "@/lib/androidAlarmLogic";
+
 /**
  * Finds the next concrete Date on which a weekly-repeating alarm would fire,
  * given a 24-hour time and the Bible Wake `days` array (index 0 = Sunday).
@@ -301,17 +380,5 @@ export async function scheduleAlarmNotifications(alarm: Alarm): Promise<void> {
  * itself (each day already gets its own WEEKLY trigger above).
  */
 function nextWeeklyOccurrence(hour24: number, minute: number, days: boolean[]): Date {
-  const now = new Date();
-  for (let daysAhead = 0; daysAhead <= 7; daysAhead++) {
-    const candidate = new Date();
-    candidate.setHours(hour24, minute, 0, 0);
-    candidate.setDate(candidate.getDate() + daysAhead);
-    if (days[candidate.getDay()] && candidate > now) {
-      return candidate;
-    }
-  }
-  const fallback = new Date();
-  fallback.setHours(hour24, minute, 0, 0);
-  fallback.setDate(fallback.getDate() + 7);
-  return fallback;
+  return nextWeeklyAlarmDate(hour24, minute, days);
 }

@@ -10,6 +10,7 @@ import {
   requestAlarmKitPermission,
   persistAlarmKitAuthStatus,
 } from "@/lib/alarmKitScheduler";
+import { Platform } from "react-native";
 
 export type PermissionKind = "notifications" | "alarm" | "camera" | "review";
 
@@ -69,6 +70,12 @@ export function PermissionScreen({
           },
         });
       } else if (kind === "alarm") {
+        // Android uses USE_EXACT_ALARM, which is granted at install time for
+        // qualifying alarm-clock apps. There is no user prompt or special
+        // access screen to show.
+        if (Platform.OS === "android") {
+          return;
+        }
         // Set the flag BEFORE requesting permission so the foreground listener
         // in useAlarmPermission knows it is safe to check from this point on.
         await AsyncStorage.setItem("@bible_wake_has_prompted_alarm", "true").catch(() => {});

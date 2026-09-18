@@ -15,14 +15,16 @@ import {
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Haptics } from "@/lib/haptics";
-import * as IntentLauncher from "expo-intent-launcher";
 import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
-
+import {
+  openAndroidAppSettings,
+  openAndroidFullScreenSettings,
+} from "@/lib/androidAlarmPermissions";
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
 
-export type AlarmPermissionType = "notification" | "exactAlarm" | "alarmKit";
+export type AlarmPermissionType = "notification" | "fullScreen" | "alarmKit";
 
 interface AlarmPermissionSheetProps {
   visible: boolean;
@@ -40,11 +42,11 @@ const CONTENT: Record<
       "Bible Wake needs notification permission to ring your alarms. Without it, alarms you set will never fire.",
     buttonLabel: "Open Settings",
   },
-  exactAlarm: {
-    title: "Exact Alarms Disabled",
+  fullScreen: {
+    title: "Full-screen Alarms Disabled",
     subtitle:
-      'Bible Wake needs permission to schedule exact alarms. Without it, your alarms may fire late or not at all. Tap below to open "Alarms & reminders" and enable it for Bible Wake.',
-    buttonLabel: "Open Alarm Settings",
+      "Bible Wake can still notify you, but Android will show the alarm as a heads-up notification instead of opening the alarm screen over your lock screen.",
+    buttonLabel: "Open Full-screen Settings",
   },
   alarmKit: {
     title: "Alarm Access Denied",
@@ -102,14 +104,10 @@ export default function AlarmPermissionSheet({
 
   const handleOpenSettings = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    if (permissionType === "exactAlarm" && Platform.OS === "android") {
-      try {
-        await IntentLauncher.startActivityAsync(
-          "android.settings.REQUEST_SCHEDULE_EXACT_ALARM"
-        );
-      } catch {
-        Linking.openSettings();
-      }
+    if (permissionType === "fullScreen" && Platform.OS === "android") {
+      await openAndroidFullScreenSettings();
+    } else if (permissionType === "notification" && Platform.OS === "android") {
+      await openAndroidAppSettings();
     } else {
       Linking.openSettings();
     }
@@ -120,7 +118,7 @@ export default function AlarmPermissionSheet({
     onClose();
   };
 
-  const sheetHeight = permissionType === "exactAlarm" ? 460 + insets.bottom : 420 + insets.bottom;
+  const sheetHeight = 420 + insets.bottom;
 
   return (
     <Modal

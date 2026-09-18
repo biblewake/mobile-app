@@ -14,6 +14,7 @@ import { useAlarms } from "@/context/AlarmContext";
 import { supabase } from "@/lib/supabase";
 import { recordWakeEvent } from "@/lib/wakeHistory";
 import { useActiveVerseBackground } from "@/hooks/useActiveVerseBackground";
+import { claimCompletionOnce } from "@/lib/androidAlarmLogic";
 
 type Step =
   | "reciteVisible"
@@ -85,6 +86,7 @@ export default function RecitalFlow({
   } | null>(null);
 
   const wakeUpAttemptsRef = useRef(0);
+  const completionHandledRef = useRef(false);
 
   const alarm = alarms.find((a) => a.id === alarmId);
   const effectiveVerseMode = verseMode ?? alarm?.verseMode ?? "memory";
@@ -144,8 +146,10 @@ export default function RecitalFlow({
   };
 
   const handleSuccessContinue = () => {
+    if (!claimCompletionOnce(completionHandledRef)) return;
     if (isWakeUpFollowUp) {
       persistWakeEvent({ wakeUpCheckCompleted: true });
+      onAlarmStop?.();
       onDismiss();
       return;
     }
@@ -166,6 +170,10 @@ export default function RecitalFlow({
     // Normal (non-verse) alarms have no verse to show — dismiss straight
     // from the streak celebration instead of routing through VerseCard.
     if (alarmType === "normal") {
+      if (!completionHandledRef.current) {
+        completionHandledRef.current = true;
+        onAlarmStop?.();
+      }
       onDismiss();
       return;
     }

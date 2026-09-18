@@ -19,6 +19,12 @@ import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { getSoundById } from "@/constants/alarmSounds";
 import RecitalFlow from "@/components/recital/RecitalFlow";
+import { stopNativeAndroidAlarm } from "@/lib/androidAlarmNative";
+import {
+  findAlarmByRequestedId,
+  shouldConsumeOneTimeAlarm,
+} from "@/lib/androidAlarmLogic";
+import { requestAndroidDeviceUnlock } from "@/lib/androidKeyguard";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SLIDE_THRESHOLD = SCREEN_WIDTH * 0.55;
@@ -45,8 +51,8 @@ function formatClock(date: Date) {
 export default function AlarmRingingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ alarmId: string; type: "verse" | "wakeup"; isTest?: string; fromAlarmKit?: string }>();
-  const { alarms } = useAlarms();
+  const params = useLocalSearchParams<{ alarmId: string; type: "verse" | "wakeup"; isTest?: string; fromAlarmKit?: string; nativeOccurrence?: string }>();
+  const { alarms, markOneTimeAlarmConsumed } = useAlarms();
   const { user, profile } = useAuth();
   const now = useCurrentTime();
   const [guestTranslation, setGuestTranslation] = useState<string>("NIV");
@@ -62,7 +68,21 @@ export default function AlarmRingingScreen() {
   }, [user, profile]);
   const { time, ampm } = formatClock(now);
 
-  const alarm = alarms.find((a) => a.id === params.alarmId) ?? alarms[0] ?? null;
+  // Never substitute another alarm on a cold launch. A notification can carry
+  // an alarm id while the provider is still hydrating; rendering null until
+  // that exact record is available prevents completing the wrong alarm.
+  const alarm = findAlarmByRequestedId(alarms, params.alarmId);
+  const isTest = params.isTest === "true";
+
+  useEffect(() => {
+    if (alarm && shouldConsumeOneTimeAlarm({
+      scheduleType: alarm.scheduleType,
+      isTest,
+      isNativeOccurrence: params.nativeOccurrence === "true",
+    })) {
+      markOneTimeAlarmConsumed(alarm.id);
+    }
+  }, [alarm?.id, alarm?.scheduleType, isTest, markOneTimeAlarmConsumed, params.nativeOccurrence]);
   // Whether this specific ring is the wake-up-check follow-up (a separate
   // event that fires ~10 minutes after the main alarm) as opposed to the main
   // alarm itself. This is derived ONLY from the "_wakeup" suffix / follow-up
@@ -82,6 +102,7 @@ export default function AlarmRingingScreen() {
   const [phase, setPhase] = useState<"ringing" | "recital">(fromAlarmKit ? "recital" : "ringing");
 
   const soundRef = useRef<Audio.Sound | null>(null);
+  const alarmStopRef = useRef(false);
 
   const thumbX = useRef(new Animated.Value(0)).current;
   const trackOpacity = useRef(new Animated.Value(1)).current;
@@ -90,6 +111,10 @@ export default function AlarmRingingScreen() {
   useEffect(() => {
     let mounted = true;
     const playAlarm = async () => {
+      if (!alarm) return;
+      // Android playback is owned by the foreground AlarmService. Starting a
+      // second expo-av player here would layer duplicate audio over the service.
+      if (Platform.OS === "android" && !isTest) return;
       try {
         // Configure the audio session before playback.
         // staysActiveInBackground + DoNotMix causes expo-av to acquire an
@@ -129,9 +154,12 @@ export default function AlarmRingingScreen() {
       soundRef.current?.unloadAsync().catch(() => {});
       soundRef.current = null;
     };
-  }, []);
+  }, [alarm, isTest]);
 
   const stopAlarm = async () => {
+    if (!isTest) await stopNativeAndroidAlarm().catch(() => {});
+    if (alarmStopRef.current) return;
+    alarmStopRef.current = true;
     try {
       await soundRef.current?.stopAsync();
       await soundRef.current?.unloadAsync();
@@ -162,8 +190,16 @@ export default function AlarmRingingScreen() {
               useNativeDriver: true,
             }),
           ]).start(() => {
-            setSlid(true);
-            setPhase("recital");
+            void (async () => {
+              if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) {
+                thumbX.setValue(0);
+                trackOpacity.setValue(1);
+                return;
+              }
+              await stopAlarm();
+              setSlid(true);
+              setPhase("recital");
+            })();
           });
         } else {
           Animated.spring(thumbX, {
@@ -177,11 +213,14 @@ export default function AlarmRingingScreen() {
     })
   ).current;
 
-  const handleDismiss = () => {
+  const handleDismiss = async () => {
+    if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) return;
+    await stopAlarm();
     router.back();
   };
 
   const handleReturnToRinging = async () => {
+    alarmStopRef.current = false;
     setPhase("ringing");
     setSlid(false);
     thumbX.setValue(0);
@@ -210,6 +249,7 @@ export default function AlarmRingingScreen() {
   };
 
   if (phase === "recital") {
+    if (!alarm) return <View style={styles.container} />;
     return (
       <RecitalFlow
         alarmId={alarm?.id ?? ""}

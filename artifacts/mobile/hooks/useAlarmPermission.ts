@@ -3,16 +3,19 @@ import { AppState, AppStateStatus, PermissionsAndroid, Platform } from "react-na
 import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { syncAlarmKitAuthIfDenied } from "@/lib/alarmKitScheduler";
+import { getAndroidFullScreenIntentAllowed } from "@/lib/androidAlarmPermissions";
 
 const HAS_PROMPTED_ALARM_KEY = "@bible_wake_has_prompted_alarm";
 
 export function useAlarmPermission(): {
   hasPermission: boolean;
   hasExactAlarmPermission: boolean;
+  hasFullScreenIntentPermission: boolean;
   alarmKitAuthorized: boolean;
 } {
   const [hasPermission, setHasPermission] = useState(true);
   const [hasExactAlarmPermission, setHasExactAlarmPermission] = useState(true);
+  const [hasFullScreenIntentPermission, setHasFullScreenIntentPermission] = useState(true);
   const [alarmKitAuthorized, setAlarmKitAuthorized] = useState(true);
   const isChecking = useRef(false);
 
@@ -30,13 +33,18 @@ export function useAlarmPermission(): {
 
       if (Platform.OS === "android" && Number(Platform.Version) >= 31) {
         try {
+          // USE_EXACT_ALARM is install-time and not user grantable. Keep this
+          // as a diagnostic only; never send users to Alarms & reminders.
           const granted = await PermissionsAndroid.check(
-            "android.permission.SCHEDULE_EXACT_ALARM" as Parameters<typeof PermissionsAndroid.check>[0]
+            "android.permission.USE_EXACT_ALARM" as Parameters<typeof PermissionsAndroid.check>[0]
           );
           setHasExactAlarmPermission(granted);
         } catch {
           setHasExactAlarmPermission(true);
         }
+        setHasFullScreenIntentPermission(await getAndroidFullScreenIntentAllowed());
+      } else if (Platform.OS !== "android") {
+        setHasFullScreenIntentPermission(true);
       }
 
       if (Platform.OS === "ios") {
@@ -80,5 +88,10 @@ export function useAlarmPermission(): {
     return () => sub.remove();
   }, []);
 
-  return { hasPermission, hasExactAlarmPermission, alarmKitAuthorized };
+  return {
+    hasPermission,
+    hasExactAlarmPermission,
+    hasFullScreenIntentPermission,
+    alarmKitAuthorized,
+  };
 }

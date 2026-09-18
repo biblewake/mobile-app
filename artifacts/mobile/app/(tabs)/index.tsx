@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Alert,
   Image,
   Linking,
   Platform,
@@ -27,6 +28,9 @@ import VerseCard from "@/components/VerseCard";
 import { BIBLE_VERSES } from "@/constants/verses";
 import { getSoundById } from "@/constants/alarmSounds";
 import { supabase } from "@/lib/supabase";
+import AlarmPermissionSheet, {
+  type AlarmPermissionType,
+} from "@/components/AlarmPermissionSheet";
 
 interface TodayVerseState {
   ref: string;
@@ -80,15 +84,21 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const isNativeTabs = useIsNativeTabs();
   const { alarms, toggleAlarm, addAlarm, updateAlarm, streak, getNextAlarm, completedDaysThisWeek } = useAlarms();
-  const { hasPermission, hasExactAlarmPermission, alarmKitAuthorized } = useAlarmPermission();
+  const {
+    hasPermission,
+    hasFullScreenIntentPermission,
+    alarmKitAuthorized,
+  } = useAlarmPermission();
   const allPermissionsGranted =
     hasPermission &&
-    hasExactAlarmPermission &&
+    (Platform.OS !== "android" || hasFullScreenIntentPermission) &&
     (Platform.OS !== "ios" || alarmKitAuthorized);
   const { user, profile } = useAuth();
   const [showAddAlarm, setShowAddAlarm] = useState(false);
   const [editingAlarm, setEditingAlarm] = useState<import("@/context/AlarmContext").Alarm | null>(null);
   const [todayVerse, setTodayVerse] = useState<TodayVerseState | null>(null);
+  const [permissionSheetType, setPermissionSheetType] =
+    useState<AlarmPermissionType | null>(null);
   const { data: activeBackgroundUrl } = useActiveVerseBackground();
 
   const todayIndex = new Date().getDay();
@@ -201,7 +211,17 @@ export default function HomeScreen() {
         {!allPermissionsGranted && (
           <Pressable
             style={[styles.permBanner, { backgroundColor: "#FF3B3012", borderColor: "#FF3B3030" }]}
-            onPress={() => void Linking.openSettings()}
+            onPress={() => {
+              const type: AlarmPermissionType =
+                !hasPermission
+                  ? "notification"
+                  : Platform.OS === "android" && !hasFullScreenIntentPermission
+                  ? "fullScreen"
+                  : Platform.OS === "ios" && !alarmKitAuthorized
+                  ? "alarmKit"
+                  : "notification";
+              setPermissionSheetType(type);
+            }}
           >
             <View style={styles.permBannerIcon}>
               <Image
@@ -216,10 +236,14 @@ export default function HomeScreen() {
                   ? "Alarm Access Denied"
                   : Platform.OS === "ios" && !alarmKitAuthorized
                   ? "Alarm Access Denied"
+                  : Platform.OS === "android" && !hasFullScreenIntentPermission
+                  ? "Full-screen alarms disabled"
                   : "Exact Alarms Disabled"}
               </Text>
               <Text style={[styles.permBannerSub, { color: colors.mutedForeground }]}>
-                Tap to grant permission and enable alarms
+                {Platform.OS === "android" && !hasFullScreenIntentPermission && hasPermission
+                  ? "Tap to restore lock-screen alarm access"
+                  : "Tap to grant permission and enable alarms"}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color="#FF3B30" />
@@ -255,7 +279,11 @@ export default function HomeScreen() {
                   value={nextAlarm.enabled}
                   onValueChange={() => {
                     Haptics.selectionAsync();
-                    toggleAlarm(nextAlarm.id);
+                    void toggleAlarm(nextAlarm.id).then((result) => {
+                      if (!result.success) {
+                        Alert.alert("Alarm Not Scheduled", result.error ?? "Android could not schedule this alarm.");
+                      }
+                    });
                   }}
                   trackColor={{ false: colors.border, true: colors.success }}
                   thumbColor="#fff"
@@ -439,6 +467,11 @@ export default function HomeScreen() {
         onSave={(updated) => {
           if (editingAlarm) return updateAlarm(editingAlarm.id, updated);
         }}
+      />
+      <AlarmPermissionSheet
+        visible={permissionSheetType !== null}
+        permissionType={permissionSheetType ?? "notification"}
+        onClose={() => setPermissionSheetType(null)}
       />
     </View>
   );

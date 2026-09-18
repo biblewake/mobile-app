@@ -27,6 +27,7 @@ import {
   cancelAlarmNotifications,
   scheduleAlarmNotifications,
 } from "@/lib/alarmScheduler";
+import { consumeOneTimeAlarm } from "@/lib/androidAlarmLogic";
 import {
   scheduleAlarmKit,
   cancelAlarmKit,
@@ -74,12 +75,18 @@ export interface AddAlarmResult {
   error?: string;
 }
 
+export interface AlarmScheduleResult {
+  success: boolean;
+  error?: string;
+}
+
 interface AlarmContextType {
   alarms: Alarm[];
   addAlarm: (alarm: Omit<Alarm, "id">) => Promise<AddAlarmResult>;
   updateAlarm: (id: string, updates: Partial<Alarm>) => Promise<AddAlarmResult>;
   deleteAlarm: (id: string) => void;
-  toggleAlarm: (id: string) => void;
+  toggleAlarm: (id: string) => Promise<AddAlarmResult>;
+  markOneTimeAlarmConsumed: (id: string) => void;
   getNextAlarm: () => Alarm | null;
   streak: number;
   longestStreak: number;
@@ -127,7 +134,8 @@ const AlarmContext = createContext<AlarmContextType>({
   addAlarm: () => Promise.resolve({ success: true }),
   updateAlarm: () => Promise.resolve({ success: true }),
   deleteAlarm: () => {},
-  toggleAlarm: () => {},
+  toggleAlarm: () => Promise.resolve({ success: true }),
+  markOneTimeAlarmConsumed: () => {},
   getNextAlarm: () => null,
   streak: 1,
   longestStreak: 1,
@@ -566,13 +574,14 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // Used by all user-initiated scheduling paths: addAlarm, updateAlarm, toggleAlarm.
   // On iOS, calls scheduleAlarmKit (which requests authorization on first call) and
   // surfaces alarmKitDenied=true when the user has denied Alarms permission.
-  const scheduleOnPlatform = useCallback(async (alarm: Alarm): Promise<void> => {
+  const scheduleOnPlatform = useCallback(async (alarm: Alarm): Promise<AlarmScheduleResult> => {
     if (Platform.OS === "ios") {
       const result: AlarmKitScheduleResult = await scheduleAlarmKit(alarm).catch(
         () => "error" as AlarmKitScheduleResult
       );
       if (result === "denied") {
         setAlarmKitDenied(true);
+        return { success: false, error: "Alarm permission is required." };
       } else if (result === "error" || result === "unavailable") {
         // "error"       → configure() returned false (App Group not registered in
         //                 the provisioning profile — one-time manual setup needed).
@@ -582,9 +591,22 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         // banner instead of a transient Alert so the user can see the state at any
         // time without dismissing something.
         setAlarmKitConfigureError(true);
+        return { success: false, error: "AlarmKit could not schedule this alarm." };
       }
+      return { success: true };
     } else {
-      scheduleAlarmNotifications(alarm).catch(() => {});
+      try {
+        await scheduleAlarmNotifications(alarm);
+        return { success: true };
+      } catch (error) {
+        return {
+          success: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Android could not schedule this alarm.",
+        };
+      }
     }
   }, []);
 
@@ -637,16 +659,23 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
         if (!error && data) {
           newAlarm = rowToAlarm(data);
+          const scheduled = await scheduleOnPlatform(newAlarm);
+          if (!scheduled.success) {
+            await supabase.from("alarms").delete().eq("id", newAlarm.id).eq("user_id", userId);
+            return { success: false, error: scheduled.error };
+          }
           setAlarms((prev) => [...prev, newAlarm]);
-          await scheduleOnPlatform(newAlarm);
           return { success: true };
         }
       }
 
       // Guest mode or Supabase error — local only
       newAlarm = { ...alarm, id: generateId() };
+      const scheduled = await scheduleOnPlatform(newAlarm);
+      if (!scheduled.success) {
+        return { success: false, error: scheduled.error };
+      }
       setAlarms((prev) => [...prev, newAlarm]);
-      await scheduleOnPlatform(newAlarm);
       return { success: true };
     },
     [userId, scheduleOnPlatform]
@@ -676,16 +705,12 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // Capture the computed alarm outside setAlarms so we can schedule after state update.
-      let alarmToSchedule: Alarm | undefined;
-      setAlarms((prev) => {
-        const updated = prev.map((a) => (a.id === id ? { ...a, ...updates } : a));
-        alarmToSchedule = updated.find((a) => a.id === id);
-        return updated;
-      });
-      if (alarmToSchedule) {
-        scheduleOnPlatform(alarmToSchedule).catch(() => {});
-      }
+      const existing = alarms.find((a) => a.id === id);
+      if (!existing) return { success: false, error: "Alarm no longer exists." };
+      const alarmToSchedule = { ...existing, ...updates };
+      const scheduled = await scheduleOnPlatform(alarmToSchedule);
+      if (!scheduled.success) return { success: false, error: scheduled.error };
+      setAlarms((prev) => prev.map((a) => (a.id === id ? alarmToSchedule : a)));
 
       if (userId) {
         // Convert camelCase updates to snake_case for Supabase
@@ -719,7 +744,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
       return { success: true };
     },
-    [userId, scheduleOnPlatform]
+    [alarms, userId, scheduleOnPlatform]
   );
 
   const deleteAlarm = useCallback(
@@ -741,19 +766,14 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toggleAlarm = useCallback(
-    (id: string) => {
-      // Capture the computed alarm outside setAlarms so scheduling and Supabase
-      // updates run after the state update, not inside the updater.
-      let alarmToSchedule: Alarm | undefined;
-      setAlarms((prev) => {
-        const updated = prev.map((a) =>
-          a.id === id ? { ...a, enabled: !a.enabled } : a
-        );
-        alarmToSchedule = updated.find((a) => a.id === id);
-        return updated;
-      });
+    async (id: string): Promise<AddAlarmResult> => {
+      const existing = alarms.find((a) => a.id === id);
+      if (!existing) return { success: false, error: "Alarm no longer exists." };
+      const alarmToSchedule = { ...existing, enabled: !existing.enabled };
+      const scheduled = await scheduleOnPlatform(alarmToSchedule);
+      if (!scheduled.success) return { success: false, error: scheduled.error };
+      setAlarms((prev) => prev.map((a) => (a.id === id ? alarmToSchedule : a)));
       if (alarmToSchedule) {
-        scheduleOnPlatform(alarmToSchedule).catch(() => {});
         if (userId) {
           Promise.resolve(
             supabase
@@ -764,8 +784,27 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           ).catch(() => {});
         }
       }
+      return { success: true };
     },
-    [userId, scheduleOnPlatform]
+    [alarms, userId, scheduleOnPlatform]
+  );
+
+  const markOneTimeAlarmConsumed = useCallback(
+    (id: string) => {
+      setAlarms((prev) =>
+        prev.map((alarm) => (alarm.id === id ? consumeOneTimeAlarm(alarm) : alarm))
+      );
+      if (userId) {
+        void Promise.resolve(
+          supabase
+            .from("alarms")
+            .update({ enabled: false })
+            .eq("id", id)
+            .eq("user_id", userId)
+        ).catch(() => {});
+      }
+    },
+    [userId]
   );
 
   const getNextAlarm = useCallback((): Alarm | null => {
@@ -823,6 +862,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         updateAlarm,
         deleteAlarm,
         toggleAlarm,
+      markOneTimeAlarmConsumed,
         getNextAlarm,
         streak,
         longestStreak,

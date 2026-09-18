@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import {
+  Alert,
   Animated,
   Easing,
   FlatList,
@@ -246,7 +247,11 @@ export default function AlarmsScreen() {
             alarm={item}
             onToggle={() => {
               Haptics.selectionAsync();
-              toggleAlarm(item.id);
+              void toggleAlarm(item.id).then((result) => {
+                if (!result.success) {
+                  Alert.alert("Alarm Not Scheduled", result.error ?? "Android could not schedule this alarm.");
+                }
+              });
             }}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

@@ -15,6 +15,7 @@ import { Haptics } from "@/lib/haptics";
 import BottomSheet from "@/components/BottomSheet";
 import { useColors } from "@/hooks/useColors";
 import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
+import { openAndroidAppSettings } from "@/lib/androidAlarmPermissions";
 
 interface TroubleshootSheetProps {
   visible: boolean;
@@ -112,7 +113,11 @@ export default function TroubleshootSheet({
 
   const openAppSettings = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Linking.openURL("app-settings:");
+    if (Platform.OS === "android") {
+      void openAndroidAppSettings();
+    } else {
+      Linking.openURL("app-settings:");
+    }
   };
 
   const openSupport = () => {
@@ -149,7 +154,7 @@ export default function TroubleshootSheet({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Card colors={colors}>
+        {Platform.OS !== "android" && <Card colors={colors}>
           <CardTitle
             icon="volume-high-outline"
             label="Check Your Volume"
@@ -179,7 +184,7 @@ export default function TroubleshootSheet({
               </Text>
             </View>
           ))}
-        </Card>
+        </Card>}
 
         <Card colors={colors}>
           <CardTitle
@@ -191,16 +196,21 @@ export default function TroubleshootSheet({
           <Text style={[styles.cardBody, { color: colors.mutedForeground }]}>
             Bible Wake needs the following permissions to fire alarms reliably:
           </Text>
-          <PermissionRow
+          {Platform.OS !== "android" && <PermissionRow
             icon="alarm-outline"
             label="Alarms & Reminders"
             colors={colors}
-          />
+          />}
           <PermissionRow
             icon="notifications-outline"
             label="Notifications"
             colors={colors}
           />
+          {Platform.OS === "android" && <PermissionRow
+            icon="scan-outline"
+            label="Full-screen alarm access"
+            colors={colors}
+          />}
           <PermissionRow
             icon="camera-outline"
             label="Camera (Wake-up Check)"
@@ -240,7 +250,9 @@ export default function TroubleshootSheet({
             colors={colors}
           />
           <BulletRow
-            text="Bible Wake schedules alarms using iOS local notifications with a critical-alert sound."
+            text={Platform.OS === "android"
+              ? "Bible Wake schedules exact alarm-clock notifications using Android's install-time alarm capability."
+              : "Bible Wake schedules alarms using iOS local notifications with a critical-alert sound."}
             colors={colors}
           />
           <BulletRow
@@ -248,11 +260,15 @@ export default function TroubleshootSheet({
             colors={colors}
           />
           <BulletRow
-            text="Do Not Disturb and Focus modes can silence alarms — check your Focus settings."
+            text={Platform.OS === "android"
+              ? "If full-screen access is unavailable, Android shows a heads-up notification instead; check the app's notification settings."
+              : "Do Not Disturb and Focus modes can silence alarms — check your Focus settings."}
             colors={colors}
           />
           <BulletRow
-            text="Low Power Mode does not affect alarms, but Background App Refresh should be enabled."
+            text={Platform.OS === "android"
+              ? "Battery optimisation and Do Not Disturb are controlled by Android and your device manufacturer."
+              : "Low Power Mode does not affect alarms, but Background App Refresh should be enabled."}
             colors={colors}
           />
         </Card>

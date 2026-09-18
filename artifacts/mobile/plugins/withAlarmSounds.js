@@ -23,6 +23,7 @@ function collectMp3Files(dir) {
 }
 
 module.exports = function withAlarmSounds(config) {
+  config = withAndroidRawSounds(config);
   config = withDangerousMod(config, [
     "ios",
     async (cfg) => {
@@ -99,3 +100,27 @@ module.exports = function withAlarmSounds(config) {
 
   return config;
 };
+
+function withAndroidRawSounds(config) {
+  return withDangerousMod(config, [
+    "android",
+    async (cfg) => {
+      const srcDir = path.join(cfg.modRequest.projectRoot, "assets", "sounds");
+      const destDir = path.join(
+        cfg.modRequest.platformProjectRoot,
+        "app",
+        "src",
+        "main",
+        "res",
+        "raw"
+      );
+      fs.mkdirSync(destDir, { recursive: true });
+      for (const { fullPath, name } of collectMp3Files(srcDir)) {
+        // Android resource names cannot contain hyphens or nested directories.
+        const safeName = name.toLowerCase().replace(/[^a-z0-9_.]/g, "_");
+        fs.copyFileSync(fullPath, path.join(destDir, safeName));
+      }
+      return cfg;
+    },
+  ]);
+}

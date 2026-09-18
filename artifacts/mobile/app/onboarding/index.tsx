@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   Dimensions,
   Image,
@@ -252,11 +253,19 @@ export default function OnboardingNavigator() {
       step_number: completedStep,
       step_name: ONBOARDING_STEP_NAMES[completedStep] ?? `step_${completedStep}`,
     });
-    setStep((s) => Math.min(s + 1, TOTAL_STEPS));
+    setStep((s) => {
+      // Android onboarding is notification-only for alarm delivery. USE_EXACT_ALARM
+      // is install-time and must never be presented as user-grantable.
+      if (Platform.OS === "android" && s === 24) return 26;
+      return Math.min(s + 1, TOTAL_STEPS);
+    });
   }, []);
 
   const goBack = useCallback(() => {
-    setStep((s) => Math.max(s - 1, 0));
+    setStep((s) => {
+      if (Platform.OS === "android" && s === 26) return 24;
+      return Math.max(s - 1, 0);
+    });
   }, []);
 
   const setAnswer = useCallback((key: string, value: string) => {
@@ -322,7 +331,7 @@ export default function OnboardingNavigator() {
     }
 
     try {
-      addAlarm({
+      const result = await addAlarm({
         hour: wakeTime.hour,
         minute: wakeTime.minute,
         isPM: wakeTime.isPM,
@@ -337,8 +346,21 @@ export default function OnboardingNavigator() {
         soundId,
         verseMode: verse ? verseMode : undefined,
       });
-    } catch {
-      // alarm creation failure should not block finishing onboarding
+      if (!result.success && Platform.OS === "android") {
+        Alert.alert(
+          "Alarm not scheduled",
+          result.error ?? "Bible Wake could not schedule your alarm. Check Android notification settings and try again."
+        );
+        return;
+      }
+    } catch (error) {
+      if (Platform.OS === "android") {
+        Alert.alert(
+          "Alarm not scheduled",
+          error instanceof Error ? error.message : "Bible Wake could not schedule your alarm. Please try again."
+        );
+        return;
+      }
     }
     await completeOnboarding();
     // Invalidate all cached queries EXCEPT the RC customer-info cache.

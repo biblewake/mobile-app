@@ -39,6 +39,10 @@ export const BACKGROUND_ALARM_TASK = "BACKGROUND_ALARM_CHECK";
  * device reboot).
  */
 export async function rescheduleAllAlarms(): Promise<void> {
+  // Android's native AlarmManager store owns reboot and recurrence recovery.
+  // Re-running cached one-time alarms from JS would incorrectly recreate a
+  // consumed alarm for the following day.
+  if (Platform.OS === "android") return;
   const raw = await AsyncStorage.getItem(ALARM_CACHE_KEY);
   const alarms: Alarm[] = raw ? JSON.parse(raw) : [];
   // iOS 26+: reschedule via AlarmKit with skipAuth=true so the iOS Alarms
@@ -91,7 +95,7 @@ TaskManager.defineTask(BACKGROUND_ALARM_TASK, async () => {
  * guard around the await chain.
  */
 export async function registerBackgroundAlarmTask(): Promise<void> {
-  if (Platform.OS === "web") return;
+  if (Platform.OS === "web" || Platform.OS === "android") return;
   try {
     const status = await BackgroundFetch.getStatusAsync();
     if (
