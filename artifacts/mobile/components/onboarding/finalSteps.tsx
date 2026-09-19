@@ -25,8 +25,7 @@ import { useFeatureFlag } from "@/hooks/useFeatureFlag";
 import { supabase } from "@/lib/supabase";
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 import { PaywallBottom } from "@/components/PaywallBottom";
-import { initializeRevenueCat, useSubscription } from "@/lib/revenuecat";
-import { useQueryClient } from "@tanstack/react-query";
+import { useSubscription } from "@/lib/revenuecat";
 import type { PurchasesPackage } from "react-native-purchases";
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -870,21 +869,12 @@ function PageNoTrial({
 export function Paywall({ onComplete }: { onComplete: () => void }) {
   const [page, setPage] = useState(0);
   const fade = useRef(new Animated.Value(1)).current;
-  const queryClient = useQueryClient();
   const { offerings, purchasePackage, restore, isPurchasing, isRestoring, introEligible: introEligibleLive } = useSubscription();
 
   // Track paywall viewed once on mount.
   useEffect(() => {
     mpTrack("Paywall Viewed");
   }, []);
-
-  // Ensure RC is initialized even when the user jumps straight to step 30
-  // (returning non-subscribed user who skips step 28 where RC is normally set up).
-  // initializeRevenueCat() is idempotent — safe to call multiple times.
-  useEffect(() => {
-    initializeRevenueCat();
-    void queryClient.invalidateQueries({ queryKey: ["revenuecat"] });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Lock the intro-eligibility value at the first definitive (non-null) answer.
   // After a successful purchase the RC eligibility check refetches and returns

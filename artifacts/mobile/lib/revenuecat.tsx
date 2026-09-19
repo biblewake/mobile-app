@@ -1,9 +1,20 @@
-import React, { createContext, useContext, useEffect, useRef } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { AppState, type AppStateStatus, Platform } from "react-native";
 import type PurchasesType from "react-native-purchases";
 import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
+import {
+  isSubscriptionAccessLoading,
+  type RevenueCatInitializationStatus,
+} from "@/lib/accessGate";
+import { seedRevenueCatCustomerInfoCache } from "@/lib/revenuecatCache";
 
 const REVENUECAT_TEST_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const REVENUECAT_IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
@@ -11,17 +22,10 @@ const REVENUECAT_ANDROID_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_AP
 
 export const REVENUECAT_ENTITLEMENT_IDENTIFIER = "premium";
 
-/** Whether RevenueCat was successfully configured this session. */
-let rcInitialized = false;
-
-/**
- * Set to true once initializeRevenueCat() has run to completion, whether
- * configure() succeeded or failed. Used in the isLoading computation to
- * distinguish "SDK not yet attempted" (transient — safe to defer routing)
- * from "SDK attempted but configure failed" (settled — fail closed, redirect
- * to paywall so access control is enforced).
- */
-let rcAttempted = false;
+let rcInitializationStatus: RevenueCatInitializationStatus = "idle";
+let rcInitializationPromise:
+  | Promise<RevenueCatInitializationStatus>
+  | null = null;
 
 /**
  * Lazily load the native `react-native-purchases` module.
@@ -53,46 +57,54 @@ function getRevenueCatApiKey(): string | null {
   return REVENUECAT_TEST_API_KEY ?? null;
 }
 
-export function initializeRevenueCat() {
+export function initializeRevenueCat(): Promise<RevenueCatInitializationStatus> {
   // Web: native module is unavailable — skip entirely.
-  // WEB_STUB handles the subscription context on web; rcAttempted is irrelevant.
-  if (Platform.OS === "web") return;
+  // WEB_STUB handles the subscription context on web.
+  if (Platform.OS === "web") return Promise.resolve("failed");
 
   // Guard against double-init: Purchases.configure() on iOS 26 / StoreKit2
   // throws an NSException when called a second time, which then gets
   // marshalled onto the Hermes heap from a background GCD queue and races
   // with a JS Set iteration — causing EXC_BAD_ACCESS (SIGSEGV).
-  // rcInitialized is set to true on first successful configure(), so any
-  // subsequent call (e.g. from a re-mounted provider) is a safe no-op.
-  if (rcInitialized) return;
+  // A shared promise makes every caller await the same initialization attempt.
+  if (rcInitializationPromise) return rcInitializationPromise;
 
-  // Mark as attempted regardless of outcome. This lets isLoading in
-  // useSubscriptionContext distinguish "not yet tried" (keep waiting) from
-  // "tried but failed" (clear loading, route to paywall — fail closed).
-  rcAttempted = true;
-
-  const apiKey = getRevenueCatApiKey();
-  if (!apiKey) {
-    if (__DEV__) {
-      console.warn(
-        "[RevenueCat] No API key found for this platform/environment. " +
-        "Subscription features will be unavailable. " +
-        "Make sure EXPO_PUBLIC_REVENUECAT_IOS_API_KEY / ANDROID_API_KEY are set as EAS secrets."
-      );
+  rcInitializationStatus = "initializing";
+  rcInitializationPromise = Promise.resolve().then(() => {
+    const apiKey = getRevenueCatApiKey();
+    if (!apiKey) {
+      if (__DEV__) {
+        console.warn(
+          "[RevenueCat] No API key found for this platform/environment. " +
+          "Subscription features will be unavailable. " +
+          "Make sure EXPO_PUBLIC_REVENUECAT_IOS_API_KEY / ANDROID_API_KEY are set as EAS secrets."
+        );
+      }
+      rcInitializationStatus = "failed";
+      return rcInitializationStatus;
     }
-    return;
-  }
 
-  const Purchases = getPurchases();
-  if (!Purchases) return;
+    const Purchases = getPurchases();
+    if (!Purchases) {
+      rcInitializationStatus = "failed";
+      return rcInitializationStatus;
+    }
 
-  try {
-    Purchases.setLogLevel(__DEV__ ? Purchases.LOG_LEVEL.DEBUG : Purchases.LOG_LEVEL.ERROR);
-    Purchases.configure({ apiKey });
-    rcInitialized = true;
-  } catch (err) {
-    if (__DEV__) console.warn("[RevenueCat] configure() failed:", err);
-  }
+    try {
+      Purchases.setLogLevel(
+        __DEV__ ? Purchases.LOG_LEVEL.DEBUG : Purchases.LOG_LEVEL.ERROR,
+      );
+      Purchases.configure({ apiKey });
+      rcInitializationStatus = "ready";
+    } catch (err) {
+      rcInitializationStatus = "failed";
+      if (__DEV__) console.warn("[RevenueCat] configure() failed:", err);
+    }
+
+    return rcInitializationStatus;
+  });
+
+  return rcInitializationPromise;
 }
 
 /**
@@ -110,26 +122,53 @@ export function initializeRevenueCat() {
  * would never clear for a user whose device can't reach RevenueCat.
  */
 async function safeGetCustomerInfo(): Promise<CustomerInfo | null> {
-  if (!rcInitialized) return null;
+  if (rcInitializationStatus !== "ready") {
+    throw new Error("RevenueCat is not initialized");
+  }
   const Purchases = getPurchases();
-  if (!Purchases) return null;
+  if (!Purchases) throw new Error("RevenueCat is not available on this platform");
   // Let errors propagate — TanStack Query handles retries and error state.
   return await Purchases.getCustomerInfo();
 }
 
 function useSubscriptionContext() {
   const queryClient = useQueryClient();
+  const [initializationStatus, setInitializationStatus] =
+    useState<RevenueCatInitializationStatus>(rcInitializationStatus);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void initializeRevenueCat().then((status) => {
+      if (cancelled) return;
+      setInitializationStatus(status);
+      if (status === "ready") {
+        void queryClient.invalidateQueries({
+          queryKey: ["revenuecat"],
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [queryClient]);
 
   const customerInfoQuery = useQuery({
     queryKey: ["revenuecat", "customer-info"],
     queryFn: safeGetCustomerInfo,
     staleTime: 60 * 1000,
+    enabled: initializationStatus === "ready",
+    retry: 3,
+    retryDelay: 2000,
   });
 
   const offeringsQuery = useQuery({
     queryKey: ["revenuecat", "offerings"],
     queryFn: async () => {
-      if (!rcInitialized) throw new Error("RevenueCat is not yet initialized");
+      if (initializationStatus !== "ready") {
+        throw new Error("RevenueCat is not yet initialized");
+      }
       const Purchases = getPurchases();
       if (!Purchases) throw new Error("RevenueCat is not available on this platform");
       return await Purchases.getOfferings();
@@ -137,6 +176,7 @@ function useSubscriptionContext() {
     staleTime: 300 * 1000,
     retry: 3,
     retryDelay: 2000,
+    enabled: initializationStatus === "ready",
   });
 
   // The annual product ID from the loaded offering — used to check per-user
@@ -180,7 +220,9 @@ function useSubscriptionContext() {
 
   const purchaseMutation = useMutation({
     mutationFn: async (packageToPurchase: PurchasesPackage): Promise<CustomerInfo | null> => {
-      if (!rcInitialized) throw new Error("RevenueCat is not initialized");
+      if (initializationStatus !== "ready") {
+        throw new Error("RevenueCat is not initialized");
+      }
       const Purchases = getPurchases();
       if (!Purchases) throw new Error("RevenueCat is not available on this platform");
       try {
@@ -196,7 +238,9 @@ function useSubscriptionContext() {
 
   const restoreMutation = useMutation({
     mutationFn: async (): Promise<CustomerInfo | null> => {
-      if (!rcInitialized) throw new Error("RevenueCat is not initialized");
+      if (initializationStatus !== "ready") {
+        throw new Error("RevenueCat is not initialized");
+      }
       const Purchases = getPurchases();
       if (!Purchases) throw new Error("RevenueCat is not available on this platform");
       try {
@@ -211,16 +255,21 @@ function useSubscriptionContext() {
 
   // Refetch subscription status whenever the app comes back to the foreground.
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const refetchCustomerInfo = customerInfoQuery.refetch;
   useEffect(() => {
     const handleAppStateChange = (state: AppStateStatus) => {
-      if (state === "active" && appStateRef.current !== "active") {
-        void customerInfoQuery.refetch();
+      if (
+        state === "active" &&
+        appStateRef.current !== "active" &&
+        initializationStatus === "ready"
+      ) {
+        void refetchCustomerInfo();
       }
       appStateRef.current = state;
     };
     const sub = AppState.addEventListener("change", handleAppStateChange);
     return () => sub.remove();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [initializationStatus, refetchCustomerInfo]);
 
   const isSubscribed =
     customerInfoQuery.data?.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
@@ -236,13 +285,12 @@ function useSubscriptionContext() {
         // immediate Purchases.getCustomerInfo() call races with Apple's sandbox
         // receipt-validation delay and can return no entitlement, overwriting
         // the correct purchase data and bouncing the user back to Part A.
-        queryClient.setQueryData(["revenuecat", "customer-info"], info);
         // Cancel any in-flight refetch (e.g. the AppState foreground refetch
         // triggered when the Apple IAP sheet closes) so it cannot race against
         // and overwrite the purchase result before the gatekeeper navigates to
         // /(tabs). Without this, getCustomerInfo() called mid-purchase can
         // resolve with no entitlement and flip isSubscribed back to false.
-        void queryClient.cancelQueries({ queryKey: ["revenuecat", "customer-info"] });
+        await seedRevenueCatCustomerInfoCache(queryClient, info);
         return info;
       }
 
@@ -256,13 +304,12 @@ function useSubscriptionContext() {
       // The cache may be empty/stale for returning users on cold launch who jump
       // straight to step 30 (skipping step 28 where RC is normally initialized).
       const Purchases = getPurchases();
-      if (Purchases && rcInitialized) {
+      if (Purchases && initializationStatus === "ready") {
         try {
           const fresh = await Purchases.getCustomerInfo();
           if (fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined) {
             // User is subscribed — seed cache so isSubscribed flips immediately.
-            queryClient.setQueryData(["revenuecat", "customer-info"], fresh);
-            void queryClient.cancelQueries({ queryKey: ["revenuecat", "customer-info"] });
+            await seedRevenueCatCustomerInfoCache(queryClient, fresh);
             return fresh;
           }
         } catch {
@@ -274,12 +321,11 @@ function useSubscriptionContext() {
       // Safety net: some RC versions throw instead of returning null for
       // already-owned products. Same live-fetch approach.
       const Purchases = getPurchases();
-      if (Purchases && rcInitialized) {
+      if (Purchases && initializationStatus === "ready") {
         try {
           const fresh = await Purchases.getCustomerInfo();
           if (fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined) {
-            queryClient.setQueryData(["revenuecat", "customer-info"], fresh);
-            void queryClient.cancelQueries({ queryKey: ["revenuecat", "customer-info"] });
+            await seedRevenueCatCustomerInfoCache(queryClient, fresh);
             return fresh;
           }
         } catch {
@@ -292,52 +338,25 @@ function useSubscriptionContext() {
 
   const restore = async (): Promise<CustomerInfo | null> => {
     const info = await restoreMutation.mutateAsync();
-    if (info) await customerInfoQuery.refetch();
+    if (info) {
+      await seedRevenueCatCustomerInfoCache(queryClient, info);
+    }
     return info;
   };
 
-  // isLoading is true while RC hasn't settled yet. This covers two windows:
-  //
-  // 1. RC not yet attempted — safeGetCustomerInfo() returns null immediately
-  //    (because !rcInitialized), so customerInfoQuery.isLoading clears almost
-  //    instantly. We must keep isLoading=true until initializeRevenueCat() has
-  //    run so the routing effect never sees (isSubscribed=false, isLoading=false)
-  //    and mistakenly redirects a subscribed user to the paywall.
-  //
-  // 2. RC successfully configured but data is still null AND no terminal error —
-  //    covers the window between initializeRevenueCat() setting rcInitialized=true
-  //    (a synchronous module-level write, invisible to React) and the refetch
-  //    triggered by invalidateQueries() resolving with real CustomerInfo.
-  //
-  //    The previous formula gated this on isFetching=true, but a React render
-  //    can fire between rcInitialized=true being written and isFetching becoming
-  //    true (React Query processes the invalidation asynchronously). In that
-  //    render the old formula evaluated pendingRcFetch=false, clearing isLoading
-  //    while data was still null — causing a paywall flash for subscribed users
-  //    on cold launch.
-  //
-  //    getCustomerInfo() always returns a non-null CustomerInfo object (from RC's
-  //    disk cache or network) for both subscribed and unsubscribed users when RC
-  //    is working correctly. data==null therefore reliably means "no real answer
-  //    yet" — UNLESS the query has reached a terminal error state (isError=true),
-  //    in which case all retries are exhausted and we must exit the loading gate
-  //    so the routing effect can fail closed and redirect to the paywall.
-  //
-  // Fail-closed cases — pendingRcFetch resolves to false, routing fires:
-  //   • rcAttempted=true, rcInitialized=false (configure failed / missing key):
-  //     neither condition applies; next null-resolve clears isLoading → paywall.
-  //   • rcInitialized=true, getCustomerInfo() failed after retries (isError=true):
-  //     condition 2 is false; isLoading clears → paywall.
-  const pendingRcFetch =
-    !rcAttempted ||
-    (rcInitialized && customerInfoQuery.data == null && !customerInfoQuery.isError);
+  const accessLoading = isSubscriptionAccessLoading({
+    initializationStatus,
+    hasCustomerInfo: customerInfoQuery.data != null,
+    customerInfoIsError: customerInfoQuery.isError,
+  });
 
   return {
     customerInfo: customerInfoQuery.data ?? null,
     offerings: offeringsQuery.data ?? null,
     isSubscribed,
     introEligible,
-    isLoading: customerInfoQuery.isLoading || offeringsQuery.isLoading || pendingRcFetch,
+    initializationStatus,
+    isLoading: accessLoading,
     purchasePackage,
     restore,
     isPurchasing: purchaseMutation.isPending,
@@ -356,6 +375,7 @@ const WEB_STUB: SubscriptionContextValue = {
   offerings: null,
   isSubscribed: false,
   introEligible: null,
+  initializationStatus: "failed",
   isLoading: false,
   purchasePackage: async (): Promise<CustomerInfo | null> => {
     throw new Error("In-app purchases are not available on web");

@@ -30,11 +30,11 @@ import {
   initAlarmKit,
 } from "@/lib/alarmKitScheduler";
 import {
-  initializeRevenueCat,
   SubscriptionProvider,
   useSubscription,
 } from "@/lib/revenuecat";
 import { initMixpanel } from "@/lib/mixpanel";
+import { resolveAccessDestination } from "@/lib/accessGate";
 
 // ── Module-level: only TaskManager.defineTask calls are safe here ─────────────
 // All other native void-method calls are deferred to useEffect in RootLayout.
@@ -126,6 +126,7 @@ function RootLayoutNav() {
     isGuest,
     reviewAccess,
     reviewAccessLoading,
+    isLoading: authLoading,
   } = useAuth();
   const { isSubscribed, isLoading: subscriptionLoading } = useSubscription();
   const segments = useSegments();
@@ -137,6 +138,17 @@ function RootLayoutNav() {
     !!user &&
     !isAnonymous &&
     reviewAccessLoading;
+  const accessDestination = resolveAccessDestination({
+    onboardingComplete,
+    authLoading,
+    hasUser: !!user,
+    isGuest,
+    isAnonymous,
+    reviewAccessDecisionLoading,
+    hasAndroidReviewAccess,
+    subscriptionLoading,
+    isSubscribed,
+  });
 
   // ── Query cache lifecycle: clear on sign-out, invalidate on sign-in ─────────
   // prevUserIdRef starts as `undefined` (uninitialized sentinel) so the first
@@ -165,7 +177,7 @@ function RootLayoutNav() {
   }, [user]);
 
   useEffect(() => {
-    if (onboardingComplete === null) return; // still resolving the flag
+    if (accessDestination === "loading") return;
 
     const inOnboarding = segments[0] === "onboarding";
     const inPaywall = segments[0] === "paywall";
@@ -184,71 +196,21 @@ function RootLayoutNav() {
       return;
     }
 
-    if (!onboardingComplete) {
+    if (accessDestination === "onboarding") {
       if (!inOnboarding) router.replace("/onboarding");
       return;
     }
 
-    // Onboarding complete but no session — user signed out or session expired.
-    // Route to /onboarding (step 0) so a new account can start the full quiz.
-    // signOut() already sets onboardingComplete=false before this branch fires,
-    // so in practice this branch is only reached on session expiry (where
-    // onboardingComplete is still true but there is no active user).
-    if (!user && !isGuest) {
-      if (!inOnboarding) router.replace("/onboarding");
-      return;
-    }
-
-    // Resolve the account-scoped Android review grant before treating a
-    // signed-in user as unsubscribed. This prevents a one-frame redirect into
-    // the paywall while the grant is still loading.
-    if (reviewAccessDecisionLoading) {
-      return;
-    }
-
-    // Google Play's designated review account bypasses the entire subscription
-    // sequence on Android. RevenueCat remains authoritative for every other
-    // account and platform.
-    if (hasAndroidReviewAccess) {
+    if (accessDestination === "tabs") {
       if (inOnboarding || inPaywall) router.replace("/(tabs)");
       return;
     }
 
-    // Wait for subscription to load before making any gating decision.
-    // Returning early keeps the Stack mounted (avoids black-screen trap).
-    if (subscriptionLoading) return;
-
-    // 1. SUBSCRIBED — let them in regardless of anonymous status.
-    //    An anonymous user who paid must reach /(tabs); checking isAnonymous
-    //    first would bounce them back to onboarding every time.
-    if (isSubscribed) {
-      if (inOnboarding || inPaywall) router.replace("/(tabs)");
-      return;
+    if (accessDestination === "paywall" && !inOnboarding && !inPaywall) {
+      router.replace("/onboarding");
     }
-
-    // 2. ANONYMOUS & NOT SUBSCRIBED — block from main app.
-    //    Redirect to onboarding so the user can sign in with Google or Apple
-    //    and then purchase (or restore) a subscription.
-    if (isAnonymous) {
-      if (!inOnboarding) router.replace("/onboarding");
-      return;
-    }
-
-    // 3. SIGNED-IN BUT NOT SUBSCRIBED — send to paywall.
-    //    The standalone /paywall screen remains reachable from Settings, so
-    //    inPaywall is treated as a safe landing spot too.
-    if (!inOnboarding && !inPaywall) router.replace("/onboarding");
   }, [
-    onboardingComplete,
-    isAnonymous,
-    user,
-    isGuest,
-    reviewAccess,
-    reviewAccessLoading,
-    reviewAccessDecisionLoading,
-    hasAndroidReviewAccess,
-    isSubscribed,
-    subscriptionLoading,
+    accessDestination,
     segments,
     router,
   ]);
@@ -414,10 +376,7 @@ function RootLayoutNav() {
           }}
         />
       </Stack>
-      {onboardingComplete &&
-        !isAnonymous &&
-        (reviewAccessDecisionLoading ||
-          (subscriptionLoading && !hasAndroidReviewAccess)) && (
+      {onboardingComplete && accessDestination === "loading" && (
         <View style={{
           position: "absolute",
           top: 0, left: 0, right: 0, bottom: 0,
@@ -447,14 +406,6 @@ function RootLayout() {
   // ensures the React/Hermes runtime is fully up before any native calls fire.
   useEffect(() => {
     if (Platform.OS === "web") return;
-
-    // Initialize RevenueCat early so returning subscribed users get correct
-    // subscription status on cold launch without going through onboarding/paywall.
-    // Then invalidate cached queries so they re-run with RC initialized — the
-    // customerInfo query resolves with null when rcInitialized=false, so it needs
-    // a forced refetch rather than waiting for its normal staleTime to expire.
-    initializeRevenueCat();
-    queryClient.invalidateQueries({ queryKey: ["revenuecat"] });
 
     // Initialize Mixpanel analytics (silent — no-ops on failure).
     initMixpanel().catch(() => {});

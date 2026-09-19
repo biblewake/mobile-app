@@ -60,9 +60,14 @@ import {
 } from "@/components/onboarding/content";
 import { ONBOARDING_ANSWERS_KEY } from "@/services/onboardingSync";
 import { fetchVerseByReference } from "@/services/verseService";
-import { initializeRevenueCat } from "@/lib/revenuecat";
+import { useSubscription } from "@/lib/revenuecat";
 import { useQueryClient } from "@tanstack/react-query";
 import { mpTrack } from "@/lib/mixpanel";
+import {
+  canStartOnboardingCompletion,
+  onboardingCompletionStatusAfterAttempt,
+  type OnboardingCompletionStatus,
+} from "@/lib/accessGate";
 
 // Human-readable names for every onboarding step (used in analytics events).
 const ONBOARDING_STEP_NAMES: Record<number, string> = {
@@ -189,6 +194,10 @@ export default function OnboardingNavigator() {
     reviewAccess,
     reviewAccessLoading,
   } = useAuth();
+  const {
+    isLoading: subscriptionLoading,
+    isSubscribed,
+  } = useSubscription();
   const { addAlarm } = useAlarms();
   const queryClient = useQueryClient();
   const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
@@ -207,6 +216,8 @@ export default function OnboardingNavigator() {
   const [draft, setDraft] = useState<AlarmDraft>(DEFAULT_DRAFT);
   const [hasSignature, setHasSignature] = useState(false);
   const [countUpDone, setCountUpDone] = useState(false);
+  const [completionStatus, setCompletionStatus] =
+    useState<OnboardingCompletionStatus>("idle");
 
   // Fade transition on step change
   const fade = useRef(new Animated.Value(0)).current;
@@ -308,7 +319,7 @@ export default function OnboardingNavigator() {
     void syncOnboardingAnswers(supabase, userId);
   }, []);
 
-  const finish = useCallback(async () => {
+  const finish = useCallback(async (): Promise<boolean> => {
     const { wakeTime, days, verse, verseMode, soundId } = draft;
 
     // ── Resolve the user's Bible translation from their onboarding answer ──
@@ -363,7 +374,7 @@ export default function OnboardingNavigator() {
           "Alarm not scheduled",
           result.error ?? "Bible Wake could not schedule your alarm. Check Android notification settings and try again."
         );
-        return;
+        return false;
       }
     } catch (error) {
       if (Platform.OS === "android") {
@@ -371,7 +382,7 @@ export default function OnboardingNavigator() {
           "Alarm not scheduled",
           error instanceof Error ? error.message : "Bible Wake could not schedule your alarm. Please try again."
         );
-        return;
+        return false;
       }
     }
     await completeOnboarding();
@@ -388,28 +399,56 @@ export default function OnboardingNavigator() {
           query.queryKey[1] === "customer-info"),
     });
     router.replace("/(tabs)");
+    return true;
   }, [draft, answers, user, updateProfile, addAlarm, completeOnboarding, queryClient, router]);
 
   const hasAndroidReviewAccess =
     Platform.OS === "android" && reviewAccess;
-  const reviewFinishStartedRef = useRef(false);
+  const finishStartedRef = useRef(false);
+  const finishOnce = useCallback(async () => {
+    if (
+      finishStartedRef.current ||
+      !canStartOnboardingCompletion(completionStatus)
+    ) {
+      return;
+    }
+    finishStartedRef.current = true;
+    setCompletionStatus("running");
+    try {
+      const completed = await finish();
+      setCompletionStatus(onboardingCompletionStatusAfterAttempt(completed));
+      if (!completed) {
+        finishStartedRef.current = false;
+      }
+    } catch (error) {
+      finishStartedRef.current = false;
+      setCompletionStatus("failed");
+      if (__DEV__) console.warn("[Onboarding] Failed to finish:", error);
+    }
+  }, [completionStatus, finish]);
 
-  // A newly signed-in Google reviewer completes the normal setup, then skips
-  // Paywall Pages A/B/C. Existing completed accounts are redirected by the
-  // root gate instead, avoiding duplicate alarm creation.
+  // A newly signed-in reviewer or already-entitled user completes normal setup
+  // without mounting the paywall. finishOnce also prevents the purchase/restore
+  // callback and entitlement update from creating the onboarding alarm twice.
   useEffect(() => {
     if (
       step !== 30 ||
       onboardingComplete ||
-      !hasAndroidReviewAccess ||
-      reviewFinishStartedRef.current
+      completionStatus !== "idle" ||
+      (!hasAndroidReviewAccess && !isSubscribed)
     ) {
       return;
     }
 
-    reviewFinishStartedRef.current = true;
-    void finish();
-  }, [step, onboardingComplete, hasAndroidReviewAccess, finish]);
+    void finishOnce();
+  }, [
+    step,
+    onboardingComplete,
+    hasAndroidReviewAccess,
+    isSubscribed,
+    completionStatus,
+    finishOnce,
+  ]);
 
   // ── Progress + continue-enabled ──────────────────────────────────────────
   const progress = step / TOTAL_STEPS;
@@ -642,11 +681,6 @@ export default function OnboardingNavigator() {
             <AnalysisScreen
               onDone={() => {
                 void persistAnswers();
-                // Initialize RevenueCat now so that by the time the user taps
-                // through AccountScreen → Paywall Pages A and B to reach Page C,
-                // the SDK is already configured and the offerings fetch has resolved.
-                initializeRevenueCat();
-                void queryClient.invalidateQueries({ queryKey: ["revenuecat"] });
                 goNext();
               }}
             />
@@ -669,6 +703,25 @@ export default function OnboardingNavigator() {
       // Paywall (was 31, now 30)
       case 30:
         if (
+          completionStatus === "failed" &&
+          (isSubscribed || hasAndroidReviewAccess)
+        ) {
+          return (
+            <View style={styles.finishRetry}>
+              <StepQuestion
+                title="Finish setting up your alarm"
+                subtitle="After updating the requested alarm permissions, try again to finish setup."
+              />
+              <ContinueButton
+                label="Try again"
+                onPress={() => { void finishOnce(); }}
+              />
+            </View>
+          );
+        }
+        if (
+          subscriptionLoading ||
+          isSubscribed ||
           Platform.OS === "android" &&
           (reviewAccessLoading || hasAndroidReviewAccess)
         ) {
@@ -678,7 +731,7 @@ export default function OnboardingNavigator() {
             </View>
           );
         }
-        return <Paywall onComplete={finish} />;
+        return <Paywall onComplete={() => { void finishOnce(); }} />;
 
       default:
         return null;
@@ -820,6 +873,11 @@ const styles = StyleSheet.create({
   centerFlex: {
     flex: 1,
     justifyContent: "center",
+  },
+  finishRetry: {
+    flex: 1,
+    justifyContent: "center",
+    gap: 24,
   },
 
   /* Typewriter step */
