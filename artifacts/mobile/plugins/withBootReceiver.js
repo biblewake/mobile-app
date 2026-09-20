@@ -237,7 +237,7 @@ class BibleWakeModule(private val context: ReactApplicationContext) : ReactConte
   @ReactMethod fun cancel(id: String, p: Promise) { AlarmScheduler.cancel(context, id); p.resolve(true) }
   @ReactMethod fun stop(p: Promise) { context.stopService(Intent(context, AlarmService::class.java)); p.resolve(true) }
   @ReactMethod fun unlock(p: Promise) {
-    val activity = currentActivity
+    val activity = reactApplicationContext.currentActivity
     if (activity == null) { p.resolve(false); return }
     val keyguard = activity.getSystemService(KeyguardManager::class.java)
     if (keyguard?.isKeyguardLocked != true) {

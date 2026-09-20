@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { completeAlarmDismissal } from "./alarmDismissal.ts";
 import {
@@ -8,6 +9,22 @@ import {
 } from "./authFlow.ts";
 import { readFeatureFlag } from "./featureFlags.ts";
 import { createHapticsAdapter } from "./hapticsAdapter.ts";
+
+const bootReceiverPluginSource = readFileSync(
+  new URL("../plugins/withBootReceiver.js", import.meta.url),
+  "utf8",
+);
+
+test("Android alarm module generates the React Native 0.81 activity accessor", () => {
+  assert.match(
+    bootReceiverPluginSource,
+    /val activity = reactApplicationContext\.currentActivity/,
+  );
+  assert.doesNotMatch(
+    bootReceiverPluginSource,
+    /val activity = currentActivity/,
+  );
+});
 
 test("Android haptics delegate to the native Expo implementation", async () => {
   const calls = [];
