@@ -32,6 +32,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { syncOnboardingAnswers } from "@/services/onboardingSync";
 import { mpIdentify, mpReset } from "@/lib/mixpanel";
+import { createGoogleOAuthOptions } from "@/lib/authFlow";
 
 // Required for OAuth on native — allows the browser to close and return to the app
 WebBrowser.maybeCompleteAuthSession();
@@ -72,8 +73,8 @@ interface AuthContextType {
   completeOnboarding: () => Promise<void>;
   /** Update a subset of the user's profile (persists to Supabase and updates local state). */
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
-  signInWithApple: () => Promise<void>;
+  signInWithGoogle: () => Promise<boolean>;
+  signInWithApple: () => Promise<boolean>;
   signInAnonymously: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -90,8 +91,8 @@ const AuthContext = createContext<AuthContextType>({
   reviewAccessLoading: false,
   completeOnboarding: async () => {},
   updateProfile: async () => {},
-  signInWithGoogle: async () => {},
-  signInWithApple: async () => {},
+  signInWithGoogle: async () => false,
+  signInWithApple: async () => false,
   signInAnonymously: async () => {},
   signOut: async () => {},
 });
@@ -462,7 +463,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     if (!isSupabaseConfigured) {
       Alert.alert("Sign-in unavailable", "Supabase is not configured in this build.");
-      return;
+      return false;
     }
     try {
       const redirectTo = Linking.createURL("oauth-callback", { scheme: "biblewake" });
@@ -473,10 +474,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: {
-          redirectTo,
-          skipBrowserRedirect: true,
-        },
+        options: createGoogleOAuthOptions(redirectTo),
       });
 
       if (error) throw error;
@@ -494,13 +492,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!code || typeof code !== "string") {
           throw new Error("OAuth redirect did not contain an authorization code.");
         }
-        await supabase.auth.exchangeCodeForSession(code);
+        const { error: exchangeError } =
+          await supabase.auth.exchangeCodeForSession(code);
+        if (exchangeError) throw exchangeError;
+        return true;
       }
+      return false;
     } catch (error) {
       console.error("[BibleWake] Google sign-in error:", error);
       const message =
         error instanceof Error ? error.message : "An unexpected error occurred.";
       Alert.alert("Sign-in failed", message);
+      return false;
     }
   }, []);
 
@@ -518,11 +521,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * ────────────────────────────────────────────────────────────────────────────
    */
   const signInWithApple = useCallback(async () => {
-    if (Platform.OS !== "ios") return; // Apple Sign-In is iOS-only
+    if (Platform.OS !== "ios") return false; // Apple Sign-In is iOS-only
 
     if (!isSupabaseConfigured) {
       Alert.alert("Sign-in unavailable", "Supabase is not configured in this build.");
-      return;
+      return false;
     }
     try {
       const credential = await AppleAuthentication.signInAsync({
@@ -541,18 +544,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (error) throw error;
+      return true;
     } catch (error: unknown) {
       // User dismissed the sheet — not an error worth surfacing.
       if (
         error instanceof Error &&
         (error as { code?: string }).code === "ERR_REQUEST_CANCELED"
       ) {
-        return;
+        return false;
       }
       console.error("[BibleWake] Apple sign-in error:", error);
       const message =
         error instanceof Error ? error.message : "An unexpected error occurred.";
       Alert.alert("Sign-in failed", message);
+      return false;
     }
   }, []);
 

@@ -11,7 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Haptics } from "@/lib/haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -184,7 +184,6 @@ function WelcomeScreen() {
 
 /* ── Main navigator ──────────────────────────────────────────────────────── */
 export default function OnboardingNavigator() {
-  const router = useRouter();
   const {
     completeOnboarding,
     session,
@@ -398,9 +397,8 @@ export default function OnboardingNavigator() {
         !(query.queryKey[0] === "revenuecat" &&
           query.queryKey[1] === "customer-info"),
     });
-    router.replace("/(tabs)");
     return true;
-  }, [draft, answers, user, updateProfile, addAlarm, completeOnboarding, queryClient, router]);
+  }, [draft, answers, user, updateProfile, addAlarm, completeOnboarding, queryClient]);
 
   const hasAndroidReviewAccess =
     Platform.OS === "android" && reviewAccess;

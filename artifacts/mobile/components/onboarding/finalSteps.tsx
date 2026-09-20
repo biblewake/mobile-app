@@ -20,9 +20,9 @@ import LottieView from "lottie-react-native";
 import { PhoneDemoVideo } from "@/components/onboarding/PhoneDemoVideo";
 import { Ionicons } from "@expo/vector-icons";
 import { Haptics } from "@/lib/haptics";
+import { claimAccountContinuation } from "@/lib/authFlow";
 import { useAuth } from "@/context/AuthContext";
 import { useFeatureFlag } from "@/hooks/useFeatureFlag";
-import { supabase } from "@/lib/supabase";
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 import { PaywallBottom } from "@/components/PaywallBottom";
 import { useSubscription } from "@/lib/revenuecat";
@@ -158,21 +158,32 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
   // no tracking fires for existing sessions (returning users). Cleared to null
   // after the first Sign Up Completed event fires, preventing duplicates.
   const lastMethodRef = useRef<"google" | "apple" | "anonymous" | null>(null);
+  const hasContinuedRef = useRef(false);
 
   // Track the screen appearing once on mount (no sign-in state required).
   useEffect(() => {
     mpTrack("Account Screen Viewed");
   }, []);
 
-  // Advance immediately if a real non-anonymous session already exists on mount
-  // (returning authenticated user). No Sign Up Completed — this is not a new sign-up.
+  // AuthContext is the single owner of Supabase's auth listener. Advance once
+  // when its session state resolves instead of creating a competing listener
+  // here, which previously caused duplicate onboarding transitions.
   useEffect(() => {
-    if (session && !session.user?.is_anonymous) {
-      onContinue();
+    if (
+      !claimAccountContinuation(
+        hasContinuedRef,
+        session,
+        lastMethodRef.current,
+      )
+    ) {
+      return;
     }
-    // Run once on mount only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (lastMethodRef.current) {
+      mpTrack("Sign Up Completed", { method: lastMethodRef.current });
+      lastMethodRef.current = null;
+    }
+    onContinue();
+  }, [session, onContinue]);
 
   // Non-Supabase anonymous path (Expo Go / unconfigured): isGuest is set
   // synchronously inside signInAnonymously(), and React batches the state
@@ -180,54 +191,14 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
   // lastMethodRef from a prior failed Google/Apple attempt is never used
   // to misattribute this anonymous completion.
   useEffect(() => {
-    if (!isGuest) return;
+    if (!isGuest || hasContinuedRef.current) return;
     if (lastMethodRef.current === "anonymous") {
       mpTrack("Sign Up Completed", { method: "anonymous" });
       lastMethodRef.current = null;
     }
+    hasContinuedRef.current = true;
     onContinue();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGuest]);
-
-  // Supabase auth state changes — covers three cases:
-  //   1. Google/Apple: PKCE session arrives asynchronously after OAuth redirect.
-  //      lastMethodRef is "google"/"apple" → track + advance.
-  //   2. Supabase anonymous: session arrives with is_anonymous === true.
-  //      lastMethodRef is "anonymous" → track + advance.
-  //   3. Existing session (returning user on mount, or token refresh):
-  //      lastMethodRef is null → skip tracking entirely, just advance if real.
-  //
-  // Clearing lastMethodRef after tracking prevents a duplicate event if the
-  // listener fires more than once for the same sign-in event.
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
-        if (!newSession) return;
-
-        const isAnon = newSession.user?.is_anonymous === true;
-
-        if (!isAnon) {
-          // Real (non-anonymous) session arrived.
-          if (lastMethodRef.current) {
-            // User tapped a button → new sign-up.
-            mpTrack("Sign Up Completed", { method: lastMethodRef.current });
-            lastMethodRef.current = null;
-          }
-          // Always advance — covers returning users whose session resolved
-          // via this listener rather than the mount-time check.
-          onContinue();
-        } else if (isAnon && lastMethodRef.current === "anonymous") {
-          // Supabase anonymous sign-in succeeded (signInAnonymously() never
-          // re-throws, so we rely on this listener to confirm actual success).
-          mpTrack("Sign Up Completed", { method: "anonymous" });
-          lastMethodRef.current = null;
-          onContinue();
-        }
-      }
-    );
-    return () => subscription.unsubscribe();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isGuest, onContinue]);
 
   const run = async (provider: "google" | "apple") => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -235,25 +206,28 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
     // above can attribute the event correctly when the session resolves.
     lastMethodRef.current = provider;
     setBusy(provider);
+    let completed = false;
     try {
-      if (provider === "google") await signInWithGoogle();
-      else await signInWithApple();
+      completed =
+        provider === "google"
+          ? await signInWithGoogle()
+          : await signInWithApple();
     } catch {
       // surfaced by AuthContext
     } finally {
       // Clear unconditionally after the async call completes.
       //
-      // Success path: Supabase fires onAuthStateChange during the PKCE
-      // exchange (supabase.auth.exchangeCodeForSession is awaited inside
-      // signInWithGoogle/signInWithApple), so the listener has already read
-      // lastMethodRef and set it to null before we reach this line. The null
-      // assignment here is a harmless no-op for that case.
+      // Success path: keep the method until AuthContext's session effect consumes
+      // it. Cancelled/failed attempts clear it so a later token refresh cannot be
+      // misattributed to the wrong provider.
       //
       // Cancelled / failed path: no auth-state change fires, so the ref
       // would otherwise stay set and risk false attribution on the next
       // auth event (e.g. a background token refresh). Clearing here prevents
       // that stale value from polluting a later Sign Up Completed event.
-      lastMethodRef.current = null;
+      if (!completed) {
+        lastMethodRef.current = null;
+      }
       setBusy(null);
     }
   };

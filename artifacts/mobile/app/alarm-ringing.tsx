@@ -25,6 +25,7 @@ import {
   shouldConsumeOneTimeAlarm,
 } from "@/lib/androidAlarmLogic";
 import { requestAndroidDeviceUnlock } from "@/lib/androidKeyguard";
+import { completeAlarmDismissal } from "@/lib/alarmDismissal";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SLIDE_THRESHOLD = SCREEN_WIDTH * 0.55;
@@ -214,9 +215,12 @@ export default function AlarmRingingScreen() {
   ).current;
 
   const handleDismiss = async () => {
-    if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) return;
-    await stopAlarm();
-    router.back();
+    await completeAlarmDismissal({
+      requestUnlock:
+        Platform.OS === "android" ? requestAndroidDeviceUnlock : undefined,
+      stopAlarm,
+      navigateHome: () => router.replace("/(tabs)"),
+    });
   };
 
   const handleReturnToRinging = async () => {
