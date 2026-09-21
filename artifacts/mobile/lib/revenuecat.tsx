@@ -17,6 +17,7 @@ import {
   type RevenueCatInitializationStatus,
 } from "@/lib/accessGate";
 import {
+  REVENUECAT_CUSTOMER_INFO_QUERY_KEY,
   revenueCatCustomerInfoQueryKey,
   seedRevenueCatCustomerInfoCache,
 } from "@/lib/revenuecatCache";
@@ -154,10 +155,13 @@ async function safeGetCustomerInfo(): Promise<CustomerInfo | null> {
 function useSubscriptionContext() {
   const queryClient = useQueryClient();
   const { user, isLoading: authLoading } = useAuth();
+  const enforceAndroidIdentityProtection = Platform.OS === "android";
   const [initializationStatus, setInitializationStatus] =
     useState<RevenueCatInitializationStatus>(rcInitializationStatus);
   const [identityStatus, setIdentityStatus] =
-    useState<RevenueCatIdentityStatus>("syncing");
+    useState<RevenueCatIdentityStatus>(
+      enforceAndroidIdentityProtection ? "syncing" : "ready",
+    );
   const [activeIdentityKey, setActiveIdentityKey] = useState<string | null>(
     null,
   );
@@ -189,6 +193,7 @@ function useSubscriptionContext() {
   // it with Supabase before reading CustomerInfo so one account can never reuse
   // another account's cached entitlement.
   useEffect(() => {
+    if (!enforceAndroidIdentityProtection) return;
     if (initializationStatus !== "ready" || authLoading) return;
 
     const requestId = ++identityRequestRef.current;
@@ -244,14 +249,21 @@ function useSubscriptionContext() {
     return () => {
       cancelled = true;
     };
-  }, [initializationStatus, authLoading, desiredUserId, queryClient]);
+  }, [
+    enforceAndroidIdentityProtection,
+    initializationStatus,
+    authLoading,
+    desiredUserId,
+    queryClient,
+  ]);
 
-  const customerInfoQueryKey = revenueCatCustomerInfoQueryKey(
-    activeIdentityKey ?? "unresolved",
-  );
+  const customerInfoQueryKey = enforceAndroidIdentityProtection
+    ? revenueCatCustomerInfoQueryKey(activeIdentityKey ?? "unresolved")
+    : REVENUECAT_CUSTOMER_INFO_QUERY_KEY;
   const desiredIdentityKey = desiredUserId ?? "anonymous";
   const identityMatchesDesired =
-    identityStatus === "ready" && activeIdentityKey === desiredIdentityKey;
+    !enforceAndroidIdentityProtection ||
+    (identityStatus === "ready" && activeIdentityKey === desiredIdentityKey);
   const customerInfoQuery = useQuery({
     queryKey: customerInfoQueryKey,
     queryFn: safeGetCustomerInfo,
@@ -291,12 +303,9 @@ function useSubscriptionContext() {
   //   false — ineligible (already used the trial, show no-trial paywall)
   //   null  — still loading or unknown (default to showing free-trial paywall)
   const introEligibilityQuery = useQuery({
-    queryKey: [
-      "revenuecat",
-      "intro-eligibility",
-      activeIdentityKey,
-      annualProductId,
-    ],
+    queryKey: enforceAndroidIdentityProtection
+      ? ["revenuecat", "intro-eligibility", activeIdentityKey, annualProductId]
+      : ["revenuecat", "intro-eligibility", annualProductId],
     queryFn: async (): Promise<boolean | null> => {
       if (!annualProductId) return null;
       const Purchases = getPurchases();
@@ -323,6 +332,7 @@ function useSubscriptionContext() {
   });
 
   const verifyCurrentBillingIdentity = async (): Promise<string> => {
+    if (!enforceAndroidIdentityProtection) return "ios";
     const identityKey = requireVerifiedRevenueCatIdentity({
       identityStatus,
       activeIdentityKey,
@@ -356,7 +366,7 @@ function useSubscriptionContext() {
       if (initializationStatus !== "ready") {
         throw new Error("RevenueCat is not initialized");
       }
-      return enqueueRevenueCatOperation(async () => {
+      const performPurchase = async () => {
         await verifyCurrentBillingIdentity();
         const Purchases = getPurchases();
         if (!Purchases)
@@ -371,7 +381,10 @@ function useSubscriptionContext() {
           if (rcErr?.userCancelled) return null;
           throw err;
         }
-      });
+      };
+      return enforceAndroidIdentityProtection
+        ? enqueueRevenueCatOperation(performPurchase)
+        : performPurchase();
     },
   });
 
@@ -380,7 +393,7 @@ function useSubscriptionContext() {
       if (initializationStatus !== "ready") {
         throw new Error("RevenueCat is not initialized");
       }
-      return enqueueRevenueCatOperation(async () => {
+      const performRestore = async () => {
         await verifyCurrentBillingIdentity();
         const Purchases = getPurchases();
         if (!Purchases)
@@ -394,7 +407,10 @@ function useSubscriptionContext() {
           if (rcErr?.userCancelled) return null;
           throw err;
         }
-      });
+      };
+      return enforceAndroidIdentityProtection
+        ? enqueueRevenueCatOperation(performRestore)
+        : performRestore();
     },
   });
 
@@ -427,11 +443,13 @@ function useSubscriptionContext() {
   const purchasePackage = async (
     pkg: PurchasesPackage,
   ): Promise<CustomerInfo | null> => {
-    requireVerifiedRevenueCatIdentity({
-      identityStatus,
-      activeIdentityKey,
-      desiredUserId,
-    });
+    if (enforceAndroidIdentityProtection) {
+      requireVerifiedRevenueCatIdentity({
+        identityStatus,
+        activeIdentityKey,
+        desiredUserId,
+      });
+    }
     try {
       const info = await purchaseMutation.mutateAsync(pkg);
       if (info) {
@@ -467,12 +485,15 @@ function useSubscriptionContext() {
       const Purchases = getPurchases();
       if (Purchases && initializationStatus === "ready") {
         try {
-          const fresh = await enqueueRevenueCatOperation(async () => {
+          const fetchFreshCustomerInfo = async () => {
             await verifyCurrentBillingIdentity();
             const info = await Purchases.getCustomerInfo();
             await verifyCurrentBillingIdentity();
             return info;
-          });
+          };
+          const fresh = enforceAndroidIdentityProtection
+            ? await enqueueRevenueCatOperation(fetchFreshCustomerInfo)
+            : await fetchFreshCustomerInfo();
           if (
             fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !==
             undefined
@@ -497,12 +518,15 @@ function useSubscriptionContext() {
       const Purchases = getPurchases();
       if (Purchases && initializationStatus === "ready") {
         try {
-          const fresh = await enqueueRevenueCatOperation(async () => {
+          const fetchFreshCustomerInfo = async () => {
             await verifyCurrentBillingIdentity();
             const info = await Purchases.getCustomerInfo();
             await verifyCurrentBillingIdentity();
             return info;
-          });
+          };
+          const fresh = enforceAndroidIdentityProtection
+            ? await enqueueRevenueCatOperation(fetchFreshCustomerInfo)
+            : await fetchFreshCustomerInfo();
           if (
             fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !==
             undefined
@@ -524,11 +548,13 @@ function useSubscriptionContext() {
   };
 
   const restore = async (): Promise<CustomerInfo | null> => {
-    requireVerifiedRevenueCatIdentity({
-      identityStatus,
-      activeIdentityKey,
-      desiredUserId,
-    });
+    if (enforceAndroidIdentityProtection) {
+      requireVerifiedRevenueCatIdentity({
+        identityStatus,
+        activeIdentityKey,
+        desiredUserId,
+      });
+    }
     const info = await restoreMutation.mutateAsync();
     if (info) {
       await verifyCurrentBillingIdentity();
@@ -543,17 +569,20 @@ function useSubscriptionContext() {
   };
 
   const accessLoading =
-    (initializationStatus === "ready" && !identityMatchesDesired) ||
+    (enforceAndroidIdentityProtection &&
+      initializationStatus === "ready" &&
+      !identityMatchesDesired) ||
     isSubscriptionAccessLoading({
       initializationStatus,
       hasCustomerInfo: customerInfoQuery.data != null,
       customerInfoIsError: customerInfoQuery.isError,
     }) ||
-    isRevenueCatIdentityAccessLoading({
-      initializationStatus,
-      authLoading,
-      identityStatus,
-    });
+    (enforceAndroidIdentityProtection &&
+      isRevenueCatIdentityAccessLoading({
+        initializationStatus,
+        authLoading,
+        identityStatus,
+      }));
 
   return {
     customerInfo: customerInfoQuery.data ?? null,

@@ -24,6 +24,7 @@ export interface AccessGateInput {
   hasAndroidReviewAccess: boolean;
   subscriptionLoading: boolean;
   isSubscribed: boolean;
+  enforceAccountScopedAccess: boolean;
 }
 
 /**
@@ -88,13 +89,15 @@ export function resolveAccessDestination({
   hasAndroidReviewAccess,
   subscriptionLoading,
   isSubscribed,
+  enforceAccountScopedAccess,
 }: AccessGateInput): AccessDestination {
   if (onboardingComplete === null) return "loading";
+  if (!enforceAccountScopedAccess && !onboardingComplete) return "onboarding";
   if (authLoading) return "loading";
   // A restored account must finish its account-scoped access checks before the
   // onboarding navigator is exposed. This prevents a Welcome-screen flash
   // while RevenueCat switches away from a previous device user.
-  if (hasUser && !isAnonymous) {
+  if (enforceAccountScopedAccess && hasUser && !isAnonymous) {
     if (reviewAccessDecisionLoading) return "loading";
     if (subscriptionLoading) return "loading";
   }

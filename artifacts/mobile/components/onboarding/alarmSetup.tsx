@@ -76,6 +76,7 @@ function WheelColumn({
     const clamped = Math.max(0, Math.min(items.length - 1, index));
     if (clamped !== lastIndexRef.current) {
       lastIndexRef.current = clamped;
+      if (Platform.OS === "ios") Haptics.selectionAsync();
     }
   };
 
@@ -86,6 +87,7 @@ function WheelColumn({
     const index = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
     const clamped = Math.max(0, Math.min(items.length - 1, index));
     if (clamped !== selectedIndex) {
+      if (Platform.OS === "ios") Haptics.selectionAsync();
       onSelect(clamped);
     }
     scrollRef.current?.scrollTo({ y: clamped * ITEM_HEIGHT, animated: true });
@@ -113,6 +115,7 @@ function WheelColumn({
               key={i}
               style={styles.wheelItem}
               onPress={() => {
+                if (Platform.OS === "ios") Haptics.selectionAsync();
                 onSelect(i);
                 scrollRef.current?.scrollTo({
                   y: i * ITEM_HEIGHT,

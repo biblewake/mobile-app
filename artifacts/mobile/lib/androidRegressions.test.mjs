@@ -103,58 +103,52 @@ test("web haptics remain a safe no-op", async () => {
   assert.equal(called, false);
 });
 
-test("requested onboarding animations do not trigger haptics", () => {
-  assert.doesNotMatch(
+test("requested onboarding animation haptics remain iOS-only", () => {
+  for (const source of [
     sourceBetween(
       onboardingSource,
       "function WelcomeScreen()",
       "Main navigator",
     ),
-    /Haptics\./,
-  );
-  assert.doesNotMatch(
     sourceBetween(
       onboardingChartsSource,
       "function CountUpItem(",
       "Typewriter — step 18",
     ),
-    /Haptics\./,
-  );
-  assert.doesNotMatch(
     sourceBetween(
       onboardingChartsSource,
       "export function Typewriter(",
       "RecitalDemo",
     ),
-    /Haptics\./,
-  );
+  ]) {
+    assert.match(source, /Platform\.OS === "ios"/);
+    assert.match(source, /Haptics\./);
+    assert.doesNotMatch(source, /Platform\.OS !== "web"/);
+  }
 });
 
-test("onboarding and app time-picker wheels do not trigger haptics", () => {
-  assert.doesNotMatch(
+test("onboarding and app time-picker wheel haptics remain iOS-only", () => {
+  for (const source of [
     sourceBetween(
       onboardingAlarmSetupSource,
       "function WheelColumn(",
       "Step 19: Time picker",
     ),
-    /Haptics\./,
-  );
-  assert.doesNotMatch(
     sourceBetween(
       setTimeSheetSource,
       "function WheelColumn(",
       "interface SetTimeSheetProps",
     ),
-    /Haptics\./,
-  );
-  assert.doesNotMatch(
     sourceBetween(
       alarmEditSheetSource,
       "function WheelColumn(",
       "export interface AlarmEditSheetSaveResult",
     ),
-    /Haptics\./,
-  );
+  ]) {
+    assert.match(source, /Platform\.OS === "ios"/);
+    assert.match(source, /Haptics\.selectionAsync\(\)/);
+    assert.doesNotMatch(source, /Platform\.OS === "android".*Haptics/s);
+  }
 });
 
 test("RevenueCat account changes are serialized before access is ready", () => {
@@ -169,6 +163,11 @@ test("RevenueCat account changes are serialized before access is ready", () => {
   );
   assert.match(identitySync, /synchronizeRevenueCatIdentity/);
   assert.match(identitySync, /enqueueRevenueCatOperation/);
+  assert.match(revenueCatSource, /Platform\.OS === "android"/);
+  assert.match(
+    revenueCatSource,
+    /enforceAndroidIdentityProtection[\s\S]*REVENUECAT_CUSTOMER_INFO_QUERY_KEY/,
+  );
 });
 
 test("final alarm dismissal stops the alarm and goes home even when unlock fails", async () => {

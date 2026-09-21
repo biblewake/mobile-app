@@ -53,6 +53,7 @@ function WheelColumn({
     const index = Math.round(offsetY / ITEM_HEIGHT);
     const clamped = Math.max(0, Math.min(items.length - 1, index));
     if (clamped !== selectedIndex) {
+      if (Platform.OS === "ios") Haptics.selectionAsync();
       onSelect(clamped);
     }
     isSettling.current = true;
@@ -105,6 +106,7 @@ function WheelColumn({
               key={i}
               style={styles.wheelItem}
               onPress={() => {
+                if (Platform.OS === "ios") Haptics.selectionAsync();
                 onSelect(i);
                 scrollRef.current?.scrollTo({
                   y: i * ITEM_HEIGHT,

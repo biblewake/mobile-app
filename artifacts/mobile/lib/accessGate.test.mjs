@@ -19,6 +19,7 @@ const baseGate = {
   hasAndroidReviewAccess: false,
   subscriptionLoading: false,
   isSubscribed: false,
+  enforceAccountScopedAccess: true,
 };
 
 test("keeps access loading throughout the RevenueCat pre-configure window", () => {
@@ -104,7 +105,7 @@ test("session restoration never exposes the paywall", () => {
   );
 });
 
-test("incomplete onboarding waits for session restoration before rendering", () => {
+test("Android incomplete onboarding waits for session restoration before rendering", () => {
   assert.equal(
     resolveAccessDestination({
       ...baseGate,
@@ -116,7 +117,20 @@ test("incomplete onboarding waits for session restoration before rendering", () 
   );
 });
 
-test("returning authenticated accounts skip the Welcome animation for the paywall step", () => {
+test("iOS keeps the previous incomplete-onboarding routing behavior", () => {
+  assert.equal(
+    resolveAccessDestination({
+      ...baseGate,
+      onboardingComplete: false,
+      authLoading: true,
+      hasUser: false,
+      enforceAccountScopedAccess: false,
+    }),
+    "onboarding",
+  );
+});
+
+test("Android returning accounts skip the Welcome animation for the paywall step", () => {
   assert.equal(
     shouldAdvanceReturningAccountToPaywall({
       currentStep: 0,

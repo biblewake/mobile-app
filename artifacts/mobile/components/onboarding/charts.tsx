@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
+import { Haptics } from "@/lib/haptics";
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -296,12 +297,23 @@ function CountUpItem({
 }) {
   const anim = useRef(new Animated.Value(0)).current;
   const [display, setDisplay] = useState(0);
+  const lastHapticRef = useRef(0);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       const listener = anim.addListener(({ value }) => {
         const rounded = Math.round(value);
         setDisplay(rounded);
+        if (
+          Platform.OS === "ios" &&
+          rounded !== lastHapticRef.current &&
+          rounded % 5 === 0
+        ) {
+          lastHapticRef.current = rounded;
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+            () => {},
+          );
+        }
       });
       Animated.timing(anim, {
         toValue: target,
@@ -364,6 +376,9 @@ export function Typewriter(_props: { text?: string }) {
     const tick = () => {
       idx += 1;
       setCount(idx);
+      if (Platform.OS === "ios") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      }
       if (idx >= TW_CHARS.length) return;
       const delay = idx === TW_PAUSE_AT ? 450 : 42;
       timer = setTimeout(tick, delay);

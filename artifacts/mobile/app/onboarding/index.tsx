@@ -156,6 +156,9 @@ function WelcomeScreen() {
     const tick = () => {
       idx += 1;
       setTitleCount(idx);
+      if (Platform.OS === "ios") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      }
       if (idx >= TITLE.length) {
         setTimeout(() => {
           setShowSub(true);
@@ -210,7 +213,8 @@ export default function OnboardingNavigator() {
       const parsed = parseInt(stepParam as string, 10);
       if (!isNaN(parsed)) return parsed;
     }
-    const hasAuthenticatedUser = !!user && user.is_anonymous !== true;
+    const hasAuthenticatedUser =
+      Platform.OS === "android" && !!user && user.is_anonymous !== true;
     return onboardingComplete || hasAuthenticatedUser ? 30 : 0;
   });
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -224,6 +228,7 @@ export default function OnboardingNavigator() {
   // Send them directly to the paywall step instead of replaying onboarding
   // while account-scoped subscription access resolves.
   useEffect(() => {
+    if (Platform.OS !== "android") return;
     if (
       shouldAdvanceReturningAccountToPaywall({
         currentStep: step,

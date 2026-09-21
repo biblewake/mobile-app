@@ -12,7 +12,14 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import Constants from "expo-constants";
 import React, { useEffect, useRef } from "react";
-import { ActivityIndicator, AppState, AppStateStatus, Appearance, Platform, View } from "react-native";
+import {
+  ActivityIndicator,
+  AppState,
+  AppStateStatus,
+  Appearance,
+  Platform,
+  View,
+} from "react-native";
 import { supabase } from "@/lib/supabase";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -25,14 +32,8 @@ import {
   registerBackgroundAlarmTask,
   rescheduleAllAlarms,
 } from "@/lib/backgroundAlarmCheck";
-import {
-  getLaunchPayload,
-  initAlarmKit,
-} from "@/lib/alarmKitScheduler";
-import {
-  SubscriptionProvider,
-  useSubscription,
-} from "@/lib/revenuecat";
+import { getLaunchPayload, initAlarmKit } from "@/lib/alarmKitScheduler";
+import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { initMixpanel } from "@/lib/mixpanel";
 import { resolveAccessDestination } from "@/lib/accessGate";
 
@@ -113,10 +114,14 @@ function GestureWrapper({ children }: { children: React.ReactNode }) {
     return <View style={{ flex: 1 }}>{children}</View>;
   }
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { GestureHandlerRootView } = require("react-native-gesture-handler") as typeof import("react-native-gesture-handler");
-  return <GestureHandlerRootView style={{ flex: 1 }}>{children}</GestureHandlerRootView>;
+  const { GestureHandlerRootView } =
+    require("react-native-gesture-handler") as typeof import("react-native-gesture-handler");
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      {children}
+    </GestureHandlerRootView>
+  );
 }
-
 
 function RootLayoutNav() {
   const {
@@ -134,10 +139,7 @@ function RootLayoutNav() {
   const hasAndroidReviewAccess =
     Platform.OS === "android" && !isAnonymous && reviewAccess;
   const reviewAccessDecisionLoading =
-    Platform.OS === "android" &&
-    !!user &&
-    !isAnonymous &&
-    reviewAccessLoading;
+    Platform.OS === "android" && !!user && !isAnonymous && reviewAccessLoading;
   const accessDestination = resolveAccessDestination({
     onboardingComplete,
     authLoading,
@@ -148,6 +150,7 @@ function RootLayoutNav() {
     hasAndroidReviewAccess,
     subscriptionLoading,
     isSubscribed,
+    enforceAccountScopedAccess: Platform.OS === "android",
   });
 
   // ── Query cache lifecycle: clear on sign-out, invalidate on sign-in ─────────
@@ -209,11 +212,7 @@ function RootLayoutNav() {
     if (accessDestination === "paywall" && !inOnboarding && !inPaywall) {
       router.replace("/onboarding");
     }
-  }, [
-    accessDestination,
-    segments,
-    router,
-  ]);
+  }, [accessDestination, segments, router]);
 
   // ── iOS: foreground handler — reschedule alarms + check AlarmKit payload ──
   // Combined into one AppState listener to handle both cold launch and warm
@@ -281,7 +280,7 @@ function RootLayoutNav() {
         ) {
           handleForeground();
         }
-      }
+      },
     );
     return () => subscription.remove();
   }, [router]); // router is stable but listed to satisfy exhaustive-deps
@@ -332,7 +331,7 @@ function RootLayoutNav() {
             },
           });
         }
-      }
+      },
     );
     return () => subscription.remove();
   }, [router]);
@@ -377,13 +376,18 @@ function RootLayoutNav() {
         />
       </Stack>
       {onboardingComplete && accessDestination === "loading" && (
-        <View style={{
-          position: "absolute",
-          top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: "#ffffff",
-          alignItems: "center",
-          justifyContent: "center",
-        }}>
+        <View
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "#ffffff",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
           <ActivityIndicator size="large" color="#F97316" />
         </View>
       )}
