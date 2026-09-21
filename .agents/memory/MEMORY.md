@@ -7,3 +7,4 @@
 - [expo-image vs ImageBackground](expo-image-vs-imagebackground.md) — RN ImageBackground mis-sizes remote-URL photos on Fabric; use expo-image absoluteFill pattern for full-bleed backgrounds instead.
 - [Auth sign-out state race](auth-signout-state-race.md) — clear session/user synchronously in signOut(), not just via async onAuthStateChange, or a login gate can be skipped by stale session data.
 - [Silent fallback masks errors](silent-fallback-masks-errors.md) — fetch-error fallbacks must set a distinct error flag; falling back silently makes real outages look like "no data yet".
+- [RevenueCat identity synchronization](revenuecat-identity-synchronization.md) — serialize native identity changes, scope CustomerInfo by app user, and block access until the requested identity is verified.

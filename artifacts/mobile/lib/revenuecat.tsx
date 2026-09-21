@@ -11,21 +11,33 @@ import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import {
+  isRevenueCatIdentityAccessLoading,
   isSubscriptionAccessLoading,
+  type RevenueCatIdentityStatus,
   type RevenueCatInitializationStatus,
 } from "@/lib/accessGate";
-import { seedRevenueCatCustomerInfoCache } from "@/lib/revenuecatCache";
+import {
+  revenueCatCustomerInfoQueryKey,
+  seedRevenueCatCustomerInfoCache,
+} from "@/lib/revenuecatCache";
+import {
+  createSerializedRevenueCatQueue,
+  requireVerifiedRevenueCatIdentity,
+  synchronizeRevenueCatIdentity,
+} from "@/lib/revenuecatIdentity";
+import { useAuth } from "@/context/AuthContext";
 
 const REVENUECAT_TEST_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const REVENUECAT_IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
-const REVENUECAT_ANDROID_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY;
+const REVENUECAT_ANDROID_API_KEY =
+  process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY;
 
 export const REVENUECAT_ENTITLEMENT_IDENTIFIER = "premium";
 
 let rcInitializationStatus: RevenueCatInitializationStatus = "idle";
-let rcInitializationPromise:
-  | Promise<RevenueCatInitializationStatus>
-  | null = null;
+let rcInitializationPromise: Promise<RevenueCatInitializationStatus> | null =
+  null;
+const enqueueRevenueCatOperation = createSerializedRevenueCatQueue();
 
 /**
  * Lazily load the native `react-native-purchases` module.
@@ -35,12 +47,17 @@ let rcInitializationPromise:
 function getPurchases(): typeof PurchasesType | null {
   if (Platform.OS === "web") return null;
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  return (require("react-native-purchases") as { default: typeof PurchasesType }).default;
+  return (
+    require("react-native-purchases") as { default: typeof PurchasesType }
+  ).default;
 }
 
 function getRevenueCatApiKey(): string | null {
   // Expo Go (storeClient) and web can only use a test key.
-  if (Platform.OS === "web" || Constants.executionEnvironment === "storeClient") {
+  if (
+    Platform.OS === "web" ||
+    Constants.executionEnvironment === "storeClient"
+  ) {
     return REVENUECAT_TEST_API_KEY ?? null;
   }
 
@@ -51,8 +68,10 @@ function getRevenueCatApiKey(): string | null {
   // in development builds, so there is no risk of polluting production data.
   // A separate REVENUECAT_TEST_API_KEY is only needed for Expo Go, which can't
   // use the production keys.
-  if (Platform.OS === "ios") return REVENUECAT_IOS_API_KEY ?? REVENUECAT_TEST_API_KEY ?? null;
-  if (Platform.OS === "android") return REVENUECAT_ANDROID_API_KEY ?? REVENUECAT_TEST_API_KEY ?? null;
+  if (Platform.OS === "ios")
+    return REVENUECAT_IOS_API_KEY ?? REVENUECAT_TEST_API_KEY ?? null;
+  if (Platform.OS === "android")
+    return REVENUECAT_ANDROID_API_KEY ?? REVENUECAT_TEST_API_KEY ?? null;
 
   return REVENUECAT_TEST_API_KEY ?? null;
 }
@@ -76,8 +95,8 @@ export function initializeRevenueCat(): Promise<RevenueCatInitializationStatus> 
       if (__DEV__) {
         console.warn(
           "[RevenueCat] No API key found for this platform/environment. " +
-          "Subscription features will be unavailable. " +
-          "Make sure EXPO_PUBLIC_REVENUECAT_IOS_API_KEY / ANDROID_API_KEY are set as EAS secrets."
+            "Subscription features will be unavailable. " +
+            "Make sure EXPO_PUBLIC_REVENUECAT_IOS_API_KEY / ANDROID_API_KEY are set as EAS secrets.",
         );
       }
       rcInitializationStatus = "failed";
@@ -126,15 +145,23 @@ async function safeGetCustomerInfo(): Promise<CustomerInfo | null> {
     throw new Error("RevenueCat is not initialized");
   }
   const Purchases = getPurchases();
-  if (!Purchases) throw new Error("RevenueCat is not available on this platform");
+  if (!Purchases)
+    throw new Error("RevenueCat is not available on this platform");
   // Let errors propagate — TanStack Query handles retries and error state.
   return await Purchases.getCustomerInfo();
 }
 
 function useSubscriptionContext() {
   const queryClient = useQueryClient();
+  const { user, isLoading: authLoading } = useAuth();
   const [initializationStatus, setInitializationStatus] =
     useState<RevenueCatInitializationStatus>(rcInitializationStatus);
+  const [identityStatus, setIdentityStatus] =
+    useState<RevenueCatIdentityStatus>("syncing");
+  const [activeIdentityKey, setActiveIdentityKey] = useState<string | null>(
+    null,
+  );
+  const identityRequestRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,11 +181,82 @@ function useSubscriptionContext() {
     };
   }, [queryClient]);
 
+  const desiredUserId = user?.id ?? null;
+  const desiredUserIdRef = useRef<string | null>(desiredUserId);
+  desiredUserIdRef.current = desiredUserId;
+
+  // RevenueCat persists its app-user identity on-device. Explicitly synchronize
+  // it with Supabase before reading CustomerInfo so one account can never reuse
+  // another account's cached entitlement.
+  useEffect(() => {
+    if (initializationStatus !== "ready" || authLoading) return;
+
+    const requestId = ++identityRequestRef.current;
+    let cancelled = false;
+    setIdentityStatus("syncing");
+    setActiveIdentityKey(null);
+
+    void queryClient.removeQueries({
+      queryKey: ["revenuecat", "customer-info"],
+    });
+    void queryClient.removeQueries({
+      queryKey: ["revenuecat", "intro-eligibility"],
+    });
+
+    const synchronizeIdentity = enqueueRevenueCatOperation(async () => {
+      const Purchases = getPurchases();
+      if (!Purchases) {
+        throw new Error("RevenueCat is not available on this platform");
+      }
+
+      const { customerInfo, identityKey } = await synchronizeRevenueCatIdentity(
+        Purchases,
+        desiredUserId,
+      );
+
+      if (cancelled || requestId !== identityRequestRef.current) {
+        return;
+      }
+
+      await seedRevenueCatCustomerInfoCache(
+        queryClient,
+        customerInfo,
+        revenueCatCustomerInfoQueryKey(identityKey),
+      );
+      if (cancelled || requestId !== identityRequestRef.current) {
+        return;
+      }
+      setActiveIdentityKey(identityKey);
+      setIdentityStatus("ready");
+    });
+
+    void synchronizeIdentity.catch((error) => {
+      if (cancelled || requestId !== identityRequestRef.current) {
+        return;
+      }
+      setActiveIdentityKey(null);
+      setIdentityStatus("failed");
+      if (__DEV__) {
+        console.warn("[RevenueCat] Failed to synchronize app user:", error);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initializationStatus, authLoading, desiredUserId, queryClient]);
+
+  const customerInfoQueryKey = revenueCatCustomerInfoQueryKey(
+    activeIdentityKey ?? "unresolved",
+  );
+  const desiredIdentityKey = desiredUserId ?? "anonymous";
+  const identityMatchesDesired =
+    identityStatus === "ready" && activeIdentityKey === desiredIdentityKey;
   const customerInfoQuery = useQuery({
-    queryKey: ["revenuecat", "customer-info"],
+    queryKey: customerInfoQueryKey,
     queryFn: safeGetCustomerInfo,
     staleTime: 60 * 1000,
-    enabled: initializationStatus === "ready",
+    enabled: initializationStatus === "ready" && identityMatchesDesired,
     retry: 3,
     retryDelay: 2000,
   });
@@ -170,13 +268,14 @@ function useSubscriptionContext() {
         throw new Error("RevenueCat is not yet initialized");
       }
       const Purchases = getPurchases();
-      if (!Purchases) throw new Error("RevenueCat is not available on this platform");
+      if (!Purchases)
+        throw new Error("RevenueCat is not available on this platform");
       return await Purchases.getOfferings();
     },
     staleTime: 300 * 1000,
     retry: 3,
     retryDelay: 2000,
-    enabled: initializationStatus === "ready",
+    enabled: initializationStatus === "ready" && identityMatchesDesired,
   });
 
   // The annual product ID from the loaded offering — used to check per-user
@@ -192,7 +291,12 @@ function useSubscriptionContext() {
   //   false — ineligible (already used the trial, show no-trial paywall)
   //   null  — still loading or unknown (default to showing free-trial paywall)
   const introEligibilityQuery = useQuery({
-    queryKey: ["revenuecat", "intro-eligibility", annualProductId],
+    queryKey: [
+      "revenuecat",
+      "intro-eligibility",
+      activeIdentityKey,
+      annualProductId,
+    ],
     queryFn: async (): Promise<boolean | null> => {
       if (!annualProductId) return null;
       const Purchases = getPurchases();
@@ -205,34 +309,69 @@ function useSubscriptionContext() {
           | { status?: number }
           | undefined;
         const status = eligibility?.status ?? 0;
-        if (status === 2) return true;  // INTRO_ELIGIBILITY_STATUS_ELIGIBLE
+        if (status === 2) return true; // INTRO_ELIGIBILITY_STATUS_ELIGIBLE
         if (status === 1) return false; // INTRO_ELIGIBILITY_STATUS_INELIGIBLE
         if (status === 3) return false; // INTRO_ELIGIBILITY_STATUS_NO_INTRO_OFFER_EXISTS
-        return null;                    // INTRO_ELIGIBILITY_STATUS_UNKNOWN → treat as eligible
+        return null; // INTRO_ELIGIBILITY_STATUS_UNKNOWN → treat as eligible
       } catch {
         return null; // on error treat as unknown (show trial paywall)
       }
     },
     // Only runs once offerings have loaded — which guarantees RC is initialized.
-    enabled: !!annualProductId,
+    enabled: identityMatchesDesired && !!annualProductId,
     staleTime: 300 * 1000,
   });
 
+  const verifyCurrentBillingIdentity = async (): Promise<string> => {
+    const identityKey = requireVerifiedRevenueCatIdentity({
+      identityStatus,
+      activeIdentityKey,
+      desiredUserId,
+    });
+    if (desiredUserIdRef.current !== desiredUserId) {
+      throw new Error(
+        "The active account changed during the billing operation",
+      );
+    }
+
+    const Purchases = getPurchases();
+    if (!Purchases) {
+      throw new Error("RevenueCat is not available on this platform");
+    }
+    const nativeIdentityMatches = desiredUserId
+      ? (await Purchases.getAppUserID()) === desiredUserId
+      : await Purchases.isAnonymous();
+    if (!nativeIdentityMatches) {
+      throw new Error(
+        "RevenueCat identity is not verified for the current account",
+      );
+    }
+    return identityKey;
+  };
+
   const purchaseMutation = useMutation({
-    mutationFn: async (packageToPurchase: PurchasesPackage): Promise<CustomerInfo | null> => {
+    mutationFn: async (
+      packageToPurchase: PurchasesPackage,
+    ): Promise<CustomerInfo | null> => {
       if (initializationStatus !== "ready") {
         throw new Error("RevenueCat is not initialized");
       }
-      const Purchases = getPurchases();
-      if (!Purchases) throw new Error("RevenueCat is not available on this platform");
-      try {
-        const { customerInfo } = await Purchases.purchasePackage(packageToPurchase);
-        return customerInfo;
-      } catch (err) {
-        const rcErr = err as { userCancelled?: boolean };
-        if (rcErr?.userCancelled) return null;
-        throw err;
-      }
+      return enqueueRevenueCatOperation(async () => {
+        await verifyCurrentBillingIdentity();
+        const Purchases = getPurchases();
+        if (!Purchases)
+          throw new Error("RevenueCat is not available on this platform");
+        try {
+          const { customerInfo } =
+            await Purchases.purchasePackage(packageToPurchase);
+          await verifyCurrentBillingIdentity();
+          return customerInfo;
+        } catch (err) {
+          const rcErr = err as { userCancelled?: boolean };
+          if (rcErr?.userCancelled) return null;
+          throw err;
+        }
+      });
     },
   });
 
@@ -241,15 +380,21 @@ function useSubscriptionContext() {
       if (initializationStatus !== "ready") {
         throw new Error("RevenueCat is not initialized");
       }
-      const Purchases = getPurchases();
-      if (!Purchases) throw new Error("RevenueCat is not available on this platform");
-      try {
-        return await Purchases.restorePurchases();
-      } catch (err) {
-        const rcErr = err as { userCancelled?: boolean };
-        if (rcErr?.userCancelled) return null;
-        throw err;
-      }
+      return enqueueRevenueCatOperation(async () => {
+        await verifyCurrentBillingIdentity();
+        const Purchases = getPurchases();
+        if (!Purchases)
+          throw new Error("RevenueCat is not available on this platform");
+        try {
+          const customerInfo = await Purchases.restorePurchases();
+          await verifyCurrentBillingIdentity();
+          return customerInfo;
+        } catch (err) {
+          const rcErr = err as { userCancelled?: boolean };
+          if (rcErr?.userCancelled) return null;
+          throw err;
+        }
+      });
     },
   });
 
@@ -272,14 +417,25 @@ function useSubscriptionContext() {
   }, [initializationStatus, refetchCustomerInfo]);
 
   const isSubscribed =
-    customerInfoQuery.data?.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
+    identityMatchesDesired &&
+    customerInfoQuery.data?.entitlements.active?.[
+      REVENUECAT_ENTITLEMENT_IDENTIFIER
+    ] !== undefined;
 
   const introEligible: boolean | null = introEligibilityQuery.data ?? null;
 
-  const purchasePackage = async (pkg: PurchasesPackage): Promise<CustomerInfo | null> => {
+  const purchasePackage = async (
+    pkg: PurchasesPackage,
+  ): Promise<CustomerInfo | null> => {
+    requireVerifiedRevenueCatIdentity({
+      identityStatus,
+      activeIdentityKey,
+      desiredUserId,
+    });
     try {
       const info = await purchaseMutation.mutateAsync(pkg);
       if (info) {
+        await verifyCurrentBillingIdentity();
         // Seed the cache immediately so isSubscribed flips to true before the
         // gatekeeper effect in _layout.tsx fires. Do NOT refetch here — an
         // immediate Purchases.getCustomerInfo() call races with Apple's sandbox
@@ -290,7 +446,12 @@ function useSubscriptionContext() {
         // and overwrite the purchase result before the gatekeeper navigates to
         // /(tabs). Without this, getCustomerInfo() called mid-purchase can
         // resolve with no entitlement and flip isSubscribed back to false.
-        await seedRevenueCatCustomerInfoCache(queryClient, info);
+        await seedRevenueCatCustomerInfoCache(
+          queryClient,
+          info,
+          customerInfoQueryKey,
+        );
+        await verifyCurrentBillingIdentity();
         return info;
       }
 
@@ -306,10 +467,23 @@ function useSubscriptionContext() {
       const Purchases = getPurchases();
       if (Purchases && initializationStatus === "ready") {
         try {
-          const fresh = await Purchases.getCustomerInfo();
-          if (fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined) {
+          const fresh = await enqueueRevenueCatOperation(async () => {
+            await verifyCurrentBillingIdentity();
+            const info = await Purchases.getCustomerInfo();
+            await verifyCurrentBillingIdentity();
+            return info;
+          });
+          if (
+            fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !==
+            undefined
+          ) {
             // User is subscribed — seed cache so isSubscribed flips immediately.
-            await seedRevenueCatCustomerInfoCache(queryClient, fresh);
+            await seedRevenueCatCustomerInfoCache(
+              queryClient,
+              fresh,
+              customerInfoQueryKey,
+            );
+            await verifyCurrentBillingIdentity();
             return fresh;
           }
         } catch {
@@ -323,9 +497,22 @@ function useSubscriptionContext() {
       const Purchases = getPurchases();
       if (Purchases && initializationStatus === "ready") {
         try {
-          const fresh = await Purchases.getCustomerInfo();
-          if (fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined) {
-            await seedRevenueCatCustomerInfoCache(queryClient, fresh);
+          const fresh = await enqueueRevenueCatOperation(async () => {
+            await verifyCurrentBillingIdentity();
+            const info = await Purchases.getCustomerInfo();
+            await verifyCurrentBillingIdentity();
+            return info;
+          });
+          if (
+            fresh.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !==
+            undefined
+          ) {
+            await seedRevenueCatCustomerInfoCache(
+              queryClient,
+              fresh,
+              customerInfoQueryKey,
+            );
+            await verifyCurrentBillingIdentity();
             return fresh;
           }
         } catch {
@@ -337,18 +524,36 @@ function useSubscriptionContext() {
   };
 
   const restore = async (): Promise<CustomerInfo | null> => {
+    requireVerifiedRevenueCatIdentity({
+      identityStatus,
+      activeIdentityKey,
+      desiredUserId,
+    });
     const info = await restoreMutation.mutateAsync();
     if (info) {
-      await seedRevenueCatCustomerInfoCache(queryClient, info);
+      await verifyCurrentBillingIdentity();
+      await seedRevenueCatCustomerInfoCache(
+        queryClient,
+        info,
+        customerInfoQueryKey,
+      );
+      await verifyCurrentBillingIdentity();
     }
     return info;
   };
 
-  const accessLoading = isSubscriptionAccessLoading({
-    initializationStatus,
-    hasCustomerInfo: customerInfoQuery.data != null,
-    customerInfoIsError: customerInfoQuery.isError,
-  });
+  const accessLoading =
+    (initializationStatus === "ready" && !identityMatchesDesired) ||
+    isSubscriptionAccessLoading({
+      initializationStatus,
+      hasCustomerInfo: customerInfoQuery.data != null,
+      customerInfoIsError: customerInfoQuery.isError,
+    }) ||
+    isRevenueCatIdentityAccessLoading({
+      initializationStatus,
+      authLoading,
+      identityStatus,
+    });
 
   return {
     customerInfo: customerInfoQuery.data ?? null,
@@ -389,14 +594,22 @@ const WEB_STUB: SubscriptionContextValue = {
 
 const Context = createContext<SubscriptionContextValue | null>(null);
 
-export function SubscriptionProvider({ children }: { children: React.ReactNode }) {
+export function SubscriptionProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   if (Platform.OS === "web") {
     return <Context.Provider value={WEB_STUB}>{children}</Context.Provider>;
   }
   return <NativeSubscriptionProvider>{children}</NativeSubscriptionProvider>;
 }
 
-function NativeSubscriptionProvider({ children }: { children: React.ReactNode }) {
+function NativeSubscriptionProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const value = useSubscriptionContext();
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
@@ -411,7 +624,7 @@ export function useSubscription() {
     if (__DEV__) {
       console.warn(
         "[RevenueCat] useSubscription called outside SubscriptionProvider — returning stub. " +
-        "This usually means the root layout crashed before SubscriptionProvider mounted."
+          "This usually means the root layout crashed before SubscriptionProvider mounted.",
       );
     }
     return WEB_STUB;

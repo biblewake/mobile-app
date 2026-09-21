@@ -3,10 +3,12 @@ export const REVENUECAT_CUSTOMER_INFO_QUERY_KEY = [
   "customer-info",
 ] as const;
 
+export function revenueCatCustomerInfoQueryKey(identity: string) {
+  return [...REVENUECAT_CUSTOMER_INFO_QUERY_KEY, identity] as const;
+}
+
 interface CustomerInfoCacheClient {
-  cancelQueries: (filters: {
-    queryKey: readonly string[];
-  }) => Promise<unknown>;
+  cancelQueries: (filters: { queryKey: readonly string[] }) => Promise<unknown>;
   setQueryData: (queryKey: readonly string[], value: unknown) => unknown;
 }
 
@@ -17,12 +19,10 @@ interface CustomerInfoCacheClient {
 export async function seedRevenueCatCustomerInfoCache(
   queryClient: CustomerInfoCacheClient,
   customerInfo: unknown,
+  queryKey: readonly string[] = REVENUECAT_CUSTOMER_INFO_QUERY_KEY,
 ): Promise<void> {
   await queryClient.cancelQueries({
-    queryKey: REVENUECAT_CUSTOMER_INFO_QUERY_KEY,
+    queryKey,
   });
-  queryClient.setQueryData(
-    REVENUECAT_CUSTOMER_INFO_QUERY_KEY,
-    customerInfo,
-  );
+  queryClient.setQueryData(queryKey, customerInfo);
 }

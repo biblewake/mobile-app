@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canStartOnboardingCompletion,
+  isRevenueCatIdentityAccessLoading,
   isSubscriptionAccessLoading,
   onboardingCompletionStatusAfterAttempt,
   resolveAccessDestination,
+  shouldAdvanceReturningAccountToPaywall,
 } from "./accessGate.ts";
 
 const baseGate = {
@@ -74,10 +76,7 @@ test("terminal initialization and CustomerInfo failures fail closed", () => {
     }),
     false,
   );
-  assert.equal(
-    resolveAccessDestination(baseGate),
-    "paywall",
-  );
+  assert.equal(resolveAccessDestination(baseGate), "paywall");
 });
 
 test("subscribed cold launches and seeded purchase or restore results enter tabs", () => {
@@ -96,12 +95,16 @@ test("unresolved subscriptions never expose the paywall", () => {
 
 test("session restoration never exposes the paywall", () => {
   assert.equal(
-    resolveAccessDestination({ ...baseGate, authLoading: true, hasUser: false }),
+    resolveAccessDestination({
+      ...baseGate,
+      authLoading: true,
+      hasUser: false,
+    }),
     "loading",
   );
 });
 
-test("incomplete onboarding routes immediately without waiting for auth", () => {
+test("incomplete onboarding waits for session restoration before rendering", () => {
   assert.equal(
     resolveAccessDestination({
       ...baseGate,
@@ -109,7 +112,56 @@ test("incomplete onboarding routes immediately without waiting for auth", () => 
       authLoading: true,
       hasUser: false,
     }),
-    "onboarding",
+    "loading",
+  );
+});
+
+test("returning authenticated accounts skip the Welcome animation for the paywall step", () => {
+  assert.equal(
+    shouldAdvanceReturningAccountToPaywall({
+      currentStep: 0,
+      onboardingComplete: false,
+      hasAuthenticatedUser: true,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldAdvanceReturningAccountToPaywall({
+      currentStep: 0,
+      onboardingComplete: false,
+      hasAuthenticatedUser: false,
+    }),
+    false,
+  );
+});
+
+test("account access stays loading while RevenueCat switches users", () => {
+  assert.equal(
+    isRevenueCatIdentityAccessLoading({
+      initializationStatus: "ready",
+      authLoading: false,
+      identityStatus: "syncing",
+    }),
+    true,
+  );
+  assert.equal(
+    isRevenueCatIdentityAccessLoading({
+      initializationStatus: "ready",
+      authLoading: false,
+      identityStatus: "ready",
+    }),
+    false,
+  );
+});
+
+test("a failed RevenueCat identity switch is terminal so access can fail closed", () => {
+  assert.equal(
+    isRevenueCatIdentityAccessLoading({
+      initializationStatus: "ready",
+      authLoading: false,
+      identityStatus: "failed",
+    }),
+    false,
   );
 });
 
@@ -143,7 +195,10 @@ test("offerings state cannot affect access routing", () => {
     isSubscribed: true,
     offeringsLoading: true,
   };
-  assert.equal(resolveAccessDestination(inputWithUnrelatedOfferingsState), "tabs");
+  assert.equal(
+    resolveAccessDestination(inputWithUnrelatedOfferingsState),
+    "tabs",
+  );
 });
 
 test("a failed entitled-user completion attempt can be retried", () => {

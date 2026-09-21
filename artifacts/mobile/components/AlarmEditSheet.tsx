@@ -33,7 +33,11 @@ import {
   getSoundById,
   getSoundsByCategory,
 } from "@/constants/alarmSounds";
-import { fetchVerseByReference, suggestVerse, VersePassage } from "@/services/verseService";
+import {
+  fetchVerseByReference,
+  suggestVerse,
+  VersePassage,
+} from "@/services/verseService";
 import { useAuth } from "@/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -64,11 +68,7 @@ const PANEL_TITLES: Record<PanelType, string> = {
 function GlassClose({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={4}>
-      <BlurView
-        intensity={65}
-        tint="light"
-        style={styles.glassClose}
-      >
+      <BlurView intensity={65} tint="light" style={styles.glassClose}>
         <Ionicons name="close" size={20} color="rgba(0,0,0,0.55)" />
       </BlurView>
     </Pressable>
@@ -82,7 +82,12 @@ interface WheelColumnProps {
   formatItem?: (item: string | number) => string;
 }
 
-function WheelColumn({ items, selectedIndex, onSelect, formatItem }: WheelColumnProps) {
+function WheelColumn({
+  items,
+  selectedIndex,
+  onSelect,
+  formatItem,
+}: WheelColumnProps) {
   const colors = useColors();
   const scrollRef = useRef<ScrollView>(null);
   const lastIndexRef = useRef(selectedIndex);
@@ -104,7 +109,6 @@ function WheelColumn({ items, selectedIndex, onSelect, formatItem }: WheelColumn
     const clamped = Math.max(0, Math.min(items.length - 1, index));
     if (clamped !== lastIndexRef.current) {
       lastIndexRef.current = clamped;
-      Haptics.selectionAsync();
     }
   };
 
@@ -112,15 +116,18 @@ function WheelColumn({ items, selectedIndex, onSelect, formatItem }: WheelColumn
     const index = Math.round(offsetY / ITEM_HEIGHT);
     const clamped = Math.max(0, Math.min(items.length - 1, index));
     if (clamped !== selectedIndex) {
-      Haptics.selectionAsync();
       onSelect(clamped);
     }
     isSettling.current = true;
     scrollRef.current?.scrollTo({ y: clamped * ITEM_HEIGHT, animated: true });
-    setTimeout(() => { isSettling.current = false; }, 200);
+    setTimeout(() => {
+      isSettling.current = false;
+    }, 200);
   };
 
-  const handleMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const handleMomentumScrollEnd = (
+    e: NativeSyntheticEvent<NativeScrollEvent>,
+  ) => {
     if (isSettling.current) return;
     isScrolling.current = false;
     snapToIndex(e.nativeEvent.contentOffset.y);
@@ -144,7 +151,9 @@ function WheelColumn({ items, selectedIndex, onSelect, formatItem }: WheelColumn
         snapToInterval={ITEM_HEIGHT}
         decelerationRate="fast"
         contentContainerStyle={{ paddingVertical: ITEM_HEIGHT * 2 }}
-        onScrollBeginDrag={() => { isScrolling.current = true; }}
+        onScrollBeginDrag={() => {
+          isScrolling.current = true;
+        }}
         onScroll={handleScrollEvent}
         onMomentumScrollEnd={handleMomentumScrollEnd}
         onScrollEndDrag={handleScrollEndDrag}
@@ -158,17 +167,23 @@ function WheelColumn({ items, selectedIndex, onSelect, formatItem }: WheelColumn
               key={i}
               style={styles.wheelItem}
               onPress={() => {
-                Haptics.selectionAsync();
                 onSelect(i);
-                scrollRef.current?.scrollTo({ y: i * ITEM_HEIGHT, animated: true });
+                scrollRef.current?.scrollTo({
+                  y: i * ITEM_HEIGHT,
+                  animated: true,
+                });
               }}
             >
               <Text
                 style={[
                   styles.wheelText,
                   {
-                    color: isSelected ? colors.foreground : colors.mutedForeground,
-                    fontFamily: isSelected ? "Inter_700Bold" : "Inter_400Regular",
+                    color: isSelected
+                      ? colors.foreground
+                      : colors.mutedForeground,
+                    fontFamily: isSelected
+                      ? "Inter_700Bold"
+                      : "Inter_400Regular",
                     opacity: isSelected ? 1 : 0.4,
                   },
                 ]}
@@ -192,7 +207,9 @@ interface AlarmEditSheetProps {
   visible: boolean;
   onClose: () => void;
   alarm?: Alarm | null;
-  onSave: (alarm: Omit<Alarm, "id">) => Promise<AlarmEditSheetSaveResult> | void;
+  onSave: (
+    alarm: Omit<Alarm, "id">,
+  ) => Promise<AlarmEditSheetSaveResult> | void;
   onDelete?: () => void;
   alarmType?: "verse" | "normal";
 }
@@ -217,12 +234,15 @@ export default function AlarmEditSheet({
   useEffect(() => {
     if (!user) {
       AsyncStorage.getItem(TRANSLATION_STORAGE_KEY)
-        .then((val) => { if (val) setGuestTranslation(val); })
+        .then((val) => {
+          if (val) setGuestTranslation(val);
+        })
         .catch(() => {});
     }
   }, [user]);
   // The translation to use for all verse service calls in this sheet.
-  const preferredTranslation = profile?.preferred_translation || guestTranslation;
+  const preferredTranslation =
+    profile?.preferred_translation || guestTranslation;
 
   const mainTranslateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
@@ -236,21 +256,44 @@ export default function AlarmEditSheet({
   const [hour, setHour] = useState(7);
   const [minute, setMinute] = useState(0);
   const [isPM, setIsPM] = useState(false);
-  const [days, setDays] = useState<boolean[]>([false, true, true, true, true, true, false]);
+  const [days, setDays] = useState<boolean[]>([
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+  ]);
   const [name, setName] = useState("Morning Alarm");
   const [verse, setVerse] = useState<BibleVerse>(BIBLE_VERSES[0]);
-  const [scheduleType, setScheduleType] = useState<"scheduled" | "one-time">("scheduled");
+  const [scheduleType, setScheduleType] = useState<"scheduled" | "one-time">(
+    "scheduled",
+  );
   const [wakeUpCheck, setWakeUpCheck] = useState(false);
-  const [alarmType, setAlarmType] = useState<"verse" | "normal">(propAlarmType ?? "verse");
-  const [selectedSoundId, setSelectedSoundId] = useState<string | undefined>(undefined);
-  const [activeSoundCategory, setActiveSoundCategory] = useState<SoundCategory>("bright");
+  const [alarmType, setAlarmType] = useState<"verse" | "normal">(
+    propAlarmType ?? "verse",
+  );
+  const [selectedSoundId, setSelectedSoundId] = useState<string | undefined>(
+    undefined,
+  );
+  const [activeSoundCategory, setActiveSoundCategory] =
+    useState<SoundCategory>("bright");
   const [playingSoundId, setPlayingSoundId] = useState<string | null>(null);
   const soundRef = useRef<Audio.Sound | null>(null);
 
-  const [activePanelType, setActivePanelType] = useState<PanelType | null>(null);
-  const [verseMode, setVerseMode] = useState<"memory" | "declare" | undefined>(undefined);
-  const [versePanelStep, setVersePanelStep] = useState<"mode" | "verse">("mode");
-  const [pressedVersePanelMode, setPressedVersePanelMode] = useState<"memory" | "declare" | null>(null);
+  const [activePanelType, setActivePanelType] = useState<PanelType | null>(
+    null,
+  );
+  const [verseMode, setVerseMode] = useState<"memory" | "declare" | undefined>(
+    undefined,
+  );
+  const [versePanelStep, setVersePanelStep] = useState<"mode" | "verse">(
+    "mode",
+  );
+  const [pressedVersePanelMode, setPressedVersePanelMode] = useState<
+    "memory" | "declare" | null
+  >(null);
   const verseFadeAnim = useRef(new Animated.Value(0)).current;
   const verseSlideAnim = useRef(new Animated.Value(16)).current;
 
@@ -464,7 +507,9 @@ export default function AlarmEditSheet({
         verseMode,
       });
       if (result && !result.success) {
-        setPermissionError(result.error ?? "Permission required to save alarm.");
+        setPermissionError(
+          result.error ?? "Permission required to save alarm.",
+        );
         return;
       }
     } finally {
@@ -499,9 +544,17 @@ export default function AlarmEditSheet({
       case "time":
         return (
           <View style={styles.panelBody}>
-            <View style={[styles.pickerContainer, { backgroundColor: colors.secondary }]}>
+            <View
+              style={[
+                styles.pickerContainer,
+                { backgroundColor: colors.secondary },
+              ]}
+            >
               <View
-                style={[styles.pickerHighlight, { backgroundColor: colors.card }]}
+                style={[
+                  styles.pickerHighlight,
+                  { backgroundColor: colors.card },
+                ]}
                 pointerEvents="none"
               />
               <View style={styles.pickerRow}>
@@ -512,7 +565,9 @@ export default function AlarmEditSheet({
                   formatItem={(h) => String(h)}
                 />
                 <View style={styles.colonWrap} pointerEvents="none">
-                  <Text style={[styles.colon, { color: colors.foreground }]}>:</Text>
+                  <Text style={[styles.colon, { color: colors.foreground }]}>
+                    :
+                  </Text>
                 </View>
                 <WheelColumn
                   items={MINUTES}
@@ -529,9 +584,14 @@ export default function AlarmEditSheet({
               </View>
             </View>
             <Pressable
-              style={[styles.doneBtn, { marginTop: 20, backgroundColor: "#1C1C1E" }]}
+              style={[
+                styles.doneBtn,
+                { marginTop: 20, backgroundColor: "#1C1C1E" },
+              ]}
               onPress={() => {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success,
+                );
                 closePanel();
               }}
             >
@@ -544,10 +604,22 @@ export default function AlarmEditSheet({
         if (versePanelStep === "mode") {
           return (
             <View style={styles.verseModeContainer}>
-              {([
-                { mode: "memory" as const, emoji: "🧠", title: "Memorize", subtitle: "Recite from memory — no peeking at the text", bg: "#4F46E5" },
-                { mode: "declare" as const, emoji: "📖", title: "Declare", subtitle: "Read aloud while following along with the words", bg: "#0891B2" },
-              ]).map((card) => {
+              {[
+                {
+                  mode: "memory" as const,
+                  emoji: "🧠",
+                  title: "Memorize",
+                  subtitle: "Recite from memory — no peeking at the text",
+                  bg: "#4F46E5",
+                },
+                {
+                  mode: "declare" as const,
+                  emoji: "📖",
+                  title: "Declare",
+                  subtitle: "Read aloud while following along with the words",
+                  bg: "#0891B2",
+                },
+              ].map((card) => {
                 const isPressed = pressedVersePanelMode === card.mode;
                 return (
                   <Pressable
@@ -588,7 +660,9 @@ export default function AlarmEditSheet({
                   >
                     <Text style={styles.verseModeEmoji}>{card.emoji}</Text>
                     <Text style={styles.verseModeTitle}>{card.title}</Text>
-                    <Text style={styles.verseModeSubtitle}>{card.subtitle}</Text>
+                    <Text style={styles.verseModeSubtitle}>
+                      {card.subtitle}
+                    </Text>
                   </Pressable>
                 );
               })}
@@ -600,7 +674,10 @@ export default function AlarmEditSheet({
           <Animated.View
             style={[
               { flex: 1 },
-              { opacity: verseFadeAnim, transform: [{ translateY: verseSlideAnim }] },
+              {
+                opacity: verseFadeAnim,
+                transform: [{ translateY: verseSlideAnim }],
+              },
             ]}
           >
             {/* Mode pill + back affordance */}
@@ -611,34 +688,87 @@ export default function AlarmEditSheet({
                 verseSlideAnim.setValue(16);
                 setVersePanelStep("mode");
               }}
-              style={[styles.versePanelModePill, { backgroundColor: colors.secondary, borderColor: colors.border }]}
+              style={[
+                styles.versePanelModePill,
+                {
+                  backgroundColor: colors.secondary,
+                  borderColor: colors.border,
+                },
+              ]}
             >
-              <Text style={[styles.versePanelModePillText, { color: colors.foreground }]}>
+              <Text
+                style={[
+                  styles.versePanelModePillText,
+                  { color: colors.foreground },
+                ]}
+              >
                 {verseMode === "memory" ? "🧠 Memorize" : "📖 Declare"}
               </Text>
-              <Ionicons name="chevron-back" size={13} color={colors.mutedForeground} />
-              <Text style={[styles.versePanelModePillChange, { color: colors.mutedForeground }]}>
+              <Ionicons
+                name="chevron-back"
+                size={13}
+                color={colors.mutedForeground}
+              />
+              <Text
+                style={[
+                  styles.versePanelModePillChange,
+                  { color: colors.mutedForeground },
+                ]}
+              >
                 change
               </Text>
             </Pressable>
 
             <ScrollView
               style={{ flex: 1 }}
-              contentContainerStyle={[styles.versePanelBody, { paddingBottom: Math.max(insets.bottom, 24) + 16 }]}
+              contentContainerStyle={[
+                styles.versePanelBody,
+                { paddingBottom: Math.max(insets.bottom, 24) + 16 },
+              ]}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
               {/* AI: Enter reference */}
-              <View style={[styles.aiSection, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
-                <Text style={[styles.aiSectionTitle, { color: colors.foreground }]}>Enter a reference</Text>
-                <Text style={[styles.aiSectionSub, { color: colors.mutedForeground }]}>e.g. "John 3:16" or "Romans 5:3-4"</Text>
-                <View style={[styles.aiRefRow, { borderColor: colors.border, backgroundColor: colors.background }]}>
+              <View
+                style={[
+                  styles.aiSection,
+                  {
+                    backgroundColor: colors.secondary,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[styles.aiSectionTitle, { color: colors.foreground }]}
+                >
+                  Enter a reference
+                </Text>
+                <Text
+                  style={[
+                    styles.aiSectionSub,
+                    { color: colors.mutedForeground },
+                  ]}
+                >
+                  e.g. "John 3:16" or "Romans 5:3-4"
+                </Text>
+                <View
+                  style={[
+                    styles.aiRefRow,
+                    {
+                      borderColor: colors.border,
+                      backgroundColor: colors.background,
+                    },
+                  ]}
+                >
                   <TextInput
                     style={[styles.aiRefInput, { color: colors.foreground }]}
                     placeholder="Verse reference…"
                     placeholderTextColor={colors.mutedForeground}
                     value={aiRef}
-                    onChangeText={(t) => { setAiRef(t); setAiError(""); }}
+                    onChangeText={(t) => {
+                      setAiRef(t);
+                      setAiError("");
+                    }}
                     returnKeyType="search"
                     onSubmitEditing={async () => {
                       if (!aiRef.trim()) return;
@@ -646,17 +776,25 @@ export default function AlarmEditSheet({
                       setAiError("");
                       setAiPassage(null);
                       try {
-                        const result = await fetchVerseByReference(aiRef.trim(), preferredTranslation);
+                        const result = await fetchVerseByReference(
+                          aiRef.trim(),
+                          preferredTranslation,
+                        );
                         setAiPassage(result);
                       } catch {
-                        setAiError("Could not find that verse. Check the reference and try again.");
+                        setAiError(
+                          "Could not find that verse. Check the reference and try again.",
+                        );
                       } finally {
                         setAiLoading(false);
                       }
                     }}
                   />
                   <Pressable
-                    style={[styles.aiLookupBtn, { backgroundColor: colors.foreground }]}
+                    style={[
+                      styles.aiLookupBtn,
+                      { backgroundColor: colors.foreground },
+                    ]}
                     onPress={async () => {
                       if (!aiRef.trim()) return;
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -664,10 +802,15 @@ export default function AlarmEditSheet({
                       setAiError("");
                       setAiPassage(null);
                       try {
-                        const result = await fetchVerseByReference(aiRef.trim(), preferredTranslation);
+                        const result = await fetchVerseByReference(
+                          aiRef.trim(),
+                          preferredTranslation,
+                        );
                         setAiPassage(result);
                       } catch {
-                        setAiError("Could not find that verse. Check the reference and try again.");
+                        setAiError(
+                          "Could not find that verse. Check the reference and try again.",
+                        );
                       } finally {
                         setAiLoading(false);
                       }
@@ -685,19 +828,40 @@ export default function AlarmEditSheet({
 
               {/* AI: Theme picker */}
               <View style={styles.themePickerRow}>
-                {(["morning", "peace", "strength", "gratitude", "courage", "hope"] as const).map((t) => (
+                {(
+                  [
+                    "morning",
+                    "peace",
+                    "strength",
+                    "gratitude",
+                    "courage",
+                    "hope",
+                  ] as const
+                ).map((t) => (
                   <Pressable
                     key={t}
                     style={[
                       styles.themeChip,
-                      { borderColor: aiTheme === t ? "#FF6B00" : colors.border, backgroundColor: aiTheme === t ? "#FF6B0015" : colors.secondary },
+                      {
+                        borderColor: aiTheme === t ? "#FF6B00" : colors.border,
+                        backgroundColor:
+                          aiTheme === t ? "#FF6B0015" : colors.secondary,
+                      },
                     ]}
                     onPress={() => {
                       Haptics.selectionAsync();
                       setAiTheme(aiTheme === t ? null : t);
                     }}
                   >
-                    <Text style={[styles.themeChipText, { color: aiTheme === t ? "#FF6B00" : colors.mutedForeground }]}>
+                    <Text
+                      style={[
+                        styles.themeChipText,
+                        {
+                          color:
+                            aiTheme === t ? "#FF6B00" : colors.mutedForeground,
+                        },
+                      ]}
+                    >
                       {t}
                     </Text>
                   </Pressable>
@@ -706,7 +870,13 @@ export default function AlarmEditSheet({
 
               {/* AI: Suggest a verse */}
               <Pressable
-                style={[styles.suggestBtn, { borderColor: colors.border, backgroundColor: colors.secondary }]}
+                style={[
+                  styles.suggestBtn,
+                  {
+                    borderColor: colors.border,
+                    backgroundColor: colors.secondary,
+                  },
+                ]}
                 onPress={async () => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   setAiLoading(true);
@@ -714,7 +884,10 @@ export default function AlarmEditSheet({
                   setAiPassage(null);
                   setAiRef("");
                   try {
-                    const result = await suggestVerse(aiTheme ?? undefined, preferredTranslation);
+                    const result = await suggestVerse(
+                      aiTheme ?? undefined,
+                      preferredTranslation,
+                    );
                     setAiPassage(result);
                   } catch {
                     setAiError("Could not suggest a verse. Please try again.");
@@ -725,31 +898,63 @@ export default function AlarmEditSheet({
                 disabled={aiLoading}
               >
                 {aiLoading ? (
-                  <ActivityIndicator size="small" color={colors.mutedForeground} />
+                  <ActivityIndicator
+                    size="small"
+                    color={colors.mutedForeground}
+                  />
                 ) : (
                   <Ionicons name="sparkles" size={18} color="#FF6B00" />
                 )}
-                <Text style={[styles.suggestBtnText, { color: colors.foreground }]}>
-                  {aiTheme ? `Suggest a ${aiTheme} verse` : "Suggest a verse for me"}
+                <Text
+                  style={[styles.suggestBtnText, { color: colors.foreground }]}
+                >
+                  {aiTheme
+                    ? `Suggest a ${aiTheme} verse`
+                    : "Suggest a verse for me"}
                 </Text>
               </Pressable>
 
               {/* AI error */}
-              {!!aiError && (
-                <Text style={styles.aiErrorText}>{aiError}</Text>
-              )}
+              {!!aiError && <Text style={styles.aiErrorText}>{aiError}</Text>}
 
               {/* AI result preview */}
               {aiPassage && (
-                <View style={[styles.aiPreviewCard, { backgroundColor: "#FF6B0010", borderColor: "#FF6B0030" }]}>
-                  <Text style={[styles.aiPreviewRef, { color: "#FF6B00" }]}>{aiPassage.reference}</Text>
-                  <Text style={[styles.aiPreviewText, { color: colors.foreground }]}>{aiPassage.text}</Text>
-                  <Text style={[styles.aiPreviewVersion, { color: colors.mutedForeground }]}>{aiPassage.version}</Text>
+                <View
+                  style={[
+                    styles.aiPreviewCard,
+                    { backgroundColor: "#FF6B0010", borderColor: "#FF6B0030" },
+                  ]}
+                >
+                  <Text style={[styles.aiPreviewRef, { color: "#FF6B00" }]}>
+                    {aiPassage.reference}
+                  </Text>
+                  <Text
+                    style={[styles.aiPreviewText, { color: colors.foreground }]}
+                  >
+                    {aiPassage.text}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.aiPreviewVersion,
+                      { color: colors.mutedForeground },
+                    ]}
+                  >
+                    {aiPassage.version}
+                  </Text>
                   <Pressable
-                    style={[styles.useVerseBtn, { backgroundColor: colors.foreground }]}
+                    style={[
+                      styles.useVerseBtn,
+                      { backgroundColor: colors.foreground },
+                    ]}
                     onPress={() => {
-                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                      setVerse({ ref: aiPassage.reference, text: aiPassage.text, category: "AI" });
+                      Haptics.notificationAsync(
+                        Haptics.NotificationFeedbackType.Success,
+                      );
+                      setVerse({
+                        ref: aiPassage.reference,
+                        text: aiPassage.text,
+                        category: "AI",
+                      });
                       setAiPassage(null);
                       setAiRef("");
                       closePanel();
@@ -761,17 +966,36 @@ export default function AlarmEditSheet({
               )}
 
               {/* Divider */}
-              <View style={[styles.verseDivider, { backgroundColor: colors.border }]} />
-              <Text style={[styles.verseDividerLabel, { color: colors.mutedForeground }]}>OR CHOOSE FROM LIBRARY</Text>
+              <View
+                style={[
+                  styles.verseDivider,
+                  { backgroundColor: colors.border },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.verseDividerLabel,
+                  { color: colors.mutedForeground },
+                ]}
+              >
+                OR CHOOSE FROM LIBRARY
+              </Text>
 
               {/* Library search */}
               <View
                 style={[
                   styles.searchRow,
-                  { backgroundColor: colors.secondary, borderColor: colors.border },
+                  {
+                    backgroundColor: colors.secondary,
+                    borderColor: colors.border,
+                  },
                 ]}
               >
-                <Ionicons name="search" size={16} color={colors.mutedForeground} />
+                <Ionicons
+                  name="search"
+                  size={16}
+                  color={colors.mutedForeground}
+                />
                 <TextInput
                   style={[styles.searchInput, { color: colors.foreground }]}
                   placeholder="Search library…"
@@ -781,7 +1005,11 @@ export default function AlarmEditSheet({
                 />
                 {verseSearch ? (
                   <Pressable onPress={() => setVerseSearch("")} hitSlop={8}>
-                    <Ionicons name="close-circle" size={16} color={colors.mutedForeground} />
+                    <Ionicons
+                      name="close-circle"
+                      size={16}
+                      color={colors.mutedForeground}
+                    />
                   </Pressable>
                 ) : null}
               </View>
@@ -797,8 +1025,8 @@ export default function AlarmEditSheet({
                         backgroundColor: isSelected
                           ? colors.primary + "10"
                           : pressed
-                          ? colors.secondary
-                          : "transparent",
+                            ? colors.secondary
+                            : "transparent",
                         borderBottomColor: colors.border,
                       },
                     ]}
@@ -809,17 +1037,41 @@ export default function AlarmEditSheet({
                     }}
                   >
                     <View style={styles.verseItemTop}>
-                      <View style={[styles.categoryBadge, { backgroundColor: colors.secondary }]}>
-                        <Text style={[styles.categoryText, { color: colors.mutedForeground }]}>
+                      <View
+                        style={[
+                          styles.categoryBadge,
+                          { backgroundColor: colors.secondary },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.categoryText,
+                            { color: colors.mutedForeground },
+                          ]}
+                        >
                           {item.category}
                         </Text>
                       </View>
                       {isSelected && (
-                        <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={18}
+                          color={colors.primary}
+                        />
                       )}
                     </View>
-                    <Text style={[styles.verseRef, { color: colors.foreground }]}>{item.ref}</Text>
-                    <Text style={[styles.verseText, { color: colors.mutedForeground }]} numberOfLines={2}>
+                    <Text
+                      style={[styles.verseRef, { color: colors.foreground }]}
+                    >
+                      {item.ref}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.verseText,
+                        { color: colors.mutedForeground },
+                      ]}
+                      numberOfLines={2}
+                    >
                       {item.text}
                     </Text>
                   </Pressable>
@@ -857,7 +1109,9 @@ export default function AlarmEditSheet({
                     <Text
                       style={[
                         styles.soundChipLabel,
-                        { color: isActive ? "#FFFFFF" : colors.mutedForeground },
+                        {
+                          color: isActive ? "#FFFFFF" : colors.mutedForeground,
+                        },
                       ]}
                     >
                       {cat.label}
@@ -884,8 +1138,8 @@ export default function AlarmEditSheet({
                           isPlaying || isSelected
                             ? colors.foreground + "0D"
                             : pressed
-                            ? colors.secondary
-                            : "transparent",
+                              ? colors.secondary
+                              : "transparent",
                         borderBottomColor: colors.border,
                       },
                     ]}
@@ -904,7 +1158,9 @@ export default function AlarmEditSheet({
                           playsInSilentModeIOS: true,
                           allowsRecordingIOS: false,
                         });
-                        const { sound } = await Audio.Sound.createAsync(item.getSource());
+                        const { sound } = await Audio.Sound.createAsync(
+                          item.getSource(),
+                        );
                         soundRef.current = sound;
                         await sound.playAsync();
                         sound.setOnPlaybackStatusUpdate((status) => {
@@ -948,7 +1204,9 @@ export default function AlarmEditSheet({
                     <Ionicons
                       name={isPlaying ? "pause-circle" : "play-circle-outline"}
                       size={26}
-                      color={isPlaying ? colors.foreground : colors.mutedForeground}
+                      color={
+                        isPlaying ? colors.foreground : colors.mutedForeground
+                      }
                     />
                   </Pressable>
                 );
@@ -964,7 +1222,9 @@ export default function AlarmEditSheet({
               <Pressable
                 style={[styles.doneBtn, { backgroundColor: "#1C1C1E" }]}
                 onPress={() => {
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Success,
+                  );
                   closePanel();
                 }}
               >
@@ -989,7 +1249,9 @@ export default function AlarmEditSheet({
       statusBarTranslucent
     >
       <View style={styles.overlay}>
-        <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]} />
+        <Animated.View
+          style={[styles.backdrop, { opacity: backdropOpacity }]}
+        />
         <Pressable style={StyleSheet.absoluteFill} onPress={handleCancel} />
 
         <Animated.View
@@ -1016,12 +1278,19 @@ export default function AlarmEditSheet({
 
           <ScrollView
             style={styles.scrollView}
-            contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingBottom: 24 },
+            ]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
             <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>LABEL</Text>
+              <Text
+                style={[styles.sectionLabel, { color: colors.mutedForeground }]}
+              >
+                LABEL
+              </Text>
               <View style={styles.card}>
                 <TextInput
                   style={[styles.input, { color: colors.foreground }]}
@@ -1035,26 +1304,47 @@ export default function AlarmEditSheet({
             </View>
 
             <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>TIME</Text>
+              <Text
+                style={[styles.sectionLabel, { color: colors.mutedForeground }]}
+              >
+                TIME
+              </Text>
               <Pressable
                 style={[styles.card, styles.rowCard]}
                 onPress={() => openPanel("time")}
               >
-                <View style={[styles.rowIconBg, { backgroundColor: colors.blue + "18" }]}>
+                <View
+                  style={[
+                    styles.rowIconBg,
+                    { backgroundColor: colors.blue + "18" },
+                  ]}
+                >
                   <Ionicons name="time-outline" size={18} color={colors.blue} />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.foreground }]}>Alarm Time</Text>
+                <Text style={[styles.rowLabel, { color: colors.foreground }]}>
+                  Alarm Time
+                </Text>
                 <View style={styles.rowRight}>
-                  <Text style={[styles.rowValue, { color: colors.mutedForeground }]}>
+                  <Text
+                    style={[styles.rowValue, { color: colors.mutedForeground }]}
+                  >
                     {formatTime()}
                   </Text>
-                  <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.mutedForeground}
+                  />
                 </View>
               </Pressable>
             </View>
 
             <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>SCHEDULE</Text>
+              <Text
+                style={[styles.sectionLabel, { color: colors.mutedForeground }]}
+              >
+                SCHEDULE
+              </Text>
               <View style={[styles.card, styles.segmentedContainer]}>
                 {(["scheduled", "one-time"] as const).map((type) => {
                   const isActive = scheduleType === type;
@@ -1071,7 +1361,15 @@ export default function AlarmEditSheet({
                         // When switching to one-time, clear the days array so
                         // both the UI and the scheduler stay consistent.
                         if (type === "one-time") {
-                          setDays([false, false, false, false, false, false, false]);
+                          setDays([
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                            false,
+                          ]);
                         }
                       }}
                     >
@@ -1079,8 +1377,12 @@ export default function AlarmEditSheet({
                         style={[
                           styles.segmentText,
                           {
-                            color: isActive ? "#FFFFFF" : colors.mutedForeground,
-                            fontFamily: isActive ? "Inter_600SemiBold" : "Inter_400Regular",
+                            color: isActive
+                              ? "#FFFFFF"
+                              : colors.mutedForeground,
+                            fontFamily: isActive
+                              ? "Inter_600SemiBold"
+                              : "Inter_400Regular",
                           },
                         ]}
                       >
@@ -1095,8 +1397,17 @@ export default function AlarmEditSheet({
             {scheduleType === "scheduled" && (
               <View style={styles.section}>
                 <View style={styles.sectionLabelRow}>
-                  <Ionicons name="repeat" size={12} color={colors.mutedForeground} />
-                  <Text style={[styles.sectionLabel, { color: colors.mutedForeground, marginBottom: 0 }]}>
+                  <Ionicons
+                    name="repeat"
+                    size={12}
+                    color={colors.mutedForeground}
+                  />
+                  <Text
+                    style={[
+                      styles.sectionLabel,
+                      { color: colors.mutedForeground, marginBottom: 0 },
+                    ]}
+                  >
                     {"  "}REPEAT ON
                   </Text>
                 </View>
@@ -1109,8 +1420,12 @@ export default function AlarmEditSheet({
                         style={[
                           styles.dayBtn,
                           {
-                            backgroundColor: days[i] ? colors.foreground : "transparent",
-                            borderColor: days[i] ? colors.foreground : "#E2E9F1",
+                            backgroundColor: days[i]
+                              ? colors.foreground
+                              : "transparent",
+                            borderColor: days[i]
+                              ? colors.foreground
+                              : "#E2E9F1",
                           },
                         ]}
                       >
@@ -1118,7 +1433,9 @@ export default function AlarmEditSheet({
                           style={[
                             styles.dayBtnText,
                             {
-                              color: days[i] ? "#FFFFFF" : colors.mutedForeground,
+                              color: days[i]
+                                ? "#FFFFFF"
+                                : colors.mutedForeground,
                             },
                           ]}
                         >
@@ -1133,47 +1450,83 @@ export default function AlarmEditSheet({
 
             {alarmType === "verse" && (
               <View style={styles.section}>
-                <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
+                <Text
+                  style={[
+                    styles.sectionLabel,
+                    { color: colors.mutedForeground },
+                  ]}
+                >
                   BIBLE VERSE
                 </Text>
                 <Pressable
                   style={[styles.card, styles.rowCard]}
                   onPress={() => openPanel("verse")}
                 >
-                  <View style={[styles.rowIconBg, { backgroundColor: "#FF6B0018" }]}>
+                  <View
+                    style={[styles.rowIconBg, { backgroundColor: "#FF6B0018" }]}
+                  >
                     <Ionicons name="book-outline" size={18} color="#FF6B00" />
                   </View>
                   <View style={styles.verseRowInner}>
-                    <Text style={[styles.rowLabel, { color: colors.foreground }]}>
+                    <Text
+                      style={[styles.rowLabel, { color: colors.foreground }]}
+                    >
                       {verse.ref}
                     </Text>
                     <Text
-                      style={[styles.verseRowPreview, { color: colors.mutedForeground }]}
+                      style={[
+                        styles.verseRowPreview,
+                        { color: colors.mutedForeground },
+                      ]}
                       numberOfLines={1}
                     >
                       {verse.text}
                     </Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.mutedForeground}
+                  />
                 </Pressable>
               </View>
             )}
 
             <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>OPTIONS</Text>
+              <Text
+                style={[styles.sectionLabel, { color: colors.mutedForeground }]}
+              >
+                OPTIONS
+              </Text>
               <Pressable
                 style={[styles.card, styles.rowCard]}
                 onPress={() => openPanel("sound")}
               >
-                <View style={[styles.rowIconBg, { backgroundColor: "#AF52DE18" }]}>
-                  <Ionicons name="musical-notes-outline" size={18} color="#AF52DE" />
+                <View
+                  style={[styles.rowIconBg, { backgroundColor: "#AF52DE18" }]}
+                >
+                  <Ionicons
+                    name="musical-notes-outline"
+                    size={18}
+                    color="#AF52DE"
+                  />
                 </View>
-                <Text style={[styles.rowLabel, { color: colors.foreground }]}>Sound</Text>
+                <Text style={[styles.rowLabel, { color: colors.foreground }]}>
+                  Sound
+                </Text>
                 <View style={styles.rowRight}>
-                  <Text style={[styles.rowValue, { color: colors.mutedForeground }]}>
-                    {selectedSoundId ? getSoundById(selectedSoundId)?.label ?? "Default" : "Default"}
+                  <Text
+                    style={[styles.rowValue, { color: colors.mutedForeground }]}
+                  >
+                    {selectedSoundId
+                      ? (getSoundById(selectedSoundId)?.label ?? "Default")
+                      : "Default"}
                   </Text>
-                  <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.mutedForeground}
+                  />
                 </View>
               </Pressable>
             </View>
@@ -1189,31 +1542,59 @@ export default function AlarmEditSheet({
             ]}
           >
             {permissionError ? (
-              <View style={[styles.permissionErrorBox, { backgroundColor: "#FEF2F2", borderColor: "#FCA5A5" }]}>
-                <Ionicons name="lock-closed" size={16} color="#DC2626" style={{ marginTop: 1 }} />
+              <View
+                style={[
+                  styles.permissionErrorBox,
+                  { backgroundColor: "#FEF2F2", borderColor: "#FCA5A5" },
+                ]}
+              >
+                <Ionicons
+                  name="lock-closed"
+                  size={16}
+                  color="#DC2626"
+                  style={{ marginTop: 1 }}
+                />
                 <View style={{ flex: 1, gap: 6 }}>
-                  <Text style={styles.permissionErrorText}>{permissionError}</Text>
+                  <Text style={styles.permissionErrorText}>
+                    {permissionError}
+                  </Text>
                   <Pressable
                     onPress={() => Linking.openSettings()}
                     style={styles.permissionErrorBtn}
                   >
-                    <Text style={styles.permissionErrorBtnText}>Open Settings</Text>
+                    <Text style={styles.permissionErrorBtnText}>
+                      Open Settings
+                    </Text>
                   </Pressable>
                 </View>
               </View>
             ) : null}
             <Pressable
-              style={[styles.saveBtn, { backgroundColor: colors.foreground, opacity: isSaving ? 0.6 : 1 }]}
+              style={[
+                styles.saveBtn,
+                {
+                  backgroundColor: colors.foreground,
+                  opacity: isSaving ? 0.6 : 1,
+                },
+              ]}
               onPress={handleSave}
               disabled={isSaving}
             >
-              <Text style={[styles.saveBtnText, { color: colors.primaryForeground }]}>
+              <Text
+                style={[
+                  styles.saveBtnText,
+                  { color: colors.primaryForeground },
+                ]}
+              >
                 Save Alarm
               </Text>
             </Pressable>
             {onDelete && (
               <Pressable
-                style={[styles.deleteBtn, { borderColor: colors.destructive + "40" }]}
+                style={[
+                  styles.deleteBtn,
+                  { borderColor: colors.destructive + "40" },
+                ]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
                   Alert.alert(
@@ -1229,11 +1610,13 @@ export default function AlarmEditSheet({
                           onClose();
                         },
                       },
-                    ]
+                    ],
                   );
                 }}
               >
-                <Text style={[styles.deleteBtnText, { color: colors.destructive }]}>
+                <Text
+                  style={[styles.deleteBtnText, { color: colors.destructive }]}
+                >
                   Delete Alarm
                 </Text>
               </Pressable>
@@ -1244,7 +1627,10 @@ export default function AlarmEditSheet({
         {activePanelType && (
           <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
             <Animated.View
-              style={[StyleSheet.absoluteFill, { opacity: panelBackdropOpacity }]}
+              style={[
+                StyleSheet.absoluteFill,
+                { opacity: panelBackdropOpacity },
+              ]}
               pointerEvents="auto"
             >
               <Pressable style={StyleSheet.absoluteFill} onPress={closePanel} />

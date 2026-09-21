@@ -6,6 +6,7 @@ export type RevenueCatInitializationStatus =
 
 export type AccessDestination = "loading" | "onboarding" | "paywall" | "tabs";
 export type OnboardingCompletionStatus = "idle" | "running" | "failed";
+export type RevenueCatIdentityStatus = "syncing" | "ready" | "failed";
 
 export interface SubscriptionReadiness {
   initializationStatus: RevenueCatInitializationStatus;
@@ -49,6 +50,33 @@ export function isSubscriptionAccessLoading({
   return !hasCustomerInfo && !customerInfoIsError;
 }
 
+export function isRevenueCatIdentityAccessLoading({
+  initializationStatus,
+  authLoading,
+  identityStatus,
+}: {
+  initializationStatus: RevenueCatInitializationStatus;
+  authLoading: boolean;
+  identityStatus: RevenueCatIdentityStatus;
+}): boolean {
+  return (
+    initializationStatus === "ready" &&
+    (authLoading || identityStatus === "syncing")
+  );
+}
+
+export function shouldAdvanceReturningAccountToPaywall({
+  currentStep,
+  onboardingComplete,
+  hasAuthenticatedUser,
+}: {
+  currentStep: number;
+  onboardingComplete: boolean;
+  hasAuthenticatedUser: boolean;
+}): boolean {
+  return hasAuthenticatedUser && !onboardingComplete && currentStep < 29;
+}
+
 /** Pure routing decision used by the root gate and its regression tests. */
 export function resolveAccessDestination({
   onboardingComplete,
@@ -62,8 +90,15 @@ export function resolveAccessDestination({
   isSubscribed,
 }: AccessGateInput): AccessDestination {
   if (onboardingComplete === null) return "loading";
-  if (!onboardingComplete) return "onboarding";
   if (authLoading) return "loading";
+  // A restored account must finish its account-scoped access checks before the
+  // onboarding navigator is exposed. This prevents a Welcome-screen flash
+  // while RevenueCat switches away from a previous device user.
+  if (hasUser && !isAnonymous) {
+    if (reviewAccessDecisionLoading) return "loading";
+    if (subscriptionLoading) return "loading";
+  }
+  if (!onboardingComplete) return "onboarding";
   if (!hasUser && !isGuest) return "onboarding";
   if (reviewAccessDecisionLoading) return "loading";
   if (hasAndroidReviewAccess) return "tabs";

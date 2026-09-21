@@ -29,7 +29,12 @@ interface WheelColumnProps {
   formatItem?: (item: string | number) => string;
 }
 
-function WheelColumn({ items, selectedIndex, onSelect, formatItem }: WheelColumnProps) {
+function WheelColumn({
+  items,
+  selectedIndex,
+  onSelect,
+  formatItem,
+}: WheelColumnProps) {
   const colors = useColors();
   const scrollRef = useRef<ScrollView>(null);
   const isScrolling = useRef(false);
@@ -48,15 +53,18 @@ function WheelColumn({ items, selectedIndex, onSelect, formatItem }: WheelColumn
     const index = Math.round(offsetY / ITEM_HEIGHT);
     const clamped = Math.max(0, Math.min(items.length - 1, index));
     if (clamped !== selectedIndex) {
-      Haptics.selectionAsync();
       onSelect(clamped);
     }
     isSettling.current = true;
     scrollRef.current?.scrollTo({ y: clamped * ITEM_HEIGHT, animated: true });
-    setTimeout(() => { isSettling.current = false; }, 200);
+    setTimeout(() => {
+      isSettling.current = false;
+    }, 200);
   };
 
-  const handleMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const handleMomentumScrollEnd = (
+    e: NativeSyntheticEvent<NativeScrollEvent>,
+  ) => {
     if (isSettling.current) return;
     isScrolling.current = false;
     snapToIndex(e.nativeEvent.contentOffset.y);
@@ -82,7 +90,9 @@ function WheelColumn({ items, selectedIndex, onSelect, formatItem }: WheelColumn
         contentContainerStyle={{
           paddingVertical: ITEM_HEIGHT * 2,
         }}
-        onScrollBeginDrag={() => { isScrolling.current = true; }}
+        onScrollBeginDrag={() => {
+          isScrolling.current = true;
+        }}
         onMomentumScrollEnd={handleMomentumScrollEnd}
         onScrollEndDrag={handleScrollEndDrag}
         scrollEventThrottle={16}
@@ -95,17 +105,23 @@ function WheelColumn({ items, selectedIndex, onSelect, formatItem }: WheelColumn
               key={i}
               style={styles.wheelItem}
               onPress={() => {
-                Haptics.selectionAsync();
                 onSelect(i);
-                scrollRef.current?.scrollTo({ y: i * ITEM_HEIGHT, animated: true });
+                scrollRef.current?.scrollTo({
+                  y: i * ITEM_HEIGHT,
+                  animated: true,
+                });
               }}
             >
               <Text
                 style={[
                   styles.wheelText,
                   {
-                    color: isSelected ? colors.foreground : colors.mutedForeground,
-                    fontFamily: isSelected ? "Inter_700Bold" : "Inter_400Regular",
+                    color: isSelected
+                      ? colors.foreground
+                      : colors.mutedForeground,
+                    fontFamily: isSelected
+                      ? "Inter_700Bold"
+                      : "Inter_400Regular",
                     opacity: isSelected ? 1 : 0.45,
                   },
                 ]}
@@ -165,15 +181,23 @@ export default function SetTimeSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose} height={440}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Set Time</Text>
+        <Text style={[styles.title, { color: colors.foreground }]}>
+          Set Time
+        </Text>
       </View>
 
-      <View style={[styles.pickerContainer, { backgroundColor: colors.secondary, borderRadius: 20, marginHorizontal: 20 }]}>
+      <View
+        style={[
+          styles.pickerContainer,
+          {
+            backgroundColor: colors.secondary,
+            borderRadius: 20,
+            marginHorizontal: 20,
+          },
+        ]}
+      >
         <View
-          style={[
-            styles.selectionHighlight,
-            { backgroundColor: colors.card },
-          ]}
+          style={[styles.selectionHighlight, { backgroundColor: colors.card }]}
           pointerEvents="none"
         />
         <View style={styles.pickerRow}>
@@ -202,7 +226,10 @@ export default function SetTimeSheet({
       </View>
 
       <Pressable
-        style={[styles.doneBtn, { marginBottom: Math.max(insets.bottom, 16) + 8 }]}
+        style={[
+          styles.doneBtn,
+          { marginBottom: Math.max(insets.bottom, 16) + 8 },
+        ]}
         onPress={handleDone}
       >
         <Text style={styles.doneBtnText}>Done</Text>

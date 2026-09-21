@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -66,21 +72,22 @@ import { mpTrack } from "@/lib/mixpanel";
 import {
   canStartOnboardingCompletion,
   onboardingCompletionStatusAfterAttempt,
+  shouldAdvanceReturningAccountToPaywall,
   type OnboardingCompletionStatus,
 } from "@/lib/accessGate";
 
 // Human-readable names for every onboarding step (used in analytics events).
 const ONBOARDING_STEP_NAMES: Record<number, string> = {
-  0:  "welcome",
-  1:  "quiz_morning_person",
-  2:  "quiz_age",
-  3:  "quiz_wake_obstacles",
-  4:  "insight_snooze_chart",
-  5:  "quiz_alarm_trust",
-  6:  "quiz_snooze_habit",
-  7:  "quiz_scripture_type",
-  8:  "insight_one_alarm",
-  9:  "quiz_spiritual_goals",
+  0: "welcome",
+  1: "quiz_morning_person",
+  2: "quiz_age",
+  3: "quiz_wake_obstacles",
+  4: "insight_snooze_chart",
+  5: "quiz_alarm_trust",
+  6: "quiz_snooze_habit",
+  7: "quiz_scripture_type",
+  8: "insight_one_alarm",
+  9: "quiz_spiritual_goals",
   10: "quiz_faith_routines",
   11: "quiz_verse_memory",
   12: "quiz_motivation",
@@ -149,9 +156,6 @@ function WelcomeScreen() {
     const tick = () => {
       idx += 1;
       setTitleCount(idx);
-      if (Platform.OS !== "web") {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      }
       if (idx >= TITLE.length) {
         setTimeout(() => {
           setShowSub(true);
@@ -193,10 +197,7 @@ export default function OnboardingNavigator() {
     reviewAccess,
     reviewAccessLoading,
   } = useAuth();
-  const {
-    isLoading: subscriptionLoading,
-    isSubscribed,
-  } = useSubscription();
+  const { isLoading: subscriptionLoading, isSubscribed } = useSubscription();
   const { addAlarm } = useAlarms();
   const queryClient = useQueryClient();
   const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
@@ -209,7 +210,8 @@ export default function OnboardingNavigator() {
       const parsed = parseInt(stepParam as string, 10);
       if (!isNaN(parsed)) return parsed;
     }
-    return onboardingComplete ? 30 : 0;
+    const hasAuthenticatedUser = !!user && user.is_anonymous !== true;
+    return onboardingComplete || hasAuthenticatedUser ? 30 : 0;
   });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState<AlarmDraft>(DEFAULT_DRAFT);
@@ -217,6 +219,21 @@ export default function OnboardingNavigator() {
   const [countUpDone, setCountUpDone] = useState(false);
   const [completionStatus, setCompletionStatus] =
     useState<OnboardingCompletionStatus>("idle");
+
+  // Returning authenticated users have already reached the account step.
+  // Send them directly to the paywall step instead of replaying onboarding
+  // while account-scoped subscription access resolves.
+  useEffect(() => {
+    if (
+      shouldAdvanceReturningAccountToPaywall({
+        currentStep: step,
+        onboardingComplete: onboardingComplete === true,
+        hasAuthenticatedUser: !!user && user.is_anonymous !== true,
+      })
+    ) {
+      setStep(30);
+    }
+  }, [user, onboardingComplete, step]);
 
   // Fade transition on step change
   const fade = useRef(new Animated.Value(0)).current;
@@ -258,7 +275,7 @@ export default function OnboardingNavigator() {
       onboardingStartedRef.current = true;
       mpTrack("Onboarding Started");
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const goNext = useCallback(() => {
@@ -269,7 +286,8 @@ export default function OnboardingNavigator() {
     const completedStep = stepRef.current;
     mpTrack("Onboarding Step Completed", {
       step_number: completedStep,
-      step_name: ONBOARDING_STEP_NAMES[completedStep] ?? `step_${completedStep}`,
+      step_name:
+        ONBOARDING_STEP_NAMES[completedStep] ?? `step_${completedStep}`,
     });
     setStep((s) => {
       // Step 21 (verse picker) is retired. Keep the surrounding step numbers
@@ -307,7 +325,10 @@ export default function OnboardingNavigator() {
 
   const persistAnswers = useCallback(async () => {
     try {
-      await AsyncStorage.setItem(ONBOARDING_ANSWERS_KEY, JSON.stringify(answers));
+      await AsyncStorage.setItem(
+        ONBOARDING_ANSWERS_KEY,
+        JSON.stringify(answers),
+      );
     } catch {
       // non-fatal
     }
@@ -330,7 +351,10 @@ export default function OnboardingNavigator() {
 
     // Persist the translation to AsyncStorage so the guest path and
     // alarm-ringing can read it immediately without waiting for a profile fetch.
-    await AsyncStorage.setItem("@bible_wake_preferred_translation", resolvedTranslation).catch(() => {});
+    await AsyncStorage.setItem(
+      "@bible_wake_preferred_translation",
+      resolvedTranslation,
+    ).catch(() => {});
 
     // Persist to Supabase profile so Settings and verse pickers read it correctly
     // on future launches (once the profile is fetched post-login).
@@ -345,7 +369,10 @@ export default function OnboardingNavigator() {
     let verseText = verse?.text ?? "";
     if (verse && resolvedTranslation !== "NIV") {
       try {
-        const fetched = await fetchVerseByReference(verse.ref, resolvedTranslation);
+        const fetched = await fetchVerseByReference(
+          verse.ref,
+          resolvedTranslation,
+        );
         verseText = fetched.text;
       } catch {
         // non-fatal: use the cached local NIV text as fallback
@@ -371,7 +398,8 @@ export default function OnboardingNavigator() {
       if (!result.success && Platform.OS === "android") {
         Alert.alert(
           "Alarm not scheduled",
-          result.error ?? "Bible Wake could not schedule your alarm. Check Android notification settings and try again."
+          result.error ??
+            "Bible Wake could not schedule your alarm. Check Android notification settings and try again.",
         );
         return false;
       }
@@ -379,7 +407,9 @@ export default function OnboardingNavigator() {
       if (Platform.OS === "android") {
         Alert.alert(
           "Alarm not scheduled",
-          error instanceof Error ? error.message : "Bible Wake could not schedule your alarm. Please try again."
+          error instanceof Error
+            ? error.message
+            : "Bible Wake could not schedule your alarm. Please try again.",
         );
         return false;
       }
@@ -394,14 +424,23 @@ export default function OnboardingNavigator() {
     // to invalidate so tabs load fresh data on first render.
     void queryClient.invalidateQueries({
       predicate: (query) =>
-        !(query.queryKey[0] === "revenuecat" &&
-          query.queryKey[1] === "customer-info"),
+        !(
+          query.queryKey[0] === "revenuecat" &&
+          query.queryKey[1] === "customer-info"
+        ),
     });
     return true;
-  }, [draft, answers, user, updateProfile, addAlarm, completeOnboarding, queryClient]);
+  }, [
+    draft,
+    answers,
+    user,
+    updateProfile,
+    addAlarm,
+    completeOnboarding,
+    queryClient,
+  ]);
 
-  const hasAndroidReviewAccess =
-    Platform.OS === "android" && reviewAccess;
+  const hasAndroidReviewAccess = Platform.OS === "android" && reviewAccess;
   const finishStartedRef = useRef(false);
   const finishOnce = useCallback(async () => {
     if (
@@ -454,7 +493,8 @@ export default function OnboardingNavigator() {
   const question = getQuestion(step);
   const continueEnabled = useMemo(() => {
     if (question) {
-      if (question.key === "verse_memory") return Boolean(answers["verse_memory"]);
+      if (question.key === "verse_memory")
+        return Boolean(answers["verse_memory"]);
       return Boolean(answers[question.key]);
     }
     if (step === 13) return countUpDone;
@@ -483,7 +523,10 @@ export default function OnboardingNavigator() {
           >
             {question.options.map((opt, i) => {
               const selected = isMulti
-                ? (answers[question.key] || "").split(",").filter(Boolean).includes(opt)
+                ? (answers[question.key] || "")
+                    .split(",")
+                    .filter(Boolean)
+                    .includes(opt)
                 : answers[question.key] === opt;
               return (
                 <SelectionCard
@@ -654,7 +697,12 @@ export default function OnboardingNavigator() {
             <StepQuestion title="Sign your commitment" />
             <Text style={[styles.commitText, { color: OL.mutedForeground }]}>
               Promise yourself that you will wake up tomorrow at{" "}
-              <Text style={{ color: ONBOARDING_ORANGE, fontFamily: "Inter_700Bold" }}>
+              <Text
+                style={{
+                  color: ONBOARDING_ORANGE,
+                  fontFamily: "Inter_700Bold",
+                }}
+              >
                 {formatWakeTime(draft.wakeTime)}
               </Text>
               , when your alarm goes off.
@@ -712,7 +760,9 @@ export default function OnboardingNavigator() {
               />
               <ContinueButton
                 label="Try again"
-                onPress={() => { void finishOnce(); }}
+                onPress={() => {
+                  void finishOnce();
+                }}
               />
             </View>
           );
@@ -720,8 +770,8 @@ export default function OnboardingNavigator() {
         if (
           subscriptionLoading ||
           isSubscribed ||
-          Platform.OS === "android" &&
-          (reviewAccessLoading || hasAndroidReviewAccess)
+          (Platform.OS === "android" &&
+            (reviewAccessLoading || hasAndroidReviewAccess))
         ) {
           return (
             <View style={styles.centeredBody}>
@@ -729,7 +779,13 @@ export default function OnboardingNavigator() {
             </View>
           );
         }
-        return <Paywall onComplete={() => { void finishOnce(); }} />;
+        return (
+          <Paywall
+            onComplete={() => {
+              void finishOnce();
+            }}
+          />
+        );
 
       default:
         return null;
@@ -774,7 +830,9 @@ export default function OnboardingNavigator() {
             title="Recite and memorize, every morning"
             body="To turn off your alarm, recite your verse. Bible Wake makes scripture stick."
           >
-            <PhoneDemoVideo style={{ height: Dimensions.get("window").height * 0.52 }} />
+            <PhoneDemoVideo
+              style={{ height: Dimensions.get("window").height * 0.52 }}
+            />
           </InsightScreen>
         </View>
       </Animated.View>

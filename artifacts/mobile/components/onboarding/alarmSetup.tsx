@@ -59,7 +59,10 @@ function WheelColumn({
 
   useEffect(() => {
     if (!isScrolling.current) {
-      scrollRef.current?.scrollTo({ y: selectedIndex * ITEM_HEIGHT, animated: false });
+      scrollRef.current?.scrollTo({
+        y: selectedIndex * ITEM_HEIGHT,
+        animated: false,
+      });
     }
   }, [selectedIndex]);
 
@@ -73,7 +76,6 @@ function WheelColumn({
     const clamped = Math.max(0, Math.min(items.length - 1, index));
     if (clamped !== lastIndexRef.current) {
       lastIndexRef.current = clamped;
-      Haptics.selectionAsync();
     }
   };
 
@@ -84,7 +86,6 @@ function WheelColumn({
     const index = Math.round(e.nativeEvent.contentOffset.y / ITEM_HEIGHT);
     const clamped = Math.max(0, Math.min(items.length - 1, index));
     if (clamped !== selectedIndex) {
-      Haptics.selectionAsync();
       onSelect(clamped);
     }
     scrollRef.current?.scrollTo({ y: clamped * ITEM_HEIGHT, animated: true });
@@ -112,9 +113,11 @@ function WheelColumn({
               key={i}
               style={styles.wheelItem}
               onPress={() => {
-                Haptics.selectionAsync();
                 onSelect(i);
-                scrollRef.current?.scrollTo({ y: i * ITEM_HEIGHT, animated: true });
+                scrollRef.current?.scrollTo({
+                  y: i * ITEM_HEIGHT,
+                  animated: true,
+                });
               }}
             >
               <Text
@@ -122,7 +125,9 @@ function WheelColumn({
                   styles.wheelText,
                   {
                     color: isSelected ? OL.foreground : OL.mutedForeground,
-                    fontFamily: isSelected ? "Inter_700Bold" : "Inter_400Regular",
+                    fontFamily: isSelected
+                      ? "Inter_700Bold"
+                      : "Inter_400Regular",
                     opacity: isSelected ? 1 : 0.4,
                   },
                 ]}
@@ -215,7 +220,9 @@ export function DaysGrid({
             <Text
               style={[
                 styles.dayChipSub,
-                { color: active ? "rgba(255,255,255,0.85)" : OL.mutedForeground },
+                {
+                  color: active ? "rgba(255,255,255,0.85)" : OL.mutedForeground,
+                },
               ]}
             >
               {DAY_NAMES[i]}
@@ -248,13 +255,29 @@ export function VersePickerInline({
 
   const transition = (nextStage: VerseStage) => {
     Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 0, duration: 140, useNativeDriver: true }),
-      Animated.timing(scaleAnim, { toValue: 0.95, duration: 140, useNativeDriver: true }),
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 140,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scaleAnim, {
+        toValue: 0.95,
+        duration: 140,
+        useNativeDriver: true,
+      }),
     ]).start(() => {
       setStage(nextStage);
       Animated.parallel([
-        Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
-        Animated.timing(scaleAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(scaleAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
       ]).start();
     });
   };
@@ -274,25 +297,30 @@ export function VersePickerInline({
     (v) =>
       !search ||
       v.ref.toLowerCase().includes(search.toLowerCase()) ||
-      v.text.toLowerCase().includes(search.toLowerCase())
+      v.text.toLowerCase().includes(search.toLowerCase()),
   );
 
   const modeDescriptions = {
     memory: {
       emoji: "🧠",
       title: "Memorize",
-      description: "Recite the verse from memory to dismiss your alarm. Best for building lasting scripture retention.",
+      description:
+        "Recite the verse from memory to dismiss your alarm. Best for building lasting scripture retention.",
     },
     declare: {
       emoji: "📖",
       title: "Declare",
-      description: "Read the verse aloud to dismiss your alarm. Great for starting the day with intentional scripture.",
+      description:
+        "Read the verse aloud to dismiss your alarm. Great for starting the day with intentional scripture.",
     },
   } as const;
 
   return (
     <Animated.View
-      style={[{ flex: 1 }, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}
+      style={[
+        { flex: 1 },
+        { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+      ]}
     >
       {/* Stage 1: Mode selection */}
       {stage === "mode" && (
@@ -317,8 +345,14 @@ export function VersePickerInline({
               >
                 <Text style={styles.modeEmoji}>{d.emoji}</Text>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={[styles.modeTitle, { color: OL.foreground }]}>{d.title}</Text>
-                  <Text style={[styles.modeDesc, { color: OL.mutedForeground }]}>{d.description}</Text>
+                  <Text style={[styles.modeTitle, { color: OL.foreground }]}>
+                    {d.title}
+                  </Text>
+                  <Text
+                    style={[styles.modeDesc, { color: OL.mutedForeground }]}
+                  >
+                    {d.description}
+                  </Text>
                 </View>
                 <View
                   style={[
@@ -338,31 +372,59 @@ export function VersePickerInline({
       {stage === "source" && (
         <View style={{ flex: 1, gap: 16 }}>
           <Pressable onPress={() => transition("mode")} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={18} color={OL.mutedForeground} />
-            <Text style={[styles.backBtnText, { color: OL.mutedForeground }]}>Back</Text>
+            <Ionicons
+              name="chevron-back"
+              size={18}
+              color={OL.mutedForeground}
+            />
+            <Text style={[styles.backBtnText, { color: OL.mutedForeground }]}>
+              Back
+            </Text>
           </Pressable>
           <Text style={[styles.stageHint, { color: OL.mutedForeground }]}>
             Where is your verse from?
           </Text>
           {[
-            { src: "library" as const, emoji: "📚", title: "Choose from library", desc: "Pick from our curated collection of scripture." },
-            { src: "custom" as const, emoji: "✍️", title: "Enter your own verse", desc: "Type in any Bible verse of your choice." },
+            {
+              src: "library" as const,
+              emoji: "📚",
+              title: "Choose from library",
+              desc: "Pick from our curated collection of scripture.",
+            },
+            {
+              src: "custom" as const,
+              emoji: "✍️",
+              title: "Enter your own verse",
+              desc: "Type in any Bible verse of your choice.",
+            },
           ].map(({ src, emoji, title, desc }) => (
             <Pressable
               key={src}
               onPress={() => selectSource(src)}
               style={({ pressed }) => [
                 styles.modeCard,
-                { backgroundColor: OL.card, borderColor: OL.border, opacity: pressed ? 0.9 : 1 },
+                {
+                  backgroundColor: OL.card,
+                  borderColor: OL.border,
+                  opacity: pressed ? 0.9 : 1,
+                },
               ]}
             >
               <Text style={styles.modeEmoji}>{emoji}</Text>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={[styles.modeTitle, { color: OL.foreground }]}>{title}</Text>
-                <Text style={[styles.modeDesc, { color: OL.mutedForeground }]}>{desc}</Text>
+                <Text style={[styles.modeTitle, { color: OL.foreground }]}>
+                  {title}
+                </Text>
+                <Text style={[styles.modeDesc, { color: OL.mutedForeground }]}>
+                  {desc}
+                </Text>
               </View>
               <View style={[styles.modeArrow, { backgroundColor: OL.border }]}>
-                <Ionicons name="chevron-forward" size={16} color={OL.mutedForeground} />
+                <Ionicons
+                  name="chevron-forward"
+                  size={16}
+                  color={OL.mutedForeground}
+                />
               </View>
             </Pressable>
           ))}
@@ -372,11 +434,25 @@ export function VersePickerInline({
       {/* Stage 3a: Library */}
       {stage === "library" && (
         <View style={{ flex: 1 }}>
-          <Pressable onPress={() => transition("source")} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={18} color={OL.mutedForeground} />
-            <Text style={[styles.backBtnText, { color: OL.mutedForeground }]}>Back</Text>
+          <Pressable
+            onPress={() => transition("source")}
+            style={styles.backBtn}
+          >
+            <Ionicons
+              name="chevron-back"
+              size={18}
+              color={OL.mutedForeground}
+            />
+            <Text style={[styles.backBtnText, { color: OL.mutedForeground }]}>
+              Back
+            </Text>
           </Pressable>
-          <View style={[styles.searchBox, { backgroundColor: OL.card, borderColor: OL.border }]}>
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: OL.card, borderColor: OL.border },
+            ]}
+          >
             <Ionicons name="search" size={18} color={OL.mutedForeground} />
             <TextInput
               value={search}
@@ -402,17 +478,29 @@ export function VersePickerInline({
                   }}
                   style={[
                     styles.verseRow,
-                    { backgroundColor: OL.card, borderColor: selected ? ONBOARDING_ORANGE : OL.border },
+                    {
+                      backgroundColor: OL.card,
+                      borderColor: selected ? ONBOARDING_ORANGE : OL.border,
+                    },
                   ]}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.verseRef, { color: OL.foreground }]}>{item.ref}</Text>
-                    <Text numberOfLines={2} style={[styles.verseText, { color: OL.mutedForeground }]}>
+                    <Text style={[styles.verseRef, { color: OL.foreground }]}>
+                      {item.ref}
+                    </Text>
+                    <Text
+                      numberOfLines={2}
+                      style={[styles.verseText, { color: OL.mutedForeground }]}
+                    >
                       {item.text}
                     </Text>
                   </View>
                   {selected ? (
-                    <Ionicons name="checkmark-circle" size={22} color={ONBOARDING_ORANGE} />
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={22}
+                      color={ONBOARDING_ORANGE}
+                    />
                   ) : null}
                 </Pressable>
               );
@@ -424,20 +512,45 @@ export function VersePickerInline({
       {/* Stage 3b: Custom input */}
       {stage === "custom" && (
         <View style={{ flex: 1, gap: 16 }}>
-          <Pressable onPress={() => transition("source")} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={18} color={OL.mutedForeground} />
-            <Text style={[styles.backBtnText, { color: OL.mutedForeground }]}>Back</Text>
+          <Pressable
+            onPress={() => transition("source")}
+            style={styles.backBtn}
+          >
+            <Ionicons
+              name="chevron-back"
+              size={18}
+              color={OL.mutedForeground}
+            />
+            <Text style={[styles.backBtnText, { color: OL.mutedForeground }]}>
+              Back
+            </Text>
           </Pressable>
           <View style={{ gap: 12 }}>
-            <Text style={[styles.stageHint, { color: OL.mutedForeground }]}>Verse reference</Text>
+            <Text style={[styles.stageHint, { color: OL.mutedForeground }]}>
+              Verse reference
+            </Text>
             <TextInput
               value={customRef}
               onChangeText={setCustomRef}
               placeholder="e.g. John 3:16"
               placeholderTextColor={OL.mutedForeground}
-              style={[styles.customInput, { backgroundColor: OL.card, borderColor: OL.border, color: OL.foreground }]}
+              style={[
+                styles.customInput,
+                {
+                  backgroundColor: OL.card,
+                  borderColor: OL.border,
+                  color: OL.foreground,
+                },
+              ]}
             />
-            <Text style={[styles.stageHint, { color: OL.mutedForeground, marginTop: 4 }]}>Verse text</Text>
+            <Text
+              style={[
+                styles.stageHint,
+                { color: OL.mutedForeground, marginTop: 4 },
+              ]}
+            >
+              Verse text
+            </Text>
             <TextInput
               value={customText}
               onChangeText={setCustomText}
@@ -446,7 +559,11 @@ export function VersePickerInline({
               style={[
                 styles.customInput,
                 styles.customTextArea,
-                { backgroundColor: OL.card, borderColor: OL.border, color: OL.foreground },
+                {
+                  backgroundColor: OL.card,
+                  borderColor: OL.border,
+                  color: OL.foreground,
+                },
               ]}
               multiline
               textAlignVertical="top"
@@ -456,13 +573,22 @@ export function VersePickerInline({
             disabled={!customRef.trim() || !customText.trim()}
             onPress={() => {
               Haptics.selectionAsync();
-              onSelect({ ref: customRef.trim(), text: customText.trim(), category: "Custom" }, mode);
+              onSelect(
+                {
+                  ref: customRef.trim(),
+                  text: customText.trim(),
+                  category: "Custom",
+                },
+                mode,
+              );
             }}
             style={({ pressed }) => [
               styles.useVerseBtn,
               {
                 backgroundColor:
-                  customRef.trim() && customText.trim() ? ONBOARDING_ORANGE : OL.border,
+                  customRef.trim() && customText.trim()
+                    ? ONBOARDING_ORANGE
+                    : OL.border,
                 opacity: pressed ? 0.88 : 1,
               },
             ]}
@@ -572,7 +698,10 @@ export function SoundPickerInline({
               onPress={() => preview(item.getSource(), item.id)}
               style={[
                 styles.soundRow,
-                { backgroundColor: OL.card, borderColor: selected ? ONBOARDING_ORANGE : OL.border },
+                {
+                  backgroundColor: OL.card,
+                  borderColor: selected ? ONBOARDING_ORANGE : OL.border,
+                },
               ]}
             >
               <Ionicons
@@ -580,9 +709,15 @@ export function SoundPickerInline({
                 size={20}
                 color={selected ? ONBOARDING_ORANGE : OL.mutedForeground}
               />
-              <Text style={[styles.soundLabel, { color: OL.foreground }]}>{item.label}</Text>
+              <Text style={[styles.soundLabel, { color: OL.foreground }]}>
+                {item.label}
+              </Text>
               {selected ? (
-                <Ionicons name="checkmark-circle" size={22} color={ONBOARDING_ORANGE} />
+                <Ionicons
+                  name="checkmark-circle"
+                  size={22}
+                  color={ONBOARDING_ORANGE}
+                />
               ) : null}
             </Pressable>
           );

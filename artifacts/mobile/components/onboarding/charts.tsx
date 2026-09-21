@@ -8,7 +8,6 @@ import {
   View,
 } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
-import { Haptics } from "@/lib/haptics";
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -56,7 +55,9 @@ export function AnimatedLineChart({
 
   useEffect(() => {
     reveal.setValue(0);
-    const listener = reveal.addListener(({ value }) => setClipW(value * CHART_W));
+    const listener = reveal.addListener(({ value }) =>
+      setClipW(value * CHART_W),
+    );
     const timer = setTimeout(() => {
       Animated.timing(reveal, {
         toValue: 1,
@@ -115,7 +116,14 @@ export function AnimatedLineChart({
                   const x = 8 + ((CHART_W - 16) * i) / (rising.length - 1);
                   const y = 8 + (CHART_H - 16) * (1 - v);
                   return (
-                    <SvgText key={i} x={x} y={y - 6} fontSize={12} fill={risingColor} textAnchor="middle">
+                    <SvgText
+                      key={i}
+                      x={x}
+                      y={y - 6}
+                      fontSize={12}
+                      fill={risingColor}
+                      textAnchor="middle"
+                    >
                       ✕
                     </SvgText>
                   );
@@ -132,12 +140,20 @@ export function AnimatedLineChart({
       </View>
       <View style={chartStyles.legendRow}>
         <View style={chartStyles.legendItem}>
-          <View style={[chartStyles.legendDot, { backgroundColor: fallingColor }]} />
-          <Text style={[chartStyles.legendText, { color: OL.foreground }]}>{fallingLabel}</Text>
+          <View
+            style={[chartStyles.legendDot, { backgroundColor: fallingColor }]}
+          />
+          <Text style={[chartStyles.legendText, { color: OL.foreground }]}>
+            {fallingLabel}
+          </Text>
         </View>
         <View style={chartStyles.legendItem}>
-          <View style={[chartStyles.legendDot, { backgroundColor: risingColor }]} />
-          <Text style={[chartStyles.legendText, { color: OL.mutedForeground }]}>{risingLabel}</Text>
+          <View
+            style={[chartStyles.legendDot, { backgroundColor: risingColor }]}
+          />
+          <Text style={[chartStyles.legendText, { color: OL.mutedForeground }]}>
+            {risingLabel}
+          </Text>
         </View>
       </View>
     </View>
@@ -168,12 +184,28 @@ export function ComparisonCards() {
   }, [scale, opacity]);
 
   return (
-    <Animated.View style={[chartStyles.compareRow, { opacity, transform: [{ scale }] }]}>
-      <View style={[chartStyles.compareCard, { backgroundColor: OL.card, borderColor: OL.border }]}>
-        <Text style={[chartStyles.compareHeading, { color: OL.mutedForeground }]}>Traditional</Text>
+    <Animated.View
+      style={[chartStyles.compareRow, { opacity, transform: [{ scale }] }]}
+    >
+      <View
+        style={[
+          chartStyles.compareCard,
+          { backgroundColor: OL.card, borderColor: OL.border },
+        ]}
+      >
+        <Text
+          style={[chartStyles.compareHeading, { color: OL.mutedForeground }]}
+        >
+          Traditional
+        </Text>
         {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={[chartStyles.alarmRow, { backgroundColor: OL.secondary }]}>
-            <Text style={[chartStyles.alarmRowText, { color: OL.mutedForeground }]}>
+          <View
+            key={i}
+            style={[chartStyles.alarmRow, { backgroundColor: OL.secondary }]}
+          >
+            <Text
+              style={[chartStyles.alarmRowText, { color: OL.mutedForeground }]}
+            >
               {`6:${(i * 5).toString().padStart(2, "0")} AM`}
             </Text>
           </View>
@@ -182,10 +214,29 @@ export function ComparisonCards() {
           <Text style={chartStyles.crossMark}>✕</Text>
         </View>
       </View>
-      <View style={[chartStyles.compareCard, { backgroundColor: OL.card, borderColor: ONBOARDING_ORANGE }]}>
-        <Text style={[chartStyles.compareHeading, { color: ONBOARDING_ORANGE }]}>Bible Wake</Text>
-        <View style={[chartStyles.alarmRow, { backgroundColor: `${ONBOARDING_ORANGE}1A` }]}>
-          <Text style={[chartStyles.alarmRowText, { color: OL.foreground, fontFamily: "Inter_600SemiBold" }]}>
+      <View
+        style={[
+          chartStyles.compareCard,
+          { backgroundColor: OL.card, borderColor: ONBOARDING_ORANGE },
+        ]}
+      >
+        <Text
+          style={[chartStyles.compareHeading, { color: ONBOARDING_ORANGE }]}
+        >
+          Bible Wake
+        </Text>
+        <View
+          style={[
+            chartStyles.alarmRow,
+            { backgroundColor: `${ONBOARDING_ORANGE}1A` },
+          ]}
+        >
+          <Text
+            style={[
+              chartStyles.alarmRowText,
+              { color: OL.foreground, fontFamily: "Inter_600SemiBold" },
+            ]}
+          >
             6:00 AM
           </Text>
         </View>
@@ -198,7 +249,7 @@ export function ComparisonCards() {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
- * CountUpStat — animated counters with 300ms delay, haptics, onDone callback.
+ * CountUpStat — animated counters with 300ms delay and onDone callback.
  * ────────────────────────────────────────────────────────────────────────── */
 export function CountUpStat({
   values,
@@ -245,19 +296,12 @@ function CountUpItem({
 }) {
   const anim = useRef(new Animated.Value(0)).current;
   const [display, setDisplay] = useState(0);
-  const lastHapticRef = useRef(0);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       const listener = anim.addListener(({ value }) => {
         const rounded = Math.round(value);
         setDisplay(rounded);
-        if (rounded !== lastHapticRef.current && rounded % 5 === 0) {
-          lastHapticRef.current = rounded;
-          if (Platform.OS !== "web") {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          }
-        }
       });
       Animated.timing(anim, {
         toValue: target,
@@ -280,7 +324,9 @@ function CountUpItem({
         {display}
         {suffix}
       </Text>
-      <Text style={[chartStyles.countLabel, { color: OL.mutedForeground }]}>{label}</Text>
+      <Text style={[chartStyles.countLabel, { color: OL.mutedForeground }]}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -302,11 +348,10 @@ const TW_SEGMENTS: Seg[] = [
 ];
 
 const TW_CHARS = TW_SEGMENTS.flatMap((s) =>
-  s.text.split("").map((c) => ({ c, orange: s.orange }))
+  s.text.split("").map((c) => ({ c, orange: s.orange })),
 );
 
-const TW_PAUSE_AT =
-  TW_SEGMENTS[0].text.length + TW_SEGMENTS[1].text.length; // after "Bible Wake combines both."
+const TW_PAUSE_AT = TW_SEGMENTS[0].text.length + TW_SEGMENTS[1].text.length; // after "Bible Wake combines both."
 
 export function Typewriter(_props: { text?: string }) {
   const [count, setCount] = useState(0);
@@ -319,9 +364,6 @@ export function Typewriter(_props: { text?: string }) {
     const tick = () => {
       idx += 1;
       setCount(idx);
-      if (Platform.OS !== "web") {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      }
       if (idx >= TW_CHARS.length) return;
       const delay = idx === TW_PAUSE_AT ? 450 : 42;
       timer = setTimeout(tick, delay);
@@ -368,8 +410,16 @@ export function RecitalDemo() {
     let mounted = true;
     const cycle = () => {
       Animated.sequence([
-        Animated.timing(fade, { toValue: 0, duration: 250, useNativeDriver: USE_NATIVE_DRIVER }),
-        Animated.timing(fade, { toValue: 1, duration: 250, useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.timing(fade, {
+          toValue: 0,
+          duration: 250,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(fade, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
       ]).start();
       if (mounted) setPhase((p) => (p + 1) % 3);
     };
@@ -381,26 +431,42 @@ export function RecitalDemo() {
   }, [fade]);
 
   return (
-    <View style={[chartStyles.demoCard, { backgroundColor: OL.card, borderColor: OL.border }]}>
+    <View
+      style={[
+        chartStyles.demoCard,
+        { backgroundColor: OL.card, borderColor: OL.border },
+      ]}
+    >
       <Animated.View style={{ opacity: fade, alignItems: "center", gap: 12 }}>
         {phase === 0 ? (
           <>
-            <Text style={[chartStyles.demoRef, { color: ONBOARDING_ORANGE }]}>Philippians 4:13</Text>
+            <Text style={[chartStyles.demoRef, { color: ONBOARDING_ORANGE }]}>
+              Philippians 4:13
+            </Text>
             <Text style={[chartStyles.demoVerse, { color: OL.foreground }]}>
               I can do all this through him who gives me strength.
             </Text>
           </>
         ) : phase === 1 ? (
           <>
-            <Text style={[chartStyles.demoRef, { color: ONBOARDING_ORANGE }]}>Now recite it</Text>
-            <Text style={[chartStyles.demoVerse, { color: OL.mutedForeground }]}>
+            <Text style={[chartStyles.demoRef, { color: ONBOARDING_ORANGE }]}>
+              Now recite it
+            </Text>
+            <Text
+              style={[chartStyles.demoVerse, { color: OL.mutedForeground }]}
+            >
               I can do all ▢▢▢▢ through ▢▢▢ who gives me ▢▢▢▢▢▢▢▢.
             </Text>
           </>
         ) : (
           <>
             <Text style={chartStyles.demoCheck}>✅</Text>
-            <Text style={[chartStyles.demoVerse, { color: "#34C759", fontFamily: "Inter_600SemiBold" }]}>
+            <Text
+              style={[
+                chartStyles.demoVerse,
+                { color: "#34C759", fontFamily: "Inter_600SemiBold" },
+              ]}
+            >
               Verse memorized — alarm dismissed!
             </Text>
           </>

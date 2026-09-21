@@ -14,6 +14,34 @@ const bootReceiverPluginSource = readFileSync(
   new URL("../plugins/withBootReceiver.js", import.meta.url),
   "utf8",
 );
+const onboardingSource = readFileSync(
+  new URL("../app/onboarding/index.tsx", import.meta.url),
+  "utf8",
+);
+const onboardingChartsSource = readFileSync(
+  new URL("../components/onboarding/charts.tsx", import.meta.url),
+  "utf8",
+);
+const onboardingAlarmSetupSource = readFileSync(
+  new URL("../components/onboarding/alarmSetup.tsx", import.meta.url),
+  "utf8",
+);
+const setTimeSheetSource = readFileSync(
+  new URL("../components/SetTimeSheet.tsx", import.meta.url),
+  "utf8",
+);
+const alarmEditSheetSource = readFileSync(
+  new URL("../components/AlarmEditSheet.tsx", import.meta.url),
+  "utf8",
+);
+
+function sourceBetween(source, start, end) {
+  const startIndex = source.indexOf(start);
+  const endIndex = source.indexOf(end, startIndex + start.length);
+  assert.notEqual(startIndex, -1, `Missing source marker: ${start}`);
+  assert.notEqual(endIndex, -1, `Missing source marker: ${end}`);
+  return source.slice(startIndex, endIndex);
+}
 
 test("Android alarm module generates the React Native 0.81 activity accessor", () => {
   assert.match(
@@ -31,9 +59,15 @@ test("Android haptics delegate to the native Expo implementation", async () => {
   const native = {
     ImpactFeedbackStyle: { Light: "light" },
     NotificationFeedbackType: { Success: "success" },
-    impactAsync: async (style) => { calls.push(["impact", style]); },
-    notificationAsync: async (type) => { calls.push(["notification", type]); },
-    selectionAsync: async () => { calls.push(["selection"]); },
+    impactAsync: async (style) => {
+      calls.push(["impact", style]);
+    },
+    notificationAsync: async (type) => {
+      calls.push(["notification", type]);
+    },
+    selectionAsync: async () => {
+      calls.push(["selection"]);
+    },
   };
   const haptics = createHapticsAdapter("android", native);
 
@@ -53,14 +87,88 @@ test("web haptics remain a safe no-op", async () => {
   const native = {
     ImpactFeedbackStyle: {},
     NotificationFeedbackType: {},
-    impactAsync: async () => { called = true; },
-    notificationAsync: async () => { called = true; },
-    selectionAsync: async () => { called = true; },
+    impactAsync: async () => {
+      called = true;
+    },
+    notificationAsync: async () => {
+      called = true;
+    },
+    selectionAsync: async () => {
+      called = true;
+    },
   };
   const haptics = createHapticsAdapter("web", native);
 
   await haptics.selectionAsync();
   assert.equal(called, false);
+});
+
+test("requested onboarding animations do not trigger haptics", () => {
+  assert.doesNotMatch(
+    sourceBetween(
+      onboardingSource,
+      "function WelcomeScreen()",
+      "Main navigator",
+    ),
+    /Haptics\./,
+  );
+  assert.doesNotMatch(
+    sourceBetween(
+      onboardingChartsSource,
+      "function CountUpItem(",
+      "Typewriter — step 18",
+    ),
+    /Haptics\./,
+  );
+  assert.doesNotMatch(
+    sourceBetween(
+      onboardingChartsSource,
+      "export function Typewriter(",
+      "RecitalDemo",
+    ),
+    /Haptics\./,
+  );
+});
+
+test("onboarding and app time-picker wheels do not trigger haptics", () => {
+  assert.doesNotMatch(
+    sourceBetween(
+      onboardingAlarmSetupSource,
+      "function WheelColumn(",
+      "Step 19: Time picker",
+    ),
+    /Haptics\./,
+  );
+  assert.doesNotMatch(
+    sourceBetween(
+      setTimeSheetSource,
+      "function WheelColumn(",
+      "interface SetTimeSheetProps",
+    ),
+    /Haptics\./,
+  );
+  assert.doesNotMatch(
+    sourceBetween(
+      alarmEditSheetSource,
+      "function WheelColumn(",
+      "export interface AlarmEditSheetSaveResult",
+    ),
+    /Haptics\./,
+  );
+});
+
+test("RevenueCat account changes are serialized before access is ready", () => {
+  const revenueCatSource = readFileSync(
+    new URL("./revenuecat.tsx", import.meta.url),
+    "utf8",
+  );
+  const identitySync = sourceBetween(
+    revenueCatSource,
+    "const synchronizeIdentity = enqueueRevenueCatOperation",
+    "return () => {",
+  );
+  assert.match(identitySync, /synchronizeRevenueCatIdentity/);
+  assert.match(identitySync, /enqueueRevenueCatOperation/);
 });
 
 test("final alarm dismissal stops the alarm and goes home even when unlock fails", async () => {
@@ -71,8 +179,12 @@ test("final alarm dismissal stops the alarm and goes home even when unlock fails
       calls.push("unlock");
       return false;
     },
-    stopAlarm: async () => { calls.push("stop"); },
-    navigateHome: () => { calls.push("home"); },
+    stopAlarm: async () => {
+      calls.push("stop");
+    },
+    navigateHome: () => {
+      calls.push("home");
+    },
   });
 
   assert.deepEqual(calls, ["unlock", "stop", "home"]);
