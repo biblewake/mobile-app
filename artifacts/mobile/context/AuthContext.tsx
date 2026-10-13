@@ -33,6 +33,13 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { syncOnboardingAnswers } from "@/services/onboardingSync";
 import { mpIdentify, mpReset } from "@/lib/mixpanel";
 import { createGoogleOAuthOptions } from "@/lib/authFlow";
+import {
+  freeAccessCacheKey,
+  isCurrentFreeAccessRequest,
+  readFreeAccess,
+  validatedFreeAccessEnd,
+  withFreeAccessTimeout,
+} from "@/lib/freeAccess";
 
 // Required for OAuth on native — allows the browser to close and return to the app
 WebBrowser.maybeCompleteAuthSession();
@@ -279,7 +286,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     error: boolean;
   }>({ subjectId: null, endsAt: null, loading: true, error: false });
   const authUserIdRef = useRef<string | null>(null);
+  const authIdentityGenerationRef = useRef(0);
   const reviewAccessRequestRef = useRef(0);
+  const freeTrialRequestRef = useRef(0);
+  const freeTrialStartingSubjectRef = useRef<string | null>(null);
   const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(
     null
   );
@@ -292,10 +302,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const completeOnboarding = useCallback(async () => {
+    const identityGeneration = authIdentityGenerationRef.current;
+    const completingUserId = authUserIdRef.current;
     try {
       await AsyncStorage.setItem(ONBOARDING_COMPLETE_KEY, "1");
     } catch {
       // non-fatal — gate still flips in memory for this session
+    }
+    if (
+      identityGeneration !== authIdentityGenerationRef.current ||
+      completingUserId !== authUserIdRef.current
+    ) {
+      await AsyncStorage.removeItem(ONBOARDING_COMPLETE_KEY).catch(() => {});
+      return;
     }
     setOnboardingComplete(true);
   }, []);
@@ -303,6 +322,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshFreeTrial = useCallback(async () => {
     const currentUserId = user?.id ?? null;
     const subjectId = currentUserId ?? (isGuest ? "guest" : null);
+    if (subjectId && freeTrialStartingSubjectRef.current === subjectId) return;
+    const requestId = ++freeTrialRequestRef.current;
+    const isCurrent = () => isCurrentFreeAccessRequest({
+      requestId,
+      latestRequestId: freeTrialRequestRef.current,
+      userId: currentUserId,
+      currentUserId: authUserIdRef.current,
+    });
 
     if (!subjectId) {
       setFreeTrialState({
@@ -321,74 +348,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       error: false,
     }));
 
-    try {
-      if (!currentUserId || !isSupabaseConfigured) {
-        const endsAt = await AsyncStorage.getItem(GUEST_FREE_TRIAL_END_KEY);
-        setFreeTrialState({
-          subjectId,
-          endsAt,
-          loading: false,
-          error: false,
-        });
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from("user_free_access_trials")
-        .select("ends_at")
-        .eq("user_id", currentUserId)
-        .maybeSingle();
-      if (error) throw error;
-
-      if (data?.ends_at) {
-        setFreeTrialState({
-          subjectId,
-          endsAt: data.ends_at,
-          loading: false,
-          error: false,
-        });
-        return;
-      }
-
-      // A migrated account should already have a row. This idempotent RPC
-      // also repairs accounts created just after rollout without trusting the
-      // client to set its own trial dates.
-      if (onboardingComplete === true) {
-        const { data: started, error: startError } = await supabase.rpc(
-          "start_or_get_free_access_trial",
+    const cacheKey = currentUserId
+      ? freeAccessCacheKey(currentUserId)
+      : GUEST_FREE_TRIAL_END_KEY;
+    const result = await readFreeAccess({
+      readRemote: async () => {
+        if (!currentUserId || !isSupabaseConfigured) {
+          return await AsyncStorage.getItem(cacheKey);
+        }
+        const { data, error } = await withFreeAccessTimeout(
+          supabase.from("user_free_access_trials").select("ends_at")
+            .eq("user_id", currentUserId).maybeSingle(),
+        );
+        if (error) throw error;
+        if (data?.ends_at) return data.ends_at;
+        if (onboardingComplete !== true) return null;
+        const { data: started, error: startError } = await withFreeAccessTimeout(
+          supabase.rpc("start_or_get_free_access_trial", {
+            expected_user_id: currentUserId,
+          }),
         );
         if (startError) throw startError;
         const row = Array.isArray(started) ? started[0] : started;
-        if (!row?.ends_at) {
-          throw new Error("The free-access period could not be verified.");
-        }
-        setFreeTrialState({
-          subjectId,
-          endsAt: row.ends_at,
-          loading: false,
-          error: false,
-        });
-        return;
-      }
-
-      setFreeTrialState({
-        subjectId,
-        endsAt: null,
-        loading: false,
-        error: false,
-      });
-    } catch (error) {
-      if (__DEV__) {
-        console.warn("[BibleWake] Failed to verify free access:", error);
-      }
-      setFreeTrialState((current) => ({
-        subjectId,
-        endsAt: current.subjectId === subjectId ? current.endsAt : null,
-        loading: false,
-        error: true,
-      }));
+        if (!row?.ends_at) throw new Error("Free access could not be verified.");
+        return row.ends_at;
+      },
+      readCached: () => AsyncStorage.getItem(cacheKey),
+      writeCached: (endsAt) => AsyncStorage.setItem(cacheKey, endsAt),
+    });
+    if (!isCurrent()) return;
+    setFreeTrialState({ subjectId, ...result, loading: false });
+    if (result.error && __DEV__) {
+      console.warn("[BibleWake] Free access could not be refreshed; using a verified cached date when available.");
     }
-  }, [user, isGuest, onboardingComplete]);
+    // An existing trial record proves the account has already signed up.
+    // Restore setup completion on a new device instead of replaying the quiz.
+    if (currentUserId && result.endsAt && onboardingComplete === false) {
+      await completeOnboarding();
+    }
+  }, [user?.id, isGuest, onboardingComplete, completeOnboarding]);
 
   const startFreeTrial = useCallback(async (): Promise<string> => {
     const currentUserId = user?.id ?? null;
@@ -396,6 +394,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!subjectId) {
       throw new Error("Sign in to start your free-access period.");
     }
+    const requestId = ++freeTrialRequestRef.current;
+    freeTrialStartingSubjectRef.current = subjectId;
+    const isCurrent = () => isCurrentFreeAccessRequest({
+      requestId,
+      latestRequestId: freeTrialRequestRef.current,
+      userId: currentUserId,
+      currentUserId: authUserIdRef.current,
+    });
 
     setFreeTrialState({
       subjectId,
@@ -407,13 +413,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       let endsAt: string | null = null;
       if (currentUserId && isSupabaseConfigured) {
-        await ensureUserRow(user!);
-        const { data, error } = await supabase.rpc(
-          "start_or_get_free_access_trial",
+        const { data, error } = await withFreeAccessTimeout(
+          supabase.rpc("start_or_get_free_access_trial", {
+            expected_user_id: currentUserId,
+          }),
         );
         if (error) throw error;
         const row = Array.isArray(data) ? data[0] : data;
-        endsAt = row?.ends_at ?? null;
+        endsAt = validatedFreeAccessEnd(row?.ends_at);
       } else {
         const existing = await AsyncStorage.getItem(GUEST_FREE_TRIAL_END_KEY);
         endsAt =
@@ -425,6 +432,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!endsAt) {
         throw new Error("The free-access period could not be started.");
       }
+      if (!isCurrent()) {
+        throw new Error("The active account changed. Please sign in again.");
+      }
+      if (currentUserId) {
+        await AsyncStorage.setItem(freeAccessCacheKey(currentUserId), endsAt)
+          .catch(() => {});
+      }
+      if (!isCurrent()) {
+        throw new Error("The active account changed. Please sign in again.");
+      }
       setFreeTrialState({
         subjectId,
         endsAt,
@@ -433,15 +450,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       return endsAt;
     } catch (error) {
-      setFreeTrialState((current) => ({
-        subjectId,
-        endsAt: current.subjectId === subjectId ? current.endsAt : null,
-        loading: false,
-        error: true,
-      }));
+      if (isCurrent()) {
+        setFreeTrialState((current) => ({
+          subjectId,
+          endsAt: current.subjectId === subjectId ? current.endsAt : null,
+          loading: false,
+          error: true,
+        }));
+      }
       throw error;
+    } finally {
+      if (freeTrialStartingSubjectRef.current === subjectId) {
+        freeTrialStartingSubjectRef.current = null;
+      }
     }
-  }, [user, isGuest]);
+  }, [user?.id, isGuest]);
 
   useEffect(() => {
     void refreshFreeTrial();
@@ -482,6 +505,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (authUserIdRef.current !== nextUserId) {
         authUserIdRef.current = nextUserId;
+        authIdentityGenerationRef.current += 1;
+        freeTrialRequestRef.current += 1;
+        freeTrialStartingSubjectRef.current = null;
         setReviewAccess(false);
         setReviewAccessLoading(
           nextUserId !== null && nextUser?.is_anonymous !== true
@@ -796,6 +822,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // immediately and skipping the login screen entirely. Clearing all of this
     // state up front closes that window — AccountScreen always mounts with
     // session/user already null after a real sign-out.
+    authUserIdRef.current = null;
+    authIdentityGenerationRef.current += 1;
+    freeTrialRequestRef.current += 1;
+    freeTrialStartingSubjectRef.current = null;
     setSession(null);
     setUser(null);
     setProfile(null);

@@ -204,7 +204,7 @@ export default function OnboardingNavigator() {
   const [step, setStep] = useState(() => {
     if (stepParam) {
       const parsed = parseInt(stepParam as string, 10);
-      if (!isNaN(parsed)) return parsed;
+      if (!isNaN(parsed)) return Math.max(0, Math.min(parsed, TOTAL_STEPS));
     }
     return 0;
   });
@@ -319,6 +319,7 @@ export default function OnboardingNavigator() {
     void syncOnboardingAnswers(supabase, userId);
   }, []);
 
+  const finishAlarmCreatedRef = useRef(false);
   const finish = useCallback(async (): Promise<boolean> => {
     const { wakeTime, days, verse, verseMode, soundId } = draft;
 
@@ -359,6 +360,7 @@ export default function OnboardingNavigator() {
       }
     }
 
+    if (!finishAlarmCreatedRef.current) {
     try {
       const result = await addAlarm({
         hour: wakeTime.hour,
@@ -383,6 +385,7 @@ export default function OnboardingNavigator() {
         );
         return false;
       }
+      finishAlarmCreatedRef.current = result.success;
     } catch (error) {
       if (Platform.OS === "android") {
         Alert.alert(
@@ -393,6 +396,7 @@ export default function OnboardingNavigator() {
         );
         return false;
       }
+    }
     }
     await startFreeTrial();
     await completeOnboarding();
@@ -688,6 +692,25 @@ export default function OnboardingNavigator() {
 
       // Account (was 30, now 29)
       case 29:
+        if (completionStatus === "running") {
+          return (
+            <View style={styles.centeredBody} testID="onboarding-finishing">
+              <ActivityIndicator size="large" color={ONBOARDING_ORANGE} />
+              <Text style={{ color: OL.mutedForeground }}>Finishing your setup…</Text>
+            </View>
+          );
+        }
+        if (completionStatus === "failed") {
+          return (
+            <View style={styles.finishRetry}>
+              <StepQuestion
+                title="Finish setting up your alarm"
+                subtitle="Check your connection and alarm permissions, then try again."
+              />
+              <ContinueButton label="Try again" onPress={() => void finishOnce()} />
+            </View>
+          );
+        }
         return (
           <AccountScreen
             onContinue={() => {

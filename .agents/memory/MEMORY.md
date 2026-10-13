@@ -1,4 +1,4 @@
-- [Bible Wake launch crash](biblewake-launch-crash.md) — TestFlight SIGABRT: global JS error handler must swallow fatals (never forward to RCTFatal); Sentry and RevenueCat fully stripped as of this task.
+- [Bible Wake launch crash](biblewake-launch-crash.md) — historical TestFlight SIGABRT; preserve fatal-handler isolation and lazy native billing initialization.
 - [New Architecture enabled](new-arch-enabled.md) — newArchEnabled flipped to true; iOS 26 drops Old Arch bridge entirely; RevenueCat removal was the prerequisite.
 - [expo-alarm-kit has no config plugin](expo-alarm-kit-no-plugin.md) — do NOT list expo-alarm-kit in app.json plugins; it ships no app.plugin.js and crashes expo start.
 - [RN layout null navigator trap](rn-layout-null-navigator.md) — returning null from Expo Router _layout.tsx unmounts the Stack; router.replace() then can't render → permanent black screen.
@@ -8,3 +8,4 @@
 - [Auth sign-out state race](auth-signout-state-race.md) — clear session/user synchronously in signOut(), not just via async onAuthStateChange, or a login gate can be skipped by stale session data.
 - [Silent fallback masks errors](silent-fallback-masks-errors.md) — fetch-error fallbacks must set a distinct error flag; falling back silently makes real outages look like "no data yet".
 - [Android RevenueCat identity synchronization](revenuecat-identity-synchronization.md) — scope and serialize account identity protection on Android only; preserve the established iOS flow.
+- [Free-access policy](free-access-policy.md) — no onboarding subscription gate; seven free days, with existing-account grace starting at launch, not their next login.

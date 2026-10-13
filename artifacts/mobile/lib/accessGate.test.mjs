@@ -2,16 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   canStartOnboardingCompletion,
+  isBillingAccessLoading,
+  isFreeTrialActive,
   isRevenueCatIdentityAccessLoading,
   isSubscriptionAccessLoading,
   onboardingCompletionStatusAfterAttempt,
   resolveAccessDestination,
-  shouldAdvanceReturningAccountToPaywall,
+  shouldCheckSubscription,
 } from "./accessGate.ts";
 
 const baseGate = {
   onboardingComplete: true,
   authLoading: false,
+  freeTrialLoading: false,
+  freeTrialActive: false,
   hasUser: true,
   isGuest: false,
   isAnonymous: false,
@@ -130,23 +134,15 @@ test("iOS keeps the previous incomplete-onboarding routing behavior", () => {
   );
 });
 
-test("Android returning accounts skip the Welcome animation for the paywall step", () => {
-  assert.equal(
-    shouldAdvanceReturningAccountToPaywall({
-      currentStep: 0,
+test("onboarding never waits for a RevenueCat subscription lookup", () => {
+  for (const enforceAccountScopedAccess of [true, false]) {
+    assert.equal(resolveAccessDestination({
+      ...baseGate,
+      enforceAccountScopedAccess,
       onboardingComplete: false,
-      hasAuthenticatedUser: true,
-    }),
-    true,
-  );
-  assert.equal(
-    shouldAdvanceReturningAccountToPaywall({
-      currentStep: 0,
-      onboardingComplete: false,
-      hasAuthenticatedUser: false,
-    }),
-    false,
-  );
+      subscriptionLoading: true,
+    }), "onboarding");
+  }
 });
 
 test("account access stays loading while RevenueCat switches users", () => {
@@ -179,11 +175,73 @@ test("a failed RevenueCat identity switch is terminal so access can fail closed"
   );
 });
 
-test("anonymous unsubscribed users return to onboarding", () => {
+test("anonymous accounts also receive a hard paywall after free access ends", () => {
   assert.equal(
     resolveAccessDestination({ ...baseGate, isAnonymous: true }),
-    "onboarding",
+    "paywall",
   );
+});
+
+test("free access opens Home on either platform without RevenueCat readiness", () => {
+  for (const enforceAccountScopedAccess of [true, false]) {
+    for (const isAnonymous of [true, false]) {
+      assert.equal(resolveAccessDestination({
+        ...baseGate,
+        enforceAccountScopedAccess,
+        isAnonymous,
+        freeTrialActive: true,
+        subscriptionLoading: true,
+      }), "tabs");
+    }
+  }
+});
+
+test("unknown trial status blocks content instead of granting unlimited access", () => {
+  assert.equal(resolveAccessDestination({
+    ...baseGate,
+    freeTrialLoading: true,
+  }), "loading");
+});
+
+test("seven full days are allowed, with a hard boundary at the exact end time", () => {
+  const start = Date.parse("2026-10-13T12:00:00Z");
+  const end = new Date(start + 7 * 24 * 60 * 60 * 1000).toISOString();
+  assert.equal(isFreeTrialActive(end, start), true);
+  assert.equal(isFreeTrialActive(end, Date.parse(end) - 1), true);
+  assert.equal(isFreeTrialActive(end, Date.parse(end)), false);
+  assert.equal(isFreeTrialActive(null, start), false);
+  assert.equal(isFreeTrialActive("invalid", start), false);
+});
+
+test("RevenueCat stays inactive through onboarding and active free access", () => {
+  const status = {
+    onboardingComplete: true,
+    authLoading: false,
+    freeTrialLoading: false,
+    freeTrialError: false,
+    freeTrialEndsAt: "2026-10-20T12:00:00Z",
+    now: Date.parse("2026-10-13T12:00:00Z"),
+  };
+  assert.equal(shouldCheckSubscription(status), false);
+  assert.equal(shouldCheckSubscription({ ...status, onboardingComplete: false, freeTrialEndsAt: null }), false);
+  assert.equal(shouldCheckSubscription({ ...status, freeTrialLoading: true }), false);
+  assert.equal(shouldCheckSubscription({ ...status, freeTrialError: true, freeTrialEndsAt: null }), false);
+  assert.equal(shouldCheckSubscription({ ...status, now: Date.parse(status.freeTrialEndsAt) }), true);
+});
+
+test("Android identity failures settle to a retryable paywall, while iOS keeps its existing readiness rule", () => {
+  const readiness = {
+    initializationStatus: "ready",
+    hasCustomerInfo: false,
+    customerInfoIsError: false,
+    enforceAccountScopedAccess: true,
+    authLoading: false,
+    identityStatus: "failed",
+    identityMatchesDesired: false,
+  };
+  assert.equal(isBillingAccessLoading(readiness), false);
+  assert.equal(isBillingAccessLoading({ ...readiness, identityStatus: "syncing" }), true);
+  assert.equal(isBillingAccessLoading({ ...readiness, enforceAccountScopedAccess: false }), true);
 });
 
 test("Android review access waits for its decision and then bypasses paywall", () => {

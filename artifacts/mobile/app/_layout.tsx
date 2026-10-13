@@ -18,6 +18,8 @@ import {
   AppStateStatus,
   Appearance,
   Platform,
+  Pressable,
+  Text,
   View,
 } from "react-native";
 import { supabase } from "@/lib/supabase";
@@ -35,7 +37,8 @@ import {
 import { getLaunchPayload, initAlarmKit } from "@/lib/alarmKitScheduler";
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { initMixpanel } from "@/lib/mixpanel";
-import { resolveAccessDestination } from "@/lib/accessGate";
+import { isFreeTrialActive, resolveAccessDestination } from "@/lib/accessGate";
+import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 
 // ── Module-level: only TaskManager.defineTask calls are safe here ─────────────
 // All other native void-method calls are deferred to useEffect in RootLayout.
@@ -131,6 +134,10 @@ function RootLayoutNav() {
     isGuest,
     reviewAccess,
     reviewAccessLoading,
+    freeTrialEndsAt,
+    freeTrialLoading,
+    freeTrialError,
+    refreshFreeTrial,
     isLoading: authLoading,
   } = useAuth();
   const { isSubscribed, isLoading: subscriptionLoading } = useSubscription();
@@ -143,6 +150,8 @@ function RootLayoutNav() {
   const accessDestination = resolveAccessDestination({
     onboardingComplete,
     authLoading,
+    freeTrialLoading: freeTrialLoading || (freeTrialError && !freeTrialEndsAt),
+    freeTrialActive: isFreeTrialActive(freeTrialEndsAt),
     hasUser: !!user,
     isGuest,
     isAnonymous,
@@ -192,13 +201,6 @@ function RootLayoutNav() {
       return;
     }
 
-    // DEV: set to true to land directly on the onboarding paywall (step 30)
-    const DEV_START_AT_PAYWALL = false;
-    if (DEV_START_AT_PAYWALL) {
-      if (!inOnboarding) router.replace("/onboarding");
-      return;
-    }
-
     if (accessDestination === "onboarding") {
       if (!inOnboarding) router.replace("/onboarding");
       return;
@@ -209,8 +211,8 @@ function RootLayoutNav() {
       return;
     }
 
-    if (accessDestination === "paywall" && !inOnboarding && !inPaywall) {
-      router.replace("/onboarding");
+    if (accessDestination === "paywall" && !inPaywall) {
+      router.replace("/paywall");
     }
   }, [accessDestination, segments, router]);
 
@@ -364,7 +366,7 @@ function RootLayoutNav() {
         />
         <Stack.Screen
           name="paywall"
-          options={{ headerShown: false, animation: "none" }}
+          options={{ headerShown: false, animation: "none", gestureEnabled: false }}
         />
         <Stack.Screen
           name="alarm-ringing"
@@ -375,7 +377,8 @@ function RootLayoutNav() {
           }}
         />
       </Stack>
-      {onboardingComplete && accessDestination === "loading" && (
+      {(accessDestination === "loading" ||
+          (accessDestination === "paywall" && segments[0] !== "paywall")) && (
         <View
           style={{
             position: "absolute",
@@ -383,12 +386,33 @@ function RootLayoutNav() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: "#ffffff",
+            backgroundColor: OL.background,
             alignItems: "center",
             justifyContent: "center",
+            padding: 24,
+            gap: 16,
           }}
         >
-          <ActivityIndicator size="large" color="#F97316" />
+          {freeTrialError && !freeTrialEndsAt ? (
+            <>
+              <Text style={{ color: OL.foreground, fontFamily: "Inter_600SemiBold", fontSize: 18 }}>
+                Unable to check your access
+              </Text>
+              <Text style={{ color: OL.mutedForeground, textAlign: "center" }}>
+                Check your connection and try again. Your free-access period won't be reset.
+              </Text>
+              <Pressable
+                testID="retry-free-access"
+                accessibilityRole="button"
+                onPress={() => void refreshFreeTrial()}
+                style={{ backgroundColor: ONBOARDING_ORANGE, borderRadius: 12, padding: 16 }}
+              >
+                <Text style={{ color: OL.background, fontFamily: "Inter_600SemiBold" }}>Try again</Text>
+              </Pressable>
+            </>
+          ) : (
+            <ActivityIndicator size="large" color={ONBOARDING_ORANGE} />
+          )}
         </View>
       )}
     </View>

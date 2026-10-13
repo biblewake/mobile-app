@@ -1,5 +1,5 @@
-import React from "react";
-import { Alert, Platform, StyleSheet, Text, View } from "react-native";
+import React, { useEffect } from "react";
+import { Alert, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -7,7 +7,7 @@ import type { PurchasesPackage } from "react-native-purchases";
 
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 import { PaywallBottom } from "@/components/PaywallBottom";
-import { useSubscription } from "@/lib/revenuecat";
+import { REVENUECAT_ENTITLEMENT_IDENTIFIER, useSubscription } from "@/lib/revenuecat";
 
 const FEATURES = [
   {
@@ -27,8 +27,16 @@ const FEATURES = [
 export default function PaywallScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { offerings, purchasePackage, restore, isPurchasing, isRestoring, introEligible } =
+  const {
+    offerings, purchasePackage, restore, isPurchasing, isRestoring,
+    introEligible, isSubscribed, billingError, retryBilling,
+  } =
     useSubscription();
+
+  useEffect(() => {
+    const listener = BackHandler.addEventListener("hardwareBackPress", () => !isSubscribed);
+    return () => listener.remove();
+  }, [isSubscribed]);
 
   const annualPkg = offerings?.current?.availablePackages.find(
     (p) => p.identifier === "$rc_annual",
@@ -40,7 +48,11 @@ export default function PaywallScreen() {
   const handlePurchase = async (pkg: PurchasesPackage) => {
     try {
       const info = await purchasePackage(pkg);
-      if (info) router.replace("/(tabs)");
+      if (info?.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER]) {
+        router.replace("/(tabs)");
+      } else if (info) {
+        Alert.alert("Subscription not active", "The purchase hasn't activated access yet. Please try Restore Purchases.");
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong.";
       Alert.alert("Purchase Failed", msg);
@@ -51,7 +63,7 @@ export default function PaywallScreen() {
     try {
       const info = await restore();
       const hasEntitlement =
-        info?.entitlements.active?.["premium"] !== undefined;
+        info?.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
       if (hasEntitlement) {
         router.replace("/(tabs)");
       } else if (info !== null) {
@@ -63,18 +75,22 @@ export default function PaywallScreen() {
     }
   };
 
-  const paddingTop = insets.top + (Platform.OS === "web" ? 24 : 16);
+  const paddingTop = insets.top + (Platform.OS === "web" ? 67 : 16);
 
   return (
-    <View
-      style={[
+    <ScrollView
+      style={{ flex: 1, backgroundColor: OL.background }}
+      contentContainerStyle={[
         styles.container,
         { paddingTop, paddingBottom: insets.bottom + 24 },
       ]}
     >
       {/* Top section */}
       <View style={styles.top}>
-        <Text style={styles.title}>Start waking up{"\n"}with Purpose</Text>
+        <Text style={styles.title}>Keep waking up{"\n"}with Purpose</Text>
+        <Text style={styles.expiryMessage}>
+          Your 7 days of free access have ended. Subscribe to continue using Bible Wake.
+        </Text>
 
         <View style={styles.featureList}>
           {FEATURES.map((f) => (
@@ -93,6 +109,25 @@ export default function PaywallScreen() {
 
       {/* Bottom — shared plan toggle + CTA + footer */}
       <View style={styles.bottom}>
+        {billingError && (
+          <View style={styles.billingError}>
+            <Text style={styles.expiryMessage}>
+              {Platform.OS === "web"
+                ? "Subscriptions are available in the iOS or Android app."
+                : "Unable to load your subscription or plans. Check your connection and try again."}
+            </Text>
+            {Platform.OS !== "web" && (
+              <Pressable
+                testID="retry-billing"
+                accessibilityRole="button"
+                disabled={isPurchasing || isRestoring}
+                onPress={() => void retryBilling()}
+              >
+                <Text style={{ color: ONBOARDING_ORANGE, textAlign: "center", fontFamily: "Inter_600SemiBold" }}>Try again</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
         <PaywallBottom
           annualPkg={annualPkg}
           weeklyPkg={weeklyPkg}
@@ -103,13 +138,13 @@ export default function PaywallScreen() {
           introEligible={introEligible}
         />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: OL.background,
     paddingHorizontal: 24,
     justifyContent: "space-between",
@@ -127,6 +162,14 @@ const styles = StyleSheet.create({
     lineHeight: 42,
     textAlign: "center",
   },
+  expiryMessage: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    lineHeight: 20,
+    color: OL.mutedForeground,
+    textAlign: "center",
+  },
+  billingError: { gap: 10, marginVertical: 12 },
   featureList: {
     gap: 20,
   },

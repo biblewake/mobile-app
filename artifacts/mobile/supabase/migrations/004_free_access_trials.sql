@@ -1,7 +1,7 @@
--- Seven-day app access is managed by the database so clients cannot extend
--- or reset a trial by changing local storage or editing account fields.
+-- Apply this migration at rollout, not ahead of release: existing accounts'
+-- seven-day windows begin when it runs. Database dates are immutable to clients.
 create table if not exists public.user_free_access_trials (
-  user_id    uuid primary key references public.users(id) on delete cascade,
+  user_id    uuid primary key references auth.users(id) on delete cascade,
   started_at timestamptz not null,
   ends_at    timestamptz not null,
   constraint user_free_access_trials_valid_window
@@ -15,18 +15,17 @@ create policy "Users can view own free-access trial"
   to authenticated
   using (auth.uid() = user_id);
 
-revoke insert, update, delete on public.user_free_access_trials
-  from anon, authenticated;
+revoke all on public.user_free_access_trials from anon, authenticated;
 grant select on public.user_free_access_trials to authenticated;
 
 -- Accounts that existed at rollout receive seven days beginning when this
 -- migration runs. New accounts are initialized by the RPC below.
 insert into public.user_free_access_trials (user_id, started_at, ends_at)
 select id, transaction_timestamp(), transaction_timestamp() + interval '7 days'
-from public.users
+from auth.users
 on conflict (user_id) do nothing;
 
-create or replace function public.start_or_get_free_access_trial()
+create or replace function public.start_or_get_free_access_trial(expected_user_id uuid)
 returns table (started_at timestamptz, ends_at timestamptz)
 language plpgsql
 security definer
@@ -37,6 +36,9 @@ declare
 begin
   if requesting_user_id is null then
     raise exception 'Authentication is required to start free access';
+  end if;
+  if expected_user_id is distinct from requesting_user_id then
+    raise exception 'The active account changed during the access request';
   end if;
 
   insert into public.user_free_access_trials (user_id, started_at, ends_at)
@@ -54,5 +56,5 @@ begin
 end;
 $$;
 
-revoke all on function public.start_or_get_free_access_trial() from public, anon;
-grant execute on function public.start_or_get_free_access_trial() to authenticated;
+revoke all on function public.start_or_get_free_access_trial(uuid) from public, anon;
+grant execute on function public.start_or_get_free_access_trial(uuid) to authenticated;

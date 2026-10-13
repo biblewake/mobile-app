@@ -68,18 +68,6 @@ export function isRevenueCatIdentityAccessLoading({
   );
 }
 
-export function shouldAdvanceReturningAccountToPaywall({
-  currentStep,
-  onboardingComplete,
-  hasAuthenticatedUser,
-}: {
-  currentStep: number;
-  onboardingComplete: boolean;
-  hasAuthenticatedUser: boolean;
-}): boolean {
-  return hasAuthenticatedUser && !onboardingComplete && currentStep < 29;
-}
-
 /** Pure routing decision used by the root gate and its regression tests. */
 export function resolveAccessDestination({
   onboardingComplete,
@@ -123,6 +111,55 @@ export function isFreeTrialActive(
   if (!endsAt) return false;
   const endTime = Date.parse(endsAt);
   return Number.isFinite(endTime) && now < endTime;
+}
+
+export function shouldCheckSubscription({
+  onboardingComplete,
+  authLoading,
+  freeTrialLoading,
+  freeTrialError,
+  freeTrialEndsAt,
+  now = Date.now(),
+}: {
+  onboardingComplete: boolean | null;
+  authLoading: boolean;
+  freeTrialLoading: boolean;
+  freeTrialError: boolean;
+  freeTrialEndsAt: string | null;
+  now?: number;
+}): boolean {
+  return onboardingComplete === true &&
+    !authLoading &&
+    !freeTrialLoading &&
+    !(freeTrialError && !freeTrialEndsAt) &&
+    !isFreeTrialActive(freeTrialEndsAt, now);
+}
+
+export function isBillingAccessLoading({
+  enforceAccountScopedAccess,
+  identityStatus,
+  identityMatchesDesired,
+  authLoading,
+  ...subscription
+}: SubscriptionReadiness & {
+  enforceAccountScopedAccess: boolean;
+  identityStatus: RevenueCatIdentityStatus;
+  identityMatchesDesired: boolean;
+  authLoading: boolean;
+}): boolean {
+  if (enforceAccountScopedAccess && identityStatus === "failed") return false;
+  return (
+    (enforceAccountScopedAccess &&
+      subscription.initializationStatus === "ready" &&
+      !identityMatchesDesired) ||
+    isSubscriptionAccessLoading(subscription) ||
+    (enforceAccountScopedAccess &&
+      isRevenueCatIdentityAccessLoading({
+        initializationStatus: subscription.initializationStatus,
+        authLoading,
+        identityStatus,
+      }))
+  );
 }
 
 export function canStartOnboardingCompletion(

@@ -11,8 +11,8 @@ import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import {
-  isRevenueCatIdentityAccessLoading,
-  isSubscriptionAccessLoading,
+  isBillingAccessLoading,
+  shouldCheckSubscription,
   type RevenueCatIdentityStatus,
   type RevenueCatInitializationStatus,
 } from "@/lib/accessGate";
@@ -154,7 +154,19 @@ async function safeGetCustomerInfo(): Promise<CustomerInfo | null> {
 
 function useSubscriptionContext() {
   const queryClient = useQueryClient();
-  const { user, isLoading: authLoading } = useAuth();
+  const {
+    user, isLoading: authLoading, onboardingComplete,
+    freeTrialEndsAt, freeTrialLoading, freeTrialError,
+  } = useAuth();
+  // Onboarding and the app's free-access window never need a subscription
+  // lookup. Retain native billing for expired accounts only.
+  const billingEnabled = shouldCheckSubscription({
+    onboardingComplete,
+    authLoading,
+    freeTrialLoading,
+    freeTrialError,
+    freeTrialEndsAt,
+  });
   const enforceAndroidIdentityProtection = Platform.OS === "android";
   const [initializationStatus, setInitializationStatus] =
     useState<RevenueCatInitializationStatus>(rcInitializationStatus);
@@ -166,8 +178,10 @@ function useSubscriptionContext() {
     null,
   );
   const identityRequestRef = useRef(0);
+  const [billingRetry, setBillingRetry] = useState(0);
 
   useEffect(() => {
+    if (!billingEnabled) return;
     let cancelled = false;
 
     void initializeRevenueCat().then((status) => {
@@ -183,7 +197,7 @@ function useSubscriptionContext() {
     return () => {
       cancelled = true;
     };
-  }, [queryClient]);
+  }, [queryClient, billingEnabled]);
 
   const desiredUserId = user?.id ?? null;
   const desiredUserIdRef = useRef<string | null>(desiredUserId);
@@ -194,6 +208,7 @@ function useSubscriptionContext() {
   // another account's cached entitlement.
   useEffect(() => {
     if (!enforceAndroidIdentityProtection) return;
+    if (!billingEnabled) return;
     if (initializationStatus !== "ready" || authLoading) return;
 
     const requestId = ++identityRequestRef.current;
@@ -255,6 +270,8 @@ function useSubscriptionContext() {
     authLoading,
     desiredUserId,
     queryClient,
+    billingEnabled,
+    billingRetry,
   ]);
 
   const customerInfoQueryKey = enforceAndroidIdentityProtection
@@ -268,7 +285,7 @@ function useSubscriptionContext() {
     queryKey: customerInfoQueryKey,
     queryFn: safeGetCustomerInfo,
     staleTime: 60 * 1000,
-    enabled: initializationStatus === "ready" && identityMatchesDesired,
+    enabled: billingEnabled && initializationStatus === "ready" && identityMatchesDesired,
     retry: 3,
     retryDelay: 2000,
   });
@@ -287,7 +304,7 @@ function useSubscriptionContext() {
     staleTime: 300 * 1000,
     retry: 3,
     retryDelay: 2000,
-    enabled: initializationStatus === "ready" && identityMatchesDesired,
+    enabled: billingEnabled && initializationStatus === "ready" && identityMatchesDesired,
   });
 
   // The annual product ID from the loaded offering — used to check per-user
@@ -327,7 +344,7 @@ function useSubscriptionContext() {
       }
     },
     // Only runs once offerings have loaded — which guarantees RC is initialized.
-    enabled: identityMatchesDesired && !!annualProductId,
+    enabled: billingEnabled && identityMatchesDesired && !!annualProductId,
     staleTime: 300 * 1000,
   });
 
@@ -422,6 +439,8 @@ function useSubscriptionContext() {
       if (
         state === "active" &&
         appStateRef.current !== "active" &&
+        billingEnabled &&
+        identityMatchesDesired &&
         initializationStatus === "ready"
       ) {
         void refetchCustomerInfo();
@@ -430,10 +449,10 @@ function useSubscriptionContext() {
     };
     const sub = AppState.addEventListener("change", handleAppStateChange);
     return () => sub.remove();
-  }, [initializationStatus, refetchCustomerInfo]);
+  }, [billingEnabled, identityMatchesDesired, initializationStatus, refetchCustomerInfo]);
 
   const isSubscribed =
-    identityMatchesDesired &&
+    billingEnabled && identityMatchesDesired &&
     customerInfoQuery.data?.entitlements.active?.[
       REVENUECAT_ENTITLEMENT_IDENTIFIER
     ] !== undefined;
@@ -568,21 +587,15 @@ function useSubscriptionContext() {
     return info;
   };
 
-  const accessLoading =
-    (enforceAndroidIdentityProtection &&
-      initializationStatus === "ready" &&
-      !identityMatchesDesired) ||
-    isSubscriptionAccessLoading({
-      initializationStatus,
-      hasCustomerInfo: customerInfoQuery.data != null,
-      customerInfoIsError: customerInfoQuery.isError,
-    }) ||
-    (enforceAndroidIdentityProtection &&
-      isRevenueCatIdentityAccessLoading({
-        initializationStatus,
-        authLoading,
-        identityStatus,
-      }));
+  const accessLoading = isBillingAccessLoading({
+    enforceAccountScopedAccess: enforceAndroidIdentityProtection,
+    initializationStatus,
+    identityStatus,
+    identityMatchesDesired,
+    authLoading,
+    hasCustomerInfo: customerInfoQuery.data != null,
+    customerInfoIsError: customerInfoQuery.isError,
+  });
 
   return {
     customerInfo: customerInfoQuery.data ?? null,
@@ -590,7 +603,17 @@ function useSubscriptionContext() {
     isSubscribed,
     introEligible,
     initializationStatus,
-    isLoading: accessLoading,
+    isLoading: billingEnabled && accessLoading,
+    billingError: billingEnabled && (
+      initializationStatus === "failed" ||
+      identityStatus === "failed" ||
+      customerInfoQuery.isError ||
+      offeringsQuery.isError
+    ),
+    retryBilling: async () => {
+      setBillingRetry((attempt) => attempt + 1);
+      await queryClient.invalidateQueries({ queryKey: ["revenuecat"] });
+    },
     purchasePackage,
     restore,
     isPurchasing: purchaseMutation.isPending,
@@ -611,6 +634,8 @@ const WEB_STUB: SubscriptionContextValue = {
   introEligible: null,
   initializationStatus: "failed",
   isLoading: false,
+  billingError: true,
+  retryBilling: async () => {},
   purchasePackage: async (): Promise<CustomerInfo | null> => {
     throw new Error("In-app purchases are not available on web");
   },
