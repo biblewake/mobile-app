@@ -69,6 +69,16 @@ interface AuthContextType {
   reviewAccess: boolean;
   /** True while the current signed-in account's review grant is being resolved. */
   reviewAccessLoading: boolean;
+  /** Server-issued free-access end time for the current account. */
+  freeTrialEndsAt: string | null;
+  /** True while the current account's free-access status is being checked. */
+  freeTrialLoading: boolean;
+  /** True when the current account's free-access status could not be verified. */
+  freeTrialError: boolean;
+  /** Start or retrieve the account's one-time free-access window. */
+  startFreeTrial: () => Promise<string>;
+  /** Retry reading the current account's free-access status. */
+  refreshFreeTrial: () => Promise<void>;
   /** Mark onboarding done — persists the flag and flips the gate. */
   completeOnboarding: () => Promise<void>;
   /** Update a subset of the user's profile (persists to Supabase and updates local state). */
@@ -89,6 +99,13 @@ const AuthContext = createContext<AuthContextType>({
   isAnonymous: false,
   reviewAccess: false,
   reviewAccessLoading: false,
+  freeTrialEndsAt: null,
+  freeTrialLoading: false,
+  freeTrialError: false,
+  startFreeTrial: async () => {
+    throw new Error("Authentication provider is not available");
+  },
+  refreshFreeTrial: async () => {},
   completeOnboarding: async () => {},
   updateProfile: async () => {},
   signInWithGoogle: async () => false,
@@ -99,6 +116,7 @@ const AuthContext = createContext<AuthContextType>({
 
 /** AsyncStorage key that gates the onboarding flow. */
 const ONBOARDING_COMPLETE_KEY = "onboarding_complete";
+const GUEST_FREE_TRIAL_END_KEY = "@bible_wake_free_trial_end";
 
 /** Flag stored in AsyncStorage to track whether migration has been run on this device */
 const MIGRATION_DONE_KEY = "@bible_wake_supabase_migration_v1";
@@ -254,6 +272,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isGuest, setIsGuest] = useState(false);
   const [reviewAccess, setReviewAccess] = useState(false);
   const [reviewAccessLoading, setReviewAccessLoading] = useState(false);
+  const [freeTrialState, setFreeTrialState] = useState<{
+    subjectId: string | null;
+    endsAt: string | null;
+    loading: boolean;
+    error: boolean;
+  }>({ subjectId: null, endsAt: null, loading: true, error: false });
   const authUserIdRef = useRef<string | null>(null);
   const reviewAccessRequestRef = useRef(0);
   const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(
@@ -275,6 +299,168 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setOnboardingComplete(true);
   }, []);
+
+  const refreshFreeTrial = useCallback(async () => {
+    const currentUserId = user?.id ?? null;
+    const subjectId = currentUserId ?? (isGuest ? "guest" : null);
+
+    if (!subjectId) {
+      setFreeTrialState({
+        subjectId: null,
+        endsAt: null,
+        loading: false,
+        error: false,
+      });
+      return;
+    }
+
+    setFreeTrialState((current) => ({
+      subjectId,
+      endsAt: current.subjectId === subjectId ? current.endsAt : null,
+      loading: true,
+      error: false,
+    }));
+
+    try {
+      if (!currentUserId || !isSupabaseConfigured) {
+        const endsAt = await AsyncStorage.getItem(GUEST_FREE_TRIAL_END_KEY);
+        setFreeTrialState({
+          subjectId,
+          endsAt,
+          loading: false,
+          error: false,
+        });
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("user_free_access_trials")
+        .select("ends_at")
+        .eq("user_id", currentUserId)
+        .maybeSingle();
+      if (error) throw error;
+
+      if (data?.ends_at) {
+        setFreeTrialState({
+          subjectId,
+          endsAt: data.ends_at,
+          loading: false,
+          error: false,
+        });
+        return;
+      }
+
+      // A migrated account should already have a row. This idempotent RPC
+      // also repairs accounts created just after rollout without trusting the
+      // client to set its own trial dates.
+      if (onboardingComplete === true) {
+        const { data: started, error: startError } = await supabase.rpc(
+          "start_or_get_free_access_trial",
+        );
+        if (startError) throw startError;
+        const row = Array.isArray(started) ? started[0] : started;
+        if (!row?.ends_at) {
+          throw new Error("The free-access period could not be verified.");
+        }
+        setFreeTrialState({
+          subjectId,
+          endsAt: row.ends_at,
+          loading: false,
+          error: false,
+        });
+        return;
+      }
+
+      setFreeTrialState({
+        subjectId,
+        endsAt: null,
+        loading: false,
+        error: false,
+      });
+    } catch (error) {
+      if (__DEV__) {
+        console.warn("[BibleWake] Failed to verify free access:", error);
+      }
+      setFreeTrialState((current) => ({
+        subjectId,
+        endsAt: current.subjectId === subjectId ? current.endsAt : null,
+        loading: false,
+        error: true,
+      }));
+    }
+  }, [user, isGuest, onboardingComplete]);
+
+  const startFreeTrial = useCallback(async (): Promise<string> => {
+    const currentUserId = user?.id ?? null;
+    const subjectId = currentUserId ?? (isGuest ? "guest" : null);
+    if (!subjectId) {
+      throw new Error("Sign in to start your free-access period.");
+    }
+
+    setFreeTrialState({
+      subjectId,
+      endsAt: null,
+      loading: true,
+      error: false,
+    });
+
+    try {
+      let endsAt: string | null = null;
+      if (currentUserId && isSupabaseConfigured) {
+        await ensureUserRow(user!);
+        const { data, error } = await supabase.rpc(
+          "start_or_get_free_access_trial",
+        );
+        if (error) throw error;
+        const row = Array.isArray(data) ? data[0] : data;
+        endsAt = row?.ends_at ?? null;
+      } else {
+        const existing = await AsyncStorage.getItem(GUEST_FREE_TRIAL_END_KEY);
+        endsAt =
+          existing ??
+          new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+        await AsyncStorage.setItem(GUEST_FREE_TRIAL_END_KEY, endsAt);
+      }
+
+      if (!endsAt) {
+        throw new Error("The free-access period could not be started.");
+      }
+      setFreeTrialState({
+        subjectId,
+        endsAt,
+        loading: false,
+        error: false,
+      });
+      return endsAt;
+    } catch (error) {
+      setFreeTrialState((current) => ({
+        subjectId,
+        endsAt: current.subjectId === subjectId ? current.endsAt : null,
+        loading: false,
+        error: true,
+      }));
+      throw error;
+    }
+  }, [user, isGuest]);
+
+  useEffect(() => {
+    void refreshFreeTrial();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshFreeTrial();
+    });
+    return () => subscription.remove();
+  }, [refreshFreeTrial]);
+
+  useEffect(() => {
+    if (!freeTrialState.endsAt) return;
+    const remainingMs = Date.parse(freeTrialState.endsAt) - Date.now();
+    if (!Number.isFinite(remainingMs) || remainingMs <= 0) return;
+    const timer = setTimeout(
+      () => void refreshFreeTrial(),
+      Math.min(remainingMs + 50, 2_147_000_000),
+    );
+    return () => clearTimeout(timer);
+  }, [freeTrialState.endsAt, refreshFreeTrial]);
 
   // ── Auth state resolution (session/user only — MUST stay synchronous) ──────
   // Supabase's JS client serializes auth work behind an internal lock, and
@@ -616,6 +802,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsGuest(false);
     setReviewAccess(false);
     setReviewAccessLoading(false);
+    setFreeTrialState({
+      subjectId: null,
+      endsAt: null,
+      loading: false,
+      error: false,
+    });
     setOnboardingComplete(false);
     // Reset Mixpanel distinct_id so the next account's events are not merged
     // with this user's profile (silently no-ops if Mixpanel never initialized).
@@ -629,6 +821,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isAnonymous = isGuest || (user?.is_anonymous === true);
+  const trialSubjectId = user?.id ?? (isGuest ? "guest" : null);
+  const freeTrialStateMatchesUser =
+    freeTrialState.subjectId === trialSubjectId;
 
   return (
     <AuthContext.Provider
@@ -641,6 +836,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAnonymous,
         reviewAccess,
         reviewAccessLoading,
+        freeTrialEndsAt: freeTrialStateMatchesUser
+          ? freeTrialState.endsAt
+          : null,
+        freeTrialLoading:
+          trialSubjectId !== null &&
+          (!freeTrialStateMatchesUser || freeTrialState.loading),
+        freeTrialError:
+          freeTrialStateMatchesUser && freeTrialState.error,
+        startFreeTrial,
+        refreshFreeTrial,
         onboardingComplete,
         completeOnboarding,
         updateProfile,

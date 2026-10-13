@@ -55,7 +55,6 @@ import { SignatureCanvas } from "@/components/onboarding/SignatureCanvas";
 import {
   AccountScreen,
   AnalysisScreen,
-  Paywall,
 } from "@/components/onboarding/finalSteps";
 import {
   FAITH_FLAT,
@@ -66,13 +65,11 @@ import {
 } from "@/components/onboarding/content";
 import { ONBOARDING_ANSWERS_KEY } from "@/services/onboardingSync";
 import { fetchVerseByReference } from "@/services/verseService";
-import { useSubscription } from "@/lib/revenuecat";
 import { useQueryClient } from "@tanstack/react-query";
 import { mpTrack } from "@/lib/mixpanel";
 import {
   canStartOnboardingCompletion,
   onboardingCompletionStatusAfterAttempt,
-  shouldAdvanceReturningAccountToPaywall,
   type OnboardingCompletionStatus,
 } from "@/lib/accessGate";
 
@@ -108,13 +105,12 @@ const ONBOARDING_STEP_NAMES: Record<number, string> = {
   27: "signature",
   28: "analysis",
   29: "account_screen",
-  30: "paywall",
 };
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
 
-// Step 24 removed (App Store review). Total steps = 30.
-const TOTAL_STEPS = 30;
+// Step 24 removed (App Store review). The onboarding paywall is also removed.
+const TOTAL_STEPS = 29;
 
 interface AlarmDraft {
   wakeTime: WakeTime;
@@ -193,29 +189,24 @@ function WelcomeScreen() {
 export default function OnboardingNavigator() {
   const {
     completeOnboarding,
+    startFreeTrial,
     session,
     onboardingComplete,
     user,
     updateProfile,
-    reviewAccess,
-    reviewAccessLoading,
   } = useAuth();
-  const { isLoading: subscriptionLoading, isSubscribed } = useSubscription();
   const { addAlarm } = useAlarms();
   const queryClient = useQueryClient();
   const { step: stepParam } = useLocalSearchParams<{ step?: string }>();
 
-  // If onboarding is already complete, skip straight to the paywall (step 30)
-  // so returning non-subscribed users see only Pages A/B/C, not the full quiz.
-  // A `step` search param (e.g. from logout redirect) overrides the default.
+  // Completed accounts are routed to Home or the hard paywall by the root
+  // access gate. This screen only owns the first-time onboarding flow.
   const [step, setStep] = useState(() => {
     if (stepParam) {
       const parsed = parseInt(stepParam as string, 10);
       if (!isNaN(parsed)) return parsed;
     }
-    const hasAuthenticatedUser =
-      Platform.OS === "android" && !!user && user.is_anonymous !== true;
-    return onboardingComplete || hasAuthenticatedUser ? 30 : 0;
+    return 0;
   });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState<AlarmDraft>(DEFAULT_DRAFT);
@@ -223,22 +214,6 @@ export default function OnboardingNavigator() {
   const [countUpDone, setCountUpDone] = useState(false);
   const [completionStatus, setCompletionStatus] =
     useState<OnboardingCompletionStatus>("idle");
-
-  // Returning authenticated users have already reached the account step.
-  // Send them directly to the paywall step instead of replaying onboarding
-  // while account-scoped subscription access resolves.
-  useEffect(() => {
-    if (Platform.OS !== "android") return;
-    if (
-      shouldAdvanceReturningAccountToPaywall({
-        currentStep: step,
-        onboardingComplete: onboardingComplete === true,
-        hasAuthenticatedUser: !!user && user.is_anonymous !== true,
-      })
-    ) {
-      setStep(30);
-    }
-  }, [user, onboardingComplete, step]);
 
   // Fade transition on step change
   const fade = useRef(new Animated.Value(0)).current;
@@ -419,20 +394,12 @@ export default function OnboardingNavigator() {
         return false;
       }
     }
+    await startFreeTrial();
     await completeOnboarding();
-    // Invalidate all cached queries EXCEPT the RC customer-info cache.
-    // That cache was just seeded from the purchase result — a broad
-    // invalidateQueries() would immediately trigger Purchases.getCustomerInfo()
-    // which races with Apple's receipt-validation delay and can return no
-    // entitlement, flipping isSubscribed back to false and bouncing the user
-    // back to the paywall. All other queries (streak, alarms, etc.) are safe
-    // to invalidate so tabs load fresh data on first render.
+    // Refresh account-owned content so the Home screen shows the alarm created
+    // during onboarding.
     void queryClient.invalidateQueries({
-      predicate: (query) =>
-        !(
-          query.queryKey[0] === "revenuecat" &&
-          query.queryKey[1] === "customer-info"
-        ),
+      predicate: (query) => query.queryKey[0] !== "revenuecat",
     });
     return true;
   }, [
@@ -441,11 +408,11 @@ export default function OnboardingNavigator() {
     user,
     updateProfile,
     addAlarm,
+    startFreeTrial,
     completeOnboarding,
     queryClient,
   ]);
 
-  const hasAndroidReviewAccess = Platform.OS === "android" && reviewAccess;
   const finishStartedRef = useRef(false);
   const finishOnce = useCallback(async () => {
     if (
@@ -465,32 +432,13 @@ export default function OnboardingNavigator() {
     } catch (error) {
       finishStartedRef.current = false;
       setCompletionStatus("failed");
+      Alert.alert(
+        "Couldn't finish setup",
+        "Please check your connection and try again. Your alarm and free access must be saved before you continue.",
+      );
       if (__DEV__) console.warn("[Onboarding] Failed to finish:", error);
     }
   }, [completionStatus, finish]);
-
-  // A newly signed-in reviewer or already-entitled user completes normal setup
-  // without mounting the paywall. finishOnce also prevents the purchase/restore
-  // callback and entitlement update from creating the onboarding alarm twice.
-  useEffect(() => {
-    if (
-      step !== 30 ||
-      onboardingComplete ||
-      completionStatus !== "idle" ||
-      (!hasAndroidReviewAccess && !isSubscribed)
-    ) {
-      return;
-    }
-
-    void finishOnce();
-  }, [
-    step,
-    onboardingComplete,
-    hasAndroidReviewAccess,
-    isSubscribed,
-    completionStatus,
-    finishOnce,
-  ]);
 
   // ── Progress + continue-enabled ──────────────────────────────────────────
   const progress = step / TOTAL_STEPS;
@@ -746,47 +694,6 @@ export default function OnboardingNavigator() {
               if (session?.user) {
                 void syncNow(session.user.id);
               }
-              goNext();
-            }}
-          />
-        );
-
-      // Paywall (was 31, now 30)
-      case 30:
-        if (
-          completionStatus === "failed" &&
-          (isSubscribed || hasAndroidReviewAccess)
-        ) {
-          return (
-            <View style={styles.finishRetry}>
-              <StepQuestion
-                title="Finish setting up your alarm"
-                subtitle="After updating the requested alarm permissions, try again to finish setup."
-              />
-              <ContinueButton
-                label="Try again"
-                onPress={() => {
-                  void finishOnce();
-                }}
-              />
-            </View>
-          );
-        }
-        if (
-          subscriptionLoading ||
-          isSubscribed ||
-          (Platform.OS === "android" &&
-            (reviewAccessLoading || hasAndroidReviewAccess))
-        ) {
-          return (
-            <View style={styles.centeredBody}>
-              <ActivityIndicator size="large" color={ONBOARDING_ORANGE} />
-            </View>
-          );
-        }
-        return (
-          <Paywall
-            onComplete={() => {
               void finishOnce();
             }}
           />
@@ -803,8 +710,7 @@ export default function OnboardingNavigator() {
     step === 25 ||
     step === 26 ||
     step === 28 ||
-    step === 29 ||
-    step === 30;
+    step === 29;
 
   // Show top chrome (back arrow + progress bar) for steps 1–27
   const showTopBar = step > 0 && step < 28;

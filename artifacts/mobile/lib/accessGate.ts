@@ -17,6 +17,8 @@ export interface SubscriptionReadiness {
 export interface AccessGateInput {
   onboardingComplete: boolean | null;
   authLoading: boolean;
+  freeTrialLoading: boolean;
+  freeTrialActive: boolean;
   hasUser: boolean;
   isGuest: boolean;
   isAnonymous: boolean;
@@ -82,6 +84,8 @@ export function shouldAdvanceReturningAccountToPaywall({
 export function resolveAccessDestination({
   onboardingComplete,
   authLoading,
+  freeTrialLoading,
+  freeTrialActive,
   hasUser,
   isGuest,
   isAnonymous,
@@ -99,16 +103,26 @@ export function resolveAccessDestination({
   // while RevenueCat switches away from a previous device user.
   if (enforceAccountScopedAccess && hasUser && !isAnonymous) {
     if (reviewAccessDecisionLoading) return "loading";
-    if (subscriptionLoading) return "loading";
   }
   if (!onboardingComplete) return "onboarding";
   if (!hasUser && !isGuest) return "onboarding";
   if (reviewAccessDecisionLoading) return "loading";
   if (hasAndroidReviewAccess) return "tabs";
+  if (freeTrialLoading) return "loading";
+  if (freeTrialActive) return "tabs";
   if (subscriptionLoading) return "loading";
   if (isSubscribed) return "tabs";
-  if (isAnonymous) return "onboarding";
   return "paywall";
+}
+
+/** Whether a server-issued trial end timestamp is still in the future. */
+export function isFreeTrialActive(
+  endsAt: string | null | undefined,
+  now = Date.now(),
+): boolean {
+  if (!endsAt) return false;
+  const endTime = Date.parse(endsAt);
+  return Number.isFinite(endTime) && now < endTime;
 }
 
 export function canStartOnboardingCompletion(
