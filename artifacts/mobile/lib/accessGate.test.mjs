@@ -4,6 +4,7 @@ import {
   canStartOnboardingCompletion,
   isBillingAccessLoading,
   isFreeTrialActive,
+  isManualBillingEnabledForIdentity,
   isRevenueCatIdentityAccessLoading,
   isSubscriptionAccessLoading,
   onboardingCompletionStatusAfterAttempt,
@@ -227,6 +228,42 @@ test("RevenueCat stays inactive through onboarding and active free access", () =
   assert.equal(shouldCheckSubscription({ ...status, freeTrialLoading: true }), false);
   assert.equal(shouldCheckSubscription({ ...status, freeTrialError: true, freeTrialEndsAt: null }), false);
   assert.equal(shouldCheckSubscription({ ...status, now: Date.parse(status.freeTrialEndsAt) }), true);
+});
+
+test("manual billing activates only for the completed user's explicit paywall flow", () => {
+  const base = {
+    onboardingComplete: true,
+    authLoading: false,
+    freeTrialLoading: false,
+    freeTrialError: false,
+    freeTrialEndsAt: "2026-10-20T12:00:00Z",
+    manualBillingIdentityKey: null,
+    desiredIdentityKey: "user-a",
+  };
+  assert.equal(isManualBillingEnabledForIdentity(base), false);
+  assert.equal(
+    isManualBillingEnabledForIdentity({
+      ...base,
+      manualBillingIdentityKey: "user-a",
+    }),
+    true,
+  );
+  assert.equal(
+    isManualBillingEnabledForIdentity({
+      ...base,
+      manualBillingIdentityKey: "user-a",
+      desiredIdentityKey: "user-b",
+    }),
+    false,
+  );
+  assert.equal(
+    isManualBillingEnabledForIdentity({
+      ...base,
+      onboardingComplete: false,
+      manualBillingIdentityKey: "user-a",
+    }),
+    false,
+  );
 });
 
 test("Android identity failures settle to a retryable paywall, while iOS keeps its existing readiness rule", () => {

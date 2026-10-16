@@ -60,8 +60,14 @@ export default function PaywallScreen() {
     void (async () => {
       try {
         const ui = loadPaywallUI();
-        const result = await present.current(() =>
-          ui.presentPaywall({ offering, displayCloseButton: false }));
+        const result = await present.current(
+          (selectedOffering) =>
+            ui.presentPaywall({
+              offering: selectedOffering,
+              displayCloseButton: false,
+            }),
+          offering,
+        );
         if (!isCurrent()) return;
         if (result === "ERROR" || result === "NOT_PRESENTED") {
           setStatus({ message: "Unable to display your subscription options. Check that the RevenueCat paywall is published on the default offering, then try again.", dismissed: false });

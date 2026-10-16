@@ -138,11 +138,8 @@ export default function SettingsScreen() {
   const { signOut, profile, updateProfile, user } = useAuth();
   const {
     customerInfo,
-    offerings,
     isSubscribed,
     isLoading: subscriptionLoading,
-    billingError,
-    canPresentPaywall,
     presentRemotePaywall,
   } = useSubscription();
   const { alarms } = useAlarms();
@@ -249,24 +246,6 @@ export default function SettingsScreen() {
         );
         return;
       }
-      if (!canPresentPaywall) {
-        Alert.alert(
-          "Unable to open subscription options",
-          billingError
-            ? "We couldn't load your subscription details. Check your connection and try again."
-            : "Subscription services are still loading. Please try again in a moment."
-        );
-        return;
-      }
-      const offering = selectHardPaywallOffering(offerings);
-      if (!offering) {
-        Alert.alert(
-          "Subscription options unavailable",
-          "The default RevenueCat offering has no available plans. Please try again later."
-        );
-        return;
-      }
-
       const ui = loadPaywallUI();
       const result = await presentRemotePaywall(() =>
         ui.presentPaywall({ offering, displayCloseButton: true })

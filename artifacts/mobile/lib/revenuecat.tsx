@@ -7,10 +7,15 @@ import React, {
 } from "react";
 import { AppState, type AppStateStatus, Platform } from "react-native";
 import type PurchasesType from "react-native-purchases";
-import type { CustomerInfo, PurchasesPackage } from "react-native-purchases";
+import type {
+  CustomerInfo,
+  PurchasesOffering,
+  PurchasesPackage,
+} from "react-native-purchases";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import {
+  isManualBillingEnabledForIdentity,
   isBillingAccessLoading,
   shouldCheckSubscription,
   type RevenueCatIdentityStatus,
@@ -27,7 +32,11 @@ import {
   synchronizeRevenueCatIdentity,
 } from "@/lib/revenuecatIdentity";
 import { useAuth } from "@/context/AuthContext";
-import { runRemotePaywallTransaction } from "@/lib/remotePaywall";
+import {
+  runOnDemandRemotePaywall,
+  runRemotePaywallTransaction,
+  selectHardPaywallOffering,
+} from "@/lib/remotePaywall";
 import type { PAYWALL_RESULT } from "react-native-purchases-ui";
 
 const REVENUECAT_TEST_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
@@ -160,15 +169,29 @@ function useSubscriptionContext() {
     user, isLoading: authLoading, onboardingComplete,
     freeTrialEndsAt, freeTrialLoading, freeTrialError,
   } = useAuth();
-  // Onboarding and the app's free-access window never need a subscription
-  // lookup. Retain native billing for expired accounts only.
-  const billingEnabled = shouldCheckSubscription({
+  const desiredUserId = user?.id ?? null;
+  const desiredIdentityKey = desiredUserId ?? "anonymous";
+  const [manualBillingIdentityKey, setManualBillingIdentityKey] =
+    useState<string | null>(null);
+  const automaticBillingEnabled = shouldCheckSubscription({
     onboardingComplete,
     authLoading,
     freeTrialLoading,
     freeTrialError,
     freeTrialEndsAt,
   });
+  const manualBillingEnabled = isManualBillingEnabledForIdentity({
+    onboardingComplete,
+    authLoading,
+    freeTrialLoading,
+    freeTrialError,
+    freeTrialEndsAt,
+    manualBillingIdentityKey,
+    desiredIdentityKey,
+  });
+  // Normal subscription checks remain off during onboarding/free access.
+  // Explicitly purchasing from Settings opts this account into checks.
+  const billingEnabled = automaticBillingEnabled || manualBillingEnabled;
   const enforceAndroidIdentityProtection = Platform.OS === "android";
   const [initializationStatus, setInitializationStatus] =
     useState<RevenueCatInitializationStatus>(rcInitializationStatus);
@@ -181,6 +204,10 @@ function useSubscriptionContext() {
   );
   const identityRequestRef = useRef(0);
   const [billingRetry, setBillingRetry] = useState(0);
+
+  useEffect(() => {
+    setManualBillingIdentityKey(null);
+  }, [desiredUserId]);
 
   useEffect(() => {
     if (!billingEnabled) return;
@@ -201,7 +228,6 @@ function useSubscriptionContext() {
     };
   }, [queryClient, billingEnabled]);
 
-  const desiredUserId = user?.id ?? null;
   const desiredUserIdRef = useRef<string | null>(desiredUserId);
   desiredUserIdRef.current = desiredUserId;
 
@@ -279,7 +305,6 @@ function useSubscriptionContext() {
   const customerInfoQueryKey = enforceAndroidIdentityProtection
     ? revenueCatCustomerInfoQueryKey(activeIdentityKey ?? "unresolved")
     : REVENUECAT_CUSTOMER_INFO_QUERY_KEY;
-  const desiredIdentityKey = desiredUserId ?? "anonymous";
   const identityMatchesDesired =
     !enforceAndroidIdentityProtection ||
     (identityStatus === "ready" && activeIdentityKey === desiredIdentityKey);
@@ -599,27 +624,109 @@ function useSubscriptionContext() {
     customerInfoIsError: customerInfoQuery.isError,
   });
 
-  const presentRemotePaywall = async (present: () => Promise<PAYWALL_RESULT>) => {
+  const presentRemotePaywall = async (
+    present: (offering: PurchasesOffering) => Promise<PAYWALL_RESULT>,
+    knownOffering?: PurchasesOffering,
+  ) => {
     const operation = async () => {
-      const Purchases = getPurchases();
-      if (!Purchases || initializationStatus !== "ready") {
-        throw new Error("RevenueCat is not initialized");
+      if (authLoading || onboardingComplete !== true) {
+        throw new Error("Finish signing in and onboarding before opening subscription options.");
       }
+
+      const status = await initializeRevenueCat();
+      setInitializationStatus(status);
+      if (status !== "ready") {
+        throw new Error("RevenueCat couldn't initialize. Check your connection and try again.");
+      }
+      const Purchases = getPurchases();
+      if (!Purchases) {
+        throw new Error("RevenueCat is not available on this device.");
+      }
+
+      let paywallCustomerInfoKey = enforceAndroidIdentityProtection
+        ? revenueCatCustomerInfoQueryKey(desiredIdentityKey)
+        : REVENUECAT_CUSTOMER_INFO_QUERY_KEY;
       const verifyIdentity = async () => {
         if (desiredUserIdRef.current !== desiredUserId) {
           throw new Error("The active account changed during the billing operation");
         }
-        await verifyCurrentBillingIdentity();
+        if (enforceAndroidIdentityProtection) {
+          const nativeIdentityMatches = desiredUserId
+            ? (await Purchases.getAppUserID()) === desiredUserId
+            : await Purchases.isAnonymous();
+          if (!nativeIdentityMatches) {
+            throw new Error("RevenueCat identity is not verified for the current account.");
+          }
+        }
         if (desiredUserIdRef.current !== desiredUserId) {
           throw new Error("The active account changed during the billing operation");
         }
       };
-      return runRemotePaywallTransaction({
-        client: Purchases, present, verifyIdentity,
+      const prepareIdentity = async () => {
+        if (desiredUserIdRef.current !== desiredUserId) {
+          throw new Error("The active account changed during the billing operation");
+        }
+        if (!enforceAndroidIdentityProtection) return;
+
+        if (
+          billingEnabled &&
+          identityStatus === "ready" &&
+          activeIdentityKey === desiredIdentityKey
+        ) {
+          await verifyCurrentBillingIdentity();
+          return;
+        }
+
+        setIdentityStatus("syncing");
+        setActiveIdentityKey(null);
+        try {
+          const synchronized = await synchronizeRevenueCatIdentity(
+            Purchases,
+            desiredUserId,
+          );
+          await verifyIdentity();
+          paywallCustomerInfoKey = revenueCatCustomerInfoQueryKey(
+            synchronized.identityKey,
+          );
+          await seedRevenueCatCustomerInfoCache(
+            queryClient,
+            synchronized.customerInfo,
+            paywallCustomerInfoKey,
+          );
+          setActiveIdentityKey(synchronized.identityKey);
+          setIdentityStatus("ready");
+        } catch (error) {
+          setActiveIdentityKey(null);
+          setIdentityStatus("failed");
+          throw error;
+        }
+      };
+      const getOffering = async () => {
+        if (knownOffering) return knownOffering;
+        const freshOfferings = await Purchases.getOfferings();
+        queryClient.setQueryData(["revenuecat", "offerings"], freshOfferings);
+        return selectHardPaywallOffering(freshOfferings);
+      };
+
+      const result = await runOnDemandRemotePaywall({
+        initialize: async () => true,
+        prepareIdentity,
+        getOffering,
+        client: Purchases,
+        present,
+        verifyIdentity,
         saveCustomerInfo: (info) =>
-          seedRevenueCatCustomerInfoCache(queryClient, info, customerInfoQueryKey),
+          seedRevenueCatCustomerInfoCache(
+            queryClient,
+            info,
+            paywallCustomerInfoKey,
+          ),
         entitlement: REVENUECAT_ENTITLEMENT_IDENTIFIER,
       });
+      if (result === "PURCHASED" || result === "RESTORED") {
+        setManualBillingIdentityKey(desiredIdentityKey);
+      }
+      return result;
     };
     // Native UI purchase/restore cannot be cancelled by a React unmount. Hold
     // Android's existing queue until the entire presentation settles so a

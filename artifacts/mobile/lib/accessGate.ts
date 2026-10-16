@@ -135,6 +135,31 @@ export function shouldCheckSubscription({
     !isFreeTrialActive(freeTrialEndsAt, now);
 }
 
+export function isManualBillingEnabledForIdentity({
+  onboardingComplete,
+  authLoading,
+  freeTrialLoading,
+  freeTrialError,
+  freeTrialEndsAt,
+  manualBillingIdentityKey,
+  desiredIdentityKey,
+}: {
+  onboardingComplete: boolean | null;
+  authLoading: boolean;
+  freeTrialLoading: boolean;
+  freeTrialError: boolean;
+  freeTrialEndsAt: string | null;
+  manualBillingIdentityKey: string | null;
+  desiredIdentityKey: string;
+}): boolean {
+  return onboardingComplete === true &&
+    !authLoading &&
+    !freeTrialLoading &&
+    !(freeTrialError && !freeTrialEndsAt) &&
+    manualBillingIdentityKey !== null &&
+    manualBillingIdentityKey === desiredIdentityKey;
+}
+
 export function isBillingAccessLoading({
   enforceAccountScopedAccess,
   identityStatus,

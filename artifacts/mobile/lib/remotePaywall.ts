@@ -11,6 +11,49 @@ export function selectHardPaywallOffering(
   return offering?.availablePackages.length ? offering : null;
 }
 
+export interface RemotePaywallClient {
+  addCustomerInfoUpdateListener(listener: (info: CustomerInfo) => void): void;
+  removeCustomerInfoUpdateListener(listener: (info: CustomerInfo) => void): unknown;
+  getCustomerInfo(): Promise<CustomerInfo>;
+}
+
+/** Prepare RevenueCat only for an explicit user-initiated paywall request. */
+export async function runOnDemandRemotePaywall({
+  initialize,
+  prepareIdentity,
+  getOffering,
+  client,
+  present,
+  verifyIdentity,
+  saveCustomerInfo,
+  entitlement,
+}: {
+  initialize: () => Promise<boolean>;
+  prepareIdentity: () => Promise<void>;
+  getOffering: () => Promise<PurchasesOffering | null>;
+  client: RemotePaywallClient;
+  present: (offering: PurchasesOffering) => Promise<PAYWALL_RESULT>;
+  verifyIdentity: () => Promise<unknown>;
+  saveCustomerInfo: (info: CustomerInfo) => Promise<void>;
+  entitlement: string;
+}): Promise<PAYWALL_RESULT> {
+  if (!(await initialize())) {
+    throw new Error("RevenueCat couldn't initialize. Check your connection and try again.");
+  }
+  await prepareIdentity();
+  const offering = await getOffering();
+  if (!offering) {
+    throw new Error("The default RevenueCat offering is unavailable or has no plans.");
+  }
+  return runRemotePaywallTransaction({
+    client,
+    present: () => present(offering),
+    verifyIdentity,
+    saveCustomerInfo,
+    entitlement,
+  });
+}
+
 /**
  * Keep the whole native presentation within the caller's billing queue. Native
  * CustomerInfo events preserve the authoritative purchase/restore response;
@@ -19,11 +62,7 @@ export function selectHardPaywallOffering(
 export async function runRemotePaywallTransaction({
   client, present, verifyIdentity, saveCustomerInfo, entitlement,
 }: {
-  client: {
-    addCustomerInfoUpdateListener(listener: (info: CustomerInfo) => void): void;
-    removeCustomerInfoUpdateListener(listener: (info: CustomerInfo) => void): unknown;
-    getCustomerInfo(): Promise<CustomerInfo>;
-  };
+  client: RemotePaywallClient;
   present: () => Promise<PAYWALL_RESULT>;
   verifyIdentity: () => Promise<unknown>;
   saveCustomerInfo: (info: CustomerInfo) => Promise<void>;
