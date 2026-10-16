@@ -16,3 +16,7 @@ original signup or their next login.
 **How to apply:** Preserve this policy in future onboarding, access-gate, and
 release changes. Starting the rollout grant before the actual launch would
 shorten the free time the user chose to give existing accounts.
+
+**Confirmed:** On October 16, 2026, the user confirmed that applying the
+Supabase migration with the launch timestamp resolved the TestFlight
+access-check and onboarding setup errors.
