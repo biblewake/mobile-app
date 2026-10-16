@@ -595,7 +595,7 @@ export default function SettingsScreen() {
               <Text
                 style={[styles.versionText, { color: colors.mutedForeground }]}
               >
-                1.0.2
+                {Constants.expoConfig?.version ?? "1.0.3"}
               </Text>
             }
           />
