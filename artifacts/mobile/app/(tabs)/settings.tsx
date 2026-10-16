@@ -5,6 +5,7 @@ import {
   AppState,
   AppStateStatus,
   Linking,
+  NativeModules,
   Platform,
   Pressable,
   ScrollView,
@@ -19,12 +20,15 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Haptics } from "@/lib/haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
+import Constants from "expo-constants";
+import type RevenueCatUIType from "react-native-purchases-ui";
 
 import { useColors } from "@/hooks/useColors";
 import { useIsNativeTabs } from "@/hooks/useIsNativeTabs";
 import { useAuth } from "@/context/AuthContext";
 import { useAlarms } from "@/context/AlarmContext";
 import { useSubscription } from "@/lib/revenuecat";
+import { selectHardPaywallOffering } from "@/lib/remotePaywall";
 import { supabase } from "@/lib/supabase";
 import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
 import TroubleshootSheet from "@/components/TroubleshootSheet";
@@ -34,6 +38,15 @@ import { openAndroidAppSettings } from "@/lib/androidAlarmPermissions";
 
 const TRANSLATION_OPTIONS = ["NIV", "ESV", "KJV", "NKJV", "NLT", "CSB", "AMP"];
 const TRANSLATION_STORAGE_KEY = "@bible_wake_preferred_translation";
+
+function loadPaywallUI(): typeof RevenueCatUIType {
+  if (!NativeModules.RNPaywalls) {
+    throw new Error("Install a new Bible Wake development or release build to load the RevenueCat paywall.");
+  }
+  return (require("react-native-purchases-ui") as {
+    default: typeof RevenueCatUIType;
+  }).default;
+}
 
 interface SettingsRowProps {
   icon: React.ReactNode;
@@ -123,7 +136,15 @@ function openSubscriptionManagement(managementURL: string | undefined | null) {
 export default function SettingsScreen() {
   const colors = useColors();
   const { signOut, profile, updateProfile, user } = useAuth();
-  const { customerInfo } = useSubscription();
+  const {
+    customerInfo,
+    offerings,
+    isSubscribed,
+    isLoading: subscriptionLoading,
+    billingError,
+    canPresentPaywall,
+    presentRemotePaywall,
+  } = useSubscription();
   const { alarms } = useAlarms();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -134,6 +155,8 @@ export default function SettingsScreen() {
   const [troubleshootVisible, setTroubleshootVisible] = useState(false);
   const [translationSheetVisible, setTranslationSheetVisible] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [openingUpgrade, setOpeningUpgrade] = useState(false);
+  const upgradeInFlight = useRef(false);
   const { hasPermission: liveNotificationPermission } = useAlarmPermission();
 
   const paddingTop = insets.top + (Platform.OS === "web" ? 67 : 16);
@@ -212,6 +235,57 @@ export default function SettingsScreen() {
 
   const handleManageSubscription = () => {
     openSubscriptionManagement(customerInfo?.managementURL);
+  };
+
+  const handleUpgrade = async () => {
+    if (upgradeInFlight.current) return;
+    upgradeInFlight.current = true;
+    setOpeningUpgrade(true);
+    try {
+      if (Platform.OS === "web" || Constants.executionEnvironment === "storeClient") {
+        Alert.alert(
+          "Subscription options",
+          "Upgrade options are available in Bible Wake's native iOS and Android builds."
+        );
+        return;
+      }
+      if (!canPresentPaywall) {
+        Alert.alert(
+          "Unable to open subscription options",
+          billingError
+            ? "We couldn't load your subscription details. Check your connection and try again."
+            : "Subscription services are still loading. Please try again in a moment."
+        );
+        return;
+      }
+      const offering = selectHardPaywallOffering(offerings);
+      if (!offering) {
+        Alert.alert(
+          "Subscription options unavailable",
+          "The default RevenueCat offering has no available plans. Please try again later."
+        );
+        return;
+      }
+
+      const ui = loadPaywallUI();
+      const result = await presentRemotePaywall(() =>
+        ui.presentPaywall({ offering, displayCloseButton: true })
+      );
+      if (result === "ERROR" || result === "NOT_PRESENTED") {
+        Alert.alert(
+          "Unable to open subscription options",
+          "Check that the RevenueCat paywall is published on the default offering, then try again."
+        );
+      }
+    } catch (error) {
+      Alert.alert(
+        "Unable to open subscription options",
+        error instanceof Error ? error.message : "Please try again."
+      );
+    } finally {
+      upgradeInFlight.current = false;
+      setOpeningUpgrade(false);
+    }
   };
 
   const handleCancelSubscription = () => {
@@ -416,9 +490,30 @@ export default function SettingsScreen() {
             { backgroundColor: colors.card, shadowColor: colors.foreground },
           ]}
         >
+          {!isSubscribed && !subscriptionLoading && (
+            <SettingsRow
+              colors={colors}
+              isFirst
+              icon={
+                <Ionicons
+                  name="sparkles-outline"
+                  size={20}
+                  color={colors.foreground}
+                />
+              }
+              label="Upgrade to Premium"
+              subtitle="View subscription options"
+              trailing={
+                openingUpgrade ? (
+                  <ActivityIndicator size="small" color={colors.mutedForeground} />
+                ) : undefined
+              }
+              onPress={() => void handleUpgrade()}
+            />
+          )}
           <SettingsRow
             colors={colors}
-            isFirst
+            isFirst={isSubscribed || subscriptionLoading}
             icon={
               <Ionicons
                 name="notifications-outline"

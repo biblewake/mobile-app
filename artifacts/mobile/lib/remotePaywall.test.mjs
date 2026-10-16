@@ -30,6 +30,15 @@ test("native paywall uses remote options, protected presentation, and no unlock 
   assert.match(screen, /result === "CANCELLED"/);
 });
 
+test("Settings offers a dismissible RevenueCat upgrade paywall to non-subscribers", () => {
+  const settings = fs.readFileSync(new URL("../app/(tabs)/settings.tsx", import.meta.url), "utf8");
+  assert.match(settings, /label="Upgrade to Premium"/);
+  assert.match(settings, /!isSubscribed && !subscriptionLoading/);
+  assert.match(settings, /selectHardPaywallOffering\(offerings\)/);
+  assert.match(settings, /presentRemotePaywall\(\(\) =>\s*ui\.presentPaywall\(\{\s*offering,\s*displayCloseButton:\s*true/);
+  assert.match(settings, /result === "ERROR" \|\| result === "NOT_PRESENTED"/);
+});
+
 function setup(result = "PURCHASED", info = { entitlements: { active: { premium: {} } } }) {
   const calls = [];
   let listener;
