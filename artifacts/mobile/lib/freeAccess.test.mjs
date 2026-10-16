@@ -118,7 +118,8 @@ test("hard-paywall redirects cover deep links and prevent dismissal without bypa
   assert.match(root, /router.replace\("\/paywall"\)/);
   assert.match(root, /gestureEnabled: false/);
   assert.match(paywall, /hardwareBackPress/);
-  assert.match(paywall, /entitlements.active\?\.\[REVENUECAT_ENTITLEMENT_IDENTIFIER\]/);
+  assert.match(paywall, /presentRemotePaywall/);
+  assert.doesNotMatch(paywall, /router\.(replace|push|back)/);
 });
 
 test("database grants existing accounts seven days at rollout and never resets a started trial", () => {

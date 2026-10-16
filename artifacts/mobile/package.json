@@ -68,7 +68,8 @@
     "expo-tracking-transparency": "~6.0.8",
     "lottie-react-native": "^7.3.8",
     "mixpanel-react-native": "^3.6.0",
-    "react-native-purchases": "^10.3.0",
+    "react-native-purchases": "^10.6.0",
+    "react-native-purchases-ui": "10.6.0",
     "react-native-view-shot": "4.0.3"
   }
 }

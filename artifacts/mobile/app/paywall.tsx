@@ -1,208 +1,127 @@
-import React, { useEffect } from "react";
-import { Alert, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator, BackHandler, NativeModules, Platform,
+  Pressable, StyleSheet, Text, View,
+} from "react-native";
+import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import type { PurchasesPackage } from "react-native-purchases";
+import type RevenueCatUIType from "react-native-purchases-ui";
 
-import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
-import { PaywallBottom } from "@/components/PaywallBottom";
-import { REVENUECAT_ENTITLEMENT_IDENTIFIER, useSubscription } from "@/lib/revenuecat";
+import colors from "@/constants/colors";
+import { useSubscription } from "@/lib/revenuecat";
+import { selectHardPaywallOffering } from "@/lib/remotePaywall";
 
-const FEATURES = [
-  {
-    title: "Dismiss by Reciting Verses",
-    body: "Start every morning with God's Word on your lips to turn off alarm",
-  },
-  {
-    title: "Track Your Scripture Growth",
-    body: "Keep track of your memorized scriptures and growth stats.",
-  },
-  {
-    title: "Alarm Built for Your Faith",
-    body: "Turn your wake-up into a purposeful moment of devotion.",
-  },
-];
+const theme = colors.light;
+
+/** Lazy loading preserves the project's native billing startup isolation. */
+function loadPaywallUI(): typeof RevenueCatUIType {
+  if (!NativeModules.RNPaywalls) {
+    throw new Error("Install a new Bible Wake development or release build to load the RevenueCat paywall.");
+  }
+  return (require("react-native-purchases-ui") as {
+    default: typeof RevenueCatUIType;
+  }).default;
+}
 
 export default function PaywallScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const {
-    offerings, purchasePackage, restore, isPurchasing, isRestoring,
-    introEligible, isSubscribed, billingError, retryBilling,
-  } =
-    useSubscription();
+    offerings, isSubscribed, billingError, retryBilling, canPresentPaywall,
+    billingIdentityKey, presentRemotePaywall,
+  } = useSubscription();
+  const [attempt, setAttempt] = useState(0);
+  const [status, setStatus] = useState<{ message: string; dismissed: boolean } | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  const activeIdentity = useRef(billingIdentityKey);
+  activeIdentity.current = billingIdentityKey;
+  const present = useRef(presentRemotePaywall);
+  present.current = presentRemotePaywall;
+  const offering = selectHardPaywallOffering(offerings);
+  // Expo Go uses a mocked paywall. Don't mistake it for the published design.
+  const previewOnly = Platform.OS === "web" ||
+    Constants.executionEnvironment === "storeClient";
 
   useEffect(() => {
+    mounted.current = true;
     const listener = BackHandler.addEventListener("hardwareBackPress", () => !isSubscribed);
-    return () => listener.remove();
+    return () => {
+      mounted.current = false;
+      listener.remove();
+    };
   }, [isSubscribed]);
 
-  const annualPkg = offerings?.current?.availablePackages.find(
-    (p) => p.identifier === "$rc_annual",
-  );
-  const weeklyPkg = offerings?.current?.availablePackages.find(
-    (p) => p.identifier === "$rc_weekly",
-  );
-
-  const handlePurchase = async (pkg: PurchasesPackage) => {
-    try {
-      const info = await purchasePackage(pkg);
-      if (info?.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER]) {
-        router.replace("/(tabs)");
-      } else if (info) {
-        Alert.alert("Subscription not active", "The purchase hasn't activated access yet. Please try Restore Purchases.");
+  useEffect(() => {
+    if (previewOnly || !canPresentPaywall || !offering || billingError || inFlight.current) return;
+    inFlight.current = true;
+    setStatus(null);
+    const isCurrent = () => mounted.current && activeIdentity.current === billingIdentityKey;
+    void (async () => {
+      try {
+        const ui = loadPaywallUI();
+        const result = await present.current(() =>
+          ui.presentPaywall({ offering, displayCloseButton: false }));
+        if (!isCurrent()) return;
+        if (result === "ERROR" || result === "NOT_PRESENTED") {
+          setStatus({ message: "Unable to display your subscription options. Check that the RevenueCat paywall is published on the default offering, then try again.", dismissed: false });
+        } else if (result === "CANCELLED") {
+          setStatus({ message: "Your seven days of free access have ended. An active subscription is required to continue using Bible Wake.", dismissed: true });
+        }
+        // Only the root access gate can navigate Home after premium is active.
+      } catch (error) {
+        if (isCurrent()) setStatus({
+          message: error instanceof Error ? error.message : "Unable to load your subscription.",
+          dismissed: false,
+        });
+      } finally {
+        inFlight.current = false;
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Something went wrong.";
-      Alert.alert("Purchase Failed", msg);
+    })();
+    // The native presentation is deliberately not cancelled during cleanup:
+    // Android identity changes must wait for its transaction to settle.
+  }, [previewOnly, canPresentPaywall, offering, billingIdentityKey, billingError, attempt]);
+
+  const retry = async () => {
+    if (inFlight.current) return;
+    setRetrying(true);
+    setStatus(null);
+    try {
+      await retryBilling();
+      setAttempt((value) => value + 1);
+    } finally {
+      setRetrying(false);
     }
   };
 
-  const handleRestore = async () => {
-    try {
-      const info = await restore();
-      const hasEntitlement =
-        info?.entitlements.active?.[REVENUECAT_ENTITLEMENT_IDENTIFIER] !== undefined;
-      if (hasEntitlement) {
-        router.replace("/(tabs)");
-      } else if (info !== null) {
-        Alert.alert("No Purchases Found", "We couldn't find any previous purchases to restore.");
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Something went wrong.";
-      Alert.alert("Restore Failed", msg);
-    }
-  };
-
-  const paddingTop = insets.top + (Platform.OS === "web" ? 67 : 16);
+  const message = previewOnly
+    ? "The published RevenueCat paywall is displayed in Bible Wake's native iOS and Android builds. This browser/Expo Go preview does not render that remote design."
+    : status?.message ?? (billingError
+      ? "Unable to load your subscription or plans. Check your connection and try again."
+      : offerings && !offering
+        ? "The default offering is unavailable or has no packages for this store. Check its RevenueCat configuration and try again."
+        : null);
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: OL.background }}
-      contentContainerStyle={[
-        styles.container,
-        { paddingTop, paddingBottom: insets.bottom + 24 },
-      ]}
-    >
-      {/* Top section */}
-      <View style={styles.top}>
-        <Text style={styles.title}>Keep waking up{"\n"}with Purpose</Text>
-        <Text style={styles.expiryMessage}>
-          Your 7 days of free access have ended. Subscribe to continue using Bible Wake.
-        </Text>
-
-        <View style={styles.featureList}>
-          {FEATURES.map((f) => (
-            <View key={f.title} style={styles.featureRow}>
-              <View style={styles.featureCircle}>
-                <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-              </View>
-              <View style={styles.featureTextWrap}>
-                <Text style={styles.featureTitle}>{f.title}</Text>
-                <Text style={styles.featureBody}>{f.body}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Bottom — shared plan toggle + CTA + footer */}
-      <View style={styles.bottom}>
-        {billingError && (
-          <View style={styles.billingError}>
-            <Text style={styles.expiryMessage}>
-              {Platform.OS === "web"
-                ? "Subscriptions are available in the iOS or Android app."
-                : "Unable to load your subscription or plans. Check your connection and try again."}
-            </Text>
-            {Platform.OS !== "web" && (
-              <Pressable
-                testID="retry-billing"
-                accessibilityRole="button"
-                disabled={isPurchasing || isRestoring}
-                onPress={() => void retryBilling()}
-              >
-                <Text style={{ color: ONBOARDING_ORANGE, textAlign: "center", fontFamily: "Inter_600SemiBold" }}>Try again</Text>
-              </Pressable>
-            )}
-          </View>
-        )}
-        <PaywallBottom
-          annualPkg={annualPkg}
-          weeklyPkg={weeklyPkg}
-          onPurchase={handlePurchase}
-          onRestore={handleRestore}
-          isPurchasing={isPurchasing}
-          isRestoring={isRestoring}
-          introEligible={introEligible}
-        />
-      </View>
-    </ScrollView>
+    <View style={[styles.status, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+      <Text style={styles.title}>Bible Wake subscription</Text>
+      {message ? <Text style={styles.message}>{message}</Text> : (
+        <><ActivityIndicator color={theme.accent} /><Text style={styles.message}>Loading your subscription…</Text></>
+      )}
+      {message && !previewOnly && (
+        <Pressable testID="retry-billing" accessibilityRole="button" disabled={retrying}
+          onPress={() => void retry()} style={styles.button}>
+          <Text style={styles.buttonText}>{retrying ? "Trying again…" : status?.dismissed ? "View subscriptions" : "Try again"}</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    backgroundColor: OL.background,
-    paddingHorizontal: 24,
-    justifyContent: "space-between",
-  },
-  top: {
-    flex: 1,
-    justifyContent: "center",
-    gap: 32,
-  },
-  title: {
-    fontSize: 34,
-    fontFamily: "Inter_700Bold",
-    color: OL.foreground,
-    letterSpacing: -0.8,
-    lineHeight: 42,
-    textAlign: "center",
-  },
-  expiryMessage: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    lineHeight: 20,
-    color: OL.mutedForeground,
-    textAlign: "center",
-  },
-  billingError: { gap: 10, marginVertical: 12 },
-  featureList: {
-    gap: 20,
-  },
-  featureRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 14,
-  },
-  featureCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: ONBOARDING_ORANGE,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    marginTop: 1,
-  },
-  featureTextWrap: {
-    flex: 1,
-  },
-  featureTitle: {
-    fontSize: 16,
-    fontFamily: "Inter_700Bold",
-    color: OL.foreground,
-    lineHeight: 22,
-  },
-  featureBody: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: OL.mutedForeground,
-    lineHeight: 20,
-    marginTop: 2,
-  },
-  bottom: {},
+  status: { flex: 1, backgroundColor: theme.background, alignItems: "center", justifyContent: "center", paddingHorizontal: 28, gap: 20 },
+  title: { color: theme.foreground, fontFamily: "Inter_700Bold", fontSize: 24, textAlign: "center" },
+  message: { color: theme.mutedForeground, fontFamily: "Inter_400Regular", fontSize: 16, lineHeight: 24, textAlign: "center" },
+  button: { backgroundColor: theme.accent, borderRadius: colors.radius, paddingHorizontal: 28, paddingVertical: 14 },
+  buttonText: { color: theme.accentForeground, fontFamily: "Inter_600SemiBold", fontSize: 16 },
 });

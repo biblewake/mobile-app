@@ -27,6 +27,8 @@ import {
   synchronizeRevenueCatIdentity,
 } from "@/lib/revenuecatIdentity";
 import { useAuth } from "@/context/AuthContext";
+import { runRemotePaywallTransaction } from "@/lib/remotePaywall";
+import type { PAYWALL_RESULT } from "react-native-purchases-ui";
 
 const REVENUECAT_TEST_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_TEST_API_KEY;
 const REVENUECAT_IOS_API_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
@@ -597,12 +599,46 @@ function useSubscriptionContext() {
     customerInfoIsError: customerInfoQuery.isError,
   });
 
+  const presentRemotePaywall = async (present: () => Promise<PAYWALL_RESULT>) => {
+    const operation = async () => {
+      const Purchases = getPurchases();
+      if (!Purchases || initializationStatus !== "ready") {
+        throw new Error("RevenueCat is not initialized");
+      }
+      const verifyIdentity = async () => {
+        if (desiredUserIdRef.current !== desiredUserId) {
+          throw new Error("The active account changed during the billing operation");
+        }
+        await verifyCurrentBillingIdentity();
+        if (desiredUserIdRef.current !== desiredUserId) {
+          throw new Error("The active account changed during the billing operation");
+        }
+      };
+      return runRemotePaywallTransaction({
+        client: Purchases, present, verifyIdentity,
+        saveCustomerInfo: (info) =>
+          seedRevenueCatCustomerInfoCache(queryClient, info, customerInfoQueryKey),
+        entitlement: REVENUECAT_ENTITLEMENT_IDENTIFIER,
+      });
+    };
+    // Native UI purchase/restore cannot be cancelled by a React unmount. Hold
+    // Android's existing queue until the entire presentation settles so a
+    // queued account switch cannot run in the middle of a store transaction.
+    return enforceAndroidIdentityProtection
+      ? enqueueRevenueCatOperation(operation)
+      : operation();
+  };
+
   return {
     customerInfo: customerInfoQuery.data ?? null,
     offerings: offeringsQuery.data ?? null,
     isSubscribed,
     introEligible,
     initializationStatus,
+    canPresentPaywall: billingEnabled && initializationStatus === "ready" &&
+      identityMatchesDesired && !authLoading,
+    billingIdentityKey: desiredIdentityKey,
+    presentRemotePaywall,
     isLoading: billingEnabled && accessLoading,
     billingError: billingEnabled && (
       initializationStatus === "failed" ||
@@ -633,6 +669,11 @@ const WEB_STUB: SubscriptionContextValue = {
   isSubscribed: false,
   introEligible: null,
   initializationStatus: "failed",
+  canPresentPaywall: false,
+  billingIdentityKey: "unavailable",
+  presentRemotePaywall: async () => {
+    throw new Error("Billing is unavailable in this preview");
+  },
   isLoading: false,
   billingError: true,
   retryBilling: async () => {},

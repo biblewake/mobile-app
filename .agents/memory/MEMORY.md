@@ -9,3 +9,4 @@
 - [Silent fallback masks errors](silent-fallback-masks-errors.md) — fetch-error fallbacks must set a distinct error flag; falling back silently makes real outages look like "no data yet".
 - [Android RevenueCat identity synchronization](revenuecat-identity-synchronization.md) — scope and serialize account identity protection on Android only; preserve the established iOS flow.
 - [Free-access policy](free-access-policy.md) — no onboarding subscription gate; seven free days, with existing-account grace starting at launch, not their next login.
+- [Remote paywall policy](remote-paywall-policy.md) — the hard paywall should use the user's RevenueCat design, not an app-side recreation.
