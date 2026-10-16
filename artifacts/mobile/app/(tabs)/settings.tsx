@@ -28,7 +28,6 @@ import { useIsNativeTabs } from "@/hooks/useIsNativeTabs";
 import { useAuth } from "@/context/AuthContext";
 import { useAlarms } from "@/context/AlarmContext";
 import { useSubscription } from "@/lib/revenuecat";
-import { selectHardPaywallOffering } from "@/lib/remotePaywall";
 import { supabase } from "@/lib/supabase";
 import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
 import TroubleshootSheet from "@/components/TroubleshootSheet";
@@ -247,7 +246,7 @@ export default function SettingsScreen() {
         return;
       }
       const ui = loadPaywallUI();
-      const result = await presentRemotePaywall(() =>
+      const result = await presentRemotePaywall((offering) =>
         ui.presentPaywall({ offering, displayCloseButton: true })
       );
       if (result === "ERROR" || result === "NOT_PRESENTED") {

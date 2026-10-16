@@ -4,7 +4,7 @@ import {
   canStartOnboardingCompletion,
   isBillingAccessLoading,
   isFreeTrialActive,
-  isManualBillingEnabledForIdentity,
+  hasVerifiedPaywallForIdentity,
   isRevenueCatIdentityAccessLoading,
   isSubscriptionAccessLoading,
   onboardingCompletionStatusAfterAttempt,
@@ -230,37 +230,37 @@ test("RevenueCat stays inactive through onboarding and active free access", () =
   assert.equal(shouldCheckSubscription({ ...status, now: Date.parse(status.freeTrialEndsAt) }), true);
 });
 
-test("manual billing activates only for the completed user's explicit paywall flow", () => {
+test("verified paywall results are account-scoped and cannot bypass onboarding", () => {
   const base = {
     onboardingComplete: true,
     authLoading: false,
     freeTrialLoading: false,
     freeTrialError: false,
     freeTrialEndsAt: "2026-10-20T12:00:00Z",
-    manualBillingIdentityKey: null,
+    verifiedPaywallIdentityKey: null,
     desiredIdentityKey: "user-a",
   };
-  assert.equal(isManualBillingEnabledForIdentity(base), false);
+  assert.equal(hasVerifiedPaywallForIdentity(base), false);
   assert.equal(
-    isManualBillingEnabledForIdentity({
+    hasVerifiedPaywallForIdentity({
       ...base,
-      manualBillingIdentityKey: "user-a",
+      verifiedPaywallIdentityKey: "user-a",
     }),
     true,
   );
   assert.equal(
-    isManualBillingEnabledForIdentity({
+    hasVerifiedPaywallForIdentity({
       ...base,
-      manualBillingIdentityKey: "user-a",
+      verifiedPaywallIdentityKey: "user-a",
       desiredIdentityKey: "user-b",
     }),
     false,
   );
   assert.equal(
-    isManualBillingEnabledForIdentity({
+    hasVerifiedPaywallForIdentity({
       ...base,
       onboardingComplete: false,
-      manualBillingIdentityKey: "user-a",
+      verifiedPaywallIdentityKey: "user-a",
     }),
     false,
   );

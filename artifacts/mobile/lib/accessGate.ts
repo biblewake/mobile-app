@@ -135,13 +135,13 @@ export function shouldCheckSubscription({
     !isFreeTrialActive(freeTrialEndsAt, now);
 }
 
-export function isManualBillingEnabledForIdentity({
+export function hasVerifiedPaywallForIdentity({
   onboardingComplete,
   authLoading,
   freeTrialLoading,
   freeTrialError,
   freeTrialEndsAt,
-  manualBillingIdentityKey,
+  verifiedPaywallIdentityKey,
   desiredIdentityKey,
 }: {
   onboardingComplete: boolean | null;
@@ -149,15 +149,15 @@ export function isManualBillingEnabledForIdentity({
   freeTrialLoading: boolean;
   freeTrialError: boolean;
   freeTrialEndsAt: string | null;
-  manualBillingIdentityKey: string | null;
+  verifiedPaywallIdentityKey: string | null;
   desiredIdentityKey: string;
 }): boolean {
   return onboardingComplete === true &&
     !authLoading &&
     !freeTrialLoading &&
     !(freeTrialError && !freeTrialEndsAt) &&
-    manualBillingIdentityKey !== null &&
-    manualBillingIdentityKey === desiredIdentityKey;
+    verifiedPaywallIdentityKey !== null &&
+    verifiedPaywallIdentityKey === desiredIdentityKey;
 }
 
 export function isBillingAccessLoading({

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { selectHardPaywallOffering, runRemotePaywallTransaction } from "./remotePaywall.ts";
+import { selectHardPaywallOffering, runOnDemandRemotePaywall, runRemotePaywallTransaction } from "./remotePaywall.ts";
 import { createSerializedRevenueCatQueue } from "./revenuecatIdentity.ts";
 
 test("hard paywall selects default even when current points elsewhere", () => {
@@ -23,7 +23,7 @@ test("remote package list is not restricted to the old yearly/weekly toggle", ()
 
 test("native paywall uses remote options, protected presentation, and no unlock on dismissal", () => {
   const screen = fs.readFileSync(new URL("../app/paywall.tsx", import.meta.url), "utf8");
-  assert.match(screen, /ui.presentPaywall\(\{ offering, displayCloseButton: false \}\)/);
+  assert.match(screen, /offering: selectedOffering,\s*displayCloseButton: false/);
   assert.match(screen, /await present.current/);
   assert.match(screen, /activeIdentity.current === billingIdentityKey/);
   assert.doesNotMatch(screen, /router\.|PaywallBottom|\$rc_annual|\$rc_weekly/);
@@ -34,8 +34,8 @@ test("Settings offers a dismissible RevenueCat upgrade paywall to non-subscriber
   const settings = fs.readFileSync(new URL("../app/(tabs)/settings.tsx", import.meta.url), "utf8");
   assert.match(settings, /label="Upgrade to Premium"/);
   assert.match(settings, /!isSubscribed && !subscriptionLoading/);
-  assert.match(settings, /selectHardPaywallOffering\(offerings\)/);
-  assert.match(settings, /presentRemotePaywall\(\(\) =>\s*ui\.presentPaywall\(\{\s*offering,\s*displayCloseButton:\s*true/);
+  assert.doesNotMatch(settings, /if \(!canPresentPaywall\)/);
+  assert.match(settings, /presentRemotePaywall\(\(offering\) =>\s*ui\.presentPaywall\(\{\s*offering,\s*displayCloseButton:\s*true/);
   assert.match(settings, /result === "ERROR" \|\| result === "NOT_PRESENTED"/);
 });
 
@@ -55,6 +55,87 @@ function setup(result = "PURCHASED", info = { entitlements: { active: { premium:
   };
   return { calls, options, info };
 }
+
+test("explicit upgrade prepares billing and identity before loading and presenting default", async () => {
+  const { calls, options } = setup("CANCELLED");
+  const order = [];
+  const offering = { identifier: "default", availablePackages: [{}] };
+  const result = await runOnDemandRemotePaywall({
+    ...options,
+    initialize: async () => { order.push("initialize"); return options.client; },
+    prepareIdentity: async () => { order.push("identity"); },
+    getOffering: async () => { order.push("offering"); return offering; },
+    present: async (selected) => {
+      assert.equal(selected, offering);
+      order.push("present");
+      return options.present();
+    },
+  });
+  assert.equal(result, "CANCELLED");
+  assert.deepEqual(order, ["initialize", "identity", "offering", "present"]);
+  assert.ok(!calls.some(Array.isArray));
+});
+
+test("failed initialization never synchronizes identity or opens the paywall", async () => {
+  const { options } = setup();
+  await assert.rejects(runOnDemandRemotePaywall({
+    ...options,
+    initialize: async () => { throw new Error("initialization failed"); },
+    prepareIdentity: async () => assert.fail("must not synchronize"),
+    getOffering: async () => assert.fail("must not load offerings"),
+    present: async () => assert.fail("must not present"),
+  }), /initialization failed/);
+});
+
+test("missing default offering gives a configuration error without presenting", async () => {
+  const { options } = setup();
+  await assert.rejects(runOnDemandRemotePaywall({
+    ...options,
+    initialize: async () => options.client,
+    prepareIdentity: async () => {},
+    getOffering: async () => null,
+    present: async () => assert.fail("must not present"),
+  }), /default RevenueCat offering/);
+});
+
+for (const stage of ["identity", "offerings"]) {
+  test(`${stage} network failure reaches the upgrade action without presenting`, async () => {
+    const { options } = setup();
+    await assert.rejects(runOnDemandRemotePaywall({
+      ...options,
+      initialize: async () => options.client,
+      prepareIdentity: async () => {
+        if (stage === "identity") throw new Error("Unable to connect for account synchronization");
+      },
+      getOffering: async () => { throw new Error("Unable to connect for offerings"); },
+      present: async () => assert.fail("must not present"),
+    }), /Unable to connect/);
+  });
+}
+
+test("an account switch while loading offerings prevents presentation", async () => {
+  const { calls, options } = setup();
+  let switched = false;
+  await assert.rejects(runOnDemandRemotePaywall({
+    ...options,
+    initialize: async () => options.client,
+    prepareIdentity: async () => {},
+    getOffering: async () => {
+      switched = true;
+      return { identifier: "default", availablePackages: [{}] };
+    },
+    verifyIdentity: async () => { if (switched) throw new Error("account changed"); },
+    present: async () => assert.fail("must not present"),
+  }), /account changed/);
+  assert.ok(!calls.some(Array.isArray));
+});
+
+test("only a verified purchase or restore updates the account's displayed subscription", () => {
+  const provider = fs.readFileSync(new URL("./revenuecat.tsx", import.meta.url), "utf8");
+  assert.match(provider, /if \(result === "PURCHASED" \|\| result === "RESTORED"\) \{[\s\S]*?setVerifiedPaywallIdentityKey\(desiredIdentityKey\)/);
+  assert.match(provider, /setVerifiedPaywallIdentityKey\(null\);\s*\}, \[desiredUserId\]/);
+  assert.match(provider, /const billingEnabled = shouldCheckSubscription\(/);
+});
 
 for (const result of ["PURCHASED", "RESTORED"]) {
   test(`${result} seeds authoritative native result without a receipt refetch`, async () => {

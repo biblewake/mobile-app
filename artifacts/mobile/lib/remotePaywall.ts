@@ -18,37 +18,33 @@ export interface RemotePaywallClient {
 }
 
 /** Prepare RevenueCat only for an explicit user-initiated paywall request. */
-export async function runOnDemandRemotePaywall({
+export async function runOnDemandRemotePaywall<Client extends RemotePaywallClient>({
   initialize,
   prepareIdentity,
   getOffering,
-  client,
   present,
   verifyIdentity,
   saveCustomerInfo,
   entitlement,
 }: {
-  initialize: () => Promise<boolean>;
-  prepareIdentity: () => Promise<void>;
-  getOffering: () => Promise<PurchasesOffering | null>;
-  client: RemotePaywallClient;
+  initialize: () => Promise<Client>;
+  prepareIdentity: (client: Client) => Promise<void>;
+  getOffering: (client: Client) => Promise<PurchasesOffering | null>;
   present: (offering: PurchasesOffering) => Promise<PAYWALL_RESULT>;
-  verifyIdentity: () => Promise<unknown>;
+  verifyIdentity: (client: Client) => Promise<unknown>;
   saveCustomerInfo: (info: CustomerInfo) => Promise<void>;
   entitlement: string;
 }): Promise<PAYWALL_RESULT> {
-  if (!(await initialize())) {
-    throw new Error("RevenueCat couldn't initialize. Check your connection and try again.");
-  }
-  await prepareIdentity();
-  const offering = await getOffering();
+  const client = await initialize();
+  await prepareIdentity(client);
+  const offering = await getOffering(client);
   if (!offering) {
     throw new Error("The default RevenueCat offering is unavailable or has no plans.");
   }
   return runRemotePaywallTransaction({
     client,
     present: () => present(offering),
-    verifyIdentity,
+    verifyIdentity: () => verifyIdentity(client),
     saveCustomerInfo,
     entitlement,
   });

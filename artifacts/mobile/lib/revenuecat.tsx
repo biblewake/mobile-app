@@ -15,7 +15,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import {
-  isManualBillingEnabledForIdentity,
+  hasVerifiedPaywallForIdentity,
   isBillingAccessLoading,
   shouldCheckSubscription,
   type RevenueCatIdentityStatus,
@@ -34,7 +34,6 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import {
   runOnDemandRemotePaywall,
-  runRemotePaywallTransaction,
   selectHardPaywallOffering,
 } from "@/lib/remotePaywall";
 import type { PAYWALL_RESULT } from "react-native-purchases-ui";
@@ -171,27 +170,24 @@ function useSubscriptionContext() {
   } = useAuth();
   const desiredUserId = user?.id ?? null;
   const desiredIdentityKey = desiredUserId ?? "anonymous";
-  const [manualBillingIdentityKey, setManualBillingIdentityKey] =
+  const [verifiedPaywallIdentityKey, setVerifiedPaywallIdentityKey] =
     useState<string | null>(null);
-  const automaticBillingEnabled = shouldCheckSubscription({
+  const billingEnabled = shouldCheckSubscription({
     onboardingComplete,
     authLoading,
     freeTrialLoading,
     freeTrialError,
     freeTrialEndsAt,
   });
-  const manualBillingEnabled = isManualBillingEnabledForIdentity({
+  const verifiedPaywallForCurrentIdentity = hasVerifiedPaywallForIdentity({
     onboardingComplete,
     authLoading,
     freeTrialLoading,
     freeTrialError,
     freeTrialEndsAt,
-    manualBillingIdentityKey,
+    verifiedPaywallIdentityKey,
     desiredIdentityKey,
   });
-  // Normal subscription checks remain off during onboarding/free access.
-  // Explicitly purchasing from Settings opts this account into checks.
-  const billingEnabled = automaticBillingEnabled || manualBillingEnabled;
   const enforceAndroidIdentityProtection = Platform.OS === "android";
   const [initializationStatus, setInitializationStatus] =
     useState<RevenueCatInitializationStatus>(rcInitializationStatus);
@@ -206,7 +202,7 @@ function useSubscriptionContext() {
   const [billingRetry, setBillingRetry] = useState(0);
 
   useEffect(() => {
-    setManualBillingIdentityKey(null);
+    setVerifiedPaywallIdentityKey(null);
   }, [desiredUserId]);
 
   useEffect(() => {
@@ -479,7 +475,8 @@ function useSubscriptionContext() {
   }, [billingEnabled, identityMatchesDesired, initializationStatus, refetchCustomerInfo]);
 
   const isSubscribed =
-    billingEnabled && identityMatchesDesired &&
+    (billingEnabled || verifiedPaywallForCurrentIdentity) &&
+    identityMatchesDesired &&
     customerInfoQuery.data?.entitlements.active?.[
       REVENUECAT_ENTITLEMENT_IDENTIFIER
     ] !== undefined;
@@ -633,20 +630,10 @@ function useSubscriptionContext() {
         throw new Error("Finish signing in and onboarding before opening subscription options.");
       }
 
-      const status = await initializeRevenueCat();
-      setInitializationStatus(status);
-      if (status !== "ready") {
-        throw new Error("RevenueCat couldn't initialize. Check your connection and try again.");
-      }
-      const Purchases = getPurchases();
-      if (!Purchases) {
-        throw new Error("RevenueCat is not available on this device.");
-      }
-
       let paywallCustomerInfoKey = enforceAndroidIdentityProtection
         ? revenueCatCustomerInfoQueryKey(desiredIdentityKey)
         : REVENUECAT_CUSTOMER_INFO_QUERY_KEY;
-      const verifyIdentity = async () => {
+      const verifyIdentity = async (Purchases: typeof PurchasesType) => {
         if (desiredUserIdRef.current !== desiredUserId) {
           throw new Error("The active account changed during the billing operation");
         }
@@ -662,7 +649,7 @@ function useSubscriptionContext() {
           throw new Error("The active account changed during the billing operation");
         }
       };
-      const prepareIdentity = async () => {
+      const prepareIdentity = async (Purchases: typeof PurchasesType) => {
         if (desiredUserIdRef.current !== desiredUserId) {
           throw new Error("The active account changed during the billing operation");
         }
@@ -684,7 +671,7 @@ function useSubscriptionContext() {
             Purchases,
             desiredUserId,
           );
-          await verifyIdentity();
+          await verifyIdentity(Purchases);
           paywallCustomerInfoKey = revenueCatCustomerInfoQueryKey(
             synchronized.identityKey,
           );
@@ -701,7 +688,7 @@ function useSubscriptionContext() {
           throw error;
         }
       };
-      const getOffering = async () => {
+      const getOffering = async (Purchases: typeof PurchasesType) => {
         if (knownOffering) return knownOffering;
         const freshOfferings = await Purchases.getOfferings();
         queryClient.setQueryData(["revenuecat", "offerings"], freshOfferings);
@@ -709,10 +696,20 @@ function useSubscriptionContext() {
       };
 
       const result = await runOnDemandRemotePaywall({
-        initialize: async () => true,
+        initialize: async () => {
+          const status = await initializeRevenueCat();
+          setInitializationStatus(status);
+          if (status !== "ready") {
+            throw new Error("RevenueCat couldn't initialize. Check your connection and try again.");
+          }
+          const Purchases = getPurchases();
+          if (!Purchases) {
+            throw new Error("RevenueCat is not available on this device.");
+          }
+          return Purchases;
+        },
         prepareIdentity,
         getOffering,
-        client: Purchases,
         present,
         verifyIdentity,
         saveCustomerInfo: (info) =>
@@ -724,7 +721,9 @@ function useSubscriptionContext() {
         entitlement: REVENUECAT_ENTITLEMENT_IDENTIFIER,
       });
       if (result === "PURCHASED" || result === "RESTORED") {
-        setManualBillingIdentityKey(desiredIdentityKey);
+        // Reflect the verified transaction without enabling background checks
+        // or immediately refetching and overwriting its authoritative receipt.
+        setVerifiedPaywallIdentityKey(desiredIdentityKey);
       }
       return result;
     };
