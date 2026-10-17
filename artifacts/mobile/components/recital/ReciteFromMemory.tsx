@@ -94,6 +94,7 @@ export default function ReciteFromMemory({
   };
 
   const cameraReady = Platform.OS !== "web" && permission?.granted;
+  const isDeclare = verseMode === "declare";
   const isRecording = state === "recording";
 
   const retryMessage =
@@ -107,18 +108,27 @@ export default function ReciteFromMemory({
 
       <Text style={styles.appTitle}>Bible Wake</Text>
 
-      <View style={styles.container}>
-        {cameraReady && (
+      <View style={[styles.container, isDeclare && styles.declareContainer]}>
+        {cameraReady && !isDeclare && (
           <CameraView style={StyleSheet.absoluteFill} facing="front" mirror />
         )}
-        <View style={[StyleSheet.absoluteFill, styles.overlay]} />
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            isDeclare ? styles.declareOverlay : styles.overlay,
+          ]}
+        />
 
         <View style={styles.content}>
-          <Text style={styles.reference}>{reference}</Text>
+          <Text style={[styles.reference, isDeclare && styles.declareText]}>
+            {reference}
+          </Text>
           <View style={styles.divider} />
 
           {verseMode === "declare" ? (
-            <Text style={styles.verseText}>{text}</Text>
+            <Text style={[styles.verseText, isDeclare && styles.declareText]}>
+              {text}
+            </Text>
           ) : (
             <View style={styles.skeleton}>
               {[100, 88, 95, 72, 60].map((w, i) => (
@@ -131,14 +141,24 @@ export default function ReciteFromMemory({
             {isRecording ? (
               <>
                 <Animated.View style={[styles.redDot, { opacity: dotOpacity }]} />
-                <Text style={styles.recordingLabel}>Recording — alarm paused</Text>
+                <Text
+                  style={[styles.recordingLabel, isDeclare && styles.declareText]}
+                >
+                  Recording — alarm paused
+                </Text>
               </>
             ) : state === "transcribing" ? (
-              <Text style={styles.waitingLabel}>Processing…</Text>
+              <Text style={[styles.waitingLabel, isDeclare && styles.declareText]}>
+                Processing…
+              </Text>
             ) : startFailed || state === "error" ? (
-              <Text style={styles.retryHint}>{retryMessage}</Text>
+              <Text style={[styles.retryHint, isDeclare && styles.declareText]}>
+                {retryMessage}
+              </Text>
             ) : (
-              <Text style={styles.waitingLabel}>Starting mic…</Text>
+              <Text style={[styles.waitingLabel, isDeclare && styles.declareText]}>
+                Starting mic…
+              </Text>
             )}
           </View>
         </View>
@@ -184,8 +204,19 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#0D0D0D",
   },
+  declareContainer: {
+    backgroundColor: "white",
+    borderColor: "black",
+    borderWidth: 1,
+  },
   overlay: {
     backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  declareOverlay: {
+    backgroundColor: "transparent",
+  },
+  declareText: {
+    color: "black",
   },
   content: {
     flex: 1,

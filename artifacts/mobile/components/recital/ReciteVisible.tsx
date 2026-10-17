@@ -47,6 +47,7 @@ export default function ReciteVisible({
   };
 
   const cameraReady = Platform.OS !== "web" && permission?.granted;
+  const isDeclare = verseMode === "declare";
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
@@ -54,11 +55,16 @@ export default function ReciteVisible({
 
       <Text style={styles.appTitle}>Bible Wake</Text>
 
-      <View style={styles.container}>
-        {cameraReady && (
+      <View style={[styles.container, isDeclare && styles.declareContainer]}>
+        {cameraReady && !isDeclare && (
           <CameraView style={StyleSheet.absoluteFill} facing="front" mirror />
         )}
-        <View style={[StyleSheet.absoluteFill, styles.overlay]} />
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            isDeclare ? styles.declareOverlay : styles.overlay,
+          ]}
+        />
 
         <View style={styles.content}>
           <Image
@@ -66,9 +72,15 @@ export default function ReciteVisible({
             style={styles.bibleImage}
             resizeMode="contain"
           />
-          <Text style={styles.heading}>Bible Verse</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
-          <Text style={styles.reference}>{reference}</Text>
+          <Text style={[styles.heading, isDeclare && styles.declareText]}>
+            Bible Verse
+          </Text>
+          <Text style={[styles.subtitle, isDeclare && styles.declareText]}>
+            {subtitle}
+          </Text>
+          <Text style={[styles.reference, isDeclare && styles.declareText]}>
+            {reference}
+          </Text>
         </View>
       </View>
 
@@ -99,8 +111,19 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#0D0D0D",
   },
+  declareContainer: {
+    backgroundColor: "white",
+    borderColor: "black",
+    borderWidth: 1,
+  },
   overlay: {
     backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  declareOverlay: {
+    backgroundColor: "transparent",
+  },
+  declareText: {
+    color: "black",
   },
   content: {
     flex: 1,
