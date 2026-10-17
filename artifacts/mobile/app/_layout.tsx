@@ -143,6 +143,7 @@ function RootLayoutNav() {
   const { isSubscribed, isLoading: subscriptionLoading } = useSubscription();
   const segments = useSegments();
   const router = useRouter();
+  const devSkipGates = __DEV__;
   const hasAndroidReviewAccess =
     Platform.OS === "android" && !isAnonymous && reviewAccess;
   const reviewAccessDecisionLoading =
@@ -189,17 +190,19 @@ function RootLayoutNav() {
   }, [user]);
 
   useEffect(() => {
+    // Temporary simulator shortcut: skip onboarding and paywall only in
+    // development builds. Production builds always retain the normal gates.
+    if (devSkipGates) {
+      const inTabs = segments[0] === "(tabs)";
+      const inAlarmRinging = segments[0] === "alarm-ringing";
+      if (!inTabs && !inAlarmRinging) router.replace("/(tabs)");
+      return;
+    }
+
     if (accessDestination === "loading") return;
 
     const inOnboarding = segments[0] === "onboarding";
     const inPaywall = segments[0] === "paywall";
-
-    // DEV: set to true to skip onboarding + paywall and jump straight to home
-    const DEV_SKIP_GATES = false;
-    if (DEV_SKIP_GATES) {
-      if (inOnboarding || inPaywall) router.replace("/(tabs)");
-      return;
-    }
 
     if (accessDestination === "onboarding") {
       if (!inOnboarding) router.replace("/onboarding");
@@ -346,7 +349,7 @@ function RootLayoutNav() {
   // unmounts the Stack navigator, which prevents router.replace() from rendering
   // its destination — the permanent black screen bug. Let the useEffect handle
   // all post-load redirects while the Stack stays mounted.
-  if (onboardingComplete === null) return null;
+  if (onboardingComplete === null && !devSkipGates) return null;
 
   // Keep the Stack mounted at all times once onboardingComplete is resolved.
   // Previously the subscription-loading spinner was returned early (before the
@@ -377,7 +380,7 @@ function RootLayoutNav() {
           }}
         />
       </Stack>
-      {(accessDestination === "loading" ||
+      {!devSkipGates && (accessDestination === "loading" ||
           (accessDestination === "paywall" && segments[0] !== "paywall")) && (
         <View
           style={{
