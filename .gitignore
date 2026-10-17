@@ -47,6 +47,7 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+/generated-artifacts/
 
 # Google Play service account key — contains credentials, never commit
 artifacts/mobile/google-play-service-account.json

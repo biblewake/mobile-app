@@ -1,27 +1,36 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Platform } from "react-native";
-import { Audio } from "expo-av";
+import {
+  AudioQuality,
+  IOSOutputFormat,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+  type AudioRecorder,
+  type RecordingOptions,
+} from "expo-audio";
 import { isSupabaseConfigured } from "../lib/supabase";
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
 const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`;
 
-const RECORDING_OPTIONS: Audio.RecordingOptions = {
+const RECORDING_OPTIONS: RecordingOptions = {
+  extension: ".m4a",
+  sampleRate: 16000,
+  numberOfChannels: 1,
+  bitRate: 128000,
   android: {
     extension: ".m4a",
-    outputFormat: Audio.AndroidOutputFormat.MPEG_4,
-    audioEncoder: Audio.AndroidAudioEncoder.AAC,
+    outputFormat: "mpeg4",
+    audioEncoder: "aac",
     sampleRate: 16000,
-    numberOfChannels: 1,
-    bitRate: 128000,
   },
   ios: {
     extension: ".m4a",
-    audioQuality: Audio.IOSAudioQuality.HIGH,
+    audioQuality: AudioQuality.HIGH,
+    outputFormat: IOSOutputFormat.MPEG4AAC,
     sampleRate: 16000,
-    numberOfChannels: 1,
-    bitRate: 128000,
     linearPCMBitDepth: 16,
     linearPCMIsBigEndian: false,
     linearPCMIsFloat: false,
@@ -45,11 +54,12 @@ export interface UseVoiceRecorderReturn {
 }
 
 export function useVoiceRecorder(): UseVoiceRecorderReturn {
+  const recorder = useAudioRecorder(RECORDING_OPTIONS);
   const [state, setState] = useState<VoiceRecorderState>("idle");
   const [metering, setMetering] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  const recordingRef = useRef<Audio.Recording | null>(null);
+  const recordingRef = useRef<AudioRecorder | null>(null);
   const meteringTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const clearMeteringTimer = () => {
@@ -58,6 +68,8 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       meteringTimer.current = null;
     }
   };
+
+  useEffect(() => () => clearMeteringTimer(), []);
 
   const reset = useCallback(() => {
     clearMeteringTimer();
@@ -71,27 +83,27 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       setError(null);
       setState("idle");
 
-      const { granted } = await Audio.requestPermissionsAsync();
+      const { granted } = await requestRecordingPermissionsAsync();
       if (!granted) {
         setError("Microphone permission denied");
         setState("error");
         return;
       }
 
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
       });
 
-      const recording = new Audio.Recording();
-      await recording.prepareToRecordAsync(RECORDING_OPTIONS);
-      await recording.startAsync();
+      const recording = recorder;
+      await recording.prepareToRecordAsync();
+      recording.record();
       recordingRef.current = recording;
       setState("recording");
 
       meteringTimer.current = setInterval(async () => {
         try {
-          const status = await recording.getStatusAsync();
+          const status = recording.getStatus();
           if (status.isRecording && status.metering !== undefined) {
             const level = Math.max(0, Math.min(1, (status.metering + 60) / 60));
             setMetering(level);
@@ -103,7 +115,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       setError("Could not access microphone");
       setState("error");
     }
-  }, []);
+  }, [recorder]);
 
   const stop = useCallback(async (): Promise<string | null> => {
     clearMeteringTimer();
@@ -114,10 +126,10 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     if (!recording) return null;
 
     try {
-      await recording.stopAndUnloadAsync();
+      await recording.stop();
     } catch (_) {}
 
-    const uri = recording.getURI();
+    const uri = recording.uri;
     if (!uri) {
       setError("No audio captured");
       setState("error");

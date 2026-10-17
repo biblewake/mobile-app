@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Haptics } from "@/lib/haptics";
-import { Audio } from "expo-av";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { BibleVerse, BIBLE_VERSES } from "@/constants/verses";
 import {
   ALARM_SOUNDS,
@@ -613,18 +613,20 @@ export function SoundPickerInline({
   onSelect: (id: string) => void;
 }) {
   const [category, setCategory] = useState<SoundCategory>("bright");
-  const soundRef = useRef<Audio.Sound | null>(null);
+  const soundRef = useRef<AudioPlayer | null>(null);
+  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== "web") {
-      Audio.setAudioModeAsync({
-        playsInSilentModeIOS: true,
-        allowsRecordingIOS: false,
-        staysActiveInBackground: false,
+      setAudioModeAsync({
+        playsInSilentMode: true,
+        allowsRecording: false,
+        shouldPlayInBackground: false,
       }).catch(() => {});
     }
     return () => {
-      soundRef.current?.unloadAsync().catch(() => {});
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+      soundRef.current?.remove();
     };
   }, []);
 
@@ -633,15 +635,18 @@ export function SoundPickerInline({
     onSelect(id);
     if (Platform.OS === "web") return;
     try {
-      await soundRef.current?.stopAsync().catch(() => {});
-      await soundRef.current?.unloadAsync().catch(() => {});
-      const { sound } = await Audio.Sound.createAsync(source, {
-        shouldPlay: true,
-        volume: 1,
-      });
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+      soundRef.current?.pause();
+      soundRef.current?.remove();
+      const sound = createAudioPlayer(source);
+      sound.volume = 1;
       soundRef.current = sound;
-      setTimeout(() => {
-        sound.stopAsync().catch(() => {});
+      sound.play();
+      previewTimerRef.current = setTimeout(() => {
+        if (soundRef.current !== sound) return;
+        sound.pause();
+        sound.remove();
+        soundRef.current = null;
       }, 3000);
     } catch {
       // preview is best-effort

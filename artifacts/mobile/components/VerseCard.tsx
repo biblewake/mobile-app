@@ -114,7 +114,7 @@ export default function VerseCard({
             <View style={styles.gradient}>
               <ExpoImage
                 source={{ uri: backgroundImageUrl }}
-                style={StyleSheet.absoluteFillObject}
+                style={StyleSheet.absoluteFill}
                 contentFit="cover"
               />
               <View style={styles.imageDimOverlay} />
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   imageDimOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.45)",
   },
   cardInner: {

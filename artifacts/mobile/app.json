@@ -7,17 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "biblewake",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/splash.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#1C1C1C"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.tinochiwara.biblewake",
       "buildNumber": "10",
-      "deploymentTarget": "26.0",
       "infoPlist": {
         "UIBackgroundModes": [
           "audio",
@@ -39,11 +32,6 @@
     "android": {
       "package": "com.tinochiwara.biblewake",
       "versionCode": 4,
-      "splash": {
-        "image": "./assets/images/splash-android.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#1C1C1C"
-      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#1C1C1C"
@@ -73,6 +61,22 @@
         }
       ],
       "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "ios": {
+            "image": "./assets/images/splash.png",
+            "resizeMode": "cover",
+            "backgroundColor": "#1C1C1C",
+            "enableFullScreenImage_legacy": true
+          },
+          "android": {
+            "image": "./assets/images/splash-android.png",
+            "resizeMode": "contain",
+            "backgroundColor": "#1C1C1C"
+          }
+        }
+      ],
       "expo-web-browser",
       [
         "expo-system-ui",
@@ -107,8 +111,16 @@
       "./plugins/withAlarmSounds",
       "./plugins/withExpoAlarmKit",
       "expo-secure-store",
-      "expo-audio",
-      "expo-video"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Bible Wake uses the microphone so you can recite your scripture verse aloud during your morning alarm.",
+          "enableBackgroundPlayback": true,
+          "enableBackgroundRecording": false
+        }
+      ],
+      "expo-video",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

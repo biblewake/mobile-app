@@ -13,9 +13,8 @@
  *    for USE_FULL_SCREEN_INTENT to work (lock-screen alarm overlay).
  *  - All notifications are posted to that channel so they bypass Doze mode and
  *    appear as full-screen intents on the lock screen.
- *  - WAKE_LOCK (declared in app.json) is required so the OS grants the CPU
- *    wakelock that expo-av acquires internally via staysActiveInBackground; see
- *    alarm-ringing.tsx where Audio.setAudioModeAsync actually activates this.
+ *  - Production Android alarm playback and its wake lock are owned by the
+ *    native AlarmService. The JS audio player is used for alarm tests and iOS.
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";

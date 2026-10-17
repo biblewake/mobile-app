@@ -1,24 +1,25 @@
-import React, { useRef } from "react";
+import React from "react";
 import { StyleProp, StyleSheet, ViewStyle } from "react-native";
-import { Video, ResizeMode } from "expo-av";
+import { useVideoPlayer, VideoView } from "expo-video";
 
 interface PhoneDemoVideoProps {
   style?: StyleProp<ViewStyle>;
 }
 
 export function PhoneDemoVideo({ style }: PhoneDemoVideoProps) {
-  const videoRef = useRef<Video>(null);
+  const player = useVideoPlayer(require("../../assets/videos/bible-wake-phone.mp4"), (player) => {
+    player.loop = true;
+    player.muted = true;
+    player.play();
+  });
 
   return (
-    <Video
-      ref={videoRef}
-      source={require("../../assets/videos/bible-wake-phone.mp4")}
+    <VideoView
+      player={player}
       style={[styles.video, style]}
-      resizeMode={ResizeMode.CONTAIN}
-      shouldPlay
-      isLooping
-      isMuted
-      useNativeControls={false}
+      contentFit="contain"
+      nativeControls={false}
+      playsInline
     />
   );
 }

@@ -22,7 +22,7 @@ import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Haptics } from "@/lib/haptics";
 import { Ionicons } from "@expo/vector-icons";
-import { Audio } from "expo-av";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { useColors } from "@/hooks/useColors";
 import { Alarm } from "@/context/AlarmContext";
 import { BibleVerse, BIBLE_VERSES } from "@/constants/verses";
@@ -283,7 +283,8 @@ export default function AlarmEditSheet({
   const [activeSoundCategory, setActiveSoundCategory] =
     useState<SoundCategory>("bright");
   const [playingSoundId, setPlayingSoundId] = useState<string | null>(null);
-  const soundRef = useRef<Audio.Sound | null>(null);
+  const soundRef = useRef<AudioPlayer | null>(null);
+  const soundSubscriptionRef = useRef<{ remove: () => void } | null>(null);
 
   const [activePanelType, setActivePanelType] = useState<PanelType | null>(
     null,
@@ -390,15 +391,19 @@ export default function AlarmEditSheet({
   }, [modalVisible]);
 
   const stopCurrentSound = useCallback(async () => {
+    soundSubscriptionRef.current?.remove();
+    soundSubscriptionRef.current = null;
     if (soundRef.current) {
       try {
-        await soundRef.current.stopAsync();
-        await soundRef.current.unloadAsync();
+        soundRef.current.pause();
+        soundRef.current.remove();
       } catch (_) {}
       soundRef.current = null;
     }
     setPlayingSoundId(null);
   }, []);
+
+  useEffect(() => () => { void stopCurrentSound(); }, [stopCurrentSound]);
 
   const openPanel = useCallback((type: PanelType) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -1157,22 +1162,23 @@ export default function AlarmEditSheet({
                       setPlayingSoundId(item.id);
                       setSelectedSoundId(item.id);
                       try {
-                        await Audio.setAudioModeAsync({
-                          playsInSilentModeIOS: true,
-                          allowsRecordingIOS: false,
+                        await setAudioModeAsync({
+                          playsInSilentMode: true,
+                          allowsRecording: false,
+                          shouldPlayInBackground: false,
                         });
-                        const { sound } = await Audio.Sound.createAsync(
-                          item.getSource(),
-                        );
+                        const sound = createAudioPlayer(item.getSource());
                         soundRef.current = sound;
-                        await sound.playAsync();
-                        sound.setOnPlaybackStatusUpdate((status) => {
-                          if (status.isLoaded && status.didJustFinish) {
+                        soundSubscriptionRef.current = sound.addListener("playbackStatusUpdate", (status) => {
+                          if (status.didJustFinish && soundRef.current === sound) {
                             setPlayingSoundId(null);
-                            sound.unloadAsync().catch(() => {});
+                            soundSubscriptionRef.current?.remove();
+                            soundSubscriptionRef.current = null;
+                            sound.remove();
                             soundRef.current = null;
                           }
                         });
+                        sound.play();
                       } catch (_) {
                         setPlayingSoundId(null);
                       }
@@ -1674,7 +1680,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.45)",
   },
   sheet: {

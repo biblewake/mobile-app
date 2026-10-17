@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#0D0D0D",
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "#000000",
   },
 });

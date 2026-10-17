@@ -18,7 +18,7 @@
  *  3. Links AlarmKit.framework directly in the Xcode project
  */
 
-const { withDangerousMod, withXcodeProject } = require("@expo/config-plugins");
+const { withDangerousMod, withXcodeProject } = require("expo/config-plugins");
 const fs = require("fs");
 const path = require("path");
 
@@ -115,8 +115,8 @@ function withAlarmKitFramework(config) {
     const xcodeProject = cfg.modResults;
 
     // Set IPHONEOS_DEPLOYMENT_TARGET = 26.0 on ALL build configurations.
-    // app.json's ios.deploymentTarget is not always reliable across SDK/Expo
-    // versions — setting it directly here is the only guaranteed path.
+    // The deployment target is native configuration, not an Expo ios config key.
+    // Set it here as well as in Podfile.properties.json.
     // Without this, Xcode defaults to 15.1 (Expo template default), which
     // causes "compiling for iOS 15.x, but module requires iOS 26.0" errors.
     const buildConfigs = xcodeProject.pbxXCBuildConfigurationSection();

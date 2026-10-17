@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from "expo-av";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -102,7 +102,7 @@ export default function AlarmRingingScreen() {
   const fromAlarmKit = params.fromAlarmKit === "true";
   const [phase, setPhase] = useState<"ringing" | "recital">(fromAlarmKit ? "recital" : "ringing");
 
-  const soundRef = useRef<Audio.Sound | null>(null);
+  const soundRef = useRef<AudioPlayer | null>(null);
   const alarmStopRef = useRef(false);
 
   const thumbX = useRef(new Animated.Value(0)).current;
@@ -114,45 +114,39 @@ export default function AlarmRingingScreen() {
     const playAlarm = async () => {
       if (!alarm) return;
       // Android playback is owned by the foreground AlarmService. Starting a
-      // second expo-av player here would layer duplicate audio over the service.
+      // second JS audio player here would layer duplicate audio over the service.
       if (Platform.OS === "android" && !isTest) return;
       try {
-        // Configure the audio session before playback.
-        // staysActiveInBackground + DoNotMix causes expo-av to acquire an
-        // Android AudioFocus (which internally holds a CPU partial wake lock
-        // backed by the WAKE_LOCK permission in app.json), keeping audio alive
-        // through Doze mode. playsInSilentModeIOS + DoNotMix handles the iOS
-        // mute-switch / Focus-mode bypass on the other side.
-        await Audio.setAudioModeAsync({
-          playsInSilentModeIOS: true,
-          interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-          staysActiveInBackground: true,
-          interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
-          shouldDuckAndroid: false,
-          playThroughEarpieceAndroid: false,
+        // Native Android delivery remains owned by AlarmService. Configure the
+        // JS player for iOS/background playback and foreground alarm tests.
+        await setAudioModeAsync({
+          playsInSilentMode: true,
+          interruptionMode: "doNotMix",
+          allowsRecording: false,
+          shouldPlayInBackground: true,
+          shouldRouteThroughEarpiece: false,
         });
         const soundId = alarm?.soundId;
         const soundMeta = soundId ? getSoundById(soundId) : null;
         const source = soundMeta
           ? soundMeta.getSource()
           : require("@/assets/sounds/bright/chirps.mp3");
-        const { sound } = await Audio.Sound.createAsync(source, {
-          isLooping: true,
-          volume: 1.0,
-        });
-        if (!mounted) {
-          await sound.unloadAsync();
+        const sound = createAudioPlayer(source);
+        sound.loop = true;
+        sound.volume = 1;
+        if (!mounted || alarmStopRef.current) {
+          sound.remove();
           return;
         }
         soundRef.current = sound;
-        await sound.playAsync();
+        sound.play();
       } catch (_) {}
     };
     playAlarm();
     return () => {
       mounted = false;
-      soundRef.current?.stopAsync().catch(() => {});
-      soundRef.current?.unloadAsync().catch(() => {});
+      soundRef.current?.pause();
+      soundRef.current?.remove();
       soundRef.current = null;
     };
   }, [alarm, isTest]);
@@ -162,8 +156,8 @@ export default function AlarmRingingScreen() {
     if (alarmStopRef.current) return;
     alarmStopRef.current = true;
     try {
-      await soundRef.current?.stopAsync();
-      await soundRef.current?.unloadAsync();
+      soundRef.current?.pause();
+      soundRef.current?.remove();
       soundRef.current = null;
     } catch (_) {}
   };
@@ -230,25 +224,23 @@ export default function AlarmRingingScreen() {
     thumbX.setValue(0);
     trackOpacity.setValue(1);
     try {
-      await Audio.setAudioModeAsync({
-        playsInSilentModeIOS: true,
-        interruptionModeIOS: InterruptionModeIOS.DoNotMix,
-        staysActiveInBackground: true,
-        interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
-        shouldDuckAndroid: false,
-        playThroughEarpieceAndroid: false,
+      await setAudioModeAsync({
+        playsInSilentMode: true,
+        interruptionMode: "doNotMix",
+        allowsRecording: false,
+        shouldPlayInBackground: true,
+        shouldRouteThroughEarpiece: false,
       });
       const soundId = alarm?.soundId;
       const soundMeta = soundId ? getSoundById(soundId) : null;
       const source = soundMeta
         ? soundMeta.getSource()
         : require("@/assets/sounds/bright/chirps.mp3");
-      const { sound } = await Audio.Sound.createAsync(source, {
-        isLooping: true,
-        volume: 1.0,
-      });
+      const sound = createAudioPlayer(source);
+      sound.loop = true;
+      sound.volume = 1;
       soundRef.current = sound;
-      await sound.playAsync();
+      sound.play();
     } catch (_) {}
   };
 
