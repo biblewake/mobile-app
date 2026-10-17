@@ -10,3 +10,4 @@
 - [Android RevenueCat identity synchronization](revenuecat-identity-synchronization.md) — scope and serialize account identity protection on Android only; preserve the established iOS flow.
 - [Free-access policy](free-access-policy.md) — no onboarding subscription gate; seven free days, with existing-account grace starting at launch, not their next login.
 - [Remote paywall policy](remote-paywall-policy.md) — the hard paywall should use the user's RevenueCat design, not an app-side recreation.
+- [Wake-up checks and Bible Verse](wake-up-checks.md) — optional checks run before the required Bible Verse challenge; normal alarms remain unchanged.
