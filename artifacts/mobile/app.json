@@ -105,7 +105,10 @@
       ],
       "./plugins/withBootReceiver",
       "./plugins/withAlarmSounds",
-      "./plugins/withExpoAlarmKit"
+      "./plugins/withExpoAlarmKit",
+      "expo-secure-store",
+      "expo-audio",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,
