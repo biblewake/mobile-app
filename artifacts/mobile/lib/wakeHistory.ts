@@ -6,6 +6,7 @@
  */
 
 import { supabase } from "@/lib/supabase";
+import type { WakeUpCheckType } from "@/lib/wakeUpChecks";
 
 export interface WakeEventPayload {
   userId: string;
@@ -24,6 +25,8 @@ export interface WakeEventPayload {
   recitalDurationSeconds?: number | null;
   recitalSuccess?: boolean | null;
   verseBackgroundImageId?: string | null;
+  wakeUpCheckTypes?: WakeUpCheckType[];
+  completedWakeUpChecks?: WakeUpCheckType[];
 }
 
 /**
@@ -48,11 +51,13 @@ export async function recordWakeEvent(payload: WakeEventPayload): Promise<void> 
     recitalDurationSeconds,
     recitalSuccess,
     verseBackgroundImageId,
+    wakeUpCheckTypes = [],
+    completedWakeUpChecks = [],
   } = payload;
 
   try {
     // 1. Insert wake_history row
-    await supabase.from("wake_history").insert({
+    const { error: historyError } = await supabase.from("wake_history").insert({
       user_id: userId,
       alarm_id: alarmId ?? null,
       alarm_name: alarmName ?? null,
@@ -63,12 +68,15 @@ export async function recordWakeEvent(payload: WakeEventPayload): Promise<void> 
       wake_up_check_required: wakeUpCheckRequired,
       wake_up_check_completed: wakeUpCheckCompleted,
       wake_up_phrase_attempts: wakeUpPhraseAttempts,
+      wake_up_check_types: wakeUpCheckTypes,
+      completed_wake_up_checks: completedWakeUpChecks,
       recital_transcript: recitalTranscript ?? null,
       recital_accuracy: recitalAccuracy ?? null,
       recital_duration_seconds: recitalDurationSeconds ?? null,
       recital_success: recitalSuccess ?? null,
       verse_background_image_id: verseBackgroundImageId ?? null,
     });
+    if (historyError) throw historyError;
 
     // 2. Upsert verse_stats (only meaningful for verse alarms with a verse ref)
     if (verseRef) {

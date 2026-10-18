@@ -18,6 +18,7 @@ interface ReciteFromMemoryProps {
   text?: string;
   verseMode?: "memory" | "declare";
   onTranscript: (text: string) => void;
+  keepAlarmRinging?: boolean;
 }
 
 export default function ReciteFromMemory({
@@ -25,10 +26,11 @@ export default function ReciteFromMemory({
   text = "",
   verseMode = "memory",
   onTranscript,
+  keepAlarmRinging = false,
 }: ReciteFromMemoryProps) {
   const insets = useSafeAreaInsets();
   const [permission] = useCameraPermissions();
-  const { state, error, start, stop } = useVoiceRecorder();
+  const { state, error, start, stop } = useVoiceRecorder({ keepAlarmRinging });
   const dotOpacity = useRef(new Animated.Value(1)).current;
   const dotAnim = useRef<Animated.CompositeAnimation | null>(null);
   const startedRef = useRef(false);
@@ -144,7 +146,7 @@ export default function ReciteFromMemory({
                 <Text
                   style={[styles.recordingLabel, isDeclare && styles.declareText]}
                 >
-                  Recording — alarm paused
+                  {keepAlarmRinging ? "Recording — alarm still ringing" : "Recording — alarm paused"}
                 </Text>
               </>
             ) : state === "transcribing" ? (

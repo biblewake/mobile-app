@@ -28,6 +28,7 @@ import {
   scheduleAlarmNotifications,
 } from "@/lib/alarmScheduler";
 import { consumeOneTimeAlarm } from "@/lib/androidAlarmLogic";
+import { normalizeWakeUpChecks, normalizeAlarmChecks, configuredWakeUpChecks } from "@/lib/wakeUpChecks";
 import {
   scheduleAlarmKit,
   cancelAlarmKit,
@@ -50,6 +51,7 @@ export interface Alarm {
   scheduleType?: "scheduled" | "one-time";
   wakeUpCheck?: boolean;
   wakeUpCheckTypes?: WakeUpCheckType[];
+  wakeUpChecksConfigured?: boolean;
   mathDifficulty?: number;
   soundId?: string;
   verseMode?: "memory" | "declare";
@@ -158,22 +160,11 @@ const AlarmContext = createContext<AlarmContextType>({
 
 /** Map a Supabase alarms row → local Alarm type */
 function rowToAlarm(row: Record<string, unknown>): Alarm {
-  const supportedWakeUpCheckTypes: WakeUpCheckType[] = [
-    "typing",
-    "math",
-    "devotional",
-  ];
-  const wakeUpCheckTypes: WakeUpCheckType[] = Array.isArray(
-    row.wake_up_check_types,
-  )
-    ? row.wake_up_check_types.filter(
-        (type: unknown): type is WakeUpCheckType =>
-          typeof type === "string" &&
-          supportedWakeUpCheckTypes.includes(type as WakeUpCheckType),
-      )
-    : (row.wake_up_check as boolean)
-      ? ["typing"]
-      : [];
+  const wakeUpCheckTypes = configuredWakeUpChecks({
+    wakeUpCheckTypes: row.wake_up_check_types,
+    wakeUpCheck: row.wake_up_check === true,
+    wakeUpChecksConfigured: row.wake_up_checks_configured === true,
+  });
 
   return {
     id: (row.id as string) ?? generateId(),
@@ -188,8 +179,9 @@ function rowToAlarm(row: Record<string, unknown>): Alarm {
     enabled: (row.enabled as boolean) ?? true,
     alarmType: (row.alarm_type as "verse" | "normal") ?? "verse",
     scheduleType: (row.schedule_type as "scheduled" | "one-time") ?? "scheduled",
-    wakeUpCheck: wakeUpCheckTypes.includes("typing"),
+    wakeUpCheck: row.wake_up_check === true,
     wakeUpCheckTypes,
+    wakeUpChecksConfigured: row.wake_up_checks_configured === true,
     mathDifficulty:
       typeof row.math_difficulty === "number"
         ? Math.max(1, Math.min(6, Math.round(row.math_difficulty)))
@@ -202,8 +194,8 @@ function rowToAlarm(row: Record<string, unknown>): Alarm {
 
 /** Map a local Alarm → Supabase insert/update payload */
 function alarmToRow(alarm: Omit<Alarm, "id">, userId: string) {
-  const wakeUpCheckTypes =
-    alarm.wakeUpCheckTypes ?? (alarm.wakeUpCheck ? ["typing"] : []);
+  const wakeUpCheckTypes = alarm.alarmType === "normal"
+    ? [] : normalizeWakeUpChecks(alarm.wakeUpCheckTypes);
 
   return {
     user_id: userId,
@@ -219,8 +211,9 @@ function alarmToRow(alarm: Omit<Alarm, "id">, userId: string) {
     verse_text: alarm.verseText ?? null,
     verse_mode: alarm.verseMode ?? null,
     sound_id: alarm.soundId ?? null,
-    wake_up_check: wakeUpCheckTypes.includes("typing"),
+    wake_up_check: alarm.wakeUpCheck ?? false,
     wake_up_check_types: wakeUpCheckTypes,
+    wake_up_checks_configured: alarm.wakeUpChecksConfigured ?? false,
     math_difficulty: alarm.mathDifficulty ?? 2,
     verse_background_image_id: alarm.verseBackgroundImageId ?? null,
   };
@@ -405,7 +398,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(LAST_WAKE_DATE_KEY),
       ])
         .then(([data, streakVal, longestVal, lastWakeDateVal]) => {
-          setAlarms(data ? JSON.parse(data) : []);
+          setAlarms(data ? (JSON.parse(data) as Alarm[]).map(normalizeAlarmChecks) : []);
           if (streakVal !== null) setStreak(parseInt(streakVal, 10));
           if (longestVal !== null) setLongestStreak(parseInt(longestVal, 10));
           if (lastWakeDateVal !== null) setLastWakeDate(lastWakeDateVal);
@@ -738,10 +731,9 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
       const existing = alarms.find((a) => a.id === id);
       if (!existing) return { success: false, error: "Alarm no longer exists." };
-      const alarmToSchedule = { ...existing, ...updates };
+      const alarmToSchedule = normalizeAlarmChecks({ ...existing, ...updates });
       const scheduled = await scheduleOnPlatform(alarmToSchedule);
       if (!scheduled.success) return { success: false, error: scheduled.error };
-      setAlarms((prev) => prev.map((a) => (a.id === id ? alarmToSchedule : a)));
 
       if (userId) {
         // Convert camelCase updates to snake_case for Supabase
@@ -759,31 +751,34 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         if ("verseMode" in updates) patch.verse_mode = updates.verseMode;
         if ("soundId" in updates) patch.sound_id = updates.soundId;
         if ("wakeUpCheckTypes" in updates) {
-          const wakeUpCheckTypes = updates.wakeUpCheckTypes ?? [];
-          patch.wake_up_check_types = wakeUpCheckTypes;
-          patch.wake_up_check = wakeUpCheckTypes.includes("typing");
-        } else if ("wakeUpCheck" in updates) {
-          patch.wake_up_check = updates.wakeUpCheck;
-          patch.wake_up_check_types = updates.wakeUpCheck
-            ? ["typing"]
-            : [];
+          patch.wake_up_check_types = normalizeWakeUpChecks(updates.wakeUpCheckTypes);
         }
+        if ("wakeUpCheck" in updates) patch.wake_up_check = updates.wakeUpCheck;
+        if ("wakeUpChecksConfigured" in updates)
+          patch.wake_up_checks_configured = updates.wakeUpChecksConfigured;
         if ("mathDifficulty" in updates)
           patch.math_difficulty = updates.mathDifficulty ?? 2;
         if ("verseBackgroundImageId" in updates)
           patch.verse_background_image_id = updates.verseBackgroundImageId;
 
         if (Object.keys(patch).length > 0) {
-          Promise.resolve(
-            supabase
+          try {
+            const { error } = await supabase
               .from("alarms")
               .update(patch)
               .eq("id", id)
               .eq("user_id", userId)
-          ).catch(() => {});
+              .select("id")
+              .single();
+            if (error) throw error;
+          } catch {
+            await scheduleOnPlatform(existing);
+            return { success: false, error: "Couldn't save your alarm changes. Check your connection and database migrations, then try again." };
+          }
         }
       }
 
+      setAlarms((prev) => prev.map((a) => (a.id === id ? alarmToSchedule : a)));
       return { success: true };
     },
     [alarms, userId, scheduleOnPlatform]

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -18,8 +18,18 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
+import * as FileSystem from "expo-file-system/legacy";
+import { verifyDevotionalPhoto } from "@/services/devotionalService";
+import type { PhotoVerification } from "@/lib/devotionalVerification";
 
-export default function DevotionalCamera() {
+const removeTemporaryPhoto = async (uri: string | null) => {
+  if (uri?.startsWith("file://") && Platform.OS !== "web") {
+    await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+  }
+};
+
+export default function DevotionalCamera({ onVerified }: { onVerified: () => void }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const cameraRef = useRef<CameraView>(null);
@@ -30,6 +40,36 @@ export default function DevotionalCamera() {
   const [isCapturing, setIsCapturing] = useState(false);
   const [capturedPhotoUri, setCapturedPhotoUri] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [verification, setVerification] = useState<PhotoVerification | { status: "checking"; message: string } | null>(null);
+  const photoRef = useRef<string | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      requestRef.current?.abort();
+      void removeTemporaryPhoto(photoRef.current);
+    };
+  }, []);
+
+  const verify = async (uri: string) => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setVerification({ status: "checking", message: "Checking your Bible photo…" });
+    const timeout = setTimeout(() => controller.abort(), 45_000);
+    try {
+      const result = await verifyDevotionalPhoto(uri, controller.signal);
+      if (mounted.current && requestRef.current === controller) setVerification(result);
+    } catch {
+      if (mounted.current && requestRef.current === controller) {
+        setVerification({ status: "unavailable", message: "Couldn't verify the photo. Check your connection and tap Retry verification." });
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
 
   const handleCapture = async () => {
     if (!cameraRef.current || !cameraReady || isCapturing) return;
@@ -37,17 +77,32 @@ export default function DevotionalCamera() {
     setCameraError(null);
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.85,
+        quality: 0.6,
         skipProcessing: false,
       });
       if (!photo?.uri) {
         throw new Error("The camera did not return a photo.");
       }
-      setCapturedPhotoUri(photo.uri);
+      const actions = Math.max(photo.width, photo.height) > 1280
+        ? [{ resize: photo.width >= photo.height ? { width: 1280 } : { height: 1280 } }]
+        : [];
+      let compressed;
+      try {
+        compressed = await manipulateAsync(photo.uri, actions, { compress: 0.65, format: SaveFormat.JPEG });
+      } finally {
+        await removeTemporaryPhoto(photo.uri);
+      }
+      if (!mounted.current) {
+        await removeTemporaryPhoto(compressed.uri);
+        return;
+      }
+      photoRef.current = compressed.uri;
+      setCapturedPhotoUri(compressed.uri);
+      await verify(compressed.uri);
     } catch {
-      setCameraError("Couldn't take the photo. Please try again.");
+      if (mounted.current) setCameraError("Couldn't prepare the photo. Please try again.");
     } finally {
-      setIsCapturing(false);
+      if (mounted.current) setIsCapturing(false);
     }
   };
 
@@ -59,6 +114,12 @@ export default function DevotionalCamera() {
   };
 
   const handleRetake = () => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    void removeTemporaryPhoto(photoRef.current);
+    photoRef.current = null;
+    setVerification(null);
+    setIsCapturing(false);
     setCapturedPhotoUri(null);
     setCameraReady(false);
     setCameraError(null);
@@ -206,7 +267,9 @@ export default function DevotionalCamera() {
       {capturedPhotoUri ? (
         <View style={styles.capturedMessage}>
           <Text style={[styles.capturedTitle, { color: colors.foreground }]}>
-            Photo captured
+            {verification?.status === "accepted" ? "Bible photo accepted" :
+              verification?.status === "rejected" ? "Please retake your photo" :
+              verification?.status === "checking" ? "Checking photo" : "Verification unavailable"}
           </Text>
           <Text
             style={[
@@ -214,8 +277,23 @@ export default function DevotionalCamera() {
               { color: colors.mutedForeground },
             ]}
           >
-            Photo verification isn’t connected yet.
+            {verification?.message}
           </Text>
+          {verification?.status === "checking" && <ActivityIndicator color={colors.accent} />}
+          {verification?.status === "accepted" && (
+            <Pressable onPress={onVerified} accessibilityRole="button" testID="devotional-continue"
+              style={[styles.retakeButton, { backgroundColor: colors.primary }]}>
+              <Ionicons name="checkmark-circle" size={22} color={colors.primaryForeground} />
+              <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>Continue</Text>
+            </Pressable>
+          )}
+          {verification?.status === "unavailable" && (
+            <Pressable onPress={() => void verify(capturedPhotoUri)} accessibilityRole="button"
+              testID="devotional-retry"
+              style={[styles.retakeButton, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>Retry verification</Text>
+            </Pressable>
+          )}
           <Pressable
             onPress={handleRetake}
             accessibilityRole="button"
@@ -317,7 +395,7 @@ export default function DevotionalCamera() {
           </View>
 
           <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
-            Take a clear photo of your Bible.
+            Photograph an open Bible or visible scripture.
           </Text>
         </>
       )}

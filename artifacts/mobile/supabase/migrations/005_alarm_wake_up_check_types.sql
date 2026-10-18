@@ -1,6 +1,6 @@
 -- Store the optional wake-up checks selected for each alarm.
--- The legacy boolean remains synchronized with the Typing challenge because
--- the current alarm runner only implements that wake-up challenge.
+-- Migration 007 separates these immediate, pre-verse checks from the legacy
+-- boolean, which controls a separate ten-minute follow-up alarm.
 alter table public.alarms
   add column if not exists wake_up_check_types text[] not null default '{}';
 

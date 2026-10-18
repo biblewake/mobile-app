@@ -4,6 +4,12 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Run & Operate
 
+- Devotional photo verification rollout: see `docs/devotional-photo-verification.md`.
+  Apply wake-up-check migrations 005–007 to the existing Supabase project and
+  deploy `verify-devotional-photo --no-verify-jwt` before releasing the mobile
+  changes. The handler validates Supabase sessions itself and reuses the
+  existing Supabase `OPENAI_API_KEY`; no photo bucket is used. A new native
+  build is required for the image-manipulator dependency.
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages

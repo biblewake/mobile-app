@@ -8,6 +8,7 @@
     "build": "node scripts/build.js",
     "serve": "node server/serve.js",
     "test": "node --test lib/*.test.mjs",
+    "test:migrations": "bash scripts/test-wakeup-migrations.sh",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
@@ -59,6 +60,8 @@
     "expo-background-fetch": "~57.0.21",
     "expo-camera": "~57.0.6",
     "expo-crypto": "~57.0.4",
+    "expo-file-system": "~57.0.7",
+    "expo-image-manipulator": "~57.0.21",
     "expo-intent-launcher": "~57.0.1",
     "expo-notifications": "~57.0.23",
     "expo-secure-store": "~57.0.4",

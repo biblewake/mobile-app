@@ -40,6 +40,7 @@ import {
 } from "@/services/verseService";
 import { useAuth } from "@/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { moveWakeUpCheck, configuredWakeUpChecks, wakeUpCheckSettingsForSave } from "@/lib/wakeUpChecks";
 import {
   DEFAULT_MATH_DIFFICULTY,
   MATH_DIFFICULTY_LEVELS,
@@ -367,8 +368,7 @@ export default function AlarmEditSheet({
         if (found) setVerse(found);
         setScheduleType(alarm.scheduleType ?? "scheduled");
         setSelectedWakeUpChecks(
-          alarm.wakeUpCheckTypes ??
-            (alarm.wakeUpCheck ? ["typing"] : []),
+          configuredWakeUpChecks(alarm),
         );
         setMathDifficulty(
           clampMathDifficulty(alarm.mathDifficulty ?? DEFAULT_MATH_DIFFICULTY),
@@ -588,8 +588,7 @@ export default function AlarmEditSheet({
         enabled: alarm?.enabled ?? true,
         alarmType,
         scheduleType,
-        wakeUpCheck: selectedWakeUpChecks.includes("typing"),
-        wakeUpCheckTypes: selectedWakeUpChecks,
+        ...wakeUpCheckSettingsForSave(alarm, alarmType, selectedWakeUpChecks),
         mathDifficulty,
         soundId: selectedSoundId,
         verseMode,
@@ -1874,6 +1873,38 @@ export default function AlarmEditSheet({
                     );
                   })}
                 </View>
+                {selectedWakeUpChecks.length > 0 && (
+                  <View style={{ gap: 10, marginTop: 12 }}>
+                    <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>
+                      Complete in this order, then Bible Verse
+                    </Text>
+                    {selectedWakeUpChecks.map((type, index) => (
+                      <View key={type} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                        <Text style={{ flex: 1, color: colors.foreground, fontFamily: "Inter_500Medium" }}>
+                          {index + 1}. {WAKE_UP_CHECK_OPTIONS.find((item) => item.type === type)?.title}
+                        </Text>
+                        {([-1, 1] as const).map((delta) => {
+                          const disabled = index + delta < 0 || index + delta >= selectedWakeUpChecks.length;
+                          return (
+                            <Pressable key={delta} disabled={disabled}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Move ${type} ${delta === -1 ? "earlier" : "later"}`}
+                              accessibilityState={{ disabled }}
+                              onPress={() => setSelectedWakeUpChecks((current) => moveWakeUpCheck(current, index, delta))}
+                              hitSlop={8} style={{ padding: 8, opacity: disabled ? 0.25 : 1 }}>
+                              <Ionicons name={delta === -1 ? "arrow-up" : "arrow-down"} size={20} color={colors.foreground} />
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    ))}
+                  </View>
+                )}
+                {alarm?.wakeUpCheck && (
+                  <Text style={{ color: colors.mutedForeground, fontSize: 12, lineHeight: 18, marginTop: 10 }}>
+                    Your existing 10-minute follow-up remains enabled separately.
+                  </Text>
+                )}
               </View>
             )}
 

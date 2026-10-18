@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "supabase/functions/**"
+      - ".github/workflows/deploy-edge-functions.yml"
 
 jobs:
   deploy:
@@ -26,5 +27,10 @@ jobs:
 
       - name: Deploy transcribe function
         run: supabase functions deploy transcribe --project-ref ${{ secrets.SUPABASE_PROJECT_ID }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Deploy devotional photo verifier
+        run: supabase functions deploy verify-devotional-photo --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

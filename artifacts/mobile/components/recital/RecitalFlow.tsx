@@ -15,6 +15,8 @@ import { supabase } from "@/lib/supabase";
 import { recordWakeEvent } from "@/lib/wakeHistory";
 import { useActiveVerseBackground } from "@/hooks/useActiveVerseBackground";
 import { claimCompletionOnce } from "@/lib/androidAlarmLogic";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { WakeUpCheckType } from "@/lib/wakeUpChecks";
 
 type Step =
   | "reciteVisible"
@@ -52,6 +54,8 @@ interface RecitalFlowProps {
   onDismiss: () => void;
   onReturnToRinging: () => void;
   onAlarmStop?: () => void;
+  completedWakeUpChecks?: WakeUpCheckType[];
+  keepAlarmRinging?: boolean;
 }
 
 export default function RecitalFlow({
@@ -67,6 +71,8 @@ export default function RecitalFlow({
   onDismiss,
   onReturnToRinging,
   onAlarmStop,
+  completedWakeUpChecks = [],
+  keepAlarmRinging = false,
 }: RecitalFlowProps) {
   const { streak, incrementStreak, alarms } = useAlarms();
   const { promptOnFirstAlarmDismissal, promptOnStreakMilestone } = useRatingRequest();
@@ -97,7 +103,19 @@ export default function RecitalFlow({
     wakeUpCheckCompleted?: boolean;
   }) => {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) return;
+    if (!session?.user) {
+      try {
+        const key = "@bible_wake_guest_check_history";
+        const old = JSON.parse(await AsyncStorage.getItem(key) ?? "[]");
+        await AsyncStorage.setItem(key, JSON.stringify([
+          { alarmId, dismissedAt: new Date().toISOString(), completedWakeUpChecks, recitalSuccess: opts.recitalSuccess ?? null },
+          ...(Array.isArray(old) ? old : []),
+        ].slice(0, 100)));
+      } catch {
+        console.warn("[BibleWake] Could not save local wake-up check history");
+      }
+      return;
+    }
 
     await recordWakeEvent({
       userId: session.user.id,
@@ -106,8 +124,10 @@ export default function RecitalFlow({
       verseRef: verseReference || null,
       verseText: verseText || null,
       verseMode: effectiveVerseMode,
-      wakeUpCheckRequired: isWakeUpFollowUp,
-      wakeUpCheckCompleted: opts.wakeUpCheckCompleted ?? false,
+      wakeUpCheckRequired: isWakeUpFollowUp || completedWakeUpChecks.length > 0,
+      wakeUpCheckCompleted: opts.wakeUpCheckCompleted ?? completedWakeUpChecks.length > 0,
+      wakeUpCheckTypes: completedWakeUpChecks,
+      completedWakeUpChecks,
       wakeUpPhraseAttempts: wakeUpAttemptsRef.current,
       recitalTranscript: recitalResultRef.current?.transcript ?? null,
       recitalAccuracy: recitalResultRef.current?.accuracy ?? null,
@@ -208,6 +228,7 @@ export default function RecitalFlow({
             text={verseText}
             verseMode={effectiveVerseMode}
             onTranscript={handleTranscript}
+            keepAlarmRinging={keepAlarmRinging}
           />
         );
       case "analyzing":

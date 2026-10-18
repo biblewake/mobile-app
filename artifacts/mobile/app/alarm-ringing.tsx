@@ -19,8 +19,8 @@ import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { getSoundById } from "@/constants/alarmSounds";
 import RecitalFlow from "@/components/recital/RecitalFlow";
-import MathChallenge from "@/components/recital/MathChallenge";
-import DevotionalCamera from "@/components/recital/DevotionalCamera";
+import WakeUpCheckFlow from "@/components/recital/WakeUpCheckFlow";
+import { checksForAlarm, checkProgressKey } from "@/lib/wakeUpChecks";
 import { stopNativeAndroidAlarm } from "@/lib/androidAlarmNative";
 import {
   findAlarmByRequestedId,
@@ -102,33 +102,19 @@ export default function AlarmRingingScreen() {
   // and the user already slid to stop at the native level — skip straight to
   // the recital/challenge flow (both "verse" and "normal" alarms need one).
   const fromAlarmKit = params.fromAlarmKit === "true";
-  const hasDevotionalWakeUpCheck =
-    !isWakeUpFollowUp &&
-    alarmType === "verse" &&
-    alarm?.wakeUpCheckTypes?.includes("devotional") === true;
-  const requiresMathWakeUpCheck =
-    !isWakeUpFollowUp &&
-    alarmType === "verse" &&
-    alarm?.wakeUpCheckTypes?.includes("math") === true;
+  const checks = checksForAlarm(alarm ?? {}, isWakeUpFollowUp);
+  const [openedAt] = useState(() => new Date());
+  const progressKey = checkProgressKey(user?.id ?? "guest", params.alarmId, openedAt, isTest);
+  const launchStarted = useRef(false);
   const [phase, setPhase] = useState<
-    "ringing" | "math" | "devotional" | "recital" | "preparing"
+    "ringing" | "checks" | "recital" | "preparing"
   >(fromAlarmKit ? "preparing" : "ringing");
 
   useEffect(() => {
-    if (!fromAlarmKit || !alarm) return;
-    setPhase(
-      hasDevotionalWakeUpCheck
-        ? "devotional"
-        : requiresMathWakeUpCheck
-          ? "math"
-          : "recital",
-    );
-  }, [
-    alarm?.id,
-    fromAlarmKit,
-    hasDevotionalWakeUpCheck,
-    requiresMathWakeUpCheck,
-  ]);
+    if (!fromAlarmKit || !alarm || launchStarted.current) return;
+    launchStarted.current = true;
+    setPhase(checks.length ? "checks" : "recital");
+  }, [alarm?.id, fromAlarmKit, checks.length]);
 
   const soundRef = useRef<AudioPlayer | null>(null);
   const alarmStopRef = useRef(false);
@@ -190,6 +176,25 @@ export default function AlarmRingingScreen() {
     } catch (_) {}
   };
 
+  // PanResponder is created once. Read the current hydrated alarm, not its
+  // initial empty-render closure, when the slide animation finishes.
+  const beginChallenge = useRef<() => Promise<void>>(async () => {});
+  beginChallenge.current = async () => {
+    if (!alarm) return;
+    if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) {
+      thumbX.setValue(0);
+      trackOpacity.setValue(1);
+      return;
+    }
+    setSlid(true);
+    if (checks.length) {
+      setPhase("checks");
+    } else {
+      await stopAlarm();
+      setPhase("recital");
+    }
+  };
+
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => !slid,
@@ -213,22 +218,7 @@ export default function AlarmRingingScreen() {
               useNativeDriver: true,
             }),
           ]).start(() => {
-            void (async () => {
-              if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) {
-                thumbX.setValue(0);
-                trackOpacity.setValue(1);
-                return;
-              }
-              setSlid(true);
-              if (hasDevotionalWakeUpCheck) {
-                setPhase("devotional");
-              } else if (requiresMathWakeUpCheck) {
-                setPhase("math");
-              } else {
-                await stopAlarm();
-                setPhase("recital");
-              }
-            })();
+            void beginChallenge.current();
           });
         } else {
           Animated.spring(thumbX, {
@@ -249,14 +239,17 @@ export default function AlarmRingingScreen() {
       stopAlarm,
       navigateHome: () => router.replace("/(tabs)"),
     });
+    await AsyncStorage.removeItem(progressKey).catch(() => {});
   };
 
   const handleReturnToRinging = async () => {
+    const wasStopped = alarmStopRef.current;
     alarmStopRef.current = false;
     setPhase("ringing");
     setSlid(false);
     thumbX.setValue(0);
     trackOpacity.setValue(1);
+    if (!wasStopped || (Platform.OS === "android" && !isTest)) return;
     try {
       await setAudioModeAsync({
         playsInSilentMode: true,
@@ -282,17 +275,16 @@ export default function AlarmRingingScreen() {
     return <View style={styles.container} />;
   }
 
-  if (phase === "devotional") {
-    if (!alarm) return <View style={styles.container} />;
-    return <DevotionalCamera />;
-  }
-
-  if (phase === "math") {
+  if (phase === "checks") {
     if (!alarm) return <View style={styles.container} />;
     return (
-      <MathChallenge
+      <WakeUpCheckFlow
+        key={progressKey}
+        checks={checks}
         difficulty={alarm.mathDifficulty ?? 2}
-        onSuccess={() => setPhase("recital")}
+        progressKey={progressKey}
+        onComplete={() => setPhase("recital")}
+        onReturnToRinging={handleReturnToRinging}
       />
     );
   }
@@ -308,10 +300,12 @@ export default function AlarmRingingScreen() {
         verseText={alarm?.verseText ?? ""}
         verseVersion={profile?.preferred_translation ?? guestTranslation}
         isTest={params.isTest === "true"}
+        completedWakeUpChecks={checks}
+        keepAlarmRinging={checks.length > 0}
         onDismiss={handleDismiss}
         onReturnToRinging={handleReturnToRinging}
         onAlarmStop={
-          hasDevotionalWakeUpCheck || requiresMathWakeUpCheck
+          checks.length > 0
             ? () => {}
             : stopAlarm
         }

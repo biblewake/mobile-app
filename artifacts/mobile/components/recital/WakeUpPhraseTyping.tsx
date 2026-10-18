@@ -16,27 +16,33 @@ import { getRandomWakeUpPhrase } from "@/lib/wakeUpTyping";
 interface WakeUpPhraseTypingProps {
   onSuccess: () => void;
   onClose: () => void;
+  requireDone?: boolean;
 }
 
-export default function WakeUpPhraseTyping({ onSuccess, onClose }: WakeUpPhraseTypingProps) {
+export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = false }: WakeUpPhraseTypingProps) {
   const insets = useSafeAreaInsets();
   const [typed, setTyped] = useState("");
   const [phrase] = useState(getRandomWakeUpPhrase);
   const inputRef = useRef<TextInput>(null);
   const phraseWords = phrase.split(" ");
+  const completionRef = useRef(false);
+  const completionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const normalize = (text: string) => text.replace(/[‘’]/g, "'").trim().toLowerCase();
+  const matches = normalize(typed) === normalize(phrase);
 
   useEffect(() => {
     const timer = setTimeout(() => inputRef.current?.focus(), 300);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); if (completionTimer.current) clearTimeout(completionTimer.current); };
   }, []);
 
   const typedWords = typed.split(" ");
 
   const handleChange = (text: string) => {
     setTyped(text);
-    if (text.toLowerCase().trim() === phrase.toLowerCase()) {
+    if (!requireDone && normalize(text) === normalize(phrase) && !completionRef.current) {
+      completionRef.current = true;
       Keyboard.dismiss();
-      setTimeout(onSuccess, 300);
+      completionTimer.current = setTimeout(onSuccess, 300);
     }
   };
 
@@ -87,12 +93,39 @@ export default function WakeUpPhraseTyping({ onSuccess, onClose }: WakeUpPhraseT
           autoCapitalize="none"
           spellCheck={false}
           returnKeyType="done"
+          accessibilityLabel="Type the displayed wake-up phrase"
+          contextMenuHidden={requireDone}
+          onSubmitEditing={() => {
+            if (requireDone && matches && !completionRef.current) {
+              completionRef.current = true;
+              Keyboard.dismiss();
+              onSuccess();
+            }
+          }}
         />
         <Pressable style={styles.typeArea} onPress={() => inputRef.current?.focus()}>
           <Text style={styles.typeAreaHint}>
             {typed.length === 0 ? "Tap here and start typing…" : typed}
           </Text>
         </Pressable>
+        {requireDone && (
+          <View style={{ marginTop: "auto", gap: 12, paddingBottom: 24 }}>
+            <Text style={{ color: "white", textAlign: "center", fontSize: 16 }}>
+              {Math.min(typed.length, phrase.length)} / {phrase.length}
+            </Text>
+            <Pressable disabled={!matches || completionRef.current}
+              accessibilityRole="button" accessibilityState={{ disabled: !matches }}
+              onPress={() => {
+                if (!matches || completionRef.current) return;
+                completionRef.current = true;
+                Keyboard.dismiss();
+                onSuccess();
+              }}
+              style={{ backgroundColor: "white", opacity: matches ? 1 : 0.35, borderRadius: 16, padding: 18 }}>
+              <Text style={{ textAlign: "center", fontSize: 18, fontFamily: "Inter_700Bold" }}>Done</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </KeyboardAvoidingView>
   );

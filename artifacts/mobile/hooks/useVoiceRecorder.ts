@@ -53,7 +53,7 @@ export interface UseVoiceRecorderReturn {
   reset: () => void;
 }
 
-export function useVoiceRecorder(): UseVoiceRecorderReturn {
+export function useVoiceRecorder({ keepAlarmRinging = false } = {}): UseVoiceRecorderReturn {
   const recorder = useAudioRecorder(RECORDING_OPTIONS);
   const [state, setState] = useState<VoiceRecorderState>("idle");
   const [metering, setMetering] = useState(0);
@@ -93,6 +93,11 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       await setAudioModeAsync({
         allowsRecording: true,
         playsInSilentMode: true,
+        ...(keepAlarmRinging ? {
+          interruptionMode: "mixWithOthers" as const,
+          shouldRouteThroughEarpiece: false,
+          shouldPlayInBackground: true,
+        } : {}),
       });
 
       const recording = recorder;
@@ -115,7 +120,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       setError("Could not access microphone");
       setState("error");
     }
-  }, [recorder]);
+  }, [recorder, keepAlarmRinging]);
 
   const stop = useCallback(async (): Promise<string | null> => {
     clearMeteringTimer();
@@ -128,6 +133,13 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     try {
       await recording.stop();
     } catch (_) {}
+    if (keepAlarmRinging) {
+      await setAudioModeAsync({
+        allowsRecording: false, playsInSilentMode: true,
+        interruptionMode: "doNotMix", shouldPlayInBackground: true,
+        shouldRouteThroughEarpiece: false,
+      }).catch(() => {});
+    }
 
     const uri = recording.uri;
     if (!uri) {
@@ -178,7 +190,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       setState("error");
       return null;
     }
-  }, []);
+  }, [keepAlarmRinging]);
 
   return { state, metering, error, start, stop, reset };
 }
