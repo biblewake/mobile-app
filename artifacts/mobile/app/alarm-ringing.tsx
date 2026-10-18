@@ -20,6 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getSoundById } from "@/constants/alarmSounds";
 import RecitalFlow from "@/components/recital/RecitalFlow";
 import MathChallenge from "@/components/recital/MathChallenge";
+import DevotionalCamera from "@/components/recital/DevotionalCamera";
 import { stopNativeAndroidAlarm } from "@/lib/androidAlarmNative";
 import {
   findAlarmByRequestedId,
@@ -101,18 +102,33 @@ export default function AlarmRingingScreen() {
   // and the user already slid to stop at the native level — skip straight to
   // the recital/challenge flow (both "verse" and "normal" alarms need one).
   const fromAlarmKit = params.fromAlarmKit === "true";
+  const hasDevotionalWakeUpCheck =
+    !isWakeUpFollowUp &&
+    alarmType === "verse" &&
+    alarm?.wakeUpCheckTypes?.includes("devotional") === true;
   const requiresMathWakeUpCheck =
     !isWakeUpFollowUp &&
     alarmType === "verse" &&
     alarm?.wakeUpCheckTypes?.includes("math") === true;
   const [phase, setPhase] = useState<
-    "ringing" | "math" | "recital" | "preparing"
+    "ringing" | "math" | "devotional" | "recital" | "preparing"
   >(fromAlarmKit ? "preparing" : "ringing");
 
   useEffect(() => {
     if (!fromAlarmKit || !alarm) return;
-    setPhase(requiresMathWakeUpCheck ? "math" : "recital");
-  }, [alarm?.id, fromAlarmKit, requiresMathWakeUpCheck]);
+    setPhase(
+      hasDevotionalWakeUpCheck
+        ? "devotional"
+        : requiresMathWakeUpCheck
+          ? "math"
+          : "recital",
+    );
+  }, [
+    alarm?.id,
+    fromAlarmKit,
+    hasDevotionalWakeUpCheck,
+    requiresMathWakeUpCheck,
+  ]);
 
   const soundRef = useRef<AudioPlayer | null>(null);
   const alarmStopRef = useRef(false);
@@ -204,7 +220,9 @@ export default function AlarmRingingScreen() {
                 return;
               }
               setSlid(true);
-              if (requiresMathWakeUpCheck) {
+              if (hasDevotionalWakeUpCheck) {
+                setPhase("devotional");
+              } else if (requiresMathWakeUpCheck) {
                 setPhase("math");
               } else {
                 await stopAlarm();
@@ -264,6 +282,11 @@ export default function AlarmRingingScreen() {
     return <View style={styles.container} />;
   }
 
+  if (phase === "devotional") {
+    if (!alarm) return <View style={styles.container} />;
+    return <DevotionalCamera />;
+  }
+
   if (phase === "math") {
     if (!alarm) return <View style={styles.container} />;
     return (
@@ -288,7 +311,9 @@ export default function AlarmRingingScreen() {
         onDismiss={handleDismiss}
         onReturnToRinging={handleReturnToRinging}
         onAlarmStop={
-          requiresMathWakeUpCheck ? () => {} : stopAlarm
+          hasDevotionalWakeUpCheck || requiresMathWakeUpCheck
+            ? () => {}
+            : stopAlarm
         }
       />
     );
