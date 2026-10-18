@@ -13,5 +13,6 @@
 - [Remote paywall policy](remote-paywall-policy.md) — the hard paywall should use the user's RevenueCat design, not an app-side recreation.
 - [Wake-up checks and Bible Verse](wake-up-checks.md) — optional checks run before the required Bible Verse challenge; normal alarms remain unchanged.
 - [Expo Audio recording confirmation](expo-audio-recording-state.md) — SDK 57 recorder status can reflect internal state, not actual microphone activity; confirm the native recording flag.
+- [Camera readiness after flipping](camera-readiness-after-flip.md) — SDK 57 iOS readiness fires once per mounted camera view; changing facing alone does not reset that lifecycle.
 - [Math wake-up challenge](math-wakeup-challenge.md) — one addition-or-multiplication problem, six difficulty levels, Easy by default, alarm sound continues through the verse flow.
 - [pnpm React types](pnpm-react-types.md) — missing workspace-visible React types can make valid Expo components appear to lack props under TypeScript 6.
