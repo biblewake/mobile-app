@@ -118,6 +118,7 @@ export default function AlarmRingingScreen() {
 
   const soundRef = useRef<AudioPlayer | null>(null);
   const alarmStopRef = useRef(false);
+  const playbackTaskRef = useRef<Promise<void>>(Promise.resolve());
 
   const thumbX = useRef(new Animated.Value(0)).current;
   const trackOpacity = useRef(new Animated.Value(1)).current;
@@ -126,7 +127,7 @@ export default function AlarmRingingScreen() {
   useEffect(() => {
     let mounted = true;
     const playAlarm = async () => {
-      if (!alarm || retiredFollowUp) return;
+      if (!mounted || !alarm || retiredFollowUp || alarmStopRef.current) return;
       // Android playback is owned by the foreground AlarmService. Starting a
       // second JS audio player here would layer duplicate audio over the service.
       if (Platform.OS === "android" && !isTest) return;
@@ -156,7 +157,9 @@ export default function AlarmRingingScreen() {
         sound.play();
       } catch (_) {}
     };
-    playAlarm();
+    // Serialize session configuration so pausing can await any in-flight
+    // playback setup before the microphone enables recording.
+    playbackTaskRef.current = playbackTaskRef.current.then(playAlarm);
     return () => {
       mounted = false;
       soundRef.current?.pause();
@@ -165,15 +168,21 @@ export default function AlarmRingingScreen() {
     };
   }, [alarm, isTest, retiredFollowUp]);
 
-  const stopAlarm = async () => {
-    if (!isTest) await stopNativeAndroidAlarm().catch(() => {});
-    if (alarmStopRef.current) return;
+  const stopAlarm = async (requirePause = false) => {
     alarmStopRef.current = true;
+    let nativeStopError: unknown;
+    if (!isTest) {
+      await stopNativeAndroidAlarm().catch((error) => { nativeStopError = error; });
+    }
+    await playbackTaskRef.current;
     try {
       soundRef.current?.pause();
       soundRef.current?.remove();
       soundRef.current = null;
-    } catch (_) {}
+    } catch (error) {
+      if (requirePause) throw error;
+    }
+    if (requirePause && nativeStopError) throw nativeStopError;
   };
 
   // PanResponder is created once. Read the current hydrated alarm, not its
@@ -300,14 +309,10 @@ export default function AlarmRingingScreen() {
         verseVersion={profile?.preferred_translation ?? guestTranslation}
         isTest={params.isTest === "true"}
         completedWakeUpChecks={checks}
-        keepAlarmRinging={checks.length > 0}
         onDismiss={handleDismiss}
         onReturnToRinging={handleReturnToRinging}
-        onAlarmStop={
-          checks.length > 0
-            ? () => {}
-            : stopAlarm
-        }
+        onAlarmStop={stopAlarm}
+        onBeforeRecording={() => stopAlarm(true)}
       />
     );
   }

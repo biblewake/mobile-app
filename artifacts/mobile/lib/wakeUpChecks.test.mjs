@@ -115,11 +115,12 @@ test("only an explicit successful server result accepts a photo", () => {
   }
   assert.equal(parsePhotoVerification({ status: "accepted", message: "ok" }, false).status, "unavailable");
 });
-test("ringing flow runs every selected check and suppresses intermediate alarm stops", () => {
+test("ringing flow runs every selected check and retains the verse recording pause", () => {
   const runner = readFileSync(new URL("../app/alarm-ringing.tsx", import.meta.url), "utf8");
   assert.match(runner, /<WakeUpCheckFlow/);
   assert.match(runner, /completedWakeUpChecks=\{checks\}/);
-  assert.match(runner, /checks\.length > 0\s*\? \(\) => \{\}\s*: stopAlarm/);
+  assert.match(runner, /onAlarmStop=\{stopAlarm\}/);
+  assert.doesNotMatch(runner, /keepAlarmRinging/);
   assert.match(runner, /beginChallenge\.current\(\)/);
   const flow = readFileSync(new URL("../components/recital/WakeUpCheckFlow.tsx", import.meta.url), "utf8");
   assert.match(flow, /checks\.slice\(0, next\)/);

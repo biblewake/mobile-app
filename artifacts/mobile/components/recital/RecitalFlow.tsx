@@ -43,9 +43,9 @@ interface RecitalFlowProps {
   isTest?: boolean;
   onDismiss: () => void;
   onReturnToRinging: () => void;
-  onAlarmStop?: () => void;
+  onAlarmStop?: () => void | Promise<void>;
+  onBeforeRecording?: () => void | Promise<void>;
   completedWakeUpChecks?: WakeUpCheckType[];
-  keepAlarmRinging?: boolean;
 }
 
 export default function RecitalFlow({
@@ -60,8 +60,8 @@ export default function RecitalFlow({
   onDismiss,
   onReturnToRinging,
   onAlarmStop,
+  onBeforeRecording,
   completedWakeUpChecks = [],
-  keepAlarmRinging = false,
 }: RecitalFlowProps) {
   const { streak, incrementStreak, alarms } = useAlarms();
   const { promptOnFirstAlarmDismissal, promptOnStreakMilestone } = useRatingRequest();
@@ -198,7 +198,6 @@ export default function RecitalFlow({
             text={verseText}
             verseMode={effectiveVerseMode}
             onContinue={() => {
-              onAlarmStop?.();
               recitalStartRef.current = Date.now();
               setStep("reciteMemory");
             }}
@@ -211,7 +210,7 @@ export default function RecitalFlow({
             text={verseText}
             verseMode={effectiveVerseMode}
             onTranscript={handleTranscript}
-            keepAlarmRinging={keepAlarmRinging}
+            onBeforeRecording={onBeforeRecording ?? onAlarmStop}
           />
         );
       case "analyzing":

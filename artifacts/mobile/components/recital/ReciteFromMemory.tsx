@@ -1,8 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Animated,
+  Alert,
+  AppState,
+  Linking,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -18,7 +22,7 @@ interface ReciteFromMemoryProps {
   text?: string;
   verseMode?: "memory" | "declare";
   onTranscript: (text: string) => void;
-  keepAlarmRinging?: boolean;
+  onBeforeRecording?: () => void | Promise<void>;
 }
 
 export default function ReciteFromMemory({
@@ -26,50 +30,37 @@ export default function ReciteFromMemory({
   text = "",
   verseMode = "memory",
   onTranscript,
-  keepAlarmRinging = false,
+  onBeforeRecording,
 }: ReciteFromMemoryProps) {
   const insets = useSafeAreaInsets();
   const [permission] = useCameraPermissions();
-  const { state, error, start, stop } = useVoiceRecorder({ keepAlarmRinging });
+  const { state, error, hasCapturedAudio, needsSettings, start, stop } = useVoiceRecorder({ beforeStart: onBeforeRecording });
   const dotOpacity = useRef(new Animated.Value(1)).current;
   const dotAnim = useRef<Animated.CompositeAnimation | null>(null);
-  const startedRef = useRef(false);
-  const [startFailed, setStartFailed] = useState(false);
-
-  const tryStart = async (): Promise<boolean> => {
-    setStartFailed(false);
-    try {
-      await start();
-      return true;
-    } catch {
-      setStartFailed(true);
-      return false;
-    }
-  };
+  const submittingRef = useRef(false);
+  const mountedRef = useRef(false);
 
   useEffect(() => {
-    let cancelled = false;
-    const run = async () => {
-      if (startedRef.current) return;
-      startedRef.current = true;
-      await new Promise((r) => setTimeout(r, 400));
-      if (cancelled) return;
-      const ok = await tryStart();
-      if (!ok && !cancelled) {
-        await new Promise((r) => setTimeout(r, 800));
-        if (!cancelled) await tryStart();
-      }
+    mountedRef.current = true;
+    // Cancellable timer also survives React's development effect replay:
+    // don't mark the start as consumed before the timer actually runs.
+    const timer = setTimeout(() => { void start(); }, 400);
+    return () => {
+      mountedRef.current = false;
+      clearTimeout(timer);
     };
-    run();
-    return () => { cancelled = true; };
-  }, []);
+  }, [start]);
 
   useEffect(() => {
-    if (state === "error") {
-      setStartFailed(true);
-    }
+    if (!needsSettings || Platform.OS === "web") return;
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") void start();
+    });
+    return () => subscription.remove();
+  }, [needsSettings, start]);
+
+  useEffect(() => {
     if (state === "recording") {
-      setStartFailed(false);
       dotAnim.current = Animated.loop(
         Animated.sequence([
           Animated.timing(dotOpacity, { toValue: 0.2, duration: 600, useNativeDriver: true }),
@@ -81,28 +72,37 @@ export default function ReciteFromMemory({
       dotAnim.current?.stop();
       dotOpacity.setValue(1);
     }
+    return () => { dotAnim.current?.stop(); };
   }, [state]);
 
   const handleDone = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const transcript = await stop();
-    onTranscript(transcript ?? "");
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      const transcript = await stop();
+      if (mountedRef.current && transcript !== null) onTranscript(transcript);
+    } finally {
+      submittingRef.current = false;
+    }
   };
 
   const handleManualStart = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    startedRef.current = true;
-    await tryStart();
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    await start();
+  };
+
+  const handleSettings = async () => {
+    try {
+      await Linking.openSettings();
+    } catch {
+      Alert.alert("Microphone permission", "Open your device Settings and enable microphone access for Bible Wake, then return to try again.");
+    }
   };
 
   const cameraReady = Platform.OS !== "web" && permission?.granted;
   const isDeclare = verseMode === "declare";
   const isRecording = state === "recording";
-
-  const retryMessage =
-    verseMode === "declare"
-      ? "Read the verse clearly and slowly — match the words shown"
-      : "Speak from memory word for word — try again";
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
@@ -128,9 +128,11 @@ export default function ReciteFromMemory({
           <View style={styles.divider} />
 
           {verseMode === "declare" ? (
-            <Text style={[styles.verseText, isDeclare && styles.declareText]}>
-              {text}
-            </Text>
+            <ScrollView style={styles.verseArea} contentContainerStyle={styles.verseContent}>
+              <Text style={[styles.verseText, styles.declareVerseText, styles.declareText]}>
+                {text}
+              </Text>
+            </ScrollView>
           ) : (
             <View style={styles.skeleton}>
               {[100, 88, 95, 72, 60].map((w, i) => (
@@ -146,16 +148,16 @@ export default function ReciteFromMemory({
                 <Text
                   style={[styles.recordingLabel, isDeclare && styles.declareText]}
                 >
-                  {keepAlarmRinging ? "Recording — alarm still ringing" : "Recording — alarm paused"}
+                  Recording — alarm paused
                 </Text>
               </>
             ) : state === "transcribing" ? (
               <Text style={[styles.waitingLabel, isDeclare && styles.declareText]}>
                 Processing…
               </Text>
-            ) : startFailed || state === "error" ? (
+            ) : state === "error" ? (
               <Text style={[styles.retryHint, isDeclare && styles.declareText]}>
-                {retryMessage}
+                {error}
               </Text>
             ) : (
               <Text style={[styles.waitingLabel, isDeclare && styles.declareText]}>
@@ -170,14 +172,22 @@ export default function ReciteFromMemory({
         <Pressable style={[styles.doneBtn, styles.doneBtnDisabled]}>
           <Text style={styles.doneBtnText}>Processing…</Text>
         </Pressable>
-      ) : startFailed || state === "error" ? (
-        <Pressable style={styles.startRecordBtn} onPress={handleManualStart}>
-          <Text style={styles.startRecordBtnText}>Tap to Start Recording</Text>
+      ) : state === "error" ? (
+        <Pressable
+          style={styles.startRecordBtn}
+          onPress={needsSettings && Platform.OS !== "web" ? handleSettings : hasCapturedAudio ? handleDone : handleManualStart}
+          testID="retry-verse-recording"
+        >
+          <Text style={styles.startRecordBtnText}>
+            {needsSettings && Platform.OS !== "web" ? "Open Settings" : hasCapturedAudio ? "Retry Transcription" : "Retry Recording"}
+          </Text>
         </Pressable>
       ) : (
         <Pressable
           style={[styles.doneBtn, !isRecording && styles.doneBtnDisabled]}
           onPress={isRecording ? handleDone : undefined}
+          disabled={!isRecording}
+          testID="finish-verse-recording"
         >
           <Text style={styles.doneBtnText}>Done</Text>
         </Pressable>
@@ -239,13 +249,23 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
   },
   verseText: {
-    flex: 1,
+    flexGrow: 1,
     fontSize: 18,
     fontFamily: "Inter_400Regular",
     color: "#FFFFFF",
     textAlign: "center",
     lineHeight: 28,
     textAlignVertical: "center",
+  },
+  verseArea: {
+    flex: 1,
+  },
+  verseContent: {
+    flexGrow: 1,
+  },
+  declareVerseText: {
+    fontSize: 24,
+    lineHeight: 34,
   },
   skeleton: {
     flex: 1,
@@ -283,6 +303,7 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.45)",
   },
   retryHint: {
+    flexShrink: 1,
     fontSize: 13,
     fontFamily: "Inter_400Regular",
     color: "rgba(255,100,100,0.9)",
