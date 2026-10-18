@@ -3,11 +3,13 @@ name: Wake-up checks and Bible Verse
 description: Product rule for optional challenges preceding the core Bible Verse alarm challenge.
 ---
 
-Optional wake-up checks (Typing, Math, and Devotional) supplement Bible Verse alarms; they do not replace the required Bible Verse challenge. The alarm must continue sounding through each check and the verse flow until final dismissal. Devotional photo verification checks whether an image appears to show an open Bible or visible scripture, without matching a specific passage. Object Hunt is excluded. Existing normal alarms remain unchanged.
+Optional wake-up checks (Typing, Math, and Devotional) supplement Bible Verse alarms; they do not replace the required Bible Verse challenge. The alarm continues sounding during wake-up checks, but must pause for verse recording. Recording starts automatically on entry for both Declare and Memorize, shows “Recording — alarm paused” and Done, then proceeds to verification. Devotional photo verification checks whether an image appears to show an open Bible or visible scripture, without matching a specific passage. Object Hunt is excluded. Existing normal alarms remain unchanged.
 
 **Why:** The user wants the Bible Verse recital/declaration to remain the main dismissal mission, with extra checks as preparation before it, and the alarm to keep ringing through the challenge flow. Object Hunt was removed from the requested options. The user confirmed Devotional verification does not need to match a specific scripture passage.
 
-**How to apply:** Offer optional wake-up checks only for Bible Verse alarms, run selected checks first, keep alarm playback active during them and the Bible Verse flow, and stop it only on final dismissal. For Devotional, verify visible Bible/scripture imagery only; do not compare exact text.
+**How to apply:** Offer optional wake-up checks only for Bible Verse alarms and run selected checks first with playback active. Preserve the established automatic verse-recording flow and pause alarm audio during recording; do not extend continuous check playback into recording. For Devotional, verify visible Bible/scripture imagery only; do not compare exact text.
+
+**Why the recording exception matters:** The user explicitly corrected the continuous-playback interpretation: recital functionality should remain unchanged, apart from Declare's white background, black border/text, and the requested larger verse text. Do not redesign that flow when changing wake-up checks.
 
 The user wants the legacy ten-minute follow-up completely removed. Keep only the new immediate wake-up checks. Do not infer an immediate Typing selection from legacy-backfilled data alone.
 
