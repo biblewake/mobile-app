@@ -11,19 +11,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-const WAKE_UP_PHRASES = [
-  "I am awake and ready",
-  "Rise and shine today",
-  "Good morning world",
-  "Today is a new day",
-  "I choose to wake up",
-];
-
-function getPhraseForToday(): string {
-  const idx = new Date().getDate() % WAKE_UP_PHRASES.length;
-  return WAKE_UP_PHRASES[idx];
-}
+import { getRandomWakeUpPhrase } from "@/lib/wakeUpTyping";
 
 interface WakeUpPhraseTypingProps {
   onSuccess: () => void;
@@ -33,8 +21,8 @@ interface WakeUpPhraseTypingProps {
 export default function WakeUpPhraseTyping({ onSuccess, onClose }: WakeUpPhraseTypingProps) {
   const insets = useSafeAreaInsets();
   const [typed, setTyped] = useState("");
+  const [phrase] = useState(getRandomWakeUpPhrase);
   const inputRef = useRef<TextInput>(null);
-  const phrase = getPhraseForToday();
   const phraseWords = phrase.split(" ");
 
   useEffect(() => {
@@ -143,7 +131,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   phraseWord: {
-    fontSize: 28,
+    fontSize: 32,
     fontFamily: "Inter_700Bold",
     color: "rgba(255,255,255,0.3)",
   },
@@ -154,7 +142,7 @@ const styles = StyleSheet.create({
     color: "#FF3B30",
   },
   phraseSpace: {
-    fontSize: 28,
+    fontSize: 32,
     color: "transparent",
   },
   hiddenInput: {
