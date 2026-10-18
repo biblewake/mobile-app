@@ -49,6 +49,7 @@ export interface Alarm {
   alarmType?: "verse" | "normal";
   scheduleType?: "scheduled" | "one-time";
   wakeUpCheck?: boolean;
+  wakeUpCheckTypes?: WakeUpCheckType[];
   soundId?: string;
   verseMode?: "memory" | "declare";
   /** Supabase ID (uuid) — present when authenticated */
@@ -56,6 +57,8 @@ export interface Alarm {
   /** Linked background image id */
   verseBackgroundImageId?: string | null;
 }
+
+export type WakeUpCheckType = "typing" | "math" | "devotional";
 
 const STORAGE_KEY = "@bible_wake_alarms";
 const STREAK_KEY = "@bible_wake_streak";
@@ -154,6 +157,23 @@ const AlarmContext = createContext<AlarmContextType>({
 
 /** Map a Supabase alarms row → local Alarm type */
 function rowToAlarm(row: Record<string, unknown>): Alarm {
+  const supportedWakeUpCheckTypes: WakeUpCheckType[] = [
+    "typing",
+    "math",
+    "devotional",
+  ];
+  const wakeUpCheckTypes: WakeUpCheckType[] = Array.isArray(
+    row.wake_up_check_types,
+  )
+    ? row.wake_up_check_types.filter(
+        (type: unknown): type is WakeUpCheckType =>
+          typeof type === "string" &&
+          supportedWakeUpCheckTypes.includes(type as WakeUpCheckType),
+      )
+    : (row.wake_up_check as boolean)
+      ? ["typing"]
+      : [];
+
   return {
     id: (row.id as string) ?? generateId(),
     supabaseId: row.id as string,
@@ -167,7 +187,8 @@ function rowToAlarm(row: Record<string, unknown>): Alarm {
     enabled: (row.enabled as boolean) ?? true,
     alarmType: (row.alarm_type as "verse" | "normal") ?? "verse",
     scheduleType: (row.schedule_type as "scheduled" | "one-time") ?? "scheduled",
-    wakeUpCheck: (row.wake_up_check as boolean) ?? false,
+    wakeUpCheck: wakeUpCheckTypes.includes("typing"),
+    wakeUpCheckTypes,
     soundId: (row.sound_id as string | null) ?? undefined,
     verseMode: (row.verse_mode as "memory" | "declare" | null) ?? undefined,
     verseBackgroundImageId: (row.verse_background_image_id as string | null) ?? null,
@@ -176,6 +197,9 @@ function rowToAlarm(row: Record<string, unknown>): Alarm {
 
 /** Map a local Alarm → Supabase insert/update payload */
 function alarmToRow(alarm: Omit<Alarm, "id">, userId: string) {
+  const wakeUpCheckTypes =
+    alarm.wakeUpCheckTypes ?? (alarm.wakeUpCheck ? ["typing"] : []);
+
   return {
     user_id: userId,
     name: alarm.name ?? null,
@@ -190,7 +214,8 @@ function alarmToRow(alarm: Omit<Alarm, "id">, userId: string) {
     verse_text: alarm.verseText ?? null,
     verse_mode: alarm.verseMode ?? null,
     sound_id: alarm.soundId ?? null,
-    wake_up_check: alarm.wakeUpCheck ?? false,
+    wake_up_check: wakeUpCheckTypes.includes("typing"),
+    wake_up_check_types: wakeUpCheckTypes,
     verse_background_image_id: alarm.verseBackgroundImageId ?? null,
   };
 }
@@ -727,7 +752,16 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         if ("verseText" in updates) patch.verse_text = updates.verseText;
         if ("verseMode" in updates) patch.verse_mode = updates.verseMode;
         if ("soundId" in updates) patch.sound_id = updates.soundId;
-        if ("wakeUpCheck" in updates) patch.wake_up_check = updates.wakeUpCheck;
+        if ("wakeUpCheckTypes" in updates) {
+          const wakeUpCheckTypes = updates.wakeUpCheckTypes ?? [];
+          patch.wake_up_check_types = wakeUpCheckTypes;
+          patch.wake_up_check = wakeUpCheckTypes.includes("typing");
+        } else if ("wakeUpCheck" in updates) {
+          patch.wake_up_check = updates.wakeUpCheck;
+          patch.wake_up_check_types = updates.wakeUpCheck
+            ? ["typing"]
+            : [];
+        }
         if ("verseBackgroundImageId" in updates)
           patch.verse_background_image_id = updates.verseBackgroundImageId;
 

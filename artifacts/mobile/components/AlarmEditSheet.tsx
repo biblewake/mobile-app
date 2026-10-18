@@ -24,7 +24,7 @@ import { Haptics } from "@/lib/haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { useColors } from "@/hooks/useColors";
-import { Alarm } from "@/context/AlarmContext";
+import { Alarm, WakeUpCheckType } from "@/context/AlarmContext";
 import { BibleVerse, BIBLE_VERSES } from "@/constants/verses";
 import {
   ALARM_SOUNDS,
@@ -46,6 +46,31 @@ const USE_NATIVE_DRIVER = Platform.OS !== "web";
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
+const WAKE_UP_CHECK_OPTIONS: {
+  type: WakeUpCheckType;
+  title: string;
+  description: string;
+  icon: "create-outline" | "calculator-outline" | "camera-outline";
+}[] = [
+  {
+    type: "typing",
+    title: "Typing",
+    description: "Type a phrase",
+    icon: "create-outline",
+  },
+  {
+    type: "math",
+    title: "Math",
+    description: "Solve a math problem",
+    icon: "calculator-outline",
+  },
+  {
+    type: "devotional",
+    title: "Devotional",
+    description: "Photograph a Bible passage",
+    icon: "camera-outline",
+  },
+];
 const AMPM = ["AM", "PM"];
 const ITEM_HEIGHT = 56;
 const VISIBLE_ITEMS = 5;
@@ -273,7 +298,9 @@ export default function AlarmEditSheet({
   const [scheduleType, setScheduleType] = useState<"scheduled" | "one-time">(
     "scheduled",
   );
-  const [wakeUpCheck, setWakeUpCheck] = useState(false);
+  const [selectedWakeUpChecks, setSelectedWakeUpChecks] = useState<
+    WakeUpCheckType[]
+  >([]);
   const [alarmType, setAlarmType] = useState<"verse" | "normal">(
     propAlarmType ?? "verse",
   );
@@ -322,7 +349,10 @@ export default function AlarmEditSheet({
         const found = BIBLE_VERSES.find((v) => v.ref === alarm.verseRef);
         if (found) setVerse(found);
         setScheduleType(alarm.scheduleType ?? "scheduled");
-        setWakeUpCheck(alarm.wakeUpCheck ?? false);
+        setSelectedWakeUpChecks(
+          alarm.wakeUpCheckTypes ??
+            (alarm.wakeUpCheck ? ["typing"] : []),
+        );
         setAlarmType(alarm.alarmType ?? propAlarmType ?? "verse");
         setSelectedSoundId(alarm.soundId);
         setVerseMode(alarm.verseMode);
@@ -334,7 +364,7 @@ export default function AlarmEditSheet({
         setName("Morning Alarm");
         setVerse(BIBLE_VERSES[0]);
         setScheduleType("scheduled");
-        setWakeUpCheck(false);
+        setSelectedWakeUpChecks([]);
         setAlarmType(propAlarmType ?? "verse");
         setSelectedSoundId(undefined);
       }
@@ -490,6 +520,15 @@ export default function AlarmEditSheet({
     setDays(next);
   };
 
+  const toggleWakeUpCheck = (type: WakeUpCheckType) => {
+    Haptics.selectionAsync();
+    setSelectedWakeUpChecks((current) =>
+      current.includes(type)
+        ? current.filter((selected) => selected !== type)
+        : [...current, type],
+    );
+  };
+
   const handleCancel = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
     onClose();
@@ -510,7 +549,8 @@ export default function AlarmEditSheet({
         enabled: alarm?.enabled ?? true,
         alarmType,
         scheduleType,
-        wakeUpCheck,
+        wakeUpCheck: selectedWakeUpChecks.includes("typing"),
+        wakeUpCheckTypes: selectedWakeUpChecks,
         soundId: selectedSoundId,
         verseMode,
       });
@@ -1501,6 +1541,116 @@ export default function AlarmEditSheet({
               </View>
             )}
 
+            {alarmType === "verse" && (
+              <View style={styles.section}>
+                <View style={styles.wakeUpHeader}>
+                  <Text
+                    style={[
+                      styles.wakeUpTitle,
+                      { color: colors.foreground },
+                    ]}
+                  >
+                    Wake-up check
+                  </Text>
+                  <Pressable
+                    onPress={() =>
+                      Alert.alert(
+                        "Wake-up check",
+                        "A wake-up check is an optional challenge you complete before the required Bible Verse recital. You can select more than one.",
+                      )
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel="About wake-up checks"
+                    testID="wake-up-check-info"
+                    hitSlop={8}
+                    style={styles.wakeUpInfoButton}
+                  >
+                    <Ionicons
+                      name="information-circle-outline"
+                      size={17}
+                      color={colors.mutedForeground}
+                    />
+                  </Pressable>
+                </View>
+                <View style={styles.wakeUpOptions}>
+                  {WAKE_UP_CHECK_OPTIONS.map((option) => {
+                    const selected = selectedWakeUpChecks.includes(option.type);
+                    const iconColor =
+                      option.type === "typing"
+                        ? colors.blue
+                        : option.type === "math"
+                          ? colors.accent
+                          : colors.success;
+                    return (
+                      <Pressable
+                        key={option.type}
+                        style={[
+                          styles.card,
+                          styles.rowCard,
+                          styles.wakeUpOption,
+                          {
+                            borderColor: selected
+                              ? colors.accent
+                              : colors.border,
+                            backgroundColor: selected
+                              ? colors.secondary
+                              : colors.card,
+                          },
+                        ]}
+                        onPress={() => toggleWakeUpCheck(option.type)}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: selected }}
+                        accessibilityLabel={`${option.title}: ${option.description}`}
+                        testID={`wake-up-check-${option.type}`}
+                      >
+                        <View
+                          style={[
+                            styles.rowIconBg,
+                            { backgroundColor: `${iconColor}18` },
+                          ]}
+                        >
+                          <Ionicons
+                            name={option.icon}
+                            size={18}
+                            color={iconColor}
+                          />
+                        </View>
+                        <View style={styles.wakeUpOptionText}>
+                          <Text
+                            style={[
+                              styles.rowLabel,
+                              { color: colors.foreground },
+                            ]}
+                          >
+                            {option.title}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.wakeUpDescription,
+                              { color: colors.mutedForeground },
+                            ]}
+                          >
+                            {option.description}
+                          </Text>
+                        </View>
+                        <Ionicons
+                          name={
+                            selected
+                              ? "checkmark-circle"
+                              : "ellipse-outline"
+                          }
+                          size={20}
+                          color={
+                            selected ? colors.accent : colors.mutedForeground
+                          }
+                        />
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
             <View style={styles.section}>
               <Text
                 style={[styles.sectionLabel, { color: colors.mutedForeground }]}
@@ -1735,6 +1885,34 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 8,
+  },
+  wakeUpHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  wakeUpTitle: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+  },
+  wakeUpInfoButton: {
+    marginLeft: 6,
+    padding: 2,
+  },
+  wakeUpOptions: {
+    gap: 8,
+  },
+  wakeUpOption: {
+    borderWidth: 1,
+    paddingVertical: 12,
+  },
+  wakeUpOptionText: {
+    flex: 1,
+    gap: 3,
+  },
+  wakeUpDescription: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
   },
   card: {
     backgroundColor: "#FFFFFF",
