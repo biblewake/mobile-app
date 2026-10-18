@@ -445,7 +445,6 @@ export default function SettingsScreen() {
                 pathname: "/alarm-ringing",
                 params: {
                   alarmId: firstActive.id,
-                  type: firstActive.wakeUpCheck ? "wakeup" : "verse",
                   isTest: "true",
                 },
               });

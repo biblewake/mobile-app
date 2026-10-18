@@ -588,7 +588,7 @@ export default function AlarmEditSheet({
         enabled: alarm?.enabled ?? true,
         alarmType,
         scheduleType,
-        ...wakeUpCheckSettingsForSave(alarm, alarmType, selectedWakeUpChecks),
+        ...wakeUpCheckSettingsForSave(alarmType, selectedWakeUpChecks),
         mathDifficulty,
         soundId: selectedSoundId,
         verseMode,
@@ -1899,11 +1899,6 @@ export default function AlarmEditSheet({
                       </View>
                     ))}
                   </View>
-                )}
-                {alarm?.wakeUpCheck && (
-                  <Text style={{ color: colors.mutedForeground, fontSize: 12, lineHeight: 18, marginTop: 10 }}>
-                    Your existing 10-minute follow-up remains enabled separately.
-                  </Text>
                 )}
               </View>
             )}

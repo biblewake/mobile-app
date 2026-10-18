@@ -9,8 +9,8 @@ Optional wake-up checks (Typing, Math, and Devotional) supplement Bible Verse al
 
 **How to apply:** Offer optional wake-up checks only for Bible Verse alarms, run selected checks first, keep alarm playback active during them and the Bible Verse flow, and stop it only on final dismissal. For Devotional, verify visible Bible/scripture imagery only; do not compare exact text.
 
-Legacy ten-minute follow-ups must remain separate from immediate wake-up checks and survive migrations and unrelated alarm edits. Do not infer an immediate Typing selection from legacy-backfilled data alone.
+The user wants the legacy ten-minute follow-up completely removed. Keep only the new immediate wake-up checks. Do not infer an immediate Typing selection from legacy-backfilled data alone.
 
-**Why:** Earlier schema backfills copied the legacy follow-up flag into a Typing array. Treating that array as explicit user intent would silently replace an existing scheduled follow-up.
+**Why:** The user explicitly changed the earlier preservation rule and asked to remove the legacy follow-up. Earlier schema backfills copied that flag into a Typing array, which is not proof of an intentional immediate check.
 
-**How to apply:** Preserve the follow-up flag independently and record explicit user intent for immediate checks. Ambiguous historical data should retain legacy behavior until the user deliberately selects immediate checks.
+**How to apply:** Never schedule a separate follow-up. Keep deliberately selected immediate checks and their order; discard legacy-only settings rather than converting them into an immediate Typing requirement.

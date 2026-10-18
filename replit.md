@@ -5,7 +5,7 @@ _Replace the heading above with the project's name, and this line with one sente
 ## Run & Operate
 
 - Devotional photo verification rollout: see `docs/devotional-photo-verification.md`.
-  Apply wake-up-check migrations 005–007 to the existing Supabase project and
+  Apply wake-up-check migrations 005–008 to the existing Supabase project and
   deploy `verify-devotional-photo --no-verify-jwt` before releasing the mobile
   changes. The handler validates Supabase sessions itself and reuses the
   existing Supabase `OPENAI_API_KEY`; no photo bucket is used. A new native

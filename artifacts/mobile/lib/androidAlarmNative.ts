@@ -7,7 +7,7 @@ interface AndroidAlarmNativeModule {
     id: string,
     alarmId: string,
     at: number,
-    type: "verse" | "wakeup",
+    type: "verse",
     soundName: string,
     vibrate: boolean,
     weekday?: number,
@@ -39,7 +39,7 @@ export async function scheduleNativeAndroidAlarm(input: {
   id: string;
   alarmId: string;
   at: Date;
-  type?: "verse" | "wakeup";
+  type?: "verse";
   soundName?: string;
   vibrate?: boolean;
   weekday?: number;

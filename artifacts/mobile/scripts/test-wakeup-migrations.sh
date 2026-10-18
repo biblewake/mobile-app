@@ -88,5 +88,24 @@ begin
   exception when check_violation then null;
   end;
 end $$;
+-- Retiring the feature must clear only legacy-derived checks, never an
+-- explicitly selected immediate Typing mission or an ordered combination.
+insert into public.alarms (id, alarm_type, wake_up_check, wake_up_check_types, wake_up_checks_configured)
+values ('retired-only', 'verse', true, array['typing'], false);
+\i artifacts/mobile/supabase/migrations/008_remove_legacy_follow_up.sql
+\i artifacts/mobile/supabase/migrations/008_remove_legacy_follow_up.sql
+do $$
+begin
+  if exists (select 1 from public.alarms where wake_up_check is true)
+    then raise exception 'Retired follow-up still enabled'; end if;
+  if (select wake_up_check_types from public.alarms where id = 'retired-only') <> '{}'::text[]
+    then raise exception 'Legacy-only data became an immediate check'; end if;
+  if (select wake_up_check_types from public.alarms where id = 'legacy-verse') <> array['typing']
+    then raise exception 'Explicit immediate Typing was removed'; end if;
+  if (select wake_up_check_types from public.alarms where id = 'explicit-math') <> array['math','typing']
+    then raise exception 'Immediate checks or their order changed'; end if;
+  if (select count(*) from public.wake_history) <> 1
+    then raise exception 'Historical wake events changed'; end if;
+end $$;
 SQL
 echo "Wake-up-check migration regression checks passed."

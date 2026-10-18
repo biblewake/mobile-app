@@ -373,7 +373,6 @@ export default function OnboardingNavigator() {
         enabled: true,
         alarmType: verse ? "verse" : "normal",
         scheduleType: "scheduled",
-        wakeUpCheck: false,
         soundId,
         verseMode: verse ? verseMode : undefined,
       });

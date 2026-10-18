@@ -29,12 +29,13 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AlarmProvider } from "@/context/AlarmContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
-import { ensureAndroidAlarmChannel } from "@/lib/alarmScheduler";
+import { ensureAndroidAlarmChannel, cancelRetiredFollowUpNotifications } from "@/lib/alarmScheduler";
+import { isRetiredAlarmEvent } from "@/lib/wakeUpChecks";
 import {
   registerBackgroundAlarmTask,
   rescheduleAllAlarms,
 } from "@/lib/backgroundAlarmCheck";
-import { getLaunchPayload, initAlarmKit } from "@/lib/alarmKitScheduler";
+import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFollowUps } from "@/lib/alarmKitScheduler";
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { initMixpanel } from "@/lib/mixpanel";
 import { isFreeTrialActive, resolveAccessDestination } from "@/lib/accessGate";
@@ -229,6 +230,12 @@ function RootLayoutNav() {
   // unrelated to an alarm action.
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
   useEffect(() => {
+    void cancelRetiredFollowUpNotifications().catch((error) => {
+      console.warn("[BibleWake] Could not clean up retired follow-up notifications:", error);
+    });
+  }, []);
+
+  useEffect(() => {
     if (Platform.OS !== "ios") return;
     // expo-alarm-kit is a custom native module — not available in Expo Go.
     // Calling require("expo-alarm-kit") in Expo Go fires a [GlobalHandler] FATAL
@@ -236,18 +243,12 @@ function RootLayoutNav() {
     // Go's require machinery also notifies ErrorUtils before the catch runs.
     if (isExpoGo) return;
 
-    initAlarmKit().catch((e) => {
+    initAlarmKit().then(cancelRetiredAlarmKitFollowUps).catch((e) => {
       if (__DEV__) console.warn("[AlarmKit] init failed:", e);
     });
 
     const handleForeground = () => {
-      // Read the AlarmKit payload FIRST — before any reschedule.
-      // If this foreground was triggered by an AlarmKit dismiss/snooze, we must
-      // NOT call rescheduleAllAlarms(): that would cancel + recreate the pending
-      // _wakeup secondary alarm (scheduled 10 min after the main alarm) and push
-      // it to the next day's occurrence instead of the current 10-minute window.
-      // When no AlarmKit payload is present (regular foreground after background),
-      // rescheduleAllAlarms() guards against OS alarm purge after device reboot.
+      // Read delivery first; normal foregrounds restore the main schedules.
       const payload = getLaunchPayload();
 
       if (!payload?.alarmId) {
@@ -255,18 +256,16 @@ function RootLayoutNav() {
         return;
       }
 
-      // Wake-up check secondary alarms have the suffix "_wakeup" on their ID.
-      // Strip it to recover the base alarm ID for the context lookup, and pass
-      // type:"wakeup" so alarm-ringing.tsx shows the phrase-typing challenge.
       const rawId = payload.alarmId as string;
-      const isWakeUp = rawId.endsWith("_wakeup");
-      const baseAlarmId = isWakeUp ? rawId.slice(0, -"_wakeup".length) : rawId;
+      if (isRetiredAlarmEvent({ alarmId: rawId })) {
+        void cancelAlarmKit(rawId);
+        return;
+      }
       router.push({
         pathname: "/alarm-ringing",
         params: {
-          alarmId: baseAlarmId,
+          alarmId: rawId,
           fromAlarmKit: "true",
-          ...(isWakeUp ? { type: "wakeup" } : {}),
         },
       });
     };
@@ -300,6 +299,7 @@ function RootLayoutNav() {
           alarmId?: string;
           type?: string;
         };
+        if (isRetiredAlarmEvent(data)) return;
         if (data?.alarmId) {
           router.push({
             pathname: "/alarm-ringing",
@@ -327,6 +327,7 @@ function RootLayoutNav() {
         };
         // On iOS, alarm navigation is handled by AlarmKit payload; skip here.
         if (Platform.OS === "ios" && data?.alarmId) return;
+        if (isRetiredAlarmEvent(data)) return;
         if (data?.alarmId) {
           router.push({
             pathname: "/alarm-ringing",

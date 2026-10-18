@@ -139,58 +139,6 @@ export async function persistAlarmKitAuthStatus(
   }
 }
 
-// ── Pending wake-up-check window tracking ───────────────────────────────────
-// Tracks, per alarm ID, the epoch at which its scheduled "_wakeup" secondary
-// alarm is due to fire. Used by rescheduleAllAlarms() (backgroundAlarmCheck.ts)
-// to detect "we're currently in the 10-minute gap between this alarm's main
-// ring and its pending wake-up check" and skip touching that alarm this cycle
-// — recomputing/overwriting it here would push the pending follow-up to the
-// next occurrence instead of leaving today's one alone.
-
-const PENDING_WAKEUP_KEY = "@bible_wake_pending_wakeup_epochs_ios";
-
-async function loadPendingWakeups(): Promise<Record<string, number>> {
-  try {
-    const raw = await AsyncStorage.getItem(PENDING_WAKEUP_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-async function savePendingWakeups(map: Record<string, number>): Promise<void> {
-  try {
-    await AsyncStorage.setItem(PENDING_WAKEUP_KEY, JSON.stringify(map));
-  } catch {}
-}
-
-/** Remove any tracked pending wake-up window for this alarm (used on cancel). */
-export async function clearPendingWakeUpWindow(alarmId: string): Promise<void> {
-  const map = await loadPendingWakeups();
-  if (map[alarmId] !== undefined) {
-    delete map[alarmId];
-    await savePendingWakeups(map);
-  }
-}
-
-/**
- * True when `alarmId`'s main alarm has already fired today and its
- * secondary wake-up-check alarm (10 min later) is still pending.
- */
-export async function isWithinPendingWakeUpWindow(alarmId: string): Promise<boolean> {
-  const map = await loadPendingWakeups();
-  const wakeupEpoch = map[alarmId];
-  if (wakeupEpoch === undefined) return false;
-  const nowEpoch = Math.floor(Date.now() / 1000);
-  const mainEpoch = wakeupEpoch - 600;
-  if (nowEpoch >= mainEpoch && nowEpoch < wakeupEpoch) return true;
-  if (nowEpoch >= wakeupEpoch) {
-    delete map[alarmId];
-    await savePendingWakeups(map);
-  }
-  return false;
-}
-
 // ── Lazy require guard ────────────────────────────────────────────────────────
 // expo-alarm-kit is iOS-only. Using require() keeps the module from being
 // evaluated on Android/web and avoids a hard import that would fail on those
@@ -383,10 +331,6 @@ export async function scheduleAlarmKit(
     if (alarm.days[i]) weekdays.push(i + 1);
   }
 
-  // Track the concrete next fire epoch for both branches so the wake-up
-  // secondary alarm can be anchored exactly 10 minutes after the main alarm.
-  let mainTargetEpoch: number | null = null;
-
   try {
     if (isRepeating) {
       const ok = await ak.scheduleRepeatingAlarm({
@@ -402,10 +346,6 @@ export async function scheduleAlarmKit(
         snoozePayload: alarm.id,
       });
       if (!ok) return "error";
-      // Compute next concrete occurrence respecting the active weekdays so the
-      // wake-up check fires exactly 10 min after the real next ring, not at a
-      // wall-clock time that could precede the main alarm on non-active days.
-      mainTargetEpoch = Math.floor(nextRepeatingOccurrence(hour24, alarm.minute, weekdays).getTime() / 1000);
     } else {
       const now = new Date();
       const target = new Date();
@@ -424,66 +364,25 @@ export async function scheduleAlarmKit(
         snoozePayload: alarm.id,
       });
       if (!ok) return "error";
-      mainTargetEpoch = Math.floor(target.getTime() / 1000);
     }
   } catch {
     return "error";
   }
 
-  // Schedule a secondary wake-up check alarm exactly 10 minutes after the main
-  // alarm's next fire time.  Uses a concrete epoch derived from mainTargetEpoch
-  // so it always fires after the main alarm, on the same day, regardless of
-  // whether the main alarm is one-time or repeating.
-  if (alarm.wakeUpCheck && mainTargetEpoch !== null) {
-    const wakeupId = `${alarm.id}_wakeup`;
-    const wakeupEpoch = mainTargetEpoch + 600;
-    ak.scheduleAlarm({
-      id: wakeupId,
-      epochSeconds: wakeupEpoch,
-      title: "Bible Wake",
-      soundName,
-      launchAppOnDismiss: true,
-      launchAppOnSnooze: true,
-      dismissPayload: wakeupId,
-      snoozePayload: wakeupId,
-    })
-      .then(async (ok) => {
-        if (!ok) return;
-        const pending = await loadPendingWakeups();
-        pending[alarm.id] = wakeupEpoch;
-        await savePendingWakeups(pending);
-      })
-      .catch(() => {});
-  } else {
-    clearPendingWakeUpWindow(alarm.id).catch(() => {});
-  }
-
   return "ok";
 }
 
-/**
- * Finds the next concrete Date on which a repeating alarm would fire, given
- * a 24-hour time and a set of iOS weekdays (1=Sunday … 7=Saturday).
- * Searches up to 7 days ahead to find the next valid day.
- */
-function nextRepeatingOccurrence(hour24: number, minute: number, weekdays: number[]): Date {
-  const now = new Date();
-  for (let daysAhead = 0; daysAhead <= 7; daysAhead++) {
-    const candidate = new Date();
-    candidate.setHours(hour24, minute, 0, 0);
-    candidate.setDate(candidate.getDate() + daysAhead);
-    // JS getDay(): 0=Sunday…6=Saturday → iOS weekday: 1=Sunday…7=Saturday
-    const iosDay = candidate.getDay() + 1;
-    if (weekdays.includes(iosDay) && candidate > now) {
-      return candidate;
+/** Remove only retired follow-ups, including ones whose app records are gone. */
+export async function cancelRetiredAlarmKitFollowUps(): Promise<void> {
+  const ak = getAk();
+  if (!ak || !ensureConfigured()) return;
+  const retired = ak.getAllAlarms().filter((id) => id.endsWith("_wakeup"));
+  for (const id of retired) {
+    if (!(await ak.cancelAlarm(id)) && ak.getAllAlarms().includes(id)) {
+      throw new Error("Could not cancel a retired follow-up alarm");
     }
   }
-  // Fallback: one week from now at the same time (shouldn't be reached when
-  // weekdays is non-empty, but avoids an undefined return).
-  const fallback = new Date();
-  fallback.setHours(hour24, minute, 0, 0);
-  fallback.setDate(fallback.getDate() + 7);
-  return fallback;
+  await AsyncStorage.removeItem("@bible_wake_pending_wakeup_epochs_ios");
 }
 
 /**

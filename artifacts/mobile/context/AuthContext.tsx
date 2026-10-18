@@ -30,6 +30,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { wakeUpCheckRowSettings } from "@/lib/wakeUpChecks";
 import { syncOnboardingAnswers } from "@/services/onboardingSync";
 import { mpIdentify, mpReset } from "@/lib/mixpanel";
 import { createGoogleOAuthOptions } from "@/lib/authFlow";
@@ -180,6 +181,7 @@ async function migrateLocalDataToSupabase(userId: string): Promise<void> {
         scheduleType?: string;
         wakeUpCheck?: boolean;
         wakeUpCheckTypes?: ("typing" | "math" | "devotional")[];
+        wakeUpChecksConfigured?: boolean;
         mathDifficulty?: number;
         soundId?: string;
         verseMode?: string;
@@ -205,14 +207,12 @@ async function migrateLocalDataToSupabase(userId: string): Promise<void> {
           verse_text: a.verseText ?? null,
           verse_mode: (a.verseMode ?? null) as "memory" | "declare" | null,
           sound_id: a.soundId ?? null,
-          wake_up_check:
-            a.wakeUpCheckTypes?.includes("typing") ?? a.wakeUpCheck ?? false,
-          wake_up_check_types:
-            a.wakeUpCheckTypes ?? (a.wakeUpCheck ? ["typing"] : []),
+          ...wakeUpCheckRowSettings(a),
           math_difficulty: a.mathDifficulty ?? 2,
         }));
 
-        await supabase.from("alarms").insert(rows);
+        const { error } = await supabase.from("alarms").insert(rows);
+        if (error) throw error;
       }
     }
 

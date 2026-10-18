@@ -54,6 +54,11 @@ import android.content.Context
 import android.content.Intent
 class AlarmReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
+    val occurrenceId = intent.getStringExtra("occurrenceId") ?: ""
+    if (intent.getStringExtra("type") == "wakeup" || occurrenceId.endsWith(":wakeup") || occurrenceId.endsWith("_wakeup")) {
+      AlarmScheduler.cancelRetiredFollowUps(context)
+      return
+    }
     AlarmScheduler.rescheduleRepeating(context, intent)
     val service = Intent(context, AlarmService::class.java).apply { putExtras(intent) }
     if (android.os.Build.VERSION.SDK_INT >= 26) context.startForegroundService(service)
@@ -155,6 +160,7 @@ object AlarmScheduler {
     return id
   }
   fun schedule(context: Context, occurrenceId: String, alarmId: String, at: Long, type: String, soundRes: Int, vibrate: Boolean, weekday: Int = -1, hour: Int = 0, minute: Int = 0) {
+    require(type != "wakeup" && !occurrenceId.endsWith(":wakeup") && !occurrenceId.endsWith("_wakeup")) { "Ten-minute follow-up alarms are retired" }
     val am = context.getSystemService(AlarmManager::class.java) ?: error("AlarmManager unavailable")
     if (!capable(context)) error("Exact alarm capability unavailable")
     val i = Intent(context, AlarmReceiver::class.java).apply { putExtra("occurrenceId", occurrenceId); putExtra("alarmId", alarmId); putExtra("type", type); putExtra("soundRes", soundRes); putExtra("vibrate", vibrate); putExtra("weekday", weekday); putExtra("hour", hour); putExtra("minute", minute) }
@@ -187,7 +193,19 @@ object AlarmScheduler {
     }
     prefs.edit().putString("alarms", keep.toString()).apply()
   }
+  fun cancelRetiredFollowUps(context: Context) {
+    val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("alarms", null) ?: return
+    val rows = JSONArray(raw)
+    val retired = mutableListOf<String>()
+    for (n in 0 until rows.length()) {
+      val row = rows.getJSONObject(n)
+      val id = row.getString("id")
+      if (row.optString("type") == "wakeup" || id.endsWith(":wakeup") || id.endsWith("_wakeup")) retired.add(id)
+    }
+    retired.forEach { cancel(context, it) }
+  }
   fun restore(context: Context) {
+    cancelRetiredFollowUps(context)
     val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("alarms", null) ?: return
     val rows = JSONArray(raw)
     for (n in 0 until rows.length()) runCatching {
@@ -218,6 +236,11 @@ class BibleWakePackage : ReactPackage {
 }
 class BibleWakeModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
   override fun getName() = "BibleWakeAlarm"
+  override fun initialize() {
+    super.initialize()
+    runCatching { AlarmScheduler.cancelRetiredFollowUps(context) }
+      .onFailure { android.util.Log.w("BibleWakeAlarm", "Could not remove retired follow-ups", it) }
+  }
   @ReactMethod fun capability(p: Promise) { p.resolve(AlarmScheduler.capable(context)) }
   @ReactMethod fun fullScreenCapability(p: Promise) { p.resolve(if (android.os.Build.VERSION.SDK_INT < 34) true else (context.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() == true)) }
   @ReactMethod fun schedule(id: String, alarmId: String, at: Double, type: String, soundName: String, vibrate: Boolean, weekday: Int, hour: Int, minute: Int, p: Promise) {

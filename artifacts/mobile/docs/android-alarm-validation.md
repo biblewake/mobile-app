@@ -10,7 +10,7 @@ load the generated Kotlin module).
 | Notification permission denied | Scheduling fails explicitly and the app keeps the alarm unscheduled. |
 | Doze / battery idle | `setExactAndAllowWhileIdle` delivers the alarm; OEM battery restrictions may still delay playback. |
 | Device reboot | Non-exported `BootReceiver` reads native persisted rows, discards past one-time rows, and advances weekly rows to the next local occurrence. |
-| Selected weekday / midnight rollover | Receiver schedules the next same-weekday wall-clock occurrence; wake-up follow-up remains a one-time event ten minutes later. |
+| Selected weekday / midnight rollover | Receiver schedules only the main alarm's next same-weekday wall-clock occurrence. Retired ten-minute follow-ups are removed and ignored. |
 | DND / silent mode | Alarm audio uses `USAGE_ALARM`; device DND policy and alarm-volume settings remain user-controlled platform limits. |
 | Secure keyguard | Full-screen UI can appear over the lock screen. Sliding or dismissing invokes Android's normal keyguard/passcode flow before the challenge is revealed; Bible Wake never bypasses device security. |
 | Process restart while ringing | Existing service player is released before a replacement starts; `stop` releases focus, vibration, notification, and foreground service state. |

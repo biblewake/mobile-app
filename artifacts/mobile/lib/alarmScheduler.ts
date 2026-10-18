@@ -30,7 +30,6 @@ import {
 } from "@/lib/androidAlarmNative";
 import {
   assertAndroidSchedulingCapabilities,
-  nextWeeklyAlarmDate,
   resolveAndroidSoundName,
   to24Hour,
 } from "@/lib/androidAlarmLogic";
@@ -83,13 +82,11 @@ const WAKEUP_SUFFIX = "_wakeup";
 
 /**
  * Cancel all scheduled notifications for a given alarm ID.
- * Always cancels both the main alarm's notifications and its wake-up-check
- * follow-up notifications (belt-and-suspenders — harmless if the latter
- * were never scheduled), so edit/delete/toggle-off never leaves a stale
- * follow-up notification behind.
+ * Includes old follow-up IDs solely for cleanup after upgrading.
  */
 export async function cancelAlarmNotifications(alarmId: string): Promise<void> {
   if (Platform.OS === "web") return;
+  if (Platform.OS === "android") await cancelNativeAndroidAlarm(alarmId);
   const map = await loadNotifIds();
   const keys = [alarmId, `${alarmId}${WAKEUP_SUFFIX}`];
   const ids = keys.flatMap((k) => map[k] ?? []);
@@ -100,53 +97,26 @@ export async function cancelAlarmNotifications(alarmId: string): Promise<void> {
   );
   for (const k of keys) delete map[k];
   await saveNotifIds(map);
-  await clearPendingWakeUpWindow(alarmId);
 }
 
-const PENDING_WAKEUP_KEY = "@bible_wake_pending_wakeup_epochs_android";
-
-async function loadPendingWakeups(): Promise<Record<string, number>> {
-  try {
-    const raw = await AsyncStorage.getItem(PENDING_WAKEUP_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-async function savePendingWakeups(map: Record<string, number>): Promise<void> {
-  try {
-    await AsyncStorage.setItem(PENDING_WAKEUP_KEY, JSON.stringify(map));
-  } catch {}
-}
-
-/** Remove any tracked pending wake-up window for this alarm (used on cancel). */
-export async function clearPendingWakeUpWindow(alarmId: string): Promise<void> {
-  const map = await loadPendingWakeups();
-  if (map[alarmId] !== undefined) {
-    delete map[alarmId];
-    await savePendingWakeups(map);
-  }
-}
-
-/**
- * True when `alarmId`'s main alarm has already fired today and its
- * secondary wake-up-check notification (10 min later) is still pending.
- * Mirrors the iOS AlarmKit guard of the same name — used so a periodic
- * reschedule (background task) never clobbers a pending follow-up.
- */
-export async function isWithinPendingWakeUpWindow(alarmId: string): Promise<boolean> {
-  const map = await loadPendingWakeups();
-  const wakeupEpoch = map[alarmId];
-  if (wakeupEpoch === undefined) return false;
-  const nowEpoch = Math.floor(Date.now() / 1000);
-  const mainEpoch = wakeupEpoch - 600;
-  if (nowEpoch >= mainEpoch && nowEpoch < wakeupEpoch) return true;
-  if (nowEpoch >= wakeupEpoch) {
-    delete map[alarmId];
-    await savePendingWakeups(map);
-  }
-  return false;
+/** Cancel retired Expo notifications without touching any main alarm. */
+export async function cancelRetiredFollowUpNotifications(): Promise<void> {
+  if (Platform.OS === "web") return;
+  const map = await loadNotifIds();
+  const retiredKeys = Object.keys(map).filter((key) => key.endsWith(WAKEUP_SUFFIX));
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const ids = new Set([
+    ...retiredKeys.flatMap((key) => map[key] ?? []),
+    ...scheduled.filter((item) => item.content.data?.type === "wakeup").map((item) => item.identifier),
+  ]);
+  await Promise.all([...ids].map((id) => Notifications.cancelScheduledNotificationAsync(id)));
+  const presented = await Notifications.getPresentedNotificationsAsync();
+  await Promise.all(presented
+    .filter((item) => item.request.content.data?.type === "wakeup")
+    .map((item) => Notifications.dismissNotificationAsync(item.request.identifier)));
+  for (const key of retiredKeys) delete map[key];
+  await saveNotifIds(map);
+  await AsyncStorage.removeItem("@bible_wake_pending_wakeup_epochs_android");
 }
 
 /**
@@ -205,22 +175,6 @@ export async function scheduleAlarmNotifications(alarm: Alarm): Promise<void> {
           minute: alarm.minute,
         });
         scheduled.push(id);
-        if (alarm.wakeUpCheck) {
-          const followUp = new Date(date.getTime() + 10 * 60 * 1000);
-          const followUpId = `${id}:wakeup`;
-          await scheduleNativeAndroidAlarm({
-            id: followUpId,
-            alarmId: alarm.id,
-            at: followUp,
-            type: "wakeup",
-            soundName,
-            vibrate: true,
-            weekday: weekday > 0 ? followUp.getDay() + 1 : -1,
-            hour: followUp.getHours(),
-            minute: followUp.getMinutes(),
-          });
-          scheduled.push(followUpId);
-        }
       }
     } catch (error) {
       await Promise.all(scheduled.map((id) => cancelNativeAndroidAlarm(id).catch(() => {})));
@@ -229,155 +183,7 @@ export async function scheduleAlarmNotifications(alarm: Alarm): Promise<void> {
     return;
   }
 
-  await cancelAlarmNotifications(alarm.id);
-  if (!alarm.enabled) return;
-
-  const hour24 = alarm.isPM
-    ? alarm.hour === 12
-      ? 12
-      : alarm.hour + 12
-    : alarm.hour === 12
-    ? 0
-    : alarm.hour;
-
-  // Ensure the Android alarm channel exists before scheduling.
-  await ensureAndroidAlarmChannel();
-
-  const baseContent = {
-    title: "Bible Wake",
-    // "default" plays the standard notification sound. "timeSensitive" interrupts
-    // most Focus modes (Sleep, Work, etc.) without special Apple entitlements.
-    sound: "default" as const,
-    interruptionLevel: "timeSensitive" as const,
-  };
-
-  const mainContent: Notifications.NotificationContentInput = {
-    ...baseContent,
-    body: alarm.name || (alarm.verseRef ? `Time to recite: ${alarm.verseRef}` : "Time to wake up!"),
-    // The main notification carries no "type" — alarm-ringing.tsx reads the
-    // alarm's own challenge type (alarmType) from the alarm record itself.
-    data: { alarmId: alarm.id },
-  };
-
-  const wakeupContent: Notifications.NotificationContentInput = {
-    ...baseContent,
-    body: "Wake-up check — confirm you're awake",
-    // "type: wakeup" marks this as the follow-up event so alarm-ringing.tsx
-    // always shows the typed-phrase challenge for it, regardless of the main
-    // alarm's own alarmType.
-    data: { alarmId: alarm.id, type: "wakeup" },
-  };
-
-  const scheduledIds: string[] = [];
-  const wakeupScheduledIds: string[] = [];
-  // Respect scheduleType: "one-time" always takes the one-off path regardless
-  // of which day toggles were last active.
-  const hasAnyDay = alarm.scheduleType !== "one-time" && alarm.days.some(Boolean);
-
-  let mainEpochForWindow: number | null = null;
-
-  if (!hasAnyDay) {
-    // One-time: fire at the next occurrence of this time
-    const now = new Date();
-    const target = new Date();
-    target.setHours(hour24, alarm.minute, 0, 0);
-    if (target <= now) {
-      target.setDate(target.getDate() + 1);
-    }
-    const id = await Notifications.scheduleNotificationAsync({
-      content: mainContent,
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: target,
-      },
-    });
-    scheduledIds.push(id);
-    mainEpochForWindow = Math.floor(target.getTime() / 1000);
-
-    if (alarm.wakeUpCheck) {
-      const wakeupDate = new Date(target.getTime() + 10 * 60 * 1000);
-      const wakeupId = await Notifications.scheduleNotificationAsync({
-        content: wakeupContent,
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: wakeupDate,
-        },
-      });
-      wakeupScheduledIds.push(wakeupId);
-    }
-  } else {
-    // Weekly: one notification per enabled day
-    // JS getDay() uses 0=Sunday…6=Saturday
-    // expo-notifications weekday uses 1=Sunday…7=Saturday
-    for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
-      if (!alarm.days[dayIndex]) continue;
-      const weekday = dayIndex + 1;
-      const id = await Notifications.scheduleNotificationAsync({
-        content: mainContent,
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
-          weekday,
-          hour: hour24,
-          minute: alarm.minute,
-        },
-      });
-      scheduledIds.push(id);
-
-      if (alarm.wakeUpCheck) {
-        // Add 10 minutes, rolling hour/weekday over as needed so a late-night
-        // alarm's follow-up still lands on the correct day.
-        const totalMinutes = hour24 * 60 + alarm.minute + 10;
-        const wakeupHour = Math.floor(totalMinutes / 60) % 24;
-        const wakeupMinute = totalMinutes % 60;
-        const dayShift = Math.floor(totalMinutes / (60 * 24));
-        const wakeupWeekday = ((weekday - 1 + dayShift) % 7) + 1;
-        const wakeupId = await Notifications.scheduleNotificationAsync({
-          content: wakeupContent,
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
-            weekday: wakeupWeekday,
-            hour: wakeupHour,
-            minute: wakeupMinute,
-          },
-        });
-        wakeupScheduledIds.push(wakeupId);
-      }
-    }
-
-    if (alarm.wakeUpCheck) {
-      mainEpochForWindow = Math.floor(
-        nextWeeklyOccurrence(hour24, alarm.minute, alarm.days).getTime() / 1000
-      );
-    }
-  }
-
-  const map = await loadNotifIds();
-  map[alarm.id] = scheduledIds;
-  if (wakeupScheduledIds.length > 0) {
-    map[`${alarm.id}${WAKEUP_SUFFIX}`] = wakeupScheduledIds;
-  } else {
-    delete map[`${alarm.id}${WAKEUP_SUFFIX}`];
-  }
-  await saveNotifIds(map);
-
-  if (alarm.wakeUpCheck && mainEpochForWindow !== null) {
-    const pending = await loadPendingWakeups();
-    pending[alarm.id] = mainEpochForWindow + 600;
-    await savePendingWakeups(pending);
-  } else {
-    await clearPendingWakeUpWindow(alarm.id);
-  }
 }
 
 /** Pure 24-hour conversion shared by scheduling and deterministic tests. */
 export { nextWeeklyAlarmDate, to24Hour } from "@/lib/androidAlarmLogic";
-
-/**
- * Finds the next concrete Date on which a weekly-repeating alarm would fire,
- * given a 24-hour time and the Bible Wake `days` array (index 0 = Sunday).
- * Used only to anchor the wake-up-check pending window, not for scheduling
- * itself (each day already gets its own WEEKLY trigger above).
- */
-function nextWeeklyOccurrence(hour24: number, minute: number, days: boolean[]): Date {
-  return nextWeeklyAlarmDate(hour24, minute, days);
-}

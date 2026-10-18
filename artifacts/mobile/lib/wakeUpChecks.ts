@@ -1,5 +1,13 @@
 export type WakeUpCheckType = "typing" | "math" | "devotional";
 
+/** Old notification/deep-link markers are ignored, never treated as missions. */
+export function isRetiredAlarmEvent(event?: { type?: unknown; alarmId?: unknown } | null) {
+  const alarmId = event?.alarmId;
+  return event?.type === "wakeup" ||
+    (typeof alarmId === "string" &&
+      (alarmId.endsWith("_wakeup") || alarmId.endsWith(":wakeup")));
+}
+
 export function normalizeWakeUpChecks(value: unknown): WakeUpCheckType[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter((item): item is WakeUpCheckType =>
@@ -23,25 +31,36 @@ export function configuredWakeUpChecks(alarm: CheckConfiguration): WakeUpCheckTy
   return checks;
 }
 
-export function checksForAlarm(alarm: CheckConfiguration, isFollowUp = false): WakeUpCheckType[] {
-  return alarm.alarmType === "normal" || isFollowUp
+export function checksForAlarm(alarm: CheckConfiguration): WakeUpCheckType[] {
+  return alarm.alarmType === "normal"
     ? [] : configuredWakeUpChecks(alarm);
 }
 
 export function normalizeAlarmChecks<T extends CheckConfiguration>(alarm: T) {
-  return { ...alarm, wakeUpCheckTypes: configuredWakeUpChecks(alarm) };
+  const { wakeUpCheck: _retired, ...current } = alarm;
+  return {
+    ...current,
+    wakeUpCheckTypes: checksForAlarm(alarm),
+    wakeUpChecksConfigured: true,
+  };
 }
 
 export function wakeUpCheckSettingsForSave(
-  existing: { wakeUpCheck?: boolean } | null | undefined,
   alarmType: string,
   checks: unknown,
 ) {
   return {
-    // Never remove an existing follow-up while editing unrelated alarm fields.
-    wakeUpCheck: existing?.wakeUpCheck ?? false,
     wakeUpCheckTypes: alarmType === "normal" ? [] : normalizeWakeUpChecks(checks),
     wakeUpChecksConfigured: true,
+  };
+}
+
+/** Shared by ordinary saves and guest-to-account migration. */
+export function wakeUpCheckRowSettings(alarm: CheckConfiguration) {
+  return {
+    wake_up_check: false, // Retired column retained for old-client compatibility.
+    wake_up_check_types: checksForAlarm(alarm),
+    wake_up_checks_configured: true,
   };
 }
 export function moveWakeUpCheck(checks: WakeUpCheckType[], index: number, delta: number) {

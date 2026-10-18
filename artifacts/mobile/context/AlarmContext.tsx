@@ -28,11 +28,10 @@ import {
   scheduleAlarmNotifications,
 } from "@/lib/alarmScheduler";
 import { consumeOneTimeAlarm } from "@/lib/androidAlarmLogic";
-import { normalizeWakeUpChecks, normalizeAlarmChecks, configuredWakeUpChecks } from "@/lib/wakeUpChecks";
+import { normalizeAlarmChecks, configuredWakeUpChecks, wakeUpCheckRowSettings } from "@/lib/wakeUpChecks";
 import {
   scheduleAlarmKit,
   cancelAlarmKit,
-  clearPendingWakeUpWindow,
   requestAlarmKitPermission,
   type AlarmKitScheduleResult,
 } from "@/lib/alarmKitScheduler";
@@ -49,7 +48,6 @@ export interface Alarm {
   enabled: boolean;
   alarmType?: "verse" | "normal";
   scheduleType?: "scheduled" | "one-time";
-  wakeUpCheck?: boolean;
   wakeUpCheckTypes?: WakeUpCheckType[];
   wakeUpChecksConfigured?: boolean;
   mathDifficulty?: number;
@@ -179,9 +177,8 @@ function rowToAlarm(row: Record<string, unknown>): Alarm {
     enabled: (row.enabled as boolean) ?? true,
     alarmType: (row.alarm_type as "verse" | "normal") ?? "verse",
     scheduleType: (row.schedule_type as "scheduled" | "one-time") ?? "scheduled",
-    wakeUpCheck: row.wake_up_check === true,
     wakeUpCheckTypes,
-    wakeUpChecksConfigured: row.wake_up_checks_configured === true,
+    wakeUpChecksConfigured: true,
     mathDifficulty:
       typeof row.math_difficulty === "number"
         ? Math.max(1, Math.min(6, Math.round(row.math_difficulty)))
@@ -194,9 +191,6 @@ function rowToAlarm(row: Record<string, unknown>): Alarm {
 
 /** Map a local Alarm → Supabase insert/update payload */
 function alarmToRow(alarm: Omit<Alarm, "id">, userId: string) {
-  const wakeUpCheckTypes = alarm.alarmType === "normal"
-    ? [] : normalizeWakeUpChecks(alarm.wakeUpCheckTypes);
-
   return {
     user_id: userId,
     name: alarm.name ?? null,
@@ -211,9 +205,7 @@ function alarmToRow(alarm: Omit<Alarm, "id">, userId: string) {
     verse_text: alarm.verseText ?? null,
     verse_mode: alarm.verseMode ?? null,
     sound_id: alarm.soundId ?? null,
-    wake_up_check: alarm.wakeUpCheck ?? false,
-    wake_up_check_types: wakeUpCheckTypes,
-    wake_up_checks_configured: alarm.wakeUpChecksConfigured ?? false,
+    ...wakeUpCheckRowSettings(alarm),
     math_difficulty: alarm.mathDifficulty ?? 2,
     verse_background_image_id: alarm.verseBackgroundImageId ?? null,
   };
@@ -246,17 +238,13 @@ function cancelForPlatform(alarmId: string): Promise<void> {
     // Belt-and-suspenders: cancel both AlarmKit UUID and any legacy notification
     // IDs for this alarm.  Keeps delete/update/toggle safe during the migration
     // window when an old notification may still be scheduled for the same alarm.
-    // Also clears the tracked pending wake-up window so a stale entry can't
-    // block a future reschedule for an alarm that no longer exists/is disabled.
     return Promise.all([
       cancelAlarmKit(alarmId),
       cancelAlarmKit(`${alarmId}_wakeup`),
       cancelAlarmNotifications(alarmId),
-      clearPendingWakeUpWindow(alarmId),
     ]).then(() => {});
   }
-  // cancelAlarmNotifications (Android) already cancels the "_wakeup" follow-up
-  // notification and clears its own pending-window tracking internally.
+  // Also cancels old notification IDs retained from previous app versions.
   return cancelAlarmNotifications(alarmId);
 }
 
@@ -750,12 +738,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         if ("verseText" in updates) patch.verse_text = updates.verseText;
         if ("verseMode" in updates) patch.verse_mode = updates.verseMode;
         if ("soundId" in updates) patch.sound_id = updates.soundId;
-        if ("wakeUpCheckTypes" in updates) {
-          patch.wake_up_check_types = normalizeWakeUpChecks(updates.wakeUpCheckTypes);
-        }
-        if ("wakeUpCheck" in updates) patch.wake_up_check = updates.wakeUpCheck;
-        if ("wakeUpChecksConfigured" in updates)
-          patch.wake_up_checks_configured = updates.wakeUpChecksConfigured;
+        Object.assign(patch, wakeUpCheckRowSettings(alarmToSchedule));
         if ("mathDifficulty" in updates)
           patch.math_difficulty = updates.mathDifficulty ?? 2;
         if ("verseBackgroundImageId" in updates)

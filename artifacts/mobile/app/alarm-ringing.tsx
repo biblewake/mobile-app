@@ -20,7 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getSoundById } from "@/constants/alarmSounds";
 import RecitalFlow from "@/components/recital/RecitalFlow";
 import WakeUpCheckFlow from "@/components/recital/WakeUpCheckFlow";
-import { checksForAlarm, checkProgressKey } from "@/lib/wakeUpChecks";
+import { checksForAlarm, checkProgressKey, isRetiredAlarmEvent } from "@/lib/wakeUpChecks";
 import { stopNativeAndroidAlarm } from "@/lib/androidAlarmNative";
 import {
   findAlarmByRequestedId,
@@ -76,24 +76,24 @@ export default function AlarmRingingScreen() {
   // that exact record is available prevents completing the wrong alarm.
   const alarm = findAlarmByRequestedId(alarms, params.alarmId);
   const isTest = params.isTest === "true";
+  const retiredFollowUp = isRetiredAlarmEvent(params);
 
   useEffect(() => {
-    if (alarm && shouldConsumeOneTimeAlarm({
+    if (!retiredFollowUp) return;
+    void stopNativeAndroidAlarm().catch(() => {});
+    router.replace("/(tabs)");
+  }, [retiredFollowUp]);
+
+  useEffect(() => {
+    if (!retiredFollowUp && alarm && shouldConsumeOneTimeAlarm({
       scheduleType: alarm.scheduleType,
       isTest,
       isNativeOccurrence: params.nativeOccurrence === "true",
     })) {
       markOneTimeAlarmConsumed(alarm.id);
     }
-  }, [alarm?.id, alarm?.scheduleType, isTest, markOneTimeAlarmConsumed, params.nativeOccurrence]);
-  // Whether this specific ring is the wake-up-check follow-up (a separate
-  // event that fires ~10 minutes after the main alarm) as opposed to the main
-  // alarm itself. This is derived ONLY from the "_wakeup" suffix / follow-up
-  // notification marker (see _layout.tsx) and must never be conflated with
-  // the alarm's own challenge type below.
-  const isWakeUpFollowUp = params.type === "wakeup";
-  // What challenge the main alarm itself asks for — read directly from the
-  // alarm record, independent of the wake-up-check follow-up flag above.
+  }, [alarm?.id, alarm?.scheduleType, isTest, markOneTimeAlarmConsumed, params.nativeOccurrence, retiredFollowUp]);
+  // The alarm record determines its challenge; notification type does not.
   // Every alarm always needs some challenge (verse recital or typed phrase),
   // so this always resolves to a real value once the alarm has loaded.
   const alarmType: "verse" | "normal" = alarm?.alarmType ?? "verse";
@@ -102,7 +102,7 @@ export default function AlarmRingingScreen() {
   // and the user already slid to stop at the native level — skip straight to
   // the recital/challenge flow (both "verse" and "normal" alarms need one).
   const fromAlarmKit = params.fromAlarmKit === "true";
-  const checks = checksForAlarm(alarm ?? {}, isWakeUpFollowUp);
+  const checks = checksForAlarm(alarm ?? {});
   const [openedAt] = useState(() => new Date());
   const progressKey = checkProgressKey(user?.id ?? "guest", params.alarmId, openedAt, isTest);
   const launchStarted = useRef(false);
@@ -111,10 +111,10 @@ export default function AlarmRingingScreen() {
   >(fromAlarmKit ? "preparing" : "ringing");
 
   useEffect(() => {
-    if (!fromAlarmKit || !alarm || launchStarted.current) return;
+    if (retiredFollowUp || !fromAlarmKit || !alarm || launchStarted.current) return;
     launchStarted.current = true;
     setPhase(checks.length ? "checks" : "recital");
-  }, [alarm?.id, fromAlarmKit, checks.length]);
+  }, [alarm?.id, fromAlarmKit, checks.length, retiredFollowUp]);
 
   const soundRef = useRef<AudioPlayer | null>(null);
   const alarmStopRef = useRef(false);
@@ -126,7 +126,7 @@ export default function AlarmRingingScreen() {
   useEffect(() => {
     let mounted = true;
     const playAlarm = async () => {
-      if (!alarm) return;
+      if (!alarm || retiredFollowUp) return;
       // Android playback is owned by the foreground AlarmService. Starting a
       // second JS audio player here would layer duplicate audio over the service.
       if (Platform.OS === "android" && !isTest) return;
@@ -163,7 +163,7 @@ export default function AlarmRingingScreen() {
       soundRef.current?.remove();
       soundRef.current = null;
     };
-  }, [alarm, isTest]);
+  }, [alarm, isTest, retiredFollowUp]);
 
   const stopAlarm = async () => {
     if (!isTest) await stopNativeAndroidAlarm().catch(() => {});
@@ -271,7 +271,7 @@ export default function AlarmRingingScreen() {
     } catch (_) {}
   };
 
-  if (phase === "preparing") {
+  if (retiredFollowUp || phase === "preparing") {
     return <View style={styles.container} />;
   }
 
@@ -295,7 +295,6 @@ export default function AlarmRingingScreen() {
       <RecitalFlow
         alarmId={alarm?.id ?? ""}
         alarmType={alarmType}
-        isWakeUpFollowUp={isWakeUpFollowUp}
         verseReference={alarm?.verseRef ?? ""}
         verseText={alarm?.verseText ?? ""}
         verseVersion={profile?.preferred_translation ?? guestTranslation}
@@ -318,7 +317,7 @@ export default function AlarmRingingScreen() {
       {Platform.OS !== "web" && <StatusBar hidden />}
       <View style={[styles.topContent, { paddingTop: insets.top + 40 }]}>
         <Text style={styles.label}>
-          {isWakeUpFollowUp || alarmType === "normal" ? "Wake-up Check" : "Recite Verse"}
+          {alarmType === "normal" ? "Wake-up Check" : "Recite Verse"}
         </Text>
         <Text style={styles.clockTime}>{time}</Text>
         <Text style={styles.ampm}>{ampm}</Text>

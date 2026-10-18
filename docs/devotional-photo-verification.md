@@ -4,7 +4,8 @@
 
 1. In the existing Supabase project's SQL Editor, apply any not-yet-applied migrations
    `artifacts/mobile/supabase/migrations/005_alarm_wake_up_check_types.sql`,
-   `006_math_wakeup_difficulty.sql`, and then `007_wake_up_check_history.sql`.
+   `006_math_wakeup_difficulty.sql`, `007_wake_up_check_history.sql`, and then
+   `008_remove_legacy_follow_up.sql`.
    Do not rerun the initial schema on an existing database.
 2. Deploy the new Edge Function from this repository, linked to the same Supabase
    project as the mobile build:
@@ -28,13 +29,17 @@
 
 - Only Bible Verse alarms run the selected checks, in the user's saved order.
   Typing, one Math problem, and an accepted Devotional photo lead to Bible Verse.
-  Normal alarms and the separate legacy follow-up remain separate flows.
-- The legacy ten-minute follow-up flag is preserved by migration, loading, and
-  editing. New supplemental Typing does not enable it. Because older migrations
-  backfilled `['typing']` from that legacy flag, those ambiguous rows remain
-  legacy-only until the user explicitly selects immediate checks. A separate
-  configuration marker records that intent; other saved mission combinations
-  remain immediate checks, without disabling any existing follow-up.
+  Normal alarms keep their existing main-alarm flow.
+- The legacy ten-minute follow-up is retired. Apply migration
+  `008_remove_legacy_follow_up.sql` after 007: it disables old flags and removes
+  only legacy-derived Typing backfills, preserving explicit immediate missions,
+  mission order, main schedules, and historical wake events. The unused column
+  remains for compatibility; all new app writes set it to false.
+- The updated app cancels queued iOS/Expo follow-ups and ignores stale links.
+  Android removes retired native entries at module initialization and reboot,
+  and suppresses stale deliveries. These native changes require a new build.
+  Users must install and open the updated build; deploying a Supabase function
+  alone cannot cancel alarms already queued on their devices.
 - Devotional checks whether a photo appears to show an open Bible or visible
   scripture. It does not transcribe text or compare a specific passage.
 - Camera images are resized to at most 1280 pixels on the longest edge and

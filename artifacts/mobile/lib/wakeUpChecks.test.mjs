@@ -5,6 +5,7 @@ import {
   normalizeWakeUpChecks, normalizeAlarmChecks, checksForAlarm,
   moveWakeUpCheck, restoredCheckCount, checkProgressKey, configuredWakeUpChecks,
   wakeUpCheckSettingsForSave,
+  wakeUpCheckRowSettings, isRetiredAlarmEvent,
 } from "./wakeUpChecks.ts";
 import { parsePhotoVerification } from "./devotionalVerification.ts";
 
@@ -12,34 +13,32 @@ test("mission configuration preserves order, removes duplicates, and excludes Ob
   assert.deepEqual(normalizeWakeUpChecks(["devotional", "math", "typing", "math", "object-hunt", null]), ["devotional", "math", "typing"]);
   assert.deepEqual(normalizeWakeUpChecks(null), []);
 });
-test("normal alarms and legacy follow-ups never run supplemental missions", () => {
+test("normal alarms do not run supplemental missions", () => {
   assert.deepEqual(checksForAlarm({ alarmType: "normal", wakeUpCheckTypes: ["math"] }), []);
-  assert.deepEqual(checksForAlarm({ alarmType: "verse", wakeUpCheckTypes: ["math"] }, true), []);
   assert.deepEqual(checksForAlarm({ alarmType: "verse", wakeUpCheckTypes: ["typing", "math"] }), ["typing", "math"]);
   assert.deepEqual(checksForAlarm({ wakeUpCheck: true }), []);
 });
 test("supplemental typing does not also schedule a separate ten-minute alarm", () => {
-  const fresh = wakeUpCheckSettingsForSave(null, "verse", ["typing"]);
-  assert.equal(fresh.wakeUpCheck, false);
+  const fresh = wakeUpCheckSettingsForSave("verse", ["typing"]);
+  assert.equal("wakeUpCheck" in fresh, false);
   assert.deepEqual(checksForAlarm({ alarmType: "verse", ...fresh }), ["typing"]);
-  assert.equal(normalizeAlarmChecks({ alarmType: "normal", wakeUpCheck: true }).wakeUpCheck, true);
-  assert.equal(normalizeAlarmChecks({ alarmType: "verse", wakeUpCheck: true }).wakeUpCheck, true);
+  assert.equal("wakeUpCheck" in normalizeAlarmChecks({ alarmType: "normal", wakeUpCheck: true }), false);
+  assert.equal("wakeUpCheck" in normalizeAlarmChecks({ alarmType: "verse", wakeUpCheck: true }), false);
 });
-test("legacy backfilled typing does not become an immediate mission or lose its follow-up", () => {
+test("legacy-only settings are removed without creating an immediate Typing mission", () => {
   const legacy = { alarmType: "verse", wakeUpCheck: true, wakeUpCheckTypes: ["typing"], wakeUpChecksConfigured: false };
   assert.deepEqual(configuredWakeUpChecks(legacy), []);
   const loaded = normalizeAlarmChecks(legacy);
-  assert.equal(loaded.wakeUpCheck, true);
+  assert.equal("wakeUpCheck" in loaded, false);
   assert.deepEqual(checksForAlarm(loaded), []);
-  const edited = { ...loaded, ...wakeUpCheckSettingsForSave(loaded, "verse", configuredWakeUpChecks(loaded)), name: "Renamed" };
-  assert.equal(edited.wakeUpCheck, true);
+  const edited = { ...loaded, ...wakeUpCheckSettingsForSave("verse", configuredWakeUpChecks(loaded)), name: "Renamed" };
+  assert.equal("wakeUpCheck" in edited, false);
   assert.deepEqual(checksForAlarm(edited), []);
-  // An explicit new selection can coexist with the unchanged legacy follow-up.
-  const selected = { ...loaded, ...wakeUpCheckSettingsForSave(loaded, "verse", ["typing", "math"]) };
-  assert.equal(selected.wakeUpCheck, true);
+  const selected = { ...loaded, ...wakeUpCheckSettingsForSave("verse", ["typing", "math"]) };
+  assert.equal("wakeUpCheck" in selected, false);
   assert.deepEqual(checksForAlarm(selected), ["typing", "math"]);
 });
-test("explicit Typing remains an immediate mission even alongside a legacy follow-up", () => {
+test("explicit Typing remains immediate when the historical flag was also enabled", () => {
   assert.deepEqual(configuredWakeUpChecks({
     wakeUpCheck: true, wakeUpCheckTypes: ["typing"], wakeUpChecksConfigured: true,
   }), ["typing"]);
@@ -47,12 +46,38 @@ test("explicit Typing remains an immediate mission even alongside a legacy follo
     wakeUpCheck: true, wakeUpCheckTypes: ["math", "typing"],
   }), ["math", "typing"]);
 });
-test("editor uses the legacy-preserving serializer and both native schedulers still honor the follow-up flag", () => {
+test("editor and native schedulers cannot enable the retired follow-up", () => {
   const editor = readFileSync(new URL("../components/AlarmEditSheet.tsx", import.meta.url), "utf8");
-  assert.match(editor, /\.\.\.wakeUpCheckSettingsForSave\(alarm, alarmType, selectedWakeUpChecks\)/);
+  assert.match(editor, /\.\.\.wakeUpCheckSettingsForSave\(alarmType, selectedWakeUpChecks\)/);
   for (const filename of ["alarmScheduler.ts", "alarmKitScheduler.ts"]) {
     const source = readFileSync(new URL(filename, import.meta.url), "utf8");
-    assert.match(source, /if \(alarm\.wakeUpCheck/);
+    assert.doesNotMatch(source, /if \(alarm\.wakeUpCheck/);
+  }
+});
+test("guest-to-account saves preserve each immediate configuration and always disable the retired flag", () => {
+  const cases = [
+    [{ alarmType: "verse", wakeUpCheck: false, wakeUpCheckTypes: ["typing"], wakeUpChecksConfigured: true }, ["typing"]],
+    [{ alarmType: "verse", wakeUpCheck: true, wakeUpCheckTypes: [] }, []],
+    [{ alarmType: "verse", wakeUpCheck: true, wakeUpCheckTypes: ["typing"], wakeUpChecksConfigured: true }, ["typing"]],
+    [{ alarmType: "verse", wakeUpCheck: true, wakeUpCheckTypes: ["devotional", "math", "typing"], wakeUpChecksConfigured: true }, ["devotional", "math", "typing"]],
+    [{ alarmType: "verse", wakeUpCheck: true, wakeUpCheckTypes: ["typing"], wakeUpChecksConfigured: false }, []],
+    [{ alarmType: "normal", wakeUpCheck: true, wakeUpCheckTypes: ["math"] }, []],
+  ];
+  for (const [alarm, expected] of cases) {
+    assert.deepEqual(wakeUpCheckRowSettings(alarm), {
+      wake_up_check: false, wake_up_check_types: expected, wake_up_checks_configured: true,
+    });
+  }
+  const auth = readFileSync(new URL("../context/AuthContext.tsx", import.meta.url), "utf8");
+  assert.match(auth, /\.\.\.wakeUpCheckRowSettings\(a\)/);
+  assert.doesNotMatch(auth, /wakeUpCheckTypes\?\.includes\("typing"\)/);
+});
+test("stale notification and deep-link deliveries are classified only as retired events", () => {
+  for (const event of [{ type: "wakeup" }, { alarmId: "abc_wakeup" }, { alarmId: "abc:123:wakeup" }]) {
+    assert.equal(isRetiredAlarmEvent(event), true);
+  }
+  for (const event of [{}, { type: "verse", alarmId: "abc" }, { alarmId: "wakeup-normal-name" }]) {
+    assert.equal(isRetiredAlarmEvent(event), false);
   }
 });
 test("reordering moves only the requested mission and protects array boundaries", () => {
