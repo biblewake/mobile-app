@@ -40,6 +40,15 @@ import {
 } from "@/services/verseService";
 import { useAuth } from "@/context/AuthContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  DEFAULT_MATH_DIFFICULTY,
+  MATH_DIFFICULTY_LEVELS,
+  clampMathDifficulty,
+  generateMathChallengeProblem,
+  getMathDifficultyLabel,
+  type MathChallengeProblem,
+  type MathDifficulty,
+} from "@/lib/mathChallenge";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -76,18 +85,20 @@ const ITEM_HEIGHT = 56;
 const VISIBLE_ITEMS = 5;
 const PICKER_HEIGHT = ITEM_HEIGHT * VISIBLE_ITEMS;
 
-type PanelType = "time" | "verse" | "sound";
+type PanelType = "time" | "verse" | "sound" | "math";
 
 const PANEL_HEIGHTS: Record<PanelType, number> = {
   time: 480,
   verse: SCREEN_HEIGHT * 0.88,
   sound: SCREEN_HEIGHT * 0.85,
+  math: SCREEN_HEIGHT * 0.91,
 };
 
 const PANEL_TITLES: Record<PanelType, string> = {
   time: "Set Time",
   verse: "Choose a Verse",
   sound: "Alarm Sound",
+  math: "Math",
 };
 
 function GlassClose({ onPress }: { onPress: () => void }) {
@@ -301,6 +312,12 @@ export default function AlarmEditSheet({
   const [selectedWakeUpChecks, setSelectedWakeUpChecks] = useState<
     WakeUpCheckType[]
   >([]);
+  const [mathDifficulty, setMathDifficulty] = useState<MathDifficulty>(
+    DEFAULT_MATH_DIFFICULTY,
+  );
+  const [mathExample, setMathExample] = useState<MathChallengeProblem>(() =>
+    generateMathChallengeProblem(DEFAULT_MATH_DIFFICULTY),
+  );
   const [alarmType, setAlarmType] = useState<"verse" | "normal">(
     propAlarmType ?? "verse",
   );
@@ -353,6 +370,9 @@ export default function AlarmEditSheet({
           alarm.wakeUpCheckTypes ??
             (alarm.wakeUpCheck ? ["typing"] : []),
         );
+        setMathDifficulty(
+          clampMathDifficulty(alarm.mathDifficulty ?? DEFAULT_MATH_DIFFICULTY),
+        );
         setAlarmType(alarm.alarmType ?? propAlarmType ?? "verse");
         setSelectedSoundId(alarm.soundId);
         setVerseMode(alarm.verseMode);
@@ -365,6 +385,10 @@ export default function AlarmEditSheet({
         setVerse(BIBLE_VERSES[0]);
         setScheduleType("scheduled");
         setSelectedWakeUpChecks([]);
+        setMathDifficulty(DEFAULT_MATH_DIFFICULTY);
+        setMathExample(
+          generateMathChallengeProblem(DEFAULT_MATH_DIFFICULTY),
+        );
         setAlarmType(propAlarmType ?? "verse");
         setSelectedSoundId(undefined);
       }
@@ -475,6 +499,16 @@ export default function AlarmEditSheet({
     });
   }, []);
 
+  const openMathConfig = () => {
+    if (!selectedWakeUpChecks.includes("math")) {
+      setSelectedWakeUpChecks((current) =>
+        current.includes("math") ? current : [...current, "math"],
+      );
+    }
+    setMathExample(generateMathChallengeProblem(mathDifficulty));
+    openPanel("math");
+  };
+
   const closePanel = useCallback(() => {
     stopCurrentSound();
     Animated.parallel([
@@ -522,11 +556,16 @@ export default function AlarmEditSheet({
 
   const toggleWakeUpCheck = (type: WakeUpCheckType) => {
     Haptics.selectionAsync();
+    const isSelected = selectedWakeUpChecks.includes(type);
     setSelectedWakeUpChecks((current) =>
-      current.includes(type)
+      isSelected
         ? current.filter((selected) => selected !== type)
         : [...current, type],
     );
+    if (type === "math" && !isSelected) {
+      setMathExample(generateMathChallengeProblem(mathDifficulty));
+      openPanel("math");
+    }
   };
 
   const handleCancel = () => {
@@ -551,6 +590,7 @@ export default function AlarmEditSheet({
         scheduleType,
         wakeUpCheck: selectedWakeUpChecks.includes("typing"),
         wakeUpCheckTypes: selectedWakeUpChecks,
+        mathDifficulty,
         soundId: selectedSoundId,
         verseMode,
       });
@@ -645,6 +685,193 @@ export default function AlarmEditSheet({
             >
               <Text style={styles.doneBtnText}>Done</Text>
             </Pressable>
+          </View>
+        );
+
+      case "math":
+        return (
+          <View
+            style={[
+              styles.mathPanelBody,
+              { paddingBottom: Math.max(insets.bottom, 12) + 8 },
+            ]}
+          >
+            <View style={styles.mathExampleArea}>
+              <View
+                style={[
+                  styles.mathExamplePill,
+                  { backgroundColor: colors.blue },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.mathExamplePillText,
+                    { color: colors.primaryForeground },
+                  ]}
+                >
+                  Example
+                </Text>
+              </View>
+              <Text
+                style={[
+                  styles.mathExampleEquation,
+                  { color: colors.foreground },
+                ]}
+              >
+                {mathExample.first} {mathExample.symbol} {mathExample.second} =
+              </Text>
+              <View
+                style={[
+                  styles.mathExampleAnswer,
+                  {
+                    borderColor: colors.blue,
+                    backgroundColor: colors.secondary,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.mathExampleAnswerText,
+                    { color: colors.foreground },
+                  ]}
+                >
+                  {mathExample.answer}
+                </Text>
+              </View>
+            </View>
+
+            <View
+              style={[
+                styles.mathDifficultyCard,
+                { backgroundColor: colors.secondary },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.mathDifficultyTitle,
+                  { color: colors.foreground },
+                ]}
+              >
+                {getMathDifficultyLabel(mathDifficulty)}
+              </Text>
+              <View style={styles.mathDifficultySlider}>
+                <View
+                  style={[
+                    styles.mathDifficultyTrack,
+                    { backgroundColor: colors.mutedForeground + "55" },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.mathDifficultyFill,
+                    {
+                      backgroundColor: colors.blue,
+                      width: `${((mathDifficulty - 1) / 5) * 100}%`,
+                    },
+                  ]}
+                />
+                {MATH_DIFFICULTY_LEVELS.map((level) => {
+                  const isSelected = mathDifficulty === level.value;
+                  return (
+                    <Pressable
+                      key={level.value}
+                      onPress={() => {
+                        const nextDifficulty = level.value as MathDifficulty;
+                        setMathDifficulty(nextDifficulty);
+                        setMathExample(
+                          generateMathChallengeProblem(nextDifficulty),
+                        );
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Set difficulty to ${level.label}`}
+                      accessibilityState={{ selected: isSelected }}
+                      testID={`math-difficulty-${level.value}`}
+                      style={styles.mathDifficultyStep}
+                    >
+                      <View
+                        style={[
+                          styles.mathDifficultyDot,
+                          {
+                            backgroundColor: isSelected
+                              ? colors.primaryForeground
+                              : colors.mutedForeground,
+                            borderColor: isSelected
+                              ? colors.blue
+                              : colors.secondary,
+                          },
+                        ]}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={styles.mathDifficultyLabels}>
+                <Text
+                  style={[
+                    styles.mathDifficultyCaption,
+                    { color: colors.mutedForeground },
+                  ]}
+                >
+                  Very easy
+                </Text>
+                <Text
+                  style={[
+                    styles.mathDifficultyCaption,
+                    { color: colors.mutedForeground },
+                  ]}
+                >
+                  Hell mode
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.mathPanelActions}>
+              <Pressable
+                onPress={() =>
+                  setMathExample(
+                    generateMathChallengeProblem(mathDifficulty),
+                  )
+                }
+                accessibilityRole="button"
+                testID="math-preview-example"
+                style={[
+                  styles.mathPreviewButton,
+                  { backgroundColor: colors.muted },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.mathPreviewText,
+                    { color: colors.foreground },
+                  ]}
+                >
+                  Preview
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  Haptics.notificationAsync(
+                    Haptics.NotificationFeedbackType.Success,
+                  );
+                  closePanel();
+                }}
+                accessibilityRole="button"
+                testID="math-config-done"
+                style={[
+                  styles.mathDoneButton,
+                  { backgroundColor: colors.foreground },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.mathDoneText,
+                    { color: colors.primaryForeground },
+                  ]}
+                >
+                  Done
+                </Text>
+              </Pressable>
+            </View>
           </View>
         );
 
@@ -1582,7 +1809,7 @@ export default function AlarmEditSheet({
                           ? colors.accent
                           : colors.success;
                     return (
-                      <Pressable
+                      <View
                         key={option.type}
                         style={[
                           styles.card,
@@ -1597,42 +1824,62 @@ export default function AlarmEditSheet({
                               : colors.card,
                           },
                         ]}
-                        onPress={() => toggleWakeUpCheck(option.type)}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: selected }}
-                        accessibilityLabel={`${option.title}: ${option.description}`}
-                        testID={`wake-up-check-${option.type}`}
                       >
-                        <View
-                          style={[
-                            styles.rowIconBg,
-                            { backgroundColor: `${iconColor}18` },
-                          ]}
+                        <Pressable
+                          style={styles.wakeUpOptionMain}
+                          onPress={() =>
+                            option.type === "math"
+                              ? openMathConfig()
+                              : toggleWakeUpCheck(option.type)
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            option.type === "math"
+                              ? "Configure Math wake-up check"
+                              : `${option.title}: ${option.description}`
+                          }
+                          testID={`wake-up-check-${option.type}-open`}
                         >
-                          <Ionicons
-                            name={option.icon}
-                            size={18}
-                            color={iconColor}
-                          />
-                        </View>
-                        <View style={styles.wakeUpOptionText}>
-                          <Text
+                          <View
                             style={[
-                              styles.rowLabel,
-                              { color: colors.foreground },
+                              styles.rowIconBg,
+                              { backgroundColor: `${iconColor}18` },
                             ]}
                           >
-                            {option.title}
-                          </Text>
-                          <Text
-                            style={[
-                              styles.wakeUpDescription,
-                              { color: colors.mutedForeground },
-                            ]}
-                          >
-                            {option.description}
-                          </Text>
-                        </View>
+                            <Ionicons
+                              name={option.icon}
+                              size={18}
+                              color={iconColor}
+                            />
+                          </View>
+                          <View style={styles.wakeUpOptionText}>
+                            <Text
+                              style={[
+                                styles.rowLabel,
+                                { color: colors.foreground },
+                              ]}
+                            >
+                              {option.title}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.wakeUpDescription,
+                                { color: colors.mutedForeground },
+                              ]}
+                            >
+                              {option.description}
+                            </Text>
+                          </View>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => toggleWakeUpCheck(option.type)}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: selected }}
+                          accessibilityLabel={`Select ${option.title} wake-up check`}
+                          testID={`wake-up-check-${option.type}`}
+                          hitSlop={8}
+                          style={styles.wakeUpOptionToggle}
+                        >
                         <Ionicons
                           name={
                             selected
@@ -1644,7 +1891,8 @@ export default function AlarmEditSheet({
                             selected ? colors.accent : colors.mutedForeground
                           }
                         />
-                      </Pressable>
+                        </Pressable>
+                      </View>
                     );
                   })}
                 </View>
@@ -1906,6 +2154,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: 12,
   },
+  wakeUpOptionMain: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  wakeUpOptionToggle: {
+    padding: 2,
+  },
   wakeUpOptionText: {
     flex: 1,
     gap: 3,
@@ -2089,6 +2346,119 @@ const styles = StyleSheet.create({
   },
   panelBody: {
     paddingHorizontal: 20,
+  },
+  mathPanelBody: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    justifyContent: "space-between",
+  },
+  mathExampleArea: {
+    alignItems: "center",
+    gap: 18,
+    paddingTop: 18,
+  },
+  mathExamplePill: {
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  mathExamplePillText: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+  },
+  mathExampleEquation: {
+    fontSize: 42,
+    fontFamily: "Inter_700Bold",
+  },
+  mathExampleAnswer: {
+    width: "82%",
+    minHeight: 72,
+    borderWidth: 2,
+    borderRadius: 24,
+    alignItems: "flex-end",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
+  mathExampleAnswerText: {
+    fontSize: 34,
+    fontFamily: "Inter_700Bold",
+  },
+  mathDifficultyCard: {
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 24,
+    gap: 18,
+  },
+  mathDifficultyTitle: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+    textAlign: "center",
+  },
+  mathDifficultySlider: {
+    height: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    position: "relative",
+  },
+  mathDifficultyTrack: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    height: 5,
+    borderRadius: 4,
+  },
+  mathDifficultyFill: {
+    position: "absolute",
+    left: 12,
+    height: 5,
+    borderRadius: 4,
+  },
+  mathDifficultyStep: {
+    flex: 1,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mathDifficultyDot: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    borderWidth: 2,
+  },
+  mathDifficultyLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  mathDifficultyCaption: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+  },
+  mathPanelActions: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  mathPreviewButton: {
+    width: "32%",
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mathPreviewText: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+  },
+  mathDoneButton: {
+    flex: 1,
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mathDoneText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
   },
   pickerContainer: {
     height: PICKER_HEIGHT,

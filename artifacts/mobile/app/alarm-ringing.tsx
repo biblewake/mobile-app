@@ -19,6 +19,7 @@ import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { getSoundById } from "@/constants/alarmSounds";
 import RecitalFlow from "@/components/recital/RecitalFlow";
+import MathChallenge from "@/components/recital/MathChallenge";
 import { stopNativeAndroidAlarm } from "@/lib/androidAlarmNative";
 import {
   findAlarmByRequestedId,
@@ -100,7 +101,18 @@ export default function AlarmRingingScreen() {
   // and the user already slid to stop at the native level — skip straight to
   // the recital/challenge flow (both "verse" and "normal" alarms need one).
   const fromAlarmKit = params.fromAlarmKit === "true";
-  const [phase, setPhase] = useState<"ringing" | "recital">(fromAlarmKit ? "recital" : "ringing");
+  const requiresMathWakeUpCheck =
+    !isWakeUpFollowUp &&
+    alarmType === "verse" &&
+    alarm?.wakeUpCheckTypes?.includes("math") === true;
+  const [phase, setPhase] = useState<
+    "ringing" | "math" | "recital" | "preparing"
+  >(fromAlarmKit ? "preparing" : "ringing");
+
+  useEffect(() => {
+    if (!fromAlarmKit || !alarm) return;
+    setPhase(requiresMathWakeUpCheck ? "math" : "recital");
+  }, [alarm?.id, fromAlarmKit, requiresMathWakeUpCheck]);
 
   const soundRef = useRef<AudioPlayer | null>(null);
   const alarmStopRef = useRef(false);
@@ -191,9 +203,13 @@ export default function AlarmRingingScreen() {
                 trackOpacity.setValue(1);
                 return;
               }
-              await stopAlarm();
               setSlid(true);
-              setPhase("recital");
+              if (requiresMathWakeUpCheck) {
+                setPhase("math");
+              } else {
+                await stopAlarm();
+                setPhase("recital");
+              }
             })();
           });
         } else {
@@ -244,6 +260,20 @@ export default function AlarmRingingScreen() {
     } catch (_) {}
   };
 
+  if (phase === "preparing") {
+    return <View style={styles.container} />;
+  }
+
+  if (phase === "math") {
+    if (!alarm) return <View style={styles.container} />;
+    return (
+      <MathChallenge
+        difficulty={alarm.mathDifficulty ?? 2}
+        onSuccess={() => setPhase("recital")}
+      />
+    );
+  }
+
   if (phase === "recital") {
     if (!alarm) return <View style={styles.container} />;
     return (
@@ -257,7 +287,9 @@ export default function AlarmRingingScreen() {
         isTest={params.isTest === "true"}
         onDismiss={handleDismiss}
         onReturnToRinging={handleReturnToRinging}
-        onAlarmStop={stopAlarm}
+        onAlarmStop={
+          requiresMathWakeUpCheck ? () => {} : stopAlarm
+        }
       />
     );
   }

@@ -180,6 +180,7 @@ async function migrateLocalDataToSupabase(userId: string): Promise<void> {
         scheduleType?: string;
         wakeUpCheck?: boolean;
         wakeUpCheckTypes?: ("typing" | "math" | "devotional")[];
+        mathDifficulty?: number;
         soundId?: string;
         verseMode?: string;
       }>;
@@ -208,6 +209,7 @@ async function migrateLocalDataToSupabase(userId: string): Promise<void> {
             a.wakeUpCheckTypes?.includes("typing") ?? a.wakeUpCheck ?? false,
           wake_up_check_types:
             a.wakeUpCheckTypes ?? (a.wakeUpCheck ? ["typing"] : []),
+          math_difficulty: a.mathDifficulty ?? 2,
         }));
 
         await supabase.from("alarms").insert(rows);

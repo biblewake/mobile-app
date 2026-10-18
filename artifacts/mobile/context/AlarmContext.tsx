@@ -50,6 +50,7 @@ export interface Alarm {
   scheduleType?: "scheduled" | "one-time";
   wakeUpCheck?: boolean;
   wakeUpCheckTypes?: WakeUpCheckType[];
+  mathDifficulty?: number;
   soundId?: string;
   verseMode?: "memory" | "declare";
   /** Supabase ID (uuid) — present when authenticated */
@@ -189,6 +190,10 @@ function rowToAlarm(row: Record<string, unknown>): Alarm {
     scheduleType: (row.schedule_type as "scheduled" | "one-time") ?? "scheduled",
     wakeUpCheck: wakeUpCheckTypes.includes("typing"),
     wakeUpCheckTypes,
+    mathDifficulty:
+      typeof row.math_difficulty === "number"
+        ? Math.max(1, Math.min(6, Math.round(row.math_difficulty)))
+        : 2,
     soundId: (row.sound_id as string | null) ?? undefined,
     verseMode: (row.verse_mode as "memory" | "declare" | null) ?? undefined,
     verseBackgroundImageId: (row.verse_background_image_id as string | null) ?? null,
@@ -216,6 +221,7 @@ function alarmToRow(alarm: Omit<Alarm, "id">, userId: string) {
     sound_id: alarm.soundId ?? null,
     wake_up_check: wakeUpCheckTypes.includes("typing"),
     wake_up_check_types: wakeUpCheckTypes,
+    math_difficulty: alarm.mathDifficulty ?? 2,
     verse_background_image_id: alarm.verseBackgroundImageId ?? null,
   };
 }
@@ -762,6 +768,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
             ? ["typing"]
             : [];
         }
+        if ("mathDifficulty" in updates)
+          patch.math_difficulty = updates.mathDifficulty ?? 2;
         if ("verseBackgroundImageId" in updates)
           patch.verse_background_image_id = updates.verseBackgroundImageId;
 
