@@ -61,8 +61,68 @@
   must be completed again. A test run does not reuse real alarm progress.
 - Check-completion metadata is saved with wake history; local-only guests get a
   bounded local check history. Verse streak and verse-of-day behavior is unchanged.
-- The alarm is kept active throughout the selected checks and verse flow until
-  final dismissal. Native audio/recording behavior still needs device testing.
+- The alarm stays active throughout the selected wake-up checks. The existing
+  Bible Verse recording handoff still pauses the alarm while recording; it is
+  not changed by the Devotional flow. Native audio behavior needs device testing.
+
+## Verification diagnostics and camera recovery
+
+- The Supabase client and photo transport resolve the same validated HTTPS
+  project URL and public API key. Expo-public variables remain canonical; the
+  existing non-Expo fallbacks are shared, not independently reconstructed.
+- Session and saved-photo preflight each have a 10-second limit. Upload and
+  response parsing share a 45-second limit, including when an underlying API
+  ignores cancellation. Retry/retake/unmount discard late results.
+- Missing/expired sessions do not upload. Supabase anonymous-auth sessions use
+  the same bearer authentication as signed-in sessions. Local-only guests
+  without an Auth session cannot verify; the app does not silently create a new
+  identity or accept a photo offline.
+- Errors distinguish configuration, session, local file, upload, response,
+  gateway, and handler failures. Unavailable results expose a copyable stage,
+  reason, HTTP status, known gateway code, and safe request ID when available.
+  Sanitized console diagnostics also include the resolved project hostname and
+  an execution ID if Supabase returns one. They never include credentials,
+  exception text, image content, or local file paths.
+- Front/back changes mount a keyed camera view with a new lifecycle ID.
+  Only that instance can signal readiness or mount errors. Flipping/capture
+  are locked synchronously, front flash stays off, and a 12-second readiness
+  deadline or capture failure offers Restart camera.
+- Retry verification retains the processed JPEG. Retake discards it and mounts
+  a fresh camera. Continue is only shown for an explicit accepted response;
+  cleanup occurs when the parent actually advances/unmounts, so a failed
+  progress save does not discard the preview. Late native capture/resize
+  results are deleted after cancellation.
+
+### Observed endpoint check and remaining native verification
+
+A no-session POST on 2026-10-18 targeted the configured and locally linked
+project `cmaysraaclfvofiynctl.supabase.co`, function `verify-devotional-photo`.
+It returned HTTP 401 with the handler's `status: unauthorized` response and
+both a Supabase request ID and a Deno execution ID. Thus this request reached
+the deployed handler rather than being rejected by the legacy JWT gateway.
+The repository's deployment command already uses `--no-verify-jwt`; handler
+authentication remains intact. No deployment or gateway settings were changed.
+
+This check does **not** reproduce the reported native upload, establish the
+original upload root cause, prove an OpenAI call, or inspect the function's
+dashboard invocation log. No authenticated device session/photo, attached
+iOS/Android device, or Supabase management access is available in this workspace.
+Do not label a mocked test or production JavaScript bundle as native validation.
+
+Before release, use supported SDK 57 iOS and Android builds to:
+
+1. Compare the sanitized logged hostname/function with the intended deployed
+   project. Confirm the build actually contains the expected public config.
+2. Capture an open Bible in an eligible guest session and a signed-in session;
+   match the returned request/execution IDs to the function invocation logs.
+   Confirm an explicit accepted result is required for Continue.
+3. Repeatedly flip front/back and capture after readiness; exercise mount
+   failure/restart, retake, offline retry on the same photo, and session expiry.
+4. Confirm the alarm rings during Devotional, Continue advances to the next
+   selected check or Bible Verse, and the established recording pause still works.
+5. For a failure, record only the displayed diagnostic fields and build/platform.
+   Gateway rejection without a Deno execution ID is not itself proof of a
+   handler invocation or provider call.
 
 ## Checks
 

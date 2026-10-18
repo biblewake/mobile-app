@@ -22,6 +22,7 @@ import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import * as FileSystem from "expo-file-system/legacy";
 import { verifyDevotionalPhoto } from "@/services/devotionalService";
 import type { PhotoVerification } from "@/lib/devotionalVerification";
+import { bounded } from "@/lib/devotionalTransport";
 
 const removeTemporaryPhoto = async (uri: string | null) => {
   if (uri?.startsWith("file://") && Platform.OS !== "web") {
@@ -37,6 +38,7 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
   const [facing, setFacing] = useState<CameraType>("back");
   const [flashEnabled, setFlashEnabled] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
+  const [cameraInstance, setCameraInstance] = useState(0);
   const [isCapturing, setIsCapturing] = useState(false);
   const [capturedPhotoUri, setCapturedPhotoUri] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -44,73 +46,115 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
   const photoRef = useRef<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const mounted = useRef(true);
+  const cameraLifecycle = useRef({ id: 0, ready: false, failed: false, capturing: false });
+  const captureRequest = useRef<AbortController | null>(null);
+  const continuing = useRef(false);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
       requestRef.current?.abort();
+      captureRequest.current?.abort();
       void removeTemporaryPhoto(photoRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!permission?.granted || capturedPhotoUri || cameraReady) return;
+    const id = cameraInstance;
+    const timer = setTimeout(() => {
+      if (!mounted.current || cameraLifecycle.current.id !== id || cameraLifecycle.current.ready) return;
+      cameraLifecycle.current.failed = true;
+      setCameraError("The camera didn't become ready. Tap Restart camera to try again.");
+    }, 12_000);
+    return () => clearTimeout(timer);
+  }, [permission?.granted, capturedPhotoUri, cameraInstance, cameraReady]);
+
+  const restartCamera = (flip = false) => {
+    if (cameraLifecycle.current.capturing) return;
+    const id = cameraLifecycle.current.id + 1;
+    cameraLifecycle.current = { id, ready: false, failed: false, capturing: false };
+    cameraRef.current = null;
+    setCameraReady(false);
+    setCameraError(null);
+    setFlashEnabled(false);
+    if (flip) setFacing(current => current === "back" ? "front" : "back");
+    setCameraInstance(id);
+  };
 
   const verify = async (uri: string) => {
     requestRef.current?.abort();
     const controller = new AbortController();
     requestRef.current = controller;
     setVerification({ status: "checking", message: "Checking your Bible photo…" });
-    const timeout = setTimeout(() => controller.abort(), 45_000);
     try {
       const result = await verifyDevotionalPhoto(uri, controller.signal);
       if (mounted.current && requestRef.current === controller) setVerification(result);
     } catch {
       if (mounted.current && requestRef.current === controller) {
-        setVerification({ status: "unavailable", message: "Couldn't verify the photo. Check your connection and tap Retry verification." });
+        setVerification({ status: "unavailable", message: "Photo verification couldn't start. Retry verification; if it continues, contact support." });
       }
-    } finally {
-      clearTimeout(timeout);
     }
   };
 
   const handleCapture = async () => {
-    if (!cameraRef.current || !cameraReady || isCapturing) return;
+    const lifecycle = cameraLifecycle.current;
+    if (!cameraRef.current || !lifecycle.ready || lifecycle.failed || lifecycle.capturing || photoRef.current) return;
+    lifecycle.capturing = true;
+    const controller = new AbortController();
+    captureRequest.current = controller;
     setIsCapturing(true);
     setCameraError(null);
+    let originalUri: string | null = null;
+    let preparedUri: string | null = null;
     try {
-      const photo = await cameraRef.current.takePictureAsync({
+      const capture = cameraRef.current.takePictureAsync({
         quality: 0.6,
         skipProcessing: false,
       });
+      void capture.then(photo => {
+        if (controller.signal.aborted) void removeTemporaryPhoto(photo?.uri ?? null);
+      }, () => {});
+      const photo = await bounded(() => capture, controller.signal, 12_000);
       if (!photo?.uri) {
         throw new Error("The camera did not return a photo.");
       }
+      originalUri = photo.uri;
       const actions = Math.max(photo.width, photo.height) > 1280
         ? [{ resize: photo.width >= photo.height ? { width: 1280 } : { height: 1280 } }]
         : [];
-      let compressed;
-      try {
-        compressed = await manipulateAsync(photo.uri, actions, { compress: 0.65, format: SaveFormat.JPEG });
-      } finally {
-        await removeTemporaryPhoto(photo.uri);
-      }
+      const preparation = manipulateAsync(photo.uri, actions, { compress: 0.65, format: SaveFormat.JPEG });
+      void preparation.then(result => {
+        if (controller.signal.aborted) void removeTemporaryPhoto(result.uri);
+      }, () => {});
+      const compressed = await bounded(() => preparation, controller.signal, 10_000);
+      preparedUri = compressed.uri;
       if (!mounted.current) {
-        await removeTemporaryPhoto(compressed.uri);
         return;
       }
       photoRef.current = compressed.uri;
       setCapturedPhotoUri(compressed.uri);
-      await verify(compressed.uri);
+      void verify(compressed.uri);
     } catch {
-      if (mounted.current) setCameraError("Couldn't prepare the photo. Please try again.");
+      if (mounted.current) {
+        lifecycle.ready = false;
+        lifecycle.failed = true;
+        setCameraReady(false);
+        setCameraError("Couldn't capture or prepare the photo. Tap Restart camera and try again.");
+      }
     } finally {
+      controller.abort();
+      if (originalUri !== photoRef.current) void removeTemporaryPhoto(originalUri);
+      if (preparedUri !== photoRef.current) void removeTemporaryPhoto(preparedUri);
+      lifecycle.capturing = false;
+      captureRequest.current = null;
       if (mounted.current) setIsCapturing(false);
     }
   };
 
   const handleFlipCamera = () => {
-    setCameraReady(false);
-    setCameraError(null);
-    setFlashEnabled(false);
-    setFacing((current) => (current === "back" ? "front" : "back"));
+    if (!cameraLifecycle.current.ready || photoRef.current) return;
+    restartCamera(true);
   };
 
   const handleRetake = () => {
@@ -118,11 +162,11 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
     requestRef.current = null;
     void removeTemporaryPhoto(photoRef.current);
     photoRef.current = null;
+    continuing.current = false;
     setVerification(null);
     setIsCapturing(false);
     setCapturedPhotoUri(null);
-    setCameraReady(false);
-    setCameraError(null);
+    restartCamera();
   };
 
   const cameraPermissionRequired = permission && !permission.granted;
@@ -234,18 +278,26 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
         ) : (
           <>
             <CameraView
-              ref={cameraRef}
+              key={cameraInstance}
+              ref={(camera) => {
+                if (cameraLifecycle.current.id === cameraInstance) cameraRef.current = camera;
+              }}
               style={StyleSheet.absoluteFill}
               facing={facing}
               flash={flashEnabled && facing === "back" ? "on" : "off"}
               mode="picture"
               onCameraReady={() => {
+                if (!mounted.current || cameraLifecycle.current.id !== cameraInstance || cameraLifecycle.current.failed) return;
+                cameraLifecycle.current.ready = true;
                 setCameraReady(true);
                 setCameraError(null);
               }}
-              onMountError={(event) => {
+              onMountError={() => {
+                if (!mounted.current || cameraLifecycle.current.id !== cameraInstance) return;
+                cameraLifecycle.current.ready = false;
+                cameraLifecycle.current.failed = true;
                 setCameraReady(false);
-                setCameraError(event.message);
+                setCameraError("Couldn't start this camera. Tap Restart camera to try again.");
               }}
             />
             {cameraError ? (
@@ -258,6 +310,11 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
                 >
                   {cameraError}
                 </Text>
+                <Pressable onPress={() => restartCamera()} disabled={isCapturing}
+                  accessibilityRole="button" testID="devotional-camera-restart"
+                  style={[styles.retakeButton, { backgroundColor: colors.primary }]}>
+                  <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>Restart camera</Text>
+                </Pressable>
               </View>
             ) : null}
           </>
@@ -279,9 +336,28 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
           >
             {verification?.message}
           </Text>
+          {verification?.status === "unavailable" && verification.diagnostic && (
+            <Text selectable style={[styles.helperText, { color: colors.mutedForeground }]}>
+              {[
+                `Stage: ${verification.diagnostic.stage}`,
+                verification.diagnostic.reason,
+                verification.diagnostic.httpStatus && `HTTP ${verification.diagnostic.httpStatus}`,
+                verification.diagnostic.gatewayCode,
+                verification.diagnostic.requestId && `Request: ${verification.diagnostic.requestId}`,
+              ].filter(Boolean).join(" · ")}
+            </Text>
+          )}
           {verification?.status === "checking" && <ActivityIndicator color={colors.accent} />}
           {verification?.status === "accepted" && (
-            <Pressable onPress={onVerified} accessibilityRole="button" testID="devotional-continue"
+            <Pressable onPress={() => {
+              if (continuing.current || verification.status !== "accepted" || photoRef.current !== capturedPhotoUri) return;
+              continuing.current = true;
+              requestRef.current?.abort();
+              requestRef.current = null;
+              // Keep the photo until the parent actually advances/unmounts:
+              // saving check progress can fail and offer a retry.
+              onVerified();
+            }} accessibilityRole="button" testID="devotional-continue"
               style={[styles.retakeButton, { backgroundColor: colors.primary }]}>
               <Ionicons name="checkmark-circle" size={22} color={colors.primaryForeground} />
               <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>Continue</Text>
@@ -314,11 +390,11 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
           <View style={styles.controls}>
             <Pressable
               onPress={() => setFlashEnabled((enabled) => !enabled)}
-              disabled={!permission?.granted || facing !== "back"}
+              disabled={!permission?.granted || facing !== "back" || !cameraReady || isCapturing}
               accessibilityRole="button"
               accessibilityLabel={flashEnabled ? "Turn flash off" : "Turn flash on"}
               accessibilityState={{
-                disabled: !permission?.granted || facing !== "back",
+                disabled: !permission?.granted || facing !== "back" || !cameraReady || isCapturing,
                 selected: flashEnabled,
               }}
               testID="devotional-flash"
@@ -376,10 +452,10 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
 
             <Pressable
               onPress={handleFlipCamera}
-              disabled={!permission?.granted}
+              disabled={!permission?.granted || !cameraReady || isCapturing}
               accessibilityRole="button"
               accessibilityLabel="Switch camera"
-              accessibilityState={{ disabled: !permission?.granted }}
+              accessibilityState={{ disabled: !permission?.granted || !cameraReady || isCapturing }}
               testID="devotional-camera-flip"
               style={[
                 styles.controlButton,

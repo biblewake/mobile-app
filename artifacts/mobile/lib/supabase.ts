@@ -41,6 +41,7 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { resolveSupabaseConfig } from "./supabaseConfig";
 
 // ── Resolve environment variables ─────────────────────────────────────────────
 // Support both the task-specified names (SUPABASE_URL / SUPABASE_ANON_KEY) and
@@ -84,8 +85,9 @@ if (missingVars.length > 0) {
  * All auth and cloud-sync features are gated behind this flag.
  * Guest mode (AsyncStorage only) is used when false.
  */
-export const isSupabaseConfigured = Boolean(supabaseUrl) && Boolean(supabaseAnonKey);
-console.log(`[BibleWake] Supabase configured: ${isSupabaseConfigured}, url prefix: ${supabaseUrl?.slice(0, 20) ?? "unset"}`);
+export const supabaseConfig = resolveSupabaseConfig(supabaseUrl, supabaseAnonKey);
+export const isSupabaseConfigured = supabaseConfig !== null;
+console.log(`[BibleWake] Supabase configured: ${isSupabaseConfigured}`);
 
 // ── Session storage adapter ───────────────────────────────────────────────────
 // AsyncStorage lives in the app sandbox and is wiped on uninstall, so session
@@ -99,7 +101,7 @@ console.log(`[BibleWake] Supabase configured: ${isSupabaseConfigured}, url prefi
  * code stays simple (no null-checks needed everywhere).
  */
 export const supabase: SupabaseClient = isSupabaseConfigured
-  ? createClient(supabaseUrl!, supabaseAnonKey!, {
+  ? createClient(supabaseConfig!.url, supabaseConfig!.anonKey, {
       auth: {
         storage: AsyncStorage,
         autoRefreshToken: true,
