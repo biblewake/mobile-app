@@ -820,34 +820,12 @@ export default function AlarmEditSheet({
                     { color: colors.mutedForeground },
                   ]}
                 >
-                  Hell mode
+                  Hard mode
                 </Text>
               </View>
             </View>
 
             <View style={styles.mathPanelActions}>
-              <Pressable
-                onPress={() =>
-                  setMathExample(
-                    generateMathChallengeProblem(mathDifficulty),
-                  )
-                }
-                accessibilityRole="button"
-                testID="math-preview-example"
-                style={[
-                  styles.mathPreviewButton,
-                  { backgroundColor: colors.muted },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.mathPreviewText,
-                    { color: colors.foreground },
-                  ]}
-                >
-                  Preview
-                </Text>
-              </Pressable>
               <Pressable
                 onPress={() => {
                   Haptics.notificationAsync(
@@ -2437,17 +2415,6 @@ const styles = StyleSheet.create({
   mathPanelActions: {
     flexDirection: "row",
     gap: 10,
-  },
-  mathPreviewButton: {
-    width: "32%",
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  mathPreviewText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
   },
   mathDoneButton: {
     flex: 1,

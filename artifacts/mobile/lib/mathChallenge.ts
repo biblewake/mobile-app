@@ -6,7 +6,7 @@ export const MATH_DIFFICULTY_LEVELS = [
   { value: 3, label: "Medium" },
   { value: 4, label: "Hard" },
   { value: 5, label: "Very hard" },
-  { value: 6, label: "Hell mode" },
+  { value: 6, label: "Hard mode" },
 ] as const;
 
 export type MathDifficulty = (typeof MATH_DIFFICULTY_LEVELS)[number]["value"];

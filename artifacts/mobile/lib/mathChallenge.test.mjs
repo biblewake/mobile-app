@@ -31,7 +31,7 @@ test("generated multiplication problems use multiplication and return the correc
   assert.ok(problem.second >= 3 && problem.second <= 12);
 });
 
-test("Hell mode supports larger addition and multiplication results", () => {
+test("Hard mode supports larger addition and multiplication results", () => {
   const additionValues = [0.1, 0.999, 0.999];
   const addition = generateMathChallengeProblem(6, () => additionValues.shift() ?? 0);
   assert.equal(addition.operation, "addition");
