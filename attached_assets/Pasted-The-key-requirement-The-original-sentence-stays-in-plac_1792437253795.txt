@@ -1,0 +1,117 @@
+The key requirement: The original sentence stays in place, and the user's typed characters visually overlay the corresponding original characters. Do not display the user's input in a separate text field or below the sentence.
+
+1. Text Display
+
+Display the target sentence prominently in the center of the screen.
+
+Render the entire sentence in a muted gray color before typing begins.
+
+Use a large, readable font with consistent character positioning.
+
+The sentence should wrap naturally onto multiple lines when necessary.
+
+Each character should have an individual visual state.
+
+2. Character-by-Character Overlay
+
+As the user types, update the displayed sentence in real time.
+
+Each character has three possible states:
+
+Untyped characters:
+
+Remain muted gray.
+
+Represent the original sentence the user still needs to type.
+
+Correctly typed characters:
+
+Turn white with a translucent green background.
+
+Appear directly in the same position as the original character.
+
+Visually replace or cover the gray character underneath.
+
+Incorrectly typed characters:
+
+Display the actual incorrect character the user entered in red.
+
+Show a subtle translucent red background.
+
+Remain in the exact character position of the expected character.
+
+IMPORTANT: Do not append user input to the original sentence. The typed character must occupy the same visual position as the character it corresponds to, creating the effect of typing directly into the displayed sentence.
+
+3. Live Typing Cursor
+
+Show a thin, vertical blinking cursor at the current character position.
+
+The cursor starts immediately before the first character.
+
+Every keystroke moves the cursor forward exactly one character.
+
+The cursor must follow the text naturally as it wraps to new lines.
+
+The original untyped text remains visible ahead of the cursor.
+
+4. Keyboard and Input Handling
+
+Automatically focus a hidden TextInput when the typing screen opens.
+
+Open the device's native keyboard immediately.
+
+Use the hidden TextInput only to capture keyboard input.
+
+Render all visible typing feedback through a custom text component.
+
+Do not show an input box, underline, border, or separate typed-text area.
+
+Disable autocorrect, predictive substitutions, and automatic capitalization.
+
+Support backspace so users can delete their most recent typed character and correct mistakes.
+
+5. Real-Time Validation
+
+For each character entered:
+
+Determine the character's current index in the target sentence.
+
+Compare the entered character against the expected character at that index.
+
+If correct, display the entered character in white with a green background.
+
+If incorrect, display the entered character in red with a red background.
+
+Advance the cursor to the next position.
+
+Update the typing progress counter.
+
+Validation must happen immediately after every keystroke, not after the entire sentence is submitted.
+
+6. Progress and Completion
+
+Display a progress counter such as "14 / 19".
+
+The counter represents how many characters the user has entered out of the total target characters.
+
+Keep the Done button disabled until the entire sentence has been typed correctly.
+
+Once all characters match the target sentence, enable the Done button.
+
+7. Technical Implementation Requirements
+
+The original sentence must never shift, duplicate, or reflow unnecessarily as the user types.
+
+Typed and untyped characters must share identical font metrics, font size, font weight, line height, and spacing.
+
+Use a character-index-based rendering system rather than separate text blocks for the original and typed sentences.
+
+Preserve exact character alignment, including spaces and punctuation.
+
+Handle multi-line sentences correctly.
+
+Keep the typing interface smooth and responsive with no noticeable delays.
+
+Desired result: The user feels like they are typing directly onto the original sentence, with correct characters turning green, mistakes turning red, and the untouched sentence remaining gray ahead of the cursor.
+
+Match the visual behavior demonstrated in the attached screenshots. The experience should closely resemble Monkeytype's typing interaction, adapted for a native mobile interface.

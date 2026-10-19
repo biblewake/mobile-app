@@ -16,3 +16,9 @@ The user wants the legacy ten-minute follow-up completely removed. Keep only the
 **Why:** The user explicitly changed the earlier preservation rule and asked to remove the legacy follow-up. Earlier schema backfills copied that flag into a Typing array, which is not proof of an intentional immediate check.
 
 **How to apply:** Never schedule a separate follow-up. Keep deliberately selected immediate checks and their order; discard legacy-only settings rather than converting them into an immediate Typing requirement.
+
+Typing feedback must replace the visual character at the corresponding target position, not show the user's input in a separate area. Keep the rest of the page and challenge progression unchanged.
+
+**Why:** The user explicitly requested inline, exact character-by-character validation with fixed text positioning. Earlier word-level matching and normalized completion do not meet that interaction.
+
+**How to apply:** Preserve exact case, spaces, and punctuation when validating; do not reintroduce lowercase/trim-based acceptance. A wrong character belongs in its expected slot and must not move the remaining target text.
