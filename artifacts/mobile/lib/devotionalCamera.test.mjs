@@ -265,9 +265,21 @@ test("unmount during image preparation cleans both original and late compressed 
 });
 
 function serviceHarness({ os = "ios", info = { exists: true, isDirectory: false, size: 1000 } } = {}) {
-  const forms = [], uploads = [], diagnostics = [];
+  const forms = [], uploads = [], diagnostics = [], webFetches = [];
+  class NativePhotoFile extends Blob {
+    constructor(uri) {
+      super(["photo"], { type: "image/jpeg" });
+      this.uri = uri;
+    }
+  }
+  const upload = async (transport, url, options) => {
+    uploads.push({ transport, url, options });
+    return Response.json({ status: "accepted", message: "Bible photo accepted" });
+  };
   const { verifyDevotionalPhoto } = load("../services/devotionalService.ts", {
     "react-native": { Platform: { OS: os } },
+    "expo/fetch": { fetch: (...args) => upload("expo", ...args) },
+    "expo-file-system": { File: NativePhotoFile },
     "expo-file-system/legacy": { getInfoAsync: async () => info },
     "@/lib/supabase": {
       supabaseConfig: { url: "https://project.supabase.co", anonKey: "public-placeholder" },
@@ -277,25 +289,43 @@ function serviceHarness({ os = "ios", info = { exists: true, isDirectory: false,
   }, {
     FormData: class { append(...args) { forms.push(args); } },
     fetch: async (url, options) => {
-      uploads.push({ url, options });
-      return Response.json({ status: "accepted", message: "Bible photo accepted" });
+      webFetches.push(url);
+      if (url.startsWith("blob:")) return new Response(new Blob(["photo"], { type: "image/png" }));
+      return upload("web", url, options);
     },
     console: { info: (_label, diagnostic) => diagnostics.push(diagnostic) },
   });
-  return { verify: verifyDevotionalPhoto, forms, uploads, diagnostics };
+  return { verify: verifyDevotionalPhoto, forms, uploads, diagnostics, webFetches, NativePhotoFile };
 }
-test("iOS and Android adapters validate native files and keep supported multipart URI transport", async () => {
+test("iOS and Android upload a real Expo File through Expo fetch, not a URI object through global fetch", async () => {
   for (const os of ["ios", "android"]) {
     const h = serviceHarness({ os });
     assert.equal((await h.verify("file:///prepared.jpg")).status, "accepted");
-    const [name, file] = h.forms[0];
+    const [name, file, filename] = h.forms[0];
     assert.equal(name, "photo");
+    assert.ok(file instanceof h.NativePhotoFile);
     assert.equal(file.uri, "file:///prepared.jpg");
     assert.equal(file.type, "image/jpeg");
+    assert.equal(filename, "bible.jpg");
+    assert.equal(h.uploads[0].transport, "expo");
+    assert.equal(h.webFetches.length, 0);
+    assert.equal(h.uploads[0].options.method, "POST");
     assert.equal(h.uploads[0].options.headers.Authorization, "Bearer guest-session");
+    assert.equal(h.uploads[0].options.headers.apikey, "public-placeholder");
     assert.equal(h.uploads[0].options.headers["Content-Type"], undefined);
     assert.doesNotMatch(JSON.stringify(h.diagnostics), /guest-session|prepared\.jpg|public-placeholder/);
   }
+});
+test("web photo uploads retain Blob preparation and browser fetch", async () => {
+  const h = serviceHarness({ os: "web" });
+  assert.equal((await h.verify("blob:camera-photo")).status, "accepted");
+  const [name, file, filename] = h.forms[0];
+  assert.equal(name, "photo");
+  assert.ok(file instanceof Blob);
+  assert.equal(file instanceof h.NativePhotoFile, false);
+  assert.equal(filename, "bible.png");
+  assert.equal(h.uploads[0].transport, "web");
+  assert.equal(h.webFetches[0], "blob:camera-photo");
 });
 test("missing, directory, empty, oversized and nonlocal photos never upload", async () => {
   for (const info of [

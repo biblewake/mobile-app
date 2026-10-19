@@ -16,3 +16,4 @@
 - [Camera readiness after flipping](camera-readiness-after-flip.md) — SDK 57 iOS readiness fires once per mounted camera view; changing facing alone does not reset that lifecycle.
 - [Math wake-up challenge](math-wakeup-challenge.md) — one addition-or-multiplication problem, six difficulty levels, Easy by default, alarm sound continues through the verse flow.
 - [pnpm React types](pnpm-react-types.md) — missing workspace-visible React types can make valid Expo components appear to lack props under TypeScript 6.
+- [Native upload diagnostics](native-upload-diagnostics.md) — pair Expo File with Expo fetch; a pre-response upload failure is not proof of JWT rejection or no invocation.
