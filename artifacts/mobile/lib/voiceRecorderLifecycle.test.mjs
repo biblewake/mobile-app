@@ -17,9 +17,11 @@ function harness(overrides = {}) {
   const effects = [];
   const intervals = new Set();
   const events = [];
+  const requests = [];
   const warnings = [];
   let alive = true;
   let updatesAfterUnmount = 0;
+  let transcriptionTimeout;
   const recorder = {
     isRecording: false,
     uri: "file:///test/recording.m4a",
@@ -29,7 +31,27 @@ function harness(overrides = {}) {
     async stop() { events.push("stop"); this.isRecording = false; },
     ...overrides.recorder,
   };
-  const fetcher = overrides.fetch ?? (async () => ({ ok: true, json: async () => ({ transcript: "The Lord is my shepherd" }) }));
+  const fetcher = overrides.fetch ?? (async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ transcript: "The Lord is my shepherd" }),
+  }));
+  const session = overrides.session === undefined
+    ? { access_token: "user-session-token" }
+    : overrides.session;
+  const formDataParts = [];
+  class MockFormData {
+    append(name, value, filename) {
+      formDataParts.push({ name, value, filename });
+    }
+  }
+  class MockFile {
+    constructor(uri) {
+      this.uri = uri;
+      this.name = "recording.m4a";
+      this.type = "audio/mp4";
+    }
+  }
   const modules = {
     react: {
       useState(initial) {
@@ -44,14 +66,40 @@ function harness(overrides = {}) {
       useCallback: (callback) => callback,
       useEffect: (effect) => effects.push(effect),
     },
-    "react-native": { Platform: { OS: "ios" } },
+    "react-native": { Platform: { OS: overrides.platform ?? "ios" } },
     "expo-audio": {
       RecordingPresets: { HIGH_QUALITY: { extension: ".m4a", sampleRate: 44100 } },
       useAudioRecorder: () => recorder,
       requestRecordingPermissionsAsync: overrides.permission ?? (async () => ({ granted: true })),
       setAudioModeAsync: async (mode) => { events.push(mode.allowsRecording ? "configure" : "restore"); },
     },
-    "../lib/supabase": { isSupabaseConfigured: true },
+    "expo/fetch": {
+      fetch: async (url, options = {}) => {
+        if (options.method === "POST") {
+          events.push("upload");
+          requests.push({ url, options, body: options.body });
+          return fetcher(url, options, requests.length);
+        }
+        events.push("read-local-audio");
+        return { ok: true, blob: async () => ({ webBlob: true }) };
+      },
+    },
+    "expo-file-system": { File: MockFile },
+    "../lib/supabase": {
+      supabase: {
+        auth: {
+          getSession: overrides.getSession ?? (async () => ({
+            data: { session },
+            error: null,
+          })),
+          refreshSession: overrides.refreshSession ?? (async () => ({
+            data: { session: { access_token: "refreshed-session-token" } },
+            error: null,
+          })),
+        },
+      },
+      supabaseConfig: { url: "https://example.supabase.co", anonKey: "public-api-key" },
+    },
     "../lib/voiceRecordingStartup": startup,
   };
   const module = { exports: {} };
@@ -63,18 +111,30 @@ function harness(overrides = {}) {
     },
     process: { env: { EXPO_PUBLIC_SUPABASE_URL: "https://example.invalid", EXPO_PUBLIC_SUPABASE_ANON_KEY: "test-placeholder" } },
     console: { warn: (...args) => warnings.push(args) },
-    setTimeout: (callback) => setImmediate(callback),
-    clearTimeout: clearImmediate,
+    setTimeout: (callback, ms) => {
+      if (ms === 45_000) {
+        transcriptionTimeout = callback;
+        return "transcription-timeout";
+      }
+      return setImmediate(callback);
+    },
+    clearTimeout: (timer) => {
+      if (timer === "transcription-timeout") transcriptionTimeout = undefined;
+      else clearImmediate(timer);
+    },
     setInterval: (callback) => { intervals.add(callback); return callback; },
     clearInterval: (callback) => intervals.delete(callback),
     AbortController,
-    FormData: class { append() {} },
-    fetch: async (...args) => { events.push("upload"); return fetcher(...args); },
+    FormData: MockFormData,
   });
   const hook = module.exports.useVoiceRecorder({ beforeStart: overrides.pause ?? (async () => { events.push("pause"); }) });
   const cleanup = effects.map((effect) => effect());
   return {
-    hook, values, events, recorder, warnings,
+    hook, values, events, recorder, warnings, requests, formDataParts,
+    triggerTranscriptionTimeout() {
+      assert.equal(typeof transcriptionTimeout, "function", "transcription deadline should be armed");
+      transcriptionTimeout();
+    },
     get updatesAfterUnmount() { return updatesAfterUnmount; },
     unmount() { alive = false; cleanup.forEach((dispose) => dispose?.()); },
   };
@@ -92,6 +152,12 @@ test("hook serializes duplicate starts and Done submissions and transcribes capt
   assert.equal(await done, "The Lord is my shepherd");
   assert.equal(h.events.filter((event) => event === "stop").length, 1);
   assert.equal(h.events.filter((event) => event === "upload").length, 1);
+  assert.equal(h.requests[0].url, "https://example.supabase.co/functions/v1/transcribe");
+  assert.equal(h.requests[0].options.headers.Authorization, "Bearer user-session-token");
+  assert.equal(h.requests[0].options.headers.apikey, "public-api-key");
+  assert.equal(h.formDataParts[0].name, "audio");
+  assert.equal(h.formDataParts[0].value.uri, "file:///test/recording.m4a");
+  assert.equal(h.formDataParts[0].filename, "recording.m4a");
   h.unmount();
 });
 
@@ -114,8 +180,117 @@ test("failed transcription can retry the same audio without recording or stoppin
   assert.equal(h.values[0], "error");
   assert.equal(h.values[3], true);
   assert.equal(await h.hook.stop(), "A real transcript");
+  assert.equal(h.requests.length, 2);
   assert.equal(h.events.filter((event) => event === "stop").length, 1);
   assert.equal(h.events.filter((event) => event === "record").length, 1);
+  h.unmount();
+});
+
+test("missing Supabase session fails before uploading audio", async () => {
+  const h = harness({ session: null });
+  await h.hook.start();
+  assert.equal(await h.hook.stop(), null);
+  assert.equal(h.requests.length, 0);
+  assert.match(h.values[2], /session could not be verified/i);
+  assert.equal(h.values[3], true);
+  h.unmount();
+});
+
+test("401 refreshes the session once and retries with the refreshed bearer token", async () => {
+  let refreshes = 0;
+  const h = harness({
+    refreshSession: async () => {
+      refreshes++;
+      return { data: { session: { access_token: "fresh-access-token" } }, error: null };
+    },
+    fetch: async (_url, options, attempt) => attempt === 1
+      ? { ok: false, status: 401 }
+      : { ok: true, status: 200, json: async () => ({ transcript: "Refreshed transcript" }) },
+  });
+  await h.hook.start();
+  assert.equal(await h.hook.stop(), "Refreshed transcript");
+  assert.equal(refreshes, 1);
+  assert.equal(h.requests.length, 2);
+  assert.equal(h.requests[0].options.headers.Authorization, "Bearer user-session-token");
+  assert.equal(h.requests[1].options.headers.Authorization, "Bearer fresh-access-token");
+  h.unmount();
+});
+
+test("gateway, function, network, and malformed-response failures have distinct retry guidance", async () => {
+  const cases = [
+    {
+      name: "expired JWT after refresh",
+      fetch: async () => ({ ok: false, status: 401 }),
+      expected: /Supabase rejected your session/i,
+    },
+    {
+      name: "missing function",
+      fetch: async () => ({ ok: false, status: 404 }),
+      expected: /not found in this Supabase project/i,
+    },
+    {
+      name: "invalid audio",
+      fetch: async () => ({ ok: false, status: 400 }),
+      expected: /recording was not accepted/i,
+    },
+    {
+      name: "function or provider failure",
+      fetch: async () => ({ ok: false, status: 500 }),
+      expected: /transcription service had a problem/i,
+    },
+    {
+      name: "malformed success response",
+      fetch: async () => ({ ok: true, status: 200, json: async () => ({ transcript: "   " }) }),
+      expected: /invalid response/i,
+    },
+    {
+      name: "network failure",
+      fetch: async () => { throw new Error("network unavailable"); },
+      expected: /could not reach the transcription service/i,
+    },
+  ];
+
+  for (const scenario of cases) {
+    const h = harness({ fetch: scenario.fetch });
+    await h.hook.start();
+    assert.equal(await h.hook.stop(), null, scenario.name);
+    assert.match(h.values[2], scenario.expected, scenario.name);
+    assert.equal(h.values[3], true, scenario.name);
+    h.unmount();
+  }
+});
+
+test("web uses the local recording Blob instead of the native File wrapper", async () => {
+  const h = harness({ platform: "web" });
+  await h.hook.start();
+  assert.equal(await h.hook.stop(), "The Lord is my shepherd");
+  assert.equal(h.events.includes("read-local-audio"), true);
+  assert.deepEqual(h.formDataParts[0].value, { webBlob: true });
+  assert.equal(h.formDataParts[0].filename, "recording.webm");
+  h.unmount();
+});
+
+test("transcription deadline aborts the request and keeps the recording available to retry", async () => {
+  let signal;
+  let attempts = 0;
+  const h = harness({
+    fetch: async (_url, options) => {
+      attempts++;
+      signal = options.signal;
+      if (attempts === 1) return new Promise(() => {});
+      return { ok: true, status: 200, json: async () => ({ transcript: "Retry worked" }) };
+    },
+  });
+  await h.hook.start();
+  const first = h.hook.stop();
+  while (!signal) await new Promise((resolve) => setImmediate(resolve));
+  h.triggerTranscriptionTimeout();
+  assert.equal(await first, null);
+  assert.equal(signal.aborted, true);
+  assert.match(h.values[2], /took too long/i);
+  assert.equal(h.values[3], true);
+  assert.equal(await h.hook.stop(), "Retry worked");
+  assert.equal(h.events.filter((event) => event === "stop").length, 1);
   h.unmount();
 });
 
