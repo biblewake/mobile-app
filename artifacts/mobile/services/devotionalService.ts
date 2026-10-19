@@ -1,4 +1,6 @@
 import { Platform } from "react-native";
+import { fetch as expoFetch } from "expo/fetch";
+import { File as ExpoFile } from "expo-file-system";
 import * as FileSystem from "expo-file-system/legacy";
 import { supabase, supabaseConfig } from "@/lib/supabase";
 import { createDevotionalTransport } from "@/lib/devotionalTransport";
@@ -6,7 +8,7 @@ import { createDevotionalTransport } from "@/lib/devotionalTransport";
 export const verifyDevotionalPhoto = createDevotionalTransport({
   config: supabaseConfig,
   getSession: () => supabase.auth.getSession(),
-  fetcher: (...args) => fetch(...args),
+  fetcher: (...args) => Platform.OS === "web" ? fetch(...args) : expoFetch(...args),
   // Only allowlisted stage/status/opaque IDs/target are reported. Never include
   // caught exceptions, headers, tokens, photo content, or local file paths.
   report: diagnostic => console.info("[Devotional verification]", diagnostic),
@@ -24,9 +26,9 @@ export const verifyDevotionalPhoto = createDevotionalTransport({
       if (!info.exists || info.isDirectory || !info.size || info.size > 4 * 1024 * 1024) {
         throw new Error("local_photo_unavailable");
       }
-      // Supported React Native multipart file transport. Let native fetch add
-      // its boundary; do not supply a manual Content-Type header.
-      form.append("photo", { uri, name: "bible.jpg", type: "image/jpeg" } as unknown as Blob);
+      // Expo File + expo/fetch are needed for SDK 57 native multipart uploads.
+      // Let fetch set the multipart boundary; do not set Content-Type manually.
+      form.append("photo", new ExpoFile(uri), "bible.jpg");
     }
     return form;
   },
