@@ -53,10 +53,10 @@ jobs:
           version: 3.5.0
 
       - name: Deploy verses function
-        run: supabase functions deploy verses --project-ref "$PROJECT_REF"
+        run: supabase functions deploy verses --remote="$PROJECT_REF" --yes
 
       - name: Deploy transcribe function
-        run: supabase functions deploy transcribe --project-ref "$PROJECT_REF"
+        run: supabase functions deploy transcribe --remote="$PROJECT_REF" --yes
 
       - name: Deploy devotional photo verifier
-        run: supabase functions deploy verify-devotional-photo --no-verify-jwt --project-ref "$PROJECT_REF"
+        run: supabase functions deploy verify-devotional-photo --no-verify-jwt --remote="$PROJECT_REF" --yes
