@@ -55,3 +55,6 @@ artifacts/mobile/google-play-service-account.json
 # Replit home config & local build logs
 /.config/
 *.log
+
+# Supabase CLI local state (linked project etc.)
+supabase/.temp/

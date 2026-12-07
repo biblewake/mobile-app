@@ -1,5 +1,13 @@
 name: Deploy Supabase Edge Functions
 
+# Two Supabase projects, one GitHub environment each:
+#   new    - the rebuilt backend. Deployed automatically on push to main.
+#   legacy - the live project used by the current store release. Deployed only
+#            when started by hand (Actions -> Run workflow -> target: legacy),
+#            and the `legacy` environment requires approval before it runs.
+# Each environment holds its own SUPABASE_PROJECT_ID; SUPABASE_ACCESS_TOKEN
+# should be scoped to that environment's project only.
+
 on:
   push:
     branches:
@@ -7,30 +15,48 @@ on:
     paths:
       - "supabase/functions/**"
       - ".github/workflows/deploy-edge-functions.yml"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Which Supabase project to deploy to"
+        type: choice
+        options:
+          - new
+          - legacy
+        default: new
+
+concurrency:
+  group: deploy-edge-functions-${{ inputs.target || 'new' }}
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Deploy edge functions
+    name: Deploy edge functions (${{ inputs.target || 'new' }})
     runs-on: ubuntu-latest
+    environment: ${{ inputs.target || 'new' }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_ID }}
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check project is configured
+        run: |
+          if [ -z "$PROJECT_REF" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "SUPABASE_PROJECT_ID and SUPABASE_ACCESS_TOKEN must be set on the '${{ inputs.target || 'new' }}' environment." >&2
+            exit 1
+          fi
 
       - uses: supabase/setup-cli@v1
         with:
           version: latest
 
       - name: Deploy verses function
-        run: supabase functions deploy verses --project-ref ${{ secrets.SUPABASE_PROJECT_ID }}
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy verses --project-ref "$PROJECT_REF"
 
       - name: Deploy transcribe function
-        run: supabase functions deploy transcribe --project-ref ${{ secrets.SUPABASE_PROJECT_ID }}
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy transcribe --project-ref "$PROJECT_REF"
 
       - name: Deploy devotional photo verifier
-        run: supabase functions deploy verify-devotional-photo --no-verify-jwt --project-ref ${{ secrets.SUPABASE_PROJECT_ID }}
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy verify-devotional-photo --no-verify-jwt --project-ref "$PROJECT_REF"
