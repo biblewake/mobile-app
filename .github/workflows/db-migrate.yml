@@ -1,0 +1,68 @@
+name: Apply Supabase Migrations
+
+# Applies artifacts/mobile/supabase/migrations to the NEW Supabase project only.
+# Supabase records which migrations have run, so each one is applied once.
+#
+# The live (legacy) project is deliberately not a target: its schema was set up
+# by hand from these same files and has no migration history, so a push there
+# would try to re-run every migration.
+#
+# Requires on the `new` GitHub environment:
+#   SUPABASE_DB_URL - the project's "Session pooler" connection string
+#                     (Dashboard -> Connect), with the database password filled in.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "artifacts/mobile/supabase/migrations/**"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only list the migrations that would be applied"
+        type: boolean
+        default: true
+
+concurrency:
+  group: db-migrate-new
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Migrate new project${{ inputs.dry_run && ' (dry run)' || '' }}
+    runs-on: ubuntu-latest
+    environment: new
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check database connection is configured
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "SUPABASE_DB_URL must be set on the 'new' environment." >&2
+            exit 1
+          fi
+          case "$SUPABASE_DB_URL" in
+            *cmaysraaclfvofiynctl*)
+              echo "SUPABASE_DB_URL points at the live project. Refusing to run." >&2
+              exit 1 ;;
+          esac
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Show CLI options
+        run: supabase db push --help
+
+      - name: Apply migrations
+        working-directory: artifacts/mobile
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            supabase db push --db-url "$SUPABASE_DB_URL" --dry-run --yes
+          else
+            supabase db push --db-url "$SUPABASE_DB_URL" --yes
+          fi

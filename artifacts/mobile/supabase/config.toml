@@ -1,0 +1,3 @@
+# Supabase CLI project settings. Migrations live in ./migrations and are
+# applied to the new project by .github/workflows/db-migrate.yml.
+project_id = "biblewake"
