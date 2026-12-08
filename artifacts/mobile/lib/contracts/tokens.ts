@@ -2,7 +2,7 @@
  * Design tokens contract (BW-G1-03).
  *
  * Human-readable contract: docs/contracts/design-tokens.md.
- * Source of the draft values: docs/design/DESIGN_DIRECTION.md Â§6.
+ * Source of the draft values: docs/design/DESIGN_DIRECTION.md §6.
  *
  * Plain constants and types only: no React, no runtime dependencies. Screens
  * read colours through a theme (`colorThemes[scheme]`), never a hex literal.
@@ -17,7 +17,7 @@ export const DESIGN_TOKENS_STATUS: "draft" | "frozen" = "draft";
 /** A 6-digit hex colour, upper case, e.g. `#3F7D3A`. */
 export type HexColor = `#${string}`;
 
-// â”€â”€ Colour â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Colour ──────────────────────────────────────────────────────────────────
 
 /**
  * Semantic colour roles. Name what a colour is for, not what it looks like.
@@ -51,7 +51,7 @@ export type ColorRole =
 export type ColorTheme = Readonly<Record<ColorRole, HexColor>>;
 export type ColorSchemeName = "light" | "dark";
 
-/** Light theme: required for Release 1. From DESIGN_DIRECTION.md Â§6.1. */
+/** Light theme: required for Release 1. From DESIGN_DIRECTION.md §6.1. */
 export const lightColors: ColorTheme = {
   "bg.canvas": "#F7F5EF", // warm cream; provisional (Q2)
   "bg.surface": "#FFFFFF",
@@ -115,7 +115,7 @@ export const colorThemes: Readonly<Record<ColorSchemeName, ColorTheme>> = {
 };
 
 /**
- * The alarm-ringing screen is dark in every theme (DESIGN_DIRECTION.md Â§4.6).
+ * The alarm-ringing screen is dark in every theme (DESIGN_DIRECTION.md §4.6).
  * Text sits on `alarm.night` or `alarm.dusk` only; `alarm.horizon` is the
  * bottom of the gradient and carries no text. Controls are solid pills
  * (`alarm.control` with `alarm.controlText`), so the gradient never decides
@@ -206,7 +206,7 @@ export const alarmContrastPairs: readonly ContrastPair<AlarmColorRole>[] = [
   { fg: "alarm.holdRing", bg: "alarm.night", kind: "ui" },
 ];
 
-// â”€â”€ Type â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Type ────────────────────────────────────────────────────────────────────
 
 export type FontFamilyRole = "ui" | "scripture";
 
@@ -267,7 +267,7 @@ export const typeScale: Readonly<Record<TypeRole, TypeStyle>> = {
 /** Smallest size any text may use, before font scaling. */
 export const MIN_TEXT_SIZE = 12;
 
-// â”€â”€ Spacing, radius, elevation, touch â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Spacing, radius, elevation, touch ──────────────────────────────────────
 
 /** 4-point grid. Keys are the multiple of 4. */
 export const space = {
@@ -324,7 +324,7 @@ export const touchTarget = {
   alarm: 64,
 } as const;
 
-// â”€â”€ Motion â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Motion ──────────────────────────────────────────────────────────────────
 
 export type CubicBezier = readonly [number, number, number, number];
 
@@ -336,7 +336,7 @@ export const motion = {
     /** Milestones only; provisional (Q7). */
     celebrateMin: 800,
     celebrateMax: 1200,
-    /** Night â†’ dawn brighten and alarm volume ramp. */
+    /** Night → dawn brighten and alarm volume ramp. */
     alarmRamp: 30_000,
   },
   easing: {
@@ -358,9 +358,9 @@ export const reducedMotion = {
   lamb: "still",
 } as const;
 
-// â”€â”€ Provisional values â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Provisional values ──────────────────────────────────────────────────────
 
-/** Founder design questions, numbered as in DESIGN_DIRECTION.md Â§7. */
+/** Founder design questions, numbered as in DESIGN_DIRECTION.md §7. */
 export type FounderQuestion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 /**
