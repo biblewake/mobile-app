@@ -1,0 +1,389 @@
+/**
+ * Reward settlement contract, v1.0.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
+ *
+ * Request/response types for the one server function per activity type, the
+ * provisional reward table and the rules every implementation must follow.
+ * Plain types and constants only.
+ */
+import type {
+  ActivitySessionId,
+  AlarmId,
+  AlarmOccurrenceId,
+  AlarmOccurrenceKind,
+  BibleEditionId,
+  ContentVersionRef,
+  InstallationId,
+  PassagePath,
+  PassageRef,
+  ScheduledForUtc,
+} from "./ids";
+import type { StreakState } from "./streak-rules";
+
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.0.0";
+/** Sent in every request; the server rejects unknown major versions. */
+export const SETTLEMENT_SCHEMA_VERSION = "1.0.0";
+
+// ---------------------------------------------------------------------------
+// Activity types and their server functions
+// ---------------------------------------------------------------------------
+
+export const ACTIVITY_TYPES = ["alarm_recital", "lesson", "review", "confession", "adventure_step"] as const;
+export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+
+/** One Postgres RPC per activity type (`supabase.rpc(name, { request })`). */
+export const SETTLEMENT_FUNCTIONS = {
+  alarm_recital: "settle_alarm_recital",
+  lesson: "settle_lesson",
+  review: "settle_review",
+  confession: "settle_confession",
+  adventure_step: "settle_adventure_step",
+} as const satisfies Record<ActivityType, string>;
+
+// ---------------------------------------------------------------------------
+// Requests
+// ---------------------------------------------------------------------------
+
+/** ISO 8601 instant in UTC with milliseconds, e.g. `2026-12-08T06:34:12.345Z`. */
+export type UtcInstant = string;
+/** IANA time zone name, e.g. `America/Chicago`. */
+export type IanaTimeZone = string;
+
+/** Fields every settlement request carries. The user comes from the auth token, never from the body. */
+export interface SettlementRequestBase {
+  schemaVersion: typeof SETTLEMENT_SCHEMA_VERSION;
+  /** Idempotency key. Created when the activity starts; identical on every retry. */
+  activitySessionId: ActivitySessionId;
+  installationId: InstallationId;
+  /** Device clock when the activity started and finished. Corrected for skew by the server. */
+  startedAtUtc: UtcInstant;
+  completedAtUtc: UtcInstant;
+  /** The device's time zone when the activity finished. Used for local-day attribution. */
+  deviceTimeZone: IanaTimeZone;
+  /** Device clock when this request body was first created (not when it was last retried). */
+  clientCreatedAtUtc: UtcInstant;
+  /** Device clock when this attempt was sent. The server compares it with its own clock to estimate skew. */
+  clientSentAtUtc: UtcInstant;
+  appVersion: string;
+}
+
+/**
+ * What happened when an alarm rang. Required, never defaulted: the current
+ * app's `success defaults to true` bug is ruled out by making this mandatory.
+ */
+export const ALARM_OUTCOMES = [
+  /** Memory mode: unaided recital scored as a pass. */
+  "recited_passed",
+  /** Memory mode: recital attempted and scored below the pass mark. */
+  "recited_failed",
+  /** Declare mode: the user read the verse aloud with the text visible and completed it. */
+  "declared",
+  /** The user used the safe stop without a Scripture challenge (always available, D-003). */
+  "stopped_without_recital",
+  /** The alarm rang out or was dismissed by the system with no user action. */
+  "missed",
+  /** Normal (non-Scripture) alarm dismissed. Never rewarded. */
+  "normal_dismissed",
+  /** Something failed on the device (audio, scoring crash). Recorded for diagnostics only. */
+  "technical_failure",
+] as const;
+export type AlarmOutcome = (typeof ALARM_OUTCOMES)[number];
+
+/**
+ * When one occurrence is settled more than once (another device, a retry after a
+ * failed attempt), the occurrence keeps the highest outcome in this order.
+ */
+export const ALARM_OUTCOME_PRECEDENCE = [
+  "recited_passed",
+  "declared",
+  "recited_failed",
+  "stopped_without_recital",
+  "normal_dismissed",
+  "technical_failure",
+  "missed",
+] as const satisfies readonly AlarmOutcome[];
+
+/** Outcomes that count as a recital attempt in Insights' success rate. */
+export const ALARM_RECITAL_ATTEMPT_OUTCOMES = ["recited_passed", "recited_failed"] as const satisfies readonly AlarmOutcome[];
+/** Outcomes that can earn the alarm reward and keep the streak alive (scheduled occurrences only). */
+export const ALARM_QUALIFYING_OUTCOMES = ["recited_passed", "declared"] as const satisfies readonly AlarmOutcome[];
+
+/** Recital evidence. Scores only: no audio, no transcript (rule 7). */
+export interface RecitalEvidence {
+  method: "speech" | "typed" | "none";
+  /** Word-order-aware score from the scoring engine, 0..1. Null when nothing was scored. */
+  score: number | null;
+  /** The pass mark the device applied, 0..1, so the server can audit the decision. */
+  passMark: number | null;
+  /** True when the device scored offline with its local fallback. */
+  scoredOffline: boolean;
+  attempts: number;
+  hintsUsed: number;
+}
+
+/** The verse an alarm used: a content passage, or a fixed verse the user picked. */
+export interface AlarmScripture {
+  passagePath: PassagePath | null;
+  contentVersionRef: ContentVersionRef | null;
+  ref: PassageRef;
+  edition: BibleEditionId;
+}
+
+export interface AlarmRecitalRequest extends SettlementRequestBase {
+  activityType: "alarm_recital";
+  occurrence: {
+    occurrenceId: AlarmOccurrenceId;
+    alarmId: AlarmId;
+    /** Required for `scheduled`; the server recomputes the UUIDv5 to check the id. Null for `test`. */
+    scheduledForUtc: ScheduledForUtc | null;
+    kind: AlarmOccurrenceKind;
+    snoozeCount: number;
+  };
+  mode: "memory" | "declare" | "normal";
+  outcome: AlarmOutcome;
+  scripture: AlarmScripture | null;
+  evidence: RecitalEvidence;
+}
+
+export interface LessonRequest extends SettlementRequestBase {
+  activityType: "lesson";
+  passagePath: PassagePath;
+  contentVersionRef: ContentVersionRef;
+  edition: BibleEditionId;
+  completed: boolean;
+  exercisesCompleted: number;
+  exercisesTotal: number;
+  hintsUsed: number;
+  /** Best unaided recall score in this lesson, 0..1, or null if the lesson had no unaided step. */
+  unaidedRecallScore: number | null;
+}
+
+export interface ReviewRequest extends SettlementRequestBase {
+  activityType: "review";
+  passagePath: PassagePath;
+  contentVersionRef: ContentVersionRef;
+  edition: BibleEditionId;
+  /** Whether the scheduler had this review due today (only scheduled reviews earn the review reward). */
+  wasScheduled: boolean;
+  completed: boolean;
+  recallScore: number | null;
+  passed: boolean;
+  hintsUsed: number;
+}
+
+export interface ConfessionRequest extends SettlementRequestBase {
+  activityType: "confession";
+  passagePath: PassagePath;
+  contentVersionRef: ContentVersionRef;
+  locale: string;
+  /** How the user completed it. Never scored (design question 8): spoken, silent and read all count. */
+  mode: "spoken" | "silent" | "read";
+  completed: boolean;
+}
+
+export interface AdventureStepRequest extends SettlementRequestBase {
+  activityType: "adventure_step";
+  /** One adventure run, UUIDv4 created on the device when the user starts it. Shape owned by A4 (G2). */
+  adventureRunId: string;
+  step: "start" | "claim";
+  /** `intro` is the onboarding adventure: free and once per user. */
+  adventureKind: "intro" | "standard";
+}
+
+export type SettlementRequest =
+  | AlarmRecitalRequest
+  | LessonRequest
+  | ReviewRequest
+  | ConfessionRequest
+  | AdventureStepRequest;
+
+// ---------------------------------------------------------------------------
+// Responses
+// ---------------------------------------------------------------------------
+
+/** Why a settled activity earned nothing. Recorded-only activities still appear in history and stats. */
+export const NOT_REWARDED_REASONS = [
+  "test_alarm",
+  "normal_alarm",
+  "outcome_not_qualifying",
+  "daily_cap_reached",
+  "already_rewarded_occurrence",
+  /** Alarm recital completed more than ALARM_COMPLETION_WINDOW_MS after the scheduled time. */
+  "outside_alarm_window",
+  "outside_offline_window",
+  "not_completed",
+  "not_scheduled_review",
+] as const;
+export type NotRewardedReason = (typeof NOT_REWARDED_REASONS)[number];
+
+export const BONUS_KINDS = ["verse_mastered", "retention_confirmed", "pathway_completed"] as const;
+export type BonusKind = (typeof BONUS_KINDS)[number];
+
+export interface RewardLine {
+  source: ActivityType | BonusKind;
+  xp: number;
+  /** Positive when earned, negative when spent (adventure start). */
+  energy: number;
+}
+
+export const MILESTONE_KINDS = [
+  "streak_milestone",
+  "verse_mastered",
+  "retention_confirmed",
+  "unit_completed",
+  "pathway_completed",
+  "level_up",
+  "growth_stage_up",
+] as const;
+export type MilestoneKind = (typeof MILESTONE_KINDS)[number];
+
+export interface Milestone {
+  kind: MilestoneKind;
+  /** The streak length, the new level, the passage path, the unit path or the growth stage. */
+  value: number | string;
+}
+
+export interface Balances {
+  /** Lifetime XP, never spent. */
+  xpTotal: number;
+  level: number;
+  /** Capped readiness for adventures. */
+  energy: number;
+  energyCap: number;
+}
+
+export interface SettledResponse {
+  status: "settled";
+  activitySessionId: ActivitySessionId;
+  /** True when this session was already settled and the stored award is returned again. */
+  replayed: boolean;
+  /** The local date the activity counts for, `YYYY-MM-DD`, fixed at first settlement. */
+  localDate: string;
+  /** The time zone used to attribute `localDate`. */
+  timeZone: IanaTimeZone;
+  rewarded: boolean;
+  notRewardedReason: NotRewardedReason | null;
+  /** What this session earned, as first settled. Empty when not rewarded. */
+  award: RewardLine[];
+  /** Milestones first reached by this session. Empty on a replay. */
+  milestones: Milestone[];
+  /** Current values at response time (not as of the first settlement). */
+  balances: Balances;
+  streak: StreakState;
+  companion: {
+    /** Cumulative distinct Scripture-active local days. */
+    activeDaysTotal: number;
+    /** 0..3, from the lamb contract's thresholds. */
+    growthStage: number;
+  };
+  settledAtUtc: UtcInstant;
+}
+
+export const SETTLEMENT_ERROR_CODES = [
+  "not_authenticated",
+  "schema_unsupported",
+  "invalid_request",
+  "invalid_id",
+  "unknown_content",
+  /** The session id was settled before with a different body, or by a different user. */
+  "session_conflict",
+  /** A scheduled occurrence id that doesn't match uuidv5(alarmId, scheduledForUtc). */
+  "occurrence_mismatch",
+  /** Completion time is in the future even after skew correction. */
+  "future_timestamp",
+  /** Adventure: not enough energy, another adventure running, or claim before it is ready. */
+  "not_eligible",
+  "server_error",
+] as const;
+export type SettlementErrorCode = (typeof SETTLEMENT_ERROR_CODES)[number];
+
+/** Errors the client retries later with the same body. Everything else is final for that body. */
+export const RETRYABLE_ERROR_CODES = ["not_authenticated", "server_error"] as const satisfies readonly SettlementErrorCode[];
+
+export interface RejectedResponse {
+  status: "rejected";
+  activitySessionId: ActivitySessionId;
+  error: SettlementErrorCode;
+  retryable: boolean;
+}
+
+export type SettlementResponse = SettledResponse | RejectedResponse;
+
+/** What the client shows while a request is queued or in flight: never a local guess at XP or streak (rule 6). */
+export interface PendingSettlement {
+  status: "pending";
+  activitySessionId: ActivitySessionId;
+  activityType: ActivityType;
+  queuedAtUtc: UtcInstant;
+  attempts: number;
+}
+
+// ---------------------------------------------------------------------------
+// Provisional reward rules (server config table `reward_rules`; values from the playbook)
+// ---------------------------------------------------------------------------
+
+/** Base reward per qualifying activity. At most one per type per local day (DAILY_REWARD_CAPS). */
+export const BASE_REWARDS = {
+  alarm_recital: { xp: 20, energy: 20 },
+  lesson: { xp: 30, energy: 20 },
+  confession: { xp: 25, energy: 20 },
+  review: { xp: 15, energy: 15 },
+  adventure_step: { xp: 0, energy: 0 },
+} as const satisfies Record<ActivityType, { xp: number; energy: number }>;
+
+/** Unique per user and subject (passage path, or pathway). */
+export const BONUS_REWARDS = {
+  verse_mastered: { xp: 40, energy: 0 },
+  retention_confirmed: { xp: 25, energy: 0 },
+  pathway_completed: { xp: 150, energy: 0 },
+} as const satisfies Record<BonusKind, { xp: number; energy: number }>;
+
+/** Rewarded settlements per activity type per local day. Extra activity is recorded and still counts for learning and the streak. */
+export const DAILY_REWARD_CAPS = {
+  alarm_recital: 1,
+  lesson: 1,
+  confession: 1,
+  review: 1,
+  adventure_step: 1,
+} as const satisfies Record<ActivityType, number>;
+
+export const ENERGY_CAP = 60;
+/** Energy a standard adventure costs to start. The intro adventure is free. */
+export const STANDARD_ADVENTURE_ENERGY_COST = 60;
+
+/**
+ * Cumulative XP needed for a level (playbook anchors). Levels between anchors
+ * are provisional: linear between the two anchors, rounded down to 50.
+ */
+export const XP_LEVEL_ANCHORS: readonly (readonly [level: number, xp: number])[] = [
+  [1, 0], [2, 100], [3, 250], [4, 450], [5, 700], [6, 1000], [7, 1400], [8, 1900], [9, 2500], [10, 3200],
+  [15, 8000], [20, 15000], [30, 35000], [50, 100000],
+];
+
+/** Settlements may arrive this late (by corrected completion time) and still earn rewards and streak credit. */
+export const OFFLINE_REWARD_WINDOW_DAYS = 14;
+/** Device clocks within this of the server clock are trusted as-is. */
+export const CLOCK_SKEW_TOLERANCE_MS = 5 * 60 * 1000;
+/** An alarm recital must complete within this long after its scheduled time to be rewarded. */
+export const ALARM_COMPLETION_WINDOW_MS = 4 * 60 * 60 * 1000;
+
+/** XP needed for `level` (provisional between anchors). */
+export function xpForLevel(level: number): number {
+  if (level <= 1) return 0;
+  for (let i = 1; i < XP_LEVEL_ANCHORS.length; i += 1) {
+    const [loLevel, loXp] = XP_LEVEL_ANCHORS[i - 1];
+    const [hiLevel, hiXp] = XP_LEVEL_ANCHORS[i];
+    if (level <= hiLevel) {
+      const exact = loXp + ((hiXp - loXp) * (level - loLevel)) / (hiLevel - loLevel);
+      return level === hiLevel ? hiXp : Math.floor(exact / 50) * 50;
+    }
+  }
+  return XP_LEVEL_ANCHORS[XP_LEVEL_ANCHORS.length - 1][1];
+}
+
+/** The level for a lifetime XP total. Capped at the last anchor's level. */
+export function levelForXp(xpTotal: number): number {
+  const maxLevel = XP_LEVEL_ANCHORS[XP_LEVEL_ANCHORS.length - 1][0];
+  let level = 1;
+  while (level < maxLevel && xpTotal >= xpForLevel(level + 1)) level += 1;
+  return level;
+}
