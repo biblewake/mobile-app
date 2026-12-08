@@ -5,6 +5,7 @@ Newest first. Each entry: date, decision, decided by, notes.
 
 | # | Date | Decision | By | Notes |
 |---|---|---|---|---|
+| D-016 | 2026-12-08 | Alarms are **iOS 26+ only** on iPhone (AlarmKit). Below iOS 26 the app offers no alarms; there is no local-notification fallback. | Founder | Answers native alarm contract Q1. On older iOS the alarm engine reports `unavailable`; the Alarms tab explains (string key) that alarms need iOS 26, and the rest of the app (lessons, reviews, lamb) works normally. Today's app silently schedules nothing there, which G2 replaces with the explanation. Android is unaffected. |
 | D-015 | 2026-12-07 | Claude starts workstream sessions without asking first, pausing only when a founder step is needed. | Founder | App-store actions and the old project still need sign-off (D-010). |
 | D-014 | 2026-12-07 | UI inspiration: **Finch** is the primary reference, researched through the Mobbin MCP. | Founder | Direction doc: `docs/design/DESIGN_DIRECTION.md` (BW-G0-05). Current-app baseline: `docs/design/current-app/`. Bible Wake keeps its own identity (lamb, pasture). |
 | D-013 | 2026-12-07 | Execution plan v0.1 approved; G0 starts. | Founder | [EXECUTION_PLAN.md](EXECUTION_PLAN.md). |
