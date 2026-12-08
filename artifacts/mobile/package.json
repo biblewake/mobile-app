@@ -10,7 +10,7 @@
     "start:legacy": "node scripts/start.js legacy",
     "build": "node scripts/build.js",
     "serve": "node server/serve.js",
-    "test": "node --test lib/*.test.mjs",
+    "test": "node --test \"lib/**/*.test.mjs\"",
     "test:migrations": "bash scripts/test-wakeup-migrations.sh",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint ."
