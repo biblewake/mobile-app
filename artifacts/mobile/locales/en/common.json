@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "Bible Wake"
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "done": "Done",
+    "save": "Save",
+    "tryAgain": "Try again"
+  },
+  "streak": {
+    "dayCount_one": "{{count}} day",
+    "dayCount_other": "{{count}} days"
+  }
+}
