@@ -3,7 +3,7 @@
 Ticket: BW-G1-08 (v1: BW-G0-05). Owner: A5 (frontend / design). Status: **draft for founder review**.
 Feeds the design tokens and every G2 screen. Decision context: D-003 (reward, don't enforce), D-004 (placeholder art), D-009 (translation-ready), D-011 (all free), D-014 (Finch is the primary reference), **D-017 (a dove replaces the lamb)**, **D-018 (Home tab, Release 1 story scope, art ownership, sound in P1)**. The audit behind this rewrite is [DOVE_TRANSITION.md](../product/DOVE_TRANSITION.md).
 
-**Release 1 versus P1 (D-018).** The Release 1 story is **the Ark plus the intro flight**: meet and name the dove aboard the Ark, the temporary nest on the deck, and the intro flight with its immediate return. The olive leaf, the First Shore, the Olive Grove, land in view, the permanent nest, the Journey map, the Flock, personality, growth-stage art beyond stage 0 and the dove's sound are **P1**. They are designed here so Release 1 doesn't paint them into a corner, and every such section or row is marked **P1**. The master dove art comes from the founder or their illustrator; §8 is the brief to hand them.
+**Release 1 versus P1 (D-018, D-019).** The Release 1 story is **the Ark plus the intro flight**: meet and name the dove aboard the Ark, the temporary nest on the deck, and the intro flight with its immediate return. After the intro, the dove flies **daily standard flights from the Ark**, drawn from a small reviewed Ark story set (D-019). The olive leaf, the First Shore, the Olive Grove, land in view, the permanent nest, the Journey map, the Flock, personality, growth-stage art beyond stage 0 and the dove's sound are **P1**. They are designed here so Release 1 doesn't paint them into a corner, and every such section or row is marked **P1**. The master dove art comes from the founder or their illustrator; §8 is the brief to hand them.
 
 **Reference collection:** [Bible Wake – UI references](https://mobbin.com/collections/ecd057e8-ebab-4198-978f-5a88ac098528/mobile/screens) on Mobbin (50 screens, 4 flows; v2 added 12 screens for the map, the away/return pattern and the sky and sea illustration styles). The collection is private: only the founder's Mobbin account and its teammates can open it. Every screen link below opens on Mobbin.
 
@@ -165,7 +165,7 @@ The one screen where safety beats everything (D-003, D-006). Nothing on it depen
 
 "Flight" is the display word; internal identifiers stay `adventure` (D-017). The flight engine's states (available, in progress, ready, completed) and rules (server timestamps, one active flight, one standard flight per local day, an intro flight with no wait) come from the flight and story contract (BW-G1-07). This section is how they look.
 
-**Release 1** uses these states for the intro flight only, and the intro passes through *In flight* for a minute at most. Repeat flights, the picker and the regions beyond the Ark are P1. If BW-G1-07 schedules no standard flight in Release 1, the chip hides the readiness bar after the intro and shows only where the dove is ("Pip is resting on the deck"), so nothing fills toward a flight that can't happen, and nothing promises a date.
+**Release 1** (D-019) uses every state in the table below: the intro flight first, which passes through *In flight* for a minute at most, then one standard flight a day from the Ark, drawn from a small reviewed Ark story set. The **readiness bar stays visible after the intro**, because it fills toward tomorrow's flight. The picker, mid-flight captions and the regions beyond the Ark are P1, so in Release 1 the chip's button is simply "Let Pip fly".
 
 **The flight chip** (bottom-left of the Home scene) has one state at a time:
 
@@ -465,7 +465,7 @@ Numbers 1–3 and 7–10 are unchanged from v1, so the tokens contract's referen
 - *Q6, the dove's sound identity:* answered by **D-018**: the dove sound (a dawn coo) comes in P1. Release 1 ships no dove sound; the P1 direction is in §6.5.
 - *Home tab label (part of Q11):* answered by **D-018**: **Home**, with the Ark deck until land is found, then the nest (§4.1).
 - *Who makes the dove art:* answered by **D-018**: the founder or their illustrator makes the master dove; Claude builds the Rive file and simple motions around it. The brief is §8.
-- *Release 1 story scope:* answered by **D-018**: the Ark plus the intro flight; the olive leaf, First Shore and Olive Grove are P1.
+- *Release 1 story scope:* answered by **D-018**: the Ark plus the intro flight; the olive leaf, First Shore and Olive Grove are P1. **D-019** adds daily standard flights from the Ark after the intro, from a small reviewed Ark story set.
 - *v1 Q5, the lamb's arrival:* answered by the addendum. The dove is met aboard the Ark, with no egg ("The origin story" and "First-week progression").
 - *v1 Q6, the lamb's pronouns:* answered by the addendum. It asks for gender-neutral expressions; the app uses the dove's name and "your dove", never he or she.
 - *v1 Q4, illustration style:* carried forward as the new Q4, now for the dove.
