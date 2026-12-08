@@ -1,9 +1,9 @@
 # Design direction (draft v2.0: *Beyond the Horizon*)
 
 Ticket: BW-G1-08 (v1: BW-G0-05). Owner: A5 (frontend / design). Status: **draft for founder review**.
-Feeds the design tokens and every G2 screen. Decision context: D-003 (reward, don't enforce), D-004 (placeholder art), D-009 (translation-ready), D-011 (all free), D-014 (Finch is the primary reference), **D-017 (a dove replaces the lamb)**, **D-018 (Home tab, Release 1 story scope, art ownership, sound in P1)**. The audit behind this rewrite is [DOVE_TRANSITION.md](../product/DOVE_TRANSITION.md).
+Feeds the design tokens and every G2 screen. Decision context: D-003 (reward, don't enforce), D-004 (placeholder art), D-009 (translation-ready), D-011 (all free), D-014 (Finch is the primary reference), **D-017 (a dove replaces the lamb)**, **D-018 (Home tab, Release 1 story scope, art ownership, sound in P1)**, **D-019 (daily standard flights from the Ark in Release 1)**. The audit behind this rewrite is [DOVE_TRANSITION.md](../product/DOVE_TRANSITION.md).
 
-**Release 1 versus P1 (D-018).** The Release 1 story is **the Ark plus the intro flight**: meet and name the dove aboard the Ark, the temporary nest on the deck, and the intro flight with its immediate return. The olive leaf, the First Shore, the Olive Grove, land in view, the permanent nest, the Journey map, the Flock, personality, growth-stage art beyond stage 0 and the dove's sound are **P1**. They are designed here so Release 1 doesn't paint them into a corner, and every such section or row is marked **P1**. The master dove art comes from the founder or their illustrator; §8 is the brief to hand them.
+**Release 1 versus P1 (D-018, D-019).** The Release 1 story is **the Ark plus the intro flight**: meet and name the dove aboard the Ark, the temporary nest on the deck, and the intro flight with its immediate return. After the intro, the dove flies **daily standard flights from the Ark**, drawn from a small reviewed Ark story set of about 8 stories, with no personality traits in Release 1 (D-019). The olive leaf, the First Shore, the Olive Grove, land in view, the permanent nest, the Journey map, the Flock, personality, growth-stage art beyond stage 0 and the dove's sound are **P1**. They are designed here so Release 1 doesn't paint them into a corner, and every such section or row is marked **P1**. The master dove art comes from the founder or their illustrator; §8 is the brief to hand them.
 
 **Reference collection:** [Bible Wake – UI references](https://mobbin.com/collections/ecd057e8-ebab-4198-978f-5a88ac098528/mobile/screens) on Mobbin (50 screens, 4 flows; v2 added 12 screens for the map, the away/return pattern and the sky and sea illustration styles). The collection is private: only the founder's Mobbin account and its teammates can open it. Every screen link below opens on Mobbin.
 
@@ -56,10 +56,10 @@ Four tabs, labelled with words and icons (labels go through i18n):
 | **Alarms** | Alarm list, add button | Current app ([03-alarms](current-app/03-alarms.jpg)) |
 | **Me** | Progress, keepsakes, flight log, settings | Finch profile hub ([screen](https://mobbin.com/screens/9b1d74c8-a57f-45d1-8a75-022395f0c04f)) |
 
-The addendum names three world areas: **My Nest**, **The Journey** and **My Flock**. We keep four tabs for a morning app used half-awake, so:
+The addendum names three world areas: **My Nest**, **The Journey** and **My Flock**. We keep **four tabs** (D-018) for a morning app used half-awake, so:
 
 - **My Nest** *is* Home. Before the nest exists, Home is the Ark deck.
-- **The Journey** (P1) opens from Home: tap the horizon in the scene or the small map button in the scene's corner. It is a full-screen push, not a tab. If usage shows people look for it, it can become a fifth tab later (question 11).
+- **The Journey** (P1) opens from Home: tap the horizon in the scene or the small map button in the scene's corner. It is a full-screen push, not a tab.
 - **My Flock** (P1) is a card on Home when a friend's dove is visiting, and a tile in Me.
 - Shop and Bag stay folded into **Me → Keepsakes** (P2).
 
@@ -165,7 +165,7 @@ The one screen where safety beats everything (D-003, D-006). Nothing on it depen
 
 "Flight" is the display word; internal identifiers stay `adventure` (D-017). The flight engine's states (available, in progress, ready, completed) and rules (server timestamps, one active flight, one standard flight per local day, an intro flight with no wait) come from the flight and story contract (BW-G1-07). This section is how they look.
 
-**Release 1** uses these states for the intro flight only, and the intro passes through *In flight* for a minute at most. Repeat flights, the picker and the regions beyond the Ark are P1. If BW-G1-07 schedules no standard flight in Release 1, the chip hides the readiness bar after the intro and shows only where the dove is ("Pip is resting on the deck"), so nothing fills toward a flight that can't happen, and nothing promises a date.
+**Release 1** (D-019) uses every state in the table below: the intro flight first, which passes through *In flight* for a minute at most, then one standard flight a day from the Ark, returning with a story from a small reviewed Ark set (about 8 stories). The **readiness bar stays visible after the intro**, because it fills toward tomorrow's flight. The picker, mid-flight captions and the regions beyond the Ark are P1, so in Release 1 the chip's button is simply "Let Pip fly".
 
 **The flight chip** (bottom-left of the Home scene) has one state at a time:
 
@@ -193,7 +193,7 @@ The one screen where safety beats everything (D-003, D-006). Nothing on it depen
 The return is a full-screen modal (the `adventure.return` route). It is a short story told in three beats, one per screen-height, with one button each:
 
 1. **Landing.** The region's art plate as the background, the dove landing on a branch or rock in it. A one-line story caption in third person: "Pip spotted a blue butterfly near an olive tree."
-2. **The choice** (when the story has one). Two or three choices as large rows ("Sit and watch", "Follow at a distance", "Explore the grove"). Every choice leads somewhere pleasant: no right answer, no grading, no trait numbers shown at the moment of choosing. The outcome is one line, and the trait change is shown as a word ("Pip feels a little braver"), not a number. Personality traits are P1; in Release 1 the choice step is skipped.
+2. **The choice** (when the story has one). Two or three choices as large rows ("Sit and watch", "Follow at a distance", "Explore the grove"). Every choice leads somewhere pleasant: no right answer, no grading, no trait numbers shown at the moment of choosing. The outcome is one line, and the trait change is shown as a word ("Pip feels a little braver"), not a number. Personality traits are P1: Release 1's Ark stories carry no traits (D-019), so in Release 1 the choice step is skipped and a return is landing, then keepsake.
 3. **The keepsake.** The discovered item in a card: icon, name, one line of story, "Added to Keepsakes". If the story has a reviewed Scripture link, it appears **below** the keepsake as a separate card in the Scripture style (serif text, reference, WEB, labelled "From Scripture"), clearly apart from the story text above it. One button: "Done".
 
 | Recommendation | Reference |
@@ -442,9 +442,9 @@ Principles: the dove is the only thing that hops or flies; UI moves in short, ea
 
 ## 7. Questions for the founder
 
-Numbers 1–3 and 7–10 are unchanged from v1, so the tokens contract's references (`PROVISIONAL_TOKENS`) stay valid. Questions 4 and 5 are now about the dove; 11 and 12 are new. Question 6 is answered (D-018) and kept as a number so the list doesn't shift.
+Numbers 1–3 and 7–10 are unchanged from v1, so the tokens contract's references (`PROVISIONAL_TOKENS`) stay valid. Questions 4 and 5 are now about the dove; 11 and 12 are new. Question 6 is deferred to P1 and question 11 is answered, both by D-018; they keep their numbers so the list doesn't shift.
 
-**Open**
+**Open and deferred**
 
 | # | Question | Status | Recommendation |
 |---|---|---|---|
@@ -453,19 +453,20 @@ Numbers 1–3 and 7–10 are unchanged from v1, so the tokens contract's referen
 | 3 | **Fonts:** Nunito (UI) and Literata (Scripture), or a licensed brand typeface? | Open | Nunito and Literata |
 | 4 | **Dove illustration style:** which style should the art brief (§8) ask your illustrator for: flat vector, or a soft storybook style with a thin ink line, light texture and painterly layered scenes? It is the biggest single lever for not looking like Finch (§5.1). | **New**, open | Soft storybook with ink line. *Refs:* Liven ([screen](https://mobbin.com/screens/3eb0162b-13f1-4f14-9a8b-352b1a14433a)) and Calm Sleep ([screen](https://mobbin.com/screens/d8c7a8a9-1d7b-405b-96e7-6160965592a0)) for layered light, Betterment ([screen](https://mobbin.com/screens/4e008b1a-c7a5-42b2-b737-5fdf199f90e9)) for a simpler flat-layered fallback |
 | 5 | **Dove silhouette:** does the silhouette direction in §5.1 and §8.2 (small head, teardrop body, long tail, pointed wings, side or three-quarter profile) match the dove you want drawn? | **New**, open (the addendum's first priority) | Yes; the founder approves the master dove against §5.1 and §5.2 before rigging |
+| 6 | **Sound identity:** a soft dawn coo as the dove's signature sound (optional, off when silent)? And should it also be offered as a choosable alarm tone? | **Deferred to P1** (D-018). Kept for when P1 sound work starts | Yes to the optional coo; yes as a choosable tone, never the default (§6.5) |
 | 7 | **Celebrations:** is light from the horizon with drifting leaves the right register, or should milestones be even quieter? | Open | Light from the horizon, three registers (§4.9) |
 | 8 | **Confessions:** confirm no score at all (spoken or silent both count)? | Supported by the addendum ("avoid spiritual grading"); confirm | No score |
 | 9 | **Streak grace:** a rest day earned by practice, a weekly Sabbath allowance, or no grace? | Open (the addendum only says a missed day doesn't harm the dove) | Rest day earned by practice |
 | 10 | **Dark mode:** ship it at launch for night use, or after launch (the alarm screen is dark regardless)? | Open | After launch |
-| 11 | **Journey and Flock placement (P1):** open the Journey from the Home scene and show the Flock as a card and a tile in Me, keeping four tabs? Or add a fifth Journey tab? (The tab label is answered: **Home**, D-018.) | **New**, open; label answered | Four tabs; revisit after testing |
 | 12 | **Does the dove talk?** First-person speech bubbles (like Finch and v1's lamb), or a silent dove with third-person narrator captions? | **New**, open | Silent dove, narrator captions: it is less like Finch, less babyish, and avoids any reading of the dove as a voice from God |
 
 **Answered**
 
-- *Q6, the dove's sound identity:* answered by **D-018**: the dove sound (a dawn coo) comes in P1. Release 1 ships no dove sound; the P1 direction is in §6.5.
-- *Home tab label (part of Q11):* answered by **D-018**: **Home**, with the Ark deck until land is found, then the nest (§4.1).
+- *Q11, tabs and Home's name:* answered by **D-018**: **four tabs**, and the home tab is labelled **Home**, with the Ark deck until land is found, then the nest (§3, §4.1). The Journey opens from the Home scene and the Flock is a card on Home and a tile in Me (both P1).
 - *Who makes the dove art:* answered by **D-018**: the founder or their illustrator makes the master dove; Claude builds the Rive file and simple motions around it. The brief is §8.
-- *Release 1 story scope:* answered by **D-018**: the Ark plus the intro flight; the olive leaf, First Shore and Olive Grove are P1.
+
+**Deferred:** Q6 (sound identity) waits for P1 (D-018); Release 1 ships no dove sound.
+- *Release 1 story scope:* answered by **D-018**: the Ark plus the intro flight; the olive leaf, First Shore and Olive Grove are P1. **D-019** adds daily standard flights from the Ark after the intro, from a small reviewed Ark story set (about 8 stories, no traits in Release 1).
 - *v1 Q5, the lamb's arrival:* answered by the addendum. The dove is met aboard the Ark, with no egg ("The origin story" and "First-week progression").
 - *v1 Q6, the lamb's pronouns:* answered by the addendum. It asks for gender-neutral expressions; the app uses the dove's name and "your dove", never he or she.
 - *v1 Q4, illustration style:* carried forward as the new Q4, now for the dove.
@@ -474,96 +475,145 @@ The other open owner decisions from the addendum (milestone prerequisites and pa
 
 ---
 
-## 8. Art brief: the master dove
+## 8. Master dove art brief
 
-For the founder to hand to an illustrator (D-018). The illustrator draws the dove; Claude builds the Rive file and the simple motions around it, so the art has to arrive in pieces that can move. Until it arrives, the app runs on placeholders behind the same interfaces (D-004), so nothing waits on this brief except the final look.
+A handoff the founder can give an illustrator as it stands (D-018: the founder or their illustrator makes the master dove; Claude builds the Rive file and simple motions around it). The art must arrive in separate pieces that can move. Until it arrives, the app runs on placeholders behind the same interfaces (D-004), so only the final look waits on this brief.
 
-### 8.1 Who the dove is
+### 8.1 The project in brief
 
-- A **young dove**, an ordinary bird: curious, gentle, quietly brave. It lives aboard Noah's Ark as the waters settle, and later finds land and builds a nest in an olive grove. The story is fiction inspired by Genesis 8:6–12.
-- **Not a symbol.** It must never look like the Holy Spirit, a messenger or anything divine. Read §5.2 before drawing: no rays from above, no halo or glow, no flames, no emblem pose with an olive branch.
-- **Gender-neutral.** No eyelashes, bows or other gender cues. The user names it.
-- **Warm, not babyish.** Expressive but proportionate eyes, a readable dove beak. Emotion comes from head tilt, eyelids and posture as much as the face.
+Bible Wake is a free Bible-memorization app whose morning alarm is switched off by saying a verse. Each user names and looks after a **young dove** that lives aboard Noah's Ark as the waters settle. As the user practises Scripture, the dove goes on short flights and comes back with small discoveries. Later (not in this first release) it sights land, finds an olive leaf and builds a nest in an olive grove. The story is fiction inspired by Genesis 8:6–12.
 
-### 8.2 Silhouette and style
+The dove is:
+- **An ordinary bird:** curious, gentle, quietly brave. It is never a symbol of God or the Holy Spirit (§8.3).
+- **Gender-neutral:** no eyelashes, bows or other gender cues. The user names it.
+- **Warm, not babyish:** expressive but proportionate eyes, a readable dove beak. Emotion comes from head tilt, eyelids and posture as much as from the face.
+- **Undressed:** no hats, outfits or costumes.
 
-- **The silhouette test:** filled solid black at 48 pt, every pose must still read as a dove, and must not read as Finch's round bird, a chick, a pigeon mascot or a generic cute bird. Small rounded head on a short neck, plump teardrop body, long tapered tail, pointed wings that fold over the back and open wide in flight, short visible legs. Mostly side and three-quarter views.
-- **Style:** per question 4. The recommendation is soft storybook: a thin warm ink line around the shapes, light texture or gentle shading on the feathers.
-- **Colour:** warm white and dove grey, a warm beak and eye ring; starting points are the `dove.*` values in §6.1's scene palette. The dove always has its ink line, because it sits in front of pale sky (§6.1 notes). The Bible Wake orange may appear as a small accent only if the founder wants it.
-- **Clothes:** none. No hats, outfits or costumes.
+### 8.2 The silhouette test (from §5.1)
 
-### 8.3 Views and poses
+Fill any pose solid black and shrink it to 48 pt (about 0.7 cm on a phone). It must still read as **a dove**, and must not read as Finch's round bird, a chick, a pigeon mascot or a generic cute bird. That takes:
 
-**Reference views** (the master sheet, for approval before anything else):
+- a small rounded head on a short neck
+- a plump teardrop body
+- a long tapered tail
+- pointed wings that fold over the back and open wide in flight
+- short visible legs
+- mostly side and three-quarter views, not a frontal blob
 
-1. Front
-2. Side
-3. Three-quarter
-4. Wings open (in flight, side view)
-5. Wings closed (perched, side view)
+**Style:** per question 4. The recommendation is soft storybook: a thin warm ink line around the shapes, with light texture or gentle shading on the feathers.
 
-**Poses for Release 1** (each also needed as a static fallback, §8.5). The companion contract (BW-G1-06) names the states and wins if it differs from this list:
+**Colour:** warm white and dove grey, a warm beak and eye ring. The `dove.*` values in §6.1's scene palette are starting points. The dove always keeps its ink line, because it sits in front of a pale sky. The Bible Wake orange (`#FF6B00`) may appear only as a small accent, if the founder wants it.
 
-| Pose | Used for |
-|---|---|
-| Perched, idle | Home, the default |
-| Perched, looking at the viewer | Meeting the dove in onboarding; tap reaction |
-| Head tilt (curious) | Listening during recital; tap reaction |
-| Wings ready (slightly open, looking at the horizon) | Ready to fly |
-| Take-off | The start of a flight |
-| Flying / gliding | Small, far out over the water while in flight |
-| Landing | The return |
-| Celebrating (a small hop, wings lifted) | Results; the intro discovery |
-| Asleep (head tucked) | The alarm screen before it wakes |
-| Stretching awake | The alarm screen opening |
+### 8.3 Guard rails (from §5.2)
 
-P1 adds preen, a social greeting (with a friend's dove), carrying a twig, and the olive-leaf moment (§4.9). The olive leaf is a **separate prop**, never drawn into the dove.
+Don't draw any of these, in any pose or scene:
+- a dove descending from above in a beam or rays of light
+- a halo, a glow, sparkles or a radiant outline around the dove
+- flames or tongues of fire
+- a dove holding an olive branch in a roundel or emblem pose
+- a dove hovering over a page or a person
+- a stormy sea, wreckage or a dark flood
 
-### 8.4 Layers for rigging
+Light comes low from the **horizon**, like sunrise, and the water is calm.
 
-Deliver each pose as separated, named layers so the parts can move. At minimum:
+### 8.4 The five reference poses (the master sheet)
 
-| Layer | Notes |
-|---|---|
-| `body` | Including the chest and back |
-| `head` | Separate from the body at the neck, with its pivot at the base of the neck |
-| `eye_left`, `eye_right` | Each eye separate |
-| `lid_left`, `lid_right` | Eyelids separate from the eyes, for blinking and sleepy looks |
-| `beak` | Upper and lower parts separate if it opens |
-| `wing_left`, `wing_right` | Each wing separate, folded and open versions, pivot at the shoulder. Primary feathers as their own group if possible |
-| `tail` | Pivot at the base of the tail |
-| `foot_left`, `foot_right` | Each foot separate |
-| `prop_*` | Any held item (twig, olive leaf), always on its own layer |
+Approve these before anything else is drawn:
 
-Please mark the pivot point of each part (neck, shoulders, tail base, hips) on a separate guide layer.
+1. **Front**
+2. **Side**
+3. **Three-quarter**
+4. **Wings open:** in flight, side view
+5. **Wings closed:** perched, side view
 
-### 8.5 Formats and delivery
+### 8.5 States and fallbacks for Release 1
 
-- **Source:** vector. An editable source file (Illustrator, Affinity, Figma or similar) plus an **SVG** export, with the layer names above.
-- **Fallbacks:** one **transparent PNG** per pose (§8.3) per growth stage, the same square canvas for every pose (1024 × 1024 px suggested), the dove's feet on the same baseline, sRGB. The app shows these when animation is off, Reduce Motion is on, or the Rive file can't load.
-- **No text in any art:** no words, letters, numbers or signs, so the app can be translated (D-009).
-- **No olive leaf** permanently attached to the dove: it is an earned story moment, delivered as a separate prop.
-- **Rights:** full commercial rights for the app and its marketing, and the editable files. Source files stay private; only exports ship in the app.
+The app needs a still image for every **persistent state**, the poses the dove rests in. Movements between states (take-off, landing, stretching awake) are animated by Claude in Rive from the layers. When animation is off, Reduce Motion is on, or the Rive file can't load, the app shows these stills instead. The [companion contract](../contracts/companion-rive.md) (2.0.0, §3.5 and §9) names the states and wins if this list ever differs: it requires one PNG per persistent state except `away`, named `dove-<state>.png`.
 
-### 8.6 Growth stages
+| Still | Contract state | Used for | PNG fallback |
+|---|---|---|---|
+| Perched, idle | `idle` (persistent) | Home, the default | **Required** |
+| Perched at night, eyes half closed, feathers fluffed | `sleepy` (persistent) | Home at night | **Required** |
+| Asleep, head tucked under a wing | `sleeping` (persistent) | The alarm screen before it wakes | **Required** |
+| Perched, head tilted toward the viewer | `listening` (persistent) | Listening during recital | **Required** |
+| Ready to fly: wings half open, looking at the horizon | `ready` (persistent) | Ready for a flight | **Required** |
+| Flying, small and far away, side view | `away` shows no dove on the perch | In flight, a tiny silhouette out over the water | Optional (scene art) |
+| Perched, looking at the viewer | `arriving`, `greeting` (one-shots) | Meeting the dove; first visit of the day | Optional key still |
+| Back with a keepsake (item at its feet as a separate prop) | `returning` (one-shot), then `idle` | The return | Optional key still |
+| Celebrating: small hop, wings lifted | `celebrating`, `happy` (one-shots) | Results; the intro discovery | Optional key still |
 
-Four stages, one recognizable dove throughout:
+One-shot states fall back to their persistent still, so only the five required images block the build. The optional stills help with motion and with marketing.
+
+Motions Claude will build from the layers: blink, look, take-off, landing, stretching awake, hop, head tilt. If the illustrator can supply a key frame for take-off and landing, it helps, but it isn't required.
+
+P1 adds preen, a social greeting with a friend's dove, carrying a twig and the olive-leaf moment. The **olive leaf is always a separate prop**, never part of the dove.
+
+### 8.6 Rig-ready layers and pivots
+
+Each persistent state is delivered as separate, named layers so the parts can move:
+
+| Layer | Pivot point | Notes |
+|---|---|---|
+| `body` | centre of mass | Chest and back |
+| `head` | base of the neck | Separate from the body at the neck |
+| `eye_left`, `eye_right` | centre of each eye | Each eye separate |
+| `lid_left`, `lid_right` | top edge of each eye | Separate from the eyes, for blinking and sleepy looks |
+| `beak` | where it meets the head | Upper and lower parts separate if it opens |
+| `wing_left`, `wing_right` | the shoulder | Each wing separate, in folded and open versions; primary feathers as their own group if possible |
+| `tail` | base of the tail | One piece, or fanned feathers as a group |
+| `foot_left`, `foot_right` | the hip / top of each leg | Each foot separate |
+| `prop_*` | where it is held | Any held item (keepsake, twig, olive leaf), always on its own layer |
+
+Mark each pivot on a separate guide layer named `pivots`, and keep hidden parts (the far wing, the body under a wing) drawn in full so nothing shows a gap when a part moves.
+
+### 8.7 Formats and export sizes
+
+| Deliverable | Format | Size |
+|---|---|---|
+| **Editable source** | The illustrator's tool (Illustrator, Affinity, Figma or similar), with the layer names above | Vector |
+| **Vector export** | SVG, one file per persistent state, layers kept as named groups | A square artboard, 1024 × 1024 units |
+| **Fallback images** | Transparent PNG, one per required state in §8.5 per growth stage, named `dove-<state>.png`, sRGB | **1024 × 1024 px**; the dove fits inside the centre 80% with its feet on the same baseline (about 85% down) in every image, so states can swap without jumping |
+| **Scene layers** (§8.9) | Layered source plus one PNG per layer, sRGB | At least **1440 × 3120 px** portrait, with the horizon on the same line in every layer. Keep anything important inside the central 1080 px width, so it survives cropping on narrower and wider phones |
+
+**No text in any art:** no words, letters, numbers or signs, so the app can be translated (D-009). Labels are added by the app.
+
+### 8.8 Growth stages
+
+Four stages of one recognizable dove:
 
 | Stage | Name | Direction | Needed for |
 |---|---|---|---|
-| 0 | Fledgling | Compact, youthful proportions, shorter tail, can fly from day one | **Release 1** |
+| 0 | Fledgling | Compact, youthful proportions, shorter tail; flies from day one | **Release 1** |
 | 1 | Young dove | A little longer and more confident | P1 |
 | 2 | Growing dove | Fuller tail and wings | P1 |
 | 3 | Mature dove | Full adult proportions | P1 |
 
-**Only stage 0 is needed for Release 1.** The later stages keep the same head, face and colouring so the user always knows it's their dove.
+**Only stage 0 is needed for Release 1.** Later stages keep the same head, face and colouring, so the user always knows it's their dove, and each stage needs the same layers and fallbacks.
 
-### 8.7 Also needed for Release 1 (scene)
+### 8.9 The Ark deck scene (Release 1)
 
-The **Ark deck** scene with the temporary nest (§4.1), in separate layers: sky, sea, far, mid and near (the rail), plus a static fallback image. The same no-text and theology rules apply: calm water, the waters receding, no storm. The full asset list and order are in [DOVE_TRANSITION.md §5](../product/DOVE_TRANSITION.md#5-assets-needed-from-the-founder).
+Home's scene until land is found (§4.1). It is delivered as separate layers so it can be lit for the time of day and given depth:
 
-### 8.8 Review before rigging
+| Layer | Content |
+|---|---|
+| `sky` | Open sky, with room for the time-of-day lighting (morning, day, evening, night) |
+| `sea` | Calm water reaching to a low, clear horizon; the waters are receding, never stormy |
+| `far` | Haze at the horizon (in P1, the thin coastline when land is found goes here) |
+| `mid` | Part of the Ark: a section of roof or mast, kept simple and quiet |
+| `near` | The weathered deck rail in the foreground, where the dove perches |
+| `nest_temp` | The **temporary nest**: a coil of rope lined with straw, on the deck by the rail, on its own layer |
 
-1. The founder approves the master sheet (§8.3 reference views) against the silhouette test and §5.2.
-2. The founder's theology reviewer sees the master dove and the take-off pose.
-3. Then the Release 1 poses and fallbacks; then the Rive build.
+Also needed: a flat **static fallback image** of the whole scene, and a night version of the `sky` and `sea` for the alarm screen, or guidance on tinting them.
+
+### 8.10 Rights, files and the Rive plan
+
+- **Delivered to the founder:** all editable source files, plus **full commercial rights** to use, change and adapt the art in the app, the stores and marketing, agreed in writing.
+- **Kept private:** source files stay in the founder's design tool or private storage, never in the public repository. Only the exported images and the `.riv` file ship in the app.
+- **Rive plan: done.** The founder's Rive account is already on a paid plan, so the final `.riv` export carries no Rive splash screen. Claude builds and tests on placeholders until the art arrives.
+
+### 8.11 Review order
+
+1. The founder approves the master sheet (§8.4) against the silhouette test (§8.2) and the guard rails (§8.3).
+2. The founder's theology reviewer sees the master dove and the flying pose.
+3. The illustrator delivers the stage 0 persistent states, layers and fallbacks, and the Ark deck scene.
+4. Claude builds the Rive file and motions; the final `.riv` is exported on the founder's paid Rive plan.
