@@ -184,9 +184,9 @@ Names are **not unique** and are **not filtered** in Release 1: only the user se
 
 ### 6.2 Storage
 
-- The name is stored **on the server**, one lamb per user, keyed by the Supabase auth user ID, with `adopted_at` and `name_updated_at` timestamps in UTC (`LambCompanionRecord`). A1 owns the table and its SQL; this contract only sets the rules. Suggested server checks: `name = normalize(name, NFC)`, `char_length(name) between 1 and 64`, and a validating RPC (for example `set_companion_name`) that applies §6.1.
-- Onboarding allows naming before sign-in ("no account wall before the lamb is named"). **Assumption for A1:** the user already has a Supabase identity at that point (an anonymous session that is linked when they sign in), so the name can be written straight away.
-- **Offline:** the client keeps the name locally as `pending`, shows it, and writes it when back online. If the server refuses it (`rejected`), the client keeps showing the local name and asks the user to choose again on the next Home visit; it never silently drops the name.
+- The name is stored **on the server**, one lamb per user, keyed by the user ID (the Supabase Auth id, [ids.md](ids.md)), with `adopted_at` and `name_updated_at` timestamps in UTC (`LambCompanionRecord`). A1 owns the table and its SQL; this contract only sets the rules. Suggested server checks: `name = normalize(name, NFC)`, `char_length(name) between 1 and 64`, and a validating RPC (for example `set_companion_name`) that applies §6.1.
+- Onboarding allows naming before sign-in ("no account wall before the lamb is named"). As [ids.md](ids.md) does for other pre-sign-in work, the client keeps the name on the device as `pending`, shows it, and writes it to the server once a user session exists. The client never invents a user ID.
+- **Offline:** the same `pending` path: the client keeps showing the local name and writes it when back online. If the server refuses it (`rejected`), the client keeps showing the local name and asks the user to choose again on the next Home visit; it never silently drops the name.
 - The name is **personal content**: it never goes into logs, analytics events (rule 7) or the Rive file.
 - **Pronouns** are provisional (founder question 6): copy refers to the lamb by its name or as "your lamb", never "he" or "she".
 
@@ -234,11 +234,11 @@ Names are **not unique** and are **not filtered** in Release 1: only the user se
 
 ## 11. Dependencies and assumptions
 
-A1's IDs and event dictionary PRs were not open when this was written (`gh pr list`, 2026-12-08), so these are assumptions for A1 to confirm or correct:
+The IDs contract ([ids.md](ids.md), BW-G1-01 part 1) is merged and this contract follows it. A1's settlement and event dictionary contracts were not open yet (`gh pr list`, 2026-12-08), so the remaining rows are assumptions for A1 to confirm or correct:
 
 | Assumption | Needed from |
 |---|---|
-| User IDs are the Supabase auth user UUID; activity session IDs are UUIDs, so the app can de-duplicate reactions per settlement. | IDs contract (BW-G1-01) |
+| **Confirmed by ids.md:** the user ID is the Supabase Auth id (`UserId`, used in `LambCompanionRecord`); activity session IDs are UUIDv4 and the settlement idempotency key, so the app de-duplicates reactions per settlement. Work before sign-in is queued on the device, which is how a lamb name chosen before sign-in waits (§6.2). | IDs contract (BW-G1-01), merged |
 | The settlement response includes the lamb's current `growth_stage` (0–3) and a list of milestones reached (at least: streak milestone, unit completed), so the lamb reacts with no local guessing. | Reward settlement (BW-G1-02) |
 | Adventure state (in progress, with server start and finish timestamps) is readable from the server. | A4's adventure ticket (G2), A1's schema |
 | A `companions` table (or equivalent) holds one lamb per user with the name, growth stage and timestamps in §6.2. | A1 schema (G2) |
@@ -262,4 +262,4 @@ A1's IDs and event dictionary PRs were not open when this was written (`gh pr li
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0.0 | 2026-12-08 | First draft (BW-G1-04). |
+| 1.0.0 | 2026-12-08 | First draft (BW-G1-04). Aligned with the merged IDs contract: `UserId` type; a name chosen before sign-in waits on the device as `pending` (no anonymous identity assumed). |

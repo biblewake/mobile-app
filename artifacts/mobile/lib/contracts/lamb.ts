@@ -1,14 +1,17 @@
 // Lamb / Rive state contract, version 1.0.0 (draft). Ticket BW-G1-04, owner A4.
 // Human-readable contract: docs/contracts/lamb-rive.md. Keep the two in step.
 //
-// Plain types and constants only: no imports, no runtime dependencies, and only
-// erasable TypeScript syntax (no enums), so Node can load this file directly in
+// Plain types and constants only: no runtime imports (one type-only import from
+// the IDs contract, erased at load), no runtime dependencies, and only erasable
+// TypeScript syntax (no enums), so Node can load this file directly in
 // lib/contracts/lamb.test.mjs.
 //
 // Target runtime: @rive-app/react-native 0.5.x (not installed until G2). In 0.5
 // the legacy state-machine inputs, Rive events and text runs throw, so every
 // "input" here is a view model property and every "event back" is a view model
 // trigger that the .riv file fires and the app observes (data binding).
+
+import type { UserId } from "./ids";
 
 export const LAMB_CONTRACT_VERSION = "1.0.0";
 export const LAMB_CONTRACT_STATUS = "draft";
@@ -344,8 +347,8 @@ export type LambNameCheck = { ok: true; name: string } | { ok: false; error: Lam
 
 /** The companion row the server returns. Draft: A1 owns the table and its SQL. */
 export type LambCompanionRecord = {
-  /** Supabase auth user id (UUID). One lamb per user. */
-  userId: string;
+  /** Supabase Auth user id (docs/contracts/ids.md). One lamb per user. */
+  userId: UserId;
   /** Already normalized by the rules above. Personal content: never logged or sent to analytics. */
   name: string;
   growthStage: LambGrowthStage;
@@ -354,5 +357,9 @@ export type LambCompanionRecord = {
   nameUpdatedAt: string;
 };
 
-/** What the client shows while a name write has not reached the server. */
+/**
+ * Where the name stands. "pending": kept on the device until a user session
+ * exists and the write succeeds (before sign-in or offline, as ids.md queues
+ * pre-sign-in work). "rejected": the server refused it; the user picks again.
+ */
 export type LambNameSyncState = "synced" | "pending" | "rejected";
