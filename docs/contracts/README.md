@@ -8,13 +8,13 @@ any change goes through A0 with a version bump.
 
 | Contract | Owner | Version | Status |
 |---|---|---|---|
-| [IDs](ids.md) | A1 Backend | 1.0.0 | draft (#9) |
-| [Content schema](content-schema.md) | A1 Backend | 1.0.0 | draft (#12) |
-| [Reward settlement](reward-settlement.md) | A1 Backend | 1.0.0 | draft (#17) |
-| [Streak rules](streak-rules.md) | A1 Backend | 1.0.0 | draft (#17) |
-| [Event dictionary](events.md) | A1 Backend / A7 | 1.0.0 | draft (#18) |
+| [IDs](ids.md) | A1 Backend | 1.0.1 | draft (#9, #24) |
+| [Content schema](content-schema.md) | A1 Backend | 1.0.1 | draft (#12, #19, #24) |
+| [Reward settlement](reward-settlement.md) | A1 Backend | 1.1.0 | draft (#17, #19, #24) |
+| [Streak rules](streak-rules.md) | A1 Backend | 1.0.1 | draft (#17, #24) |
+| [Event dictionary](events.md) | A1 Backend / A7 | 1.1.0 | draft (#18, #19, #24) |
 | [i18n lint rule](../product/I18N.md#the-lint-rule) | A5 Frontend | — | in force (#16) |
-| [Lamb / Rive](lamb-rive.md) | A4 Companion | 1.0.0 | draft (#10, #11, #14) |
-| [Design tokens](design-tokens.md) | A5 Frontend | 1.0.0 | draft (#8) |
-| [Navigation and deep links](navigation.md) | A5 Frontend | 1.0.0 | draft (#15) |
+| [Companion / Rive](companion-rive.md) (dove, D-017; was the lamb contract) | A4 Companion | 2.0.0 | draft (#10, #11, #14, #24) |
+| [Design tokens](design-tokens.md) | A5 Frontend | 1.1.0 | draft (#8, #24) |
+| [Navigation and deep links](navigation.md) | A5 Frontend | 1.1.0 | draft (#15, #24) |
 | [Native alarm interface](native-alarm.md) | A3 Native alarm | 1.0.0 | draft (#13) |
