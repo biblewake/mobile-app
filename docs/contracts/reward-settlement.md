@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
@@ -86,15 +86,15 @@ type SettlementResponse =
       milestones: Milestone[];      // first reached by this session; empty on replay
       balances: { xpTotal; level; energy; energyCap };   // current
       streak: StreakState;                               // current
-      companion: { activeDaysTotal; growthStage };       // for the lamb contract
+      companion: { activeDaysTotal; growthStage };       // for the companion contract
       settledAtUtc }
   | { status: "rejected"; activitySessionId; error: SettlementErrorCode; retryable: boolean };
 ```
 
-`companion.growthStage` uses the lamb contract's thresholds (0 / 7 / 30 / 90 Scripture-active days).
+`companion.growthStage` uses the companion contract's thresholds (0 / 7 / 30 / 90 Scripture-active days).
 `milestones` includes `streak_milestone` (7, 30, 100, 365), `level_up`, `growth_stage_up`,
 `verse_mastered`, `retention_confirmed`, `unit_completed` and `pathway_completed`. That is enough
-for the lamb's `activity_settled_milestone` reaction.
+for the companion's `activity_settled_milestone` reaction.
 
 ### Not-rewarded reasons and errors
 
@@ -181,7 +181,7 @@ for the lamb's `activity_settled_milestone` reaction.
 ### What the client shows before settlement
 
 - While a request is queued or in flight, the activity shows as **pending** (`PendingSettlement`):
-  "saved, syncing" with no XP number, no streak change and no lamb reaction (lamb contract).
+  "saved, syncing" with no XP number, no streak change and no companion reaction (companion contract).
 - On `settled`, the app replaces its displayed balances and streak with the response's values and
   plays reactions once, keyed by `activitySessionId`.
 - On a non-retryable rejection, the app drops the request from the queue, shows nothing as earned and
@@ -376,30 +376,30 @@ The rules above cover offline completion, skew, retries and pending display. In 
 - **Queue on the device:** keyed by `activitySessionId`, so the same activity can't be queued twice.
   It survives app restarts and is cleared only by a `settled` response or a non-retryable rejection.
 
-## Companion (lamb) record
+## Companion record
 
-This section is the server side of the lamb contract ([lamb-rive.md](lamb-rive.md) §6 and §11).
+This section is the server side of the companion contract ([companion-rive.md](companion-rive.md) §6 and §11). The companion is a dove (D-017); the species is app configuration, not a column (companion contract, open question 10).
 
-- **One lamb per user** in `companions`, keyed by the user id. The row is created by the first
+- **One companion per user** in `companions`, keyed by the user id. The row is created by the first
   `set_companion_name` call (adoption). A name chosen before sign-in waits on the device as `pending`
-  and is written once a user session exists. No anonymous identity is assumed (lamb contract changelog, IDs contract).
+  and is written once a user session exists. No anonymous identity is assumed (companion contract changelog, IDs contract).
 - **`set_companion_name(SetCompanionNameRequest)`** returns `SetCompanionNameResponse`: either the saved
-  `LambCompanionRecord` or a `LambNameError` (`empty`, `too_long`, `invalid_character`). It applies
+  `CompanionRecord` or a `CompanionNameError` (`empty`, `too_long`, `invalid_character`). It applies
   §6.1 again on the server:
   1. NFC normalization, whitespace runs collapsed to one space, then trim.
   2. 1–64 code points.
   3. Refuse control and format characters, zero-width spaces, bidi overrides and `< > @ / :`.
   4. Require at least one letter, number or emoji.
 
-  The 24-grapheme limit is checked on the device. The server counts code points, the unit the lamb
+  The 24-grapheme limit is checked on the device. The server counts code points, the unit the companion
   contract says it can count. Renaming updates `name_updated_at`. `adopted_at` never changes.
 - **Growth** is written **only by settlement**: `growth_stage = max(current, stage for active_days_total)`,
   using thresholds 0 / 7 / 30 / 90 (`COMPANION_GROWTH_STAGE_MIN_ACTIVE_DAYS`, checked against the
-  lamb contract by a test). It never goes backwards. Every settlement response carries
+  companion contract by a test). It never goes backwards. Every settlement response carries
   `companion.growthStage` and `companion.activeDaysTotal`. A rise is reported once as a
   `growth_stage_up` milestone. `streak_milestone` and `unit_completed` are in the milestone list too.
 - **Privacy:** the name is personal content. It is readable only by its owner and never appears in
-  logs, analytics (the event dictionary forbids `lamb_name` and `name`), URLs or the Rive file.
+  logs, analytics (the event dictionary forbids `companion_name` and `name`), URLs or the Rive file.
 - **`get_companion()`** returns the record or `null`. Read-only.
 
 **Draft SQL (not applied in G1):**
@@ -475,3 +475,10 @@ $$;
 | 5 | Does a pass after a failed attempt on the same alarm earn the reward? | **Yes, once.** The occurrence keeps the best outcome and pays at most once |
 | 6 | Adventure cost and limits | **60 energy** (one full bar) for a standard adventure, intro free, one running at a time. A4 to confirm in its adventure ticket |
 | 7 | Should a recital the device scored offline be trusted? | **Yes**, with `scoredOffline: true` stored for audit. Server rescoring isn't possible without audio, which we don't send (rule 7) |
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no behaviour or wire change: `LambCompanionRecord` → `CompanionRecord`, `LambNameError` → `CompanionNameError` (imported from `companion.ts`), "Companion (lamb) record" → "Companion record". `SETTLEMENT_SCHEMA_VERSION` stays `1.0.0`; growth thresholds and energy values are unchanged and already match the addendum. |
+| 1.0.0 | 2026-12-08 | First draft (BW-G1-02). |

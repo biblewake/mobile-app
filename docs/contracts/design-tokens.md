@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.0.0 |
+| **Version** | 1.1.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -65,7 +65,7 @@ Light theme (Release 1):
 | `fill.brandLip` | `#356A31` | Pressable bottom edge | `press.lip` |
 | `fill.streak` | `#E8892B` | Streak lamp, morning accents | `accent.dawn` *(provisional, Q1)* |
 | `fill.milestone` | `#D9A73A` | Milestones, collectibles | `accent.honey` *(provisional, Q7)* |
-| `fill.lamb` | `#FFFDF8` | Placeholder lamb, wool highlights | `lamb.wool` *(provisional, Q4)* |
+| `fill.companion` | `#FFFDF8` | Placeholder companion body and highlights | `lamb.wool` *(provisional, Q4)* |
 | `border.subtle` | `#DDD8CB` | Dividers, card outlines | new *(provisional, Q2)* |
 | `border.focus` | `#2F6F8F` | Focus ring | `accent.water` |
 
@@ -137,8 +137,8 @@ Nothing is smaller than 12 pt (`MIN_TEXT_SIZE`).
 | `motion.duration.alarmRamp` | 30 000 ms | Night → dawn brighten and volume ramp |
 | `motion.easing.standard` | `[0.2, 0, 0, 1]` | Default |
 | `motion.easing.enter` / `exit` | `[0, 0, 0, 1]` / `[0.3, 0, 1, 1]` | Sheets in / out |
-| `motion.spring.lamb` | damping 14, stiffness 180 | Lamb hops and reactions |
-| `reducedMotion` | no parallax, no particles, celebration = fade, lamb = still | When the OS Reduce Motion setting is on *(provisional, Q7)* |
+| `motion.spring.companion` | damping 14, stiffness 180 | Companion hops and reactions |
+| `reducedMotion` | no parallax, no particles, celebration = fade, companion = still | When the OS Reduce Motion setting is on *(provisional, Q7)* |
 
 ### 3.6 Provisional values
 
@@ -150,11 +150,11 @@ checks every path exists.
 | 1. Streak icon | `lightColors.fill.streak` |
 | 2. Canvas colour | `lightColors.bg.canvas`, `bg.sunken`, `border.subtle` |
 | 3. Fonts | `fontFamilies`, `typeScale` (sizes were set for Nunito/Literata metrics) |
-| 4. Illustration style | `lightColors.fill.lamb` |
+| 4. Illustration style | `lightColors.fill.companion` |
 | 7. Celebrations | `lightColors.fill.milestone`, `motion.duration.celebrateMin/Max`, `reducedMotion` |
 | 10. Dark mode | `darkColors` (all of it) |
 
-Questions 5, 6, 8 and 9 (lamb arrival, pronouns, confession scoring, streak grace) do not
+Questions 5, 6, 8 and 9 (companion arrival, pronouns, confession scoring, streak grace) do not
 affect tokens.
 
 ## 4. Invariants
@@ -207,7 +207,7 @@ The `press.lip` "15% darker" rule became a fixed colour, `fill.brandLip`.
 ## 7. Out of scope
 
 - Icons and the icon set (G2, with the founder's answer to question 1).
-- Illustration, lamb art and gradients as images (D-004, A4).
+- Illustration, companion (dove) art and gradients as images (D-004, A4).
 - The theme hook and component library (G2, A5).
 - Migrating legacy screens to tokens. The rebuild replaces them.
 - Sound and haptics patterns (DESIGN_DIRECTION.md §6.5); they are behaviour, not tokens.
@@ -220,3 +220,10 @@ The `press.lip` "15% darker" rule became a fixed colour, `fill.brandLip`.
 | 2 | Do we hold large text (≥ 24 pt, or ≥ 18.5 pt bold) to 4.5:1 too? | Yes. One rule is simpler to check and the palette already passes it. |
 | 3 | Does `typeScale` need per-script overrides (for example taller line heights for Devanagari or Thai)? | Not for an English-only launch. Add an override table when a language that needs it is added (D-009). |
 | 4 | Should the alarm screen follow a dark theme's colours when dark mode ships? | No. It keeps `alarmColors` in every theme. |
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no value changes: `fill.lamb` → `fill.companion`, `motion.spring.lamb` → `motion.spring.companion`, `reducedMotion.lamb` → `reducedMotion.companion`. The palette, including the `brand.pasture` source names in §3, stays until the founder approves the dove art and the Beyond the Horizon direction (BW-G1-08). |
+| 1.0.0 | 2026-12-08 | First draft (BW-G1-03). |

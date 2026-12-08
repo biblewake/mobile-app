@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.0 |
+| Version | 1.0.1 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-01 |
@@ -258,7 +258,7 @@ alter table public.users
 - Content fields and verse text storage (content schema contract).
 - Reward rules and idempotency details (reward settlement contract).
 - Analytics identity and event ids (event dictionary).
-- Lamb identity and naming (lamb contract, A4).
+- Companion identity and naming (companion contract, A4).
 
 ## Open questions
 
@@ -268,3 +268,10 @@ alter table public.users
 | 2 | Deterministic UUIDv5 occurrence ids, or random ids stored at scheduling time? | **UUIDv5.** It survives reboots and rescheduling without extra native storage, and dedups the same slot across devices. A3 to confirm SHA-1 is easy on both platforms. |
 | 3 | UUIDv4 or UUIDv7 for device-generated ids? | **UUIDv4** now (`expo-crypto` `randomUUID`). Ordering comes from timestamp columns. Switching to v7 later is compatible because the patterns accept any version. |
 | 4 | Content version per unit or per pathway? | **Per unit.** Units are reviewed and published one at a time; a pathway release is the set of its units' versions. |
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0.1 | 2026-12-08 | Wording only, for the dove (D-017, BW-G1-06): references to the lamb contract now point to the companion contract. No rule changes. |
+| 1.0.0 | 2026-12-08 | First draft (BW-G1-01). |

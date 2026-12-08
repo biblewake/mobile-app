@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "1.0.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "1.1.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -86,8 +86,8 @@ export type ScreenId =
   | "onboarding.pillars"
   | "onboarding.alarm"
   | "onboarding.alarmPermission"
-  | "onboarding.meetLamb"
-  | "onboarding.nameLamb"
+  | "onboarding.meetCompanion"
+  | "onboarding.nameCompanion"
   | "onboarding.yourName"
   | "onboarding.starterPlan"
   | "onboarding.notifications"
@@ -103,7 +103,7 @@ export type ScreenId =
   | "streak.today"
   | "adventure.return"
   // tabs layer
-  | "tabs.pasture"
+  | "tabs.home"
   | "tabs.learn"
   | "learn.unit"
   | "tabs.alarms"
@@ -112,7 +112,7 @@ export type ScreenId =
   | "tabs.me"
   | "me.progress"
   | "me.journal"
-  | "me.lamb"
+  | "me.companion"
   | "me.settings"
   | "me.alarmHelp";
 
@@ -199,8 +199,8 @@ export const SCREENS: readonly ScreenSpec[] = [
   onboarding("onboarding.pillars", "pillars", "pillars"),
   onboarding("onboarding.alarm", "alarm", "alarm"),
   onboarding("onboarding.alarmPermission", "alarm-permission", "alarmPermission"),
-  onboarding("onboarding.meetLamb", "meet-lamb", "meetLamb"),
-  onboarding("onboarding.nameLamb", "name-lamb", "nameLamb"),
+  onboarding("onboarding.meetCompanion", "meet-companion", "meetCompanion"),
+  onboarding("onboarding.nameCompanion", "name-companion", "nameCompanion"),
   onboarding("onboarding.yourName", "your-name", "yourName"),
   onboarding("onboarding.starterPlan", "starter-plan", "starterPlan"),
   onboarding("onboarding.notifications", "notifications", "notifications"),
@@ -318,14 +318,14 @@ export const SCREENS: readonly ScreenSpec[] = [
 
   // ── tabs layer ──
   {
-    id: "tabs.pasture",
+    id: "tabs.home",
     layer: "tabs",
     file: "(tabs)/index.tsx",
     path: "/",
     params: NO_PARAMS,
     presentation: "tab",
     deepLink: true,
-    titleKey: "nav.tabs.pasture",
+    titleKey: "nav.tabs.home",
   },
   {
     id: "tabs.learn",
@@ -411,14 +411,14 @@ export const SCREENS: readonly ScreenSpec[] = [
     titleKey: "nav.me.journal",
   },
   {
-    id: "me.lamb",
+    id: "me.companion",
     layer: "tabs",
-    file: "(tabs)/me/lamb.tsx",
-    path: "/me/lamb",
+    file: "(tabs)/me/companion.tsx",
+    path: "/me/companion",
     params: NO_PARAMS,
     presentation: "push",
     deepLink: true,
-    titleKey: "nav.me.lamb",
+    titleKey: "nav.me.companion",
   },
   {
     id: "me.settings",
@@ -443,10 +443,10 @@ export const SCREENS: readonly ScreenSpec[] = [
 ];
 
 /** The four tabs, left to right (DESIGN_DIRECTION.md §3). */
-export const TABS = ["tabs.pasture", "tabs.learn", "tabs.alarms", "tabs.me"] as const satisfies readonly ScreenId[];
+export const TABS = ["tabs.home", "tabs.learn", "tabs.alarms", "tabs.me"] as const satisfies readonly ScreenId[];
 
 /** Where an unknown or invalid link lands. Never an error screen. */
-export const FALLBACK_SCREEN = "tabs.pasture" as const satisfies ScreenId;
+export const FALLBACK_SCREEN = "tabs.home" as const satisfies ScreenId;
 
 export function screenById(id: ScreenId): ScreenSpec {
   const spec = SCREENS.find((s) => s.id === id);
@@ -545,7 +545,7 @@ function matchPath(pattern: string, got: readonly string[]): Record<string, stri
  * Turns `biblewake://lesson/rooted-in-the-word/unit-01/jhn-3-16` (or the path
  * alone, `/lesson/...`) into a screen and validated params. Static segments
  * win over params (`/alarms/new` before `/alarms/:alarmId`). Unknown query
- * params are dropped. Anything invalid falls back to Pasture: a bad link never
+ * params are dropped. Anything invalid falls back to Home: a bad link never
  * crashes and never shows an error screen.
  */
 export function parseDeepLink(url: string): DeepLinkResult {

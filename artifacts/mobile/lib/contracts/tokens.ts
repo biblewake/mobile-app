@@ -11,7 +11,7 @@
  * answered.
  */
 
-export const DESIGN_TOKENS_VERSION = "1.0.0" as const;
+export const DESIGN_TOKENS_VERSION = "1.1.0" as const;
 export const DESIGN_TOKENS_STATUS: "draft" | "frozen" = "draft";
 
 /** A 6-digit hex colour, upper case, e.g. `#3F7D3A`. */
@@ -44,7 +44,7 @@ export type ColorRole =
   | "fill.brandLip"
   | "fill.streak"
   | "fill.milestone"
-  | "fill.lamb"
+  | "fill.companion"
   | "border.subtle"
   | "border.focus";
 
@@ -72,7 +72,7 @@ export const lightColors: ColorTheme = {
   "fill.brandLip": "#356A31", // press.lip: fill.brand 15% darker
   "fill.streak": "#E8892B", // accent.dawn; provisional (Q1)
   "fill.milestone": "#D9A73A", // accent.honey; provisional (Q7)
-  "fill.lamb": "#FFFDF8", // lamb.wool placeholder; provisional (Q4)
+  "fill.companion": "#FFFDF8", // placeholder companion body (was lamb.wool); provisional (Q4)
 
   "border.subtle": "#DDD8CB",
   "border.focus": "#2F6F8F",
@@ -103,7 +103,7 @@ export const darkColors: ColorTheme = {
   "fill.brandLip": "#77AD6F",
   "fill.streak": "#E8892B",
   "fill.milestone": "#D9A73A",
-  "fill.lamb": "#FFFDF8",
+  "fill.companion": "#FFFDF8",
 
   "border.subtle": "#344034",
   "border.focus": "#7FC0DE",
@@ -345,8 +345,8 @@ export const motion = {
     exit: [0.3, 0, 1, 1],
   } satisfies Record<string, CubicBezier>,
   spring: {
-    /** Only the lamb bounces. */
-    lamb: { damping: 14, stiffness: 180 },
+    /** Only the companion bounces. */
+    companion: { damping: 14, stiffness: 180 },
   },
 } as const;
 
@@ -355,7 +355,7 @@ export const reducedMotion = {
   parallax: false,
   particles: false,
   celebration: "fade",
-  lamb: "still",
+  companion: "still",
 } as const;
 
 // ── Provisional values ──────────────────────────────────────────────────────
@@ -374,7 +374,7 @@ export const PROVISIONAL_TOKENS: Readonly<Record<string, readonly FounderQuestio
   "lightColors.border.subtle": [2],
   "lightColors.fill.streak": [1],
   "lightColors.fill.milestone": [7],
-  "lightColors.fill.lamb": [4],
+  "lightColors.fill.companion": [4],
   darkColors: [10],
   fontFamilies: [3],
   typeScale: [3],

@@ -1,5 +1,5 @@
 /**
- * Streak rules contract, v1.0.0 (draft). Human-readable version: docs/contracts/streak-rules.md.
+ * Streak rules contract, v1.0.1 (draft). Human-readable version: docs/contracts/streak-rules.md.
  *
  * Types, constants and a dependency-free REFERENCE implementation of the
  * streak walk. The reference exists so the server's SQL port and the tests
@@ -7,7 +7,7 @@
  * streak the user sees always comes from the server (rule 6).
  */
 
-export const STREAK_RULES_CONTRACT_VERSION = "1.0.0";
+export const STREAK_RULES_CONTRACT_VERSION = "1.0.1";
 
 /** IANA time zone name, e.g. `America/Chicago`. */
 export type IanaTimeZone = string;

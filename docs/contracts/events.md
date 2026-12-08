@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Status | draft |
 | Owner | A1 Backend (server events, schema); A7 Analytics (pipeline and dashboards, G2) |
 | Ticket | BW-G1-02 |
@@ -24,7 +24,7 @@ activity is settled, so analytics agree with XP, streaks and Insights and never 
 2. **A small, closed list of client events.** The app may send only the ten UI events listed below,
    for things the server can't see: app opens, onboarding, alarm reliability, permissions.
    Adding one means changing this contract.
-3. **No personal content (rule 7).** No names, emails, lamb names, free text, verse or confession
+3. **No personal content (rule 7).** No names, emails, companion names, free text, verse or confession
    text, transcripts, audio, recordings or locations. Content is referred to by identifiers
    (`passage_path`) and scores are numbers. The sender rejects any property that is not in the
    dictionary (tested).
@@ -69,10 +69,10 @@ activity is settled, so analytics agree with XP, streaks and Insights and never 
 | `scripture_day_active` | The first qualifying settlement of a local day | `streak_current`, `active_days_total`. The basis for WSEU and Scripture-engagement retention |
 | `streak_grace_applied` | A settlement makes a grace day bridge a gap | `grace_date`, `streak_current`. Grace days are never `scripture_day_active` |
 | `streak_milestone_reached` | Streak reaches 7, 30, 100 or 365 | `streak_length` |
-| `level_reached`, `growth_stage_reached` | Level or lamb growth stage goes up | `level`, `growth_stage` |
+| `level_reached`, `growth_stage_reached` | Level or companion growth stage goes up | `level`, `growth_stage` |
 | `verse_mastered`, `verse_retention_confirmed` | Unique per passage | `passage_path` |
 | `unit_completed`, `pathway_completed` | Unique per unit / pathway | `unit_path`, `content_version` / `pathway` |
-| `companion_named` | `set_companion_name` saves a name (adoption or rename) | `is_rename`. **Never the name** (lamb contract §6.2) |
+| `companion_named` | `set_companion_name` saves a name (adoption or rename) | `is_rename`. **Never the name** (companion contract §6.2) |
 | `settlement_rejected` | A non-retryable rejection | `error` only. No request content |
 
 "Settled fields" are `rewarded`, `not_rewarded_reason` (`none` when rewarded), `xp_awarded`,
@@ -199,3 +199,10 @@ revoke all on public.analytics_outbox from anon, authenticated;
 | 3 | Send test-ring diagnostics to Mixpanel? | **Only as `alarm_ring_shown` / `alarm_stopped` with `occurrence_kind: "test"`**, for reliability. Never as a settled activity |
 | 4 | Is `score` (rounded to 2 decimals) acceptable under rule 7? | **Yes.** It is a number about the recital, not voice data or personal content |
 | 5 | Keep sending client events when the user is signed out? | **Yes**, under the device id, so onboarding and alarm reliability are measurable before sign-up |
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no change to any event or property sent: the forbidden property `lamb_name` is now `companion_name`, and references point to the companion contract. `schema_version` stays `1.0.0`. |
+| 1.0.0 | 2026-12-08 | First draft (BW-G1-02). |
