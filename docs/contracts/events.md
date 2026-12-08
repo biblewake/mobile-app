@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Status | draft |
 | Owner | A1 Backend (server events, schema); A7 Analytics (pipeline and dashboards, G2) |
 | Ticket | BW-G1-02 |
-| Depends on | [IDs](ids.md), [reward settlement](reward-settlement.md), [streak rules](streak-rules.md) |
+| Depends on | [IDs](ids.md), [reward settlement](reward-settlement.md), [streak rules](streak-rules.md), [flight and story](flight.md) |
 | Types | [`artifacts/mobile/lib/contracts/events.ts`](../../artifacts/mobile/lib/contracts/events.ts) |
 | Tests | [`artifacts/mobile/lib/contracts/events.test.mjs`](../../artifacts/mobile/lib/contracts/events.test.mjs) |
 
@@ -39,14 +39,14 @@ activity is settled, so analytics agree with XP, streaks and Insights and never 
 - Properties are flat (no nested objects), `snake_case`, and typed as `string`, `number`, `boolean`,
   `date` (`YYYY-MM-DD`) or a closed enum.
 - The only free-string properties allowed are identifiers and versions: `passage_path`,
-  `unit_path`, `pathway`, `edition`, `time_zone`, `step`, `placement` (tested).
+  `unit_path`, `pathway`, `edition`, `time_zone`, `step`, `placement`, `template_id` (tested).
 
 ## Common properties
 
 | Property | On | Type | Notes |
 |---|---|---|---|
 | `event_id` | all | string | Server: `uuidv5(EVENT_ID_NAMESPACE, "<activitySessionId>\|<eventName>[\|<qualifier>]")`. Client: random UUIDv4 |
-| `schema_version` | all | string | `1.0.0` |
+| `schema_version` | all | string | `1.1.0` |
 | `occurred_at_utc` | all | string | ISO instant. Server events use the corrected completion time |
 | `app_version` | all | string | |
 | `platform` | all | `ios` \| `android` | |
@@ -65,7 +65,8 @@ activity is settled, so analytics agree with XP, streaks and Insights and never 
 | `lesson_settled` | Each settled lesson | settled fields + `passage_path`, `content_version`, `completed`, `exercises_completed`, `exercises_total`, `hints_used`, `unaided_recall_score` |
 | `review_settled` | Each settled review | settled fields + `was_scheduled`, `completed`, `passed`, `recall_score`, `hints_used` |
 | `confession_settled` | Each settled confession | settled fields + `mode` (`spoken` / `silent` / `read`), `completed`. Never a score |
-| `adventure_started` / `adventure_claimed` | Adventure steps | `adventure_kind`, `energy_spent` |
+| `adventure_started` / `adventure_claimed` | Flight (adventure) steps | `adventure_kind`; started: `energy_spent`, `flight_class`; both: `region`, `narrative_version`, `template_id`; claimed: `minutes_after_return` |
+| `story_milestone_reached` | A story milestone is claimed (once per user and milestone; flight contract) | `milestone`, `region`, `narrative_version`. Event id qualifier: the milestone |
 | `scripture_day_active` | The first qualifying settlement of a local day | `streak_current`, `active_days_total`. The basis for WSEU and Scripture-engagement retention |
 | `streak_grace_applied` | A settlement makes a grace day bridge a gap | `grace_date`, `streak_current`. Grace days are never `scripture_day_active` |
 | `streak_milestone_reached` | Streak reaches 7, 30, 100 or 365 | `streak_length` |
@@ -127,6 +128,10 @@ deterministic, re-sending is harmless.
   dashboards): scheduled Scripture occurrences with outcome `recited_passed` or `declared`, divided by
   all scheduled Scripture occurrences. Snooze, safe stop, missed and technical failure are reported
   separately. Test rings are never included.
+- **Story milestone funnel:** users with `story_milestone_reached` for `intro_claimed` → a first
+  `adventure_claimed` with `adventure_kind = standard` → `olive_leaf_found` → `land_discovered` →
+  `nest_established`, cohorted by the local date of `intro_claimed` and split by `narrative_version`.
+  Flights never count toward WSEU: only Scripture activities do.
 - **Legacy wake retention** stays computed from the old project's `wake_history` for comparison only.
 
 ## Invariants
@@ -204,5 +209,6 @@ revoke all on public.analytics_outbox from anon, authenticated;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.2.0 | 2026-12-08 | Additive, for flights (BW-G1-07): `region`, `narrative_version` and `template_id` on `adventure_started` / `adventure_claimed`, plus `flight_class` and `minutes_after_return`; the new server event `story_milestone_reached` (the milestone funnel); `template_id` added to the allowed identifiers. `schema_version` 1.1.0. |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no change to any event or property sent: the forbidden property `lamb_name` is now `companion_name`, and references point to the companion contract. `schema_version` stays `1.0.0`. |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-02). |

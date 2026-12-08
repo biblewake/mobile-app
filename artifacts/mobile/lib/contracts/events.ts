@@ -1,5 +1,5 @@
 /**
- * Event dictionary contract, v1.1.0 (draft). Human-readable version: docs/contracts/events.md.
+ * Event dictionary contract, v1.2.0 (draft). Human-readable version: docs/contracts/events.md.
  *
  * Every analytics event the rebuild may send, with its source, owner and
  * properties. Plain constants and types only. Enum values that also exist in
@@ -9,9 +9,9 @@
 
 import type { StopReason } from "./alarm";
 
-export const EVENTS_CONTRACT_VERSION = "1.1.0";
+export const EVENTS_CONTRACT_VERSION = "1.2.0";
 /** Sent as `schema_version` on every event. */
-export const EVENT_SCHEMA_VERSION = "1.0.0";
+export const EVENT_SCHEMA_VERSION = "1.1.0";
 
 /** Server event ids: uuidv5(EVENT_ID_NAMESPACE, `<activitySessionId>|<eventName>[|<qualifier>]`). Fixed forever. */
 export const EVENT_ID_NAMESPACE = "e8ccba61-6aa2-4466-a5f4-4f35d0be139d";
@@ -69,6 +69,17 @@ const SETTLEMENT_ERROR = [
   "server_error",
 ] as const;
 const PLATFORM = ["ios", "android"] as const;
+// Repeated from the flight contract (lib/contracts/flight.ts); the test checks they match.
+const REGION = ["ark", "first_shore", "olive_grove"] as const;
+const STORY_MILESTONE = ["intro_claimed", "olive_leaf_found", "land_discovered", "nest_established"] as const;
+const FLIGHT_CLASS = ["intro", "early", "standard", "extended", "expedition"] as const;
+
+/** Story dimensions on every flight event (added in 1.2.0). */
+const STORY_DIMENSIONS = {
+  region: REGION,
+  narrative_version: "number",
+  template_id: "string",
+} as const;
 
 /** Properties every event carries. */
 export const COMMON_PROPERTIES = {
@@ -157,15 +168,17 @@ export const EVENTS = {
       completed: "boolean",
     },
   },
+  /** A flight started ("flight" is the display term). */
   adventure_started: {
     source: "server",
     owner: "A1",
-    properties: { adventure_kind: ["intro", "standard"], energy_spent: "number" },
+    properties: { adventure_kind: ["intro", "standard"], energy_spent: "number", flight_class: FLIGHT_CLASS, ...STORY_DIMENSIONS },
   },
+  /** A flight's discovery was claimed. */
   adventure_claimed: {
     source: "server",
     owner: "A1",
-    properties: { adventure_kind: ["intro", "standard"] },
+    properties: { adventure_kind: ["intro", "standard"], ...STORY_DIMENSIONS, minutes_after_return: "number" },
   },
   // ── Server: derived, at most once per subject ─────────────────────────────
   /** The first qualifying settlement of a local day. Basis for WSEU and Scripture-engagement retention. */
@@ -186,6 +199,12 @@ export const EVENTS = {
   verse_retention_confirmed: { source: "server", owner: "A1", properties: { passage_path: "string" } },
   unit_completed: { source: "server", owner: "A1", properties: { unit_path: "string", content_version: "number" } },
   pathway_completed: { source: "server", owner: "A1", properties: { pathway: "string" } },
+  /** The milestone funnel: a story milestone claimed, once per user and milestone (flight contract). */
+  story_milestone_reached: {
+    source: "server",
+    owner: "A1",
+    properties: { milestone: STORY_MILESTONE, region: REGION, narrative_version: "number" },
+  },
   /** set_companion_name saved a name. Never carries the name (rule 7, companion contract §6.2). */
   companion_named: { source: "server", owner: "A1", properties: { is_rename: "boolean" } },
   /** Diagnostics: a non-retryable rejection. No request content. */

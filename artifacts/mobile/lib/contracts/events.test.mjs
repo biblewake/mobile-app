@@ -21,6 +21,7 @@ import {
   SETTLEMENT_ERROR_CODES,
 } from "./reward-settlement.ts";
 import { ALARM_OCCURRENCE_KINDS, UUID_V5_PATTERN } from "./ids.ts";
+import { FLIGHT_CLASSES, REGION_KEYS, STORY_MILESTONES, STORY_TEMPLATE_ID_PATTERN } from "./flight.ts";
 
 const SNAKE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
 const names = Object.keys(EVENTS);
@@ -106,7 +107,7 @@ test("event and property names are snake_case and never forbidden", () => {
 });
 
 test("no event carries free text: every string property is an identifier, version or enum", () => {
-  const allowedFreeStrings = new Set(["passage_path", "unit_path", "pathway", "edition", "time_zone", "step", "placement"]);
+  const allowedFreeStrings = new Set(["passage_path", "unit_path", "pathway", "edition", "time_zone", "step", "placement", "template_id"]);
   for (const n of names) {
     for (const [p, type] of Object.entries(EVENTS[n].properties)) {
       if (type === "string") assert.ok(allowedFreeStrings.has(p), `${n}.${p} is an unexpected free string`);
@@ -129,6 +130,7 @@ test("every settlement activity type has its server event, and every milestone k
     retention_confirmed: "verse_retention_confirmed",
     unit_completed: "unit_completed",
     pathway_completed: "pathway_completed",
+    story_milestone: "story_milestone_reached",
   };
   assert.deepEqual(Object.keys(milestoneEvent).sort(), [...MILESTONE_KINDS].sort());
   for (const n of Object.values(milestoneEvent)) assert.equal(EVENTS[n]?.source, "server", n);
@@ -236,4 +238,39 @@ test("legacy events are mapped or dropped; none survive under their old names", 
 test("companion events never carry the companion's name", () => {
   assert.deepEqual(Object.keys(EVENTS.companion_named.properties), ["is_rename"]);
   for (const n of names) assert.ok(!Object.keys(EVENTS[n].properties).some((p) => /(^|_)name($|_)/.test(p)), n);
+});
+
+test("flight events carry the story dimensions, matching the flight contract", () => {
+  for (const n of ["adventure_started", "adventure_claimed"]) {
+    assert.deepEqual([...EVENTS[n].properties.region], [...REGION_KEYS], n);
+    assert.equal(EVENTS[n].properties.narrative_version, "number", n);
+    assert.equal(EVENTS[n].properties.template_id, "string", n);
+  }
+  assert.deepEqual([...EVENTS.adventure_started.properties.flight_class], [...FLIGHT_CLASSES]);
+  assert.deepEqual([...EVENTS.story_milestone_reached.properties.milestone], [...STORY_MILESTONES]);
+  assert.deepEqual([...EVENTS.story_milestone_reached.properties.region], [...REGION_KEYS]);
+  // template_id is an identifier, never story text.
+  assert.match("ark.intro", STORY_TEMPLATE_ID_PATTERN);
+});
+
+test("the milestone funnel event dedupes per session and milestone", () => {
+  const session = randomUUID();
+  const a = uuidV5(EVENT_ID_NAMESPACE, `${session}|story_milestone_reached|intro_claimed`);
+  assert.equal(a, uuidV5(EVENT_ID_NAMESPACE, `${session}|story_milestone_reached|intro_claimed`));
+  assert.notEqual(a, uuidV5(EVENT_ID_NAMESPACE, `${session}|story_milestone_reached|olive_leaf_found`));
+  const payload = toMixpanel(
+    "story_milestone_reached",
+    {
+      local_date: "2026-12-08",
+      time_zone: "America/Chicago",
+      activity_type: "adventure_step",
+      settle_delay_minutes: 0,
+      milestone: "intro_claimed",
+      region: "ark",
+      narrative_version: 1,
+    },
+    CTX,
+  );
+  assert.equal(payload.properties.milestone, "intro_claimed");
+  assert.equal(payload.properties.schema_version, EVENT_SCHEMA_VERSION);
 });
