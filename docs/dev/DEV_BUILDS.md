@@ -47,6 +47,8 @@ The dev build uses the same app id as the store app
   Store version first. Local data from that install is lost; data in the
   old Supabase project is not affected.
 
+The founder approved replacing the store app on the test phones (2026-12-07).
+
 A separate `.dev` app id that installs next to the store app is a follow-up
 for the rebuild. It needs changes to the native alarm code's package name and
 to the iOS App Group, so it is not done in G0.
