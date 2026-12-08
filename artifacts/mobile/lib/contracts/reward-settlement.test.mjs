@@ -545,3 +545,13 @@ test("outcome and error vocabularies", () => {
   assert.ok(RETRYABLE_ERROR_CODES.every((c) => SETTLEMENT_ERROR_CODES.includes(c)));
   assert.ok(NOT_REWARDED_REASONS.includes("test_alarm"));
 });
+
+test("companion growth thresholds match the lamb contract", async () => {
+  const { COMPANION_GROWTH_STAGE_MIN_ACTIVE_DAYS, COMPANION_FUNCTIONS } = await import("./reward-settlement.ts");
+  const { LAMB_GROWTH_STAGE_MIN_ACTIVE_DAYS, LAMB_GROWTH_STAGES } = await import("./lamb.ts");
+  assert.deepEqual(
+    [...COMPANION_GROWTH_STAGE_MIN_ACTIVE_DAYS],
+    LAMB_GROWTH_STAGES.map((s) => LAMB_GROWTH_STAGE_MIN_ACTIVE_DAYS[s]),
+  );
+  assert.deepEqual(Object.values(COMPANION_FUNCTIONS), ["set_companion_name", "get_companion"]);
+});

@@ -102,6 +102,10 @@ export type DisplayNoteKind = (typeof DISPLAY_NOTE_KINDS)[number];
 export interface DisplayNote {
   /** `unclosed_quote`: the quotation continues past the passage, so the source has no closing mark. */
   kind: DisplayNoteKind;
+  /**
+   * `as_source` (default): show the edition text unaltered. The "World English Bible" name may be used
+   * only with unaltered text, so `close_at_end` and `drop_marks` need the founder's explicit decision.
+   */
   handling: "as_source" | "close_at_end" | "drop_marks";
   status: "provisional" | "decided";
 }

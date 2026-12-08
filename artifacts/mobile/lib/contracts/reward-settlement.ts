@@ -17,6 +17,7 @@ import type {
   PassageRef,
   ScheduledForUtc,
 } from "./ids";
+import type { LambCompanionRecord, LambNameError } from "./lamb";
 import type { StreakState } from "./streak-rules";
 
 export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.0.0";
@@ -387,3 +388,29 @@ export function levelForXp(xpTotal: number): number {
   while (level < maxLevel && xpTotal >= xpForLevel(level + 1)) level += 1;
   return level;
 }
+
+// ---------------------------------------------------------------------------
+// Companion (lamb) record: the server side of docs/contracts/lamb-rive.md §6
+// ---------------------------------------------------------------------------
+
+/** RPCs for the user's one lamb. Settlement is still the only writer of growth. */
+export const COMPANION_FUNCTIONS = {
+  /** SetCompanionNameRequest -> SetCompanionNameResponse. Creates the lamb on first call (adoption). */
+  setCompanionName: "set_companion_name",
+  /** No arguments -> LambCompanionRecord | null. Read-only. */
+  getCompanion: "get_companion",
+} as const;
+
+export interface SetCompanionNameRequest {
+  /** Already normalized on the device by LAMB_NAME's steps; the server normalizes and checks again. */
+  name: string;
+  /** Device clock when the user chose the name (a pending name may be written much later). */
+  chosenAtUtc: UtcInstant;
+}
+
+export type SetCompanionNameResponse =
+  | { status: "saved"; companion: LambCompanionRecord }
+  | { status: "rejected"; error: LambNameError | "not_authenticated" };
+
+/** Growth stage from cumulative Scripture-active days (thresholds from the lamb contract). Never decreases. */
+export const COMPANION_GROWTH_STAGE_MIN_ACTIVE_DAYS = [0, 7, 30, 90] as const;

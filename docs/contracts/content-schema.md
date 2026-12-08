@@ -112,8 +112,10 @@ and must match it on the fixture's cases. Unit 1 needs:
 
 Jeremiah 31:3's quotation continues into verse 4, so the source has an opening quote mark and no
 closing one. The fixture keeps the source text unchanged and adds
-`{ kind: "unclosed_quote", handling: "close_at_end", status: "provisional" }`. The reviewer
-decides between `close_at_end` and `drop_marks` (open question 3).
+`{ kind: "unclosed_quote", handling: "as_source", status: "provisional" }`, so the card shows the
+source unaltered, with no added closing mark. eBible.org allows the "World English Bible" name only on
+unaltered text, and an added quote mark would be an alteration shown next to that name.
+`close_at_end` and `drop_marks` stay available for the founder's review (open question 3).
 
 ### Review status and versions
 
@@ -285,6 +287,6 @@ create policy "Published versions, or drafts when content preview is on"
 |---|---|---|
 | 1 | The content doc shows quotes and apostrophes straight; the `engwebp` source uses curly ones. Which goes in the database? | **The source's curly forms**, seeded from the USFM files in G2 (unaltered text, D-008). The fixture copies the reviewed doc exactly, as the ticket asks. Scoring normalizes quote style, so the two are equivalent for matching. When G2 seeding lands, the fixture test compares after unifying quote characters only. |
 | 2 | Chunks per edition or per locale? | **Per edition.** Chunks split one edition's exact wording; two editions in one language would split differently. The edition carries its locale, so this still meets D-009. |
-| 3 | Jeremiah 31:3 on a standalone card: close the quote or drop both marks? | **`close_at_end`**, provisional, pending the founder's review checklist. The spoken and scored words are the same either way. |
+| 3 | Jeremiah 31:3 on a standalone card: show the source as is, close the quote, or drop both marks? | **`as_source`**: the unaltered source, with its unclosed quote, because the "World English Bible" name may be used only with unaltered text. `close_at_end` and `drop_marks` stay options for the founder's review. The spoken and scored words are the same in every case. (Changed from `close_at_end` after A0's review of #12.) |
 | 4 | How do G2 builds see `draft` Unit 1 before it is reviewed? | **A `content_preview` feature flag**, on in the new project during G2–G3 and turned off before release. |
 | 5 | Store localized fields as `jsonb` keyed by locale, or as separate translation rows? | **`jsonb` inside the immutable unit bundle.** Adding a locale is a new content version, which also gets the new text reviewed. Separate rows can come later if translators need a tool. |

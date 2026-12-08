@@ -288,7 +288,7 @@
         "engwebp": [
           {
             "kind": "unclosed_quote",
-            "handling": "close_at_end",
+            "handling": "as_source",
             "status": "provisional"
           }
         ]
