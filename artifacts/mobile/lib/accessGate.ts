@@ -198,3 +198,67 @@ export function onboardingCompletionStatusAfterAttempt(
 ): OnboardingCompletionStatus {
   return completed ? "running" : "failed";
 }
+
+/** Top-level routes the root gate knows about (the first expo-router segment). */
+export type GateRoute =
+  | "(tabs)"
+  | "onboarding"
+  | "paywall"
+  | "alarm-ringing"
+  | (string & {})
+  | undefined;
+export type GateRedirect = "/(tabs)" | "/onboarding" | "/paywall" | null;
+
+export interface GateRouteInput {
+  /** `__DEV__` shortcut that skips onboarding and the paywall. */
+  devSkipGates: boolean;
+  accessDestination: AccessDestination;
+  /** `segments[0]` from expo-router. */
+  currentRoute: GateRoute;
+}
+
+/**
+ * Where the root gate in `app/_layout.tsx` sends the user, or null to stay.
+ * Mirrors the current effect exactly; `alarmStopPath.test.mjs` records the
+ * required alarm-safety behaviour against it.
+ */
+export function resolveGateRedirect({
+  devSkipGates,
+  accessDestination,
+  currentRoute,
+}: GateRouteInput): GateRedirect {
+  if (devSkipGates) {
+    const inTabs = currentRoute === "(tabs)";
+    const inAlarmRinging = currentRoute === "alarm-ringing";
+    return !inTabs && !inAlarmRinging ? "/(tabs)" : null;
+  }
+
+  if (accessDestination === "loading") return null;
+
+  const inOnboarding = currentRoute === "onboarding";
+  const inPaywall = currentRoute === "paywall";
+
+  if (accessDestination === "onboarding") {
+    return inOnboarding ? null : "/onboarding";
+  }
+
+  if (accessDestination === "tabs") {
+    return inOnboarding || inPaywall ? "/(tabs)" : null;
+  }
+
+  return inPaywall ? null : "/paywall";
+}
+
+/**
+ * Whether the root gate draws its full-screen loading/paywall overlay on top
+ * of the Stack. The overlay covers whatever screen is mounted underneath.
+ */
+export function shouldShowGateOverlay({
+  devSkipGates,
+  accessDestination,
+  currentRoute,
+}: GateRouteInput): boolean {
+  if (devSkipGates) return false;
+  return accessDestination === "loading" ||
+    (accessDestination === "paywall" && currentRoute !== "paywall");
+}

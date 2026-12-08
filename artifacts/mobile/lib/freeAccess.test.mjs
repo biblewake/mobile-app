@@ -8,7 +8,11 @@ import {
   validatedFreeAccessEnd,
   withFreeAccessTimeout,
 } from "./freeAccess.ts";
-import { isFreeTrialActive, resolveAccessDestination } from "./accessGate.ts";
+import {
+  isFreeTrialActive,
+  resolveAccessDestination,
+  resolveGateRedirect,
+} from "./accessGate.ts";
 
 const end = "2026-10-20T12:00:00Z";
 
@@ -114,8 +118,13 @@ test("onboarding has no rendered paywall or RevenueCat hook, and saves free acce
 test("hard-paywall redirects cover deep links and prevent dismissal without bypassing entitlements", () => {
   const root = fs.readFileSync(new URL("../app/_layout.tsx", import.meta.url), "utf8");
   const paywall = fs.readFileSync(new URL("../app/paywall.tsx", import.meta.url), "utf8");
-  assert.match(root, /accessDestination === "paywall" && !inPaywall/);
-  assert.match(root, /router.replace\("\/paywall"\)/);
+  // The redirect decision moved to resolveGateRedirect (BW-G0-04).
+  assert.match(root, /resolveGateRedirect\(/);
+  assert.match(root, /router\.replace\(redirect\)/);
+  const release = { devSkipGates: false, accessDestination: "paywall" };
+  assert.equal(resolveGateRedirect({ ...release, currentRoute: "(tabs)" }), "/paywall");
+  assert.equal(resolveGateRedirect({ ...release, currentRoute: "settings" }), "/paywall");
+  assert.equal(resolveGateRedirect({ ...release, currentRoute: "paywall" }), null);
   assert.match(root, /gestureEnabled: false/);
   assert.match(paywall, /hardwareBackPress/);
   assert.match(paywall, /presentRemotePaywall/);

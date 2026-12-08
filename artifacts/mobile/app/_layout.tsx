@@ -40,7 +40,12 @@ import {
 import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFollowUps } from "@/lib/alarmKitScheduler";
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { initMixpanel } from "@/lib/mixpanel";
-import { isFreeTrialActive, resolveAccessDestination } from "@/lib/accessGate";
+import {
+  isFreeTrialActive,
+  resolveAccessDestination,
+  resolveGateRedirect,
+  shouldShowGateOverlay,
+} from "@/lib/accessGate";
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 
 // ── Module-level: only TaskManager.defineTask calls are safe here ─────────────
@@ -195,32 +200,15 @@ function RootLayoutNav() {
   useEffect(() => {
     // Temporary simulator shortcut: skip onboarding and paywall only in
     // development builds. Production builds always retain the normal gates.
-    if (devSkipGates) {
-      const inTabs = segments[0] === "(tabs)";
-      const inAlarmRinging = segments[0] === "alarm-ringing";
-      if (!inTabs && !inAlarmRinging) router.replace("/(tabs)");
-      return;
-    }
-
-    if (accessDestination === "loading") return;
-
-    const inOnboarding = segments[0] === "onboarding";
-    const inPaywall = segments[0] === "paywall";
-
-    if (accessDestination === "onboarding") {
-      if (!inOnboarding) router.replace("/onboarding");
-      return;
-    }
-
-    if (accessDestination === "tabs") {
-      if (inOnboarding || inPaywall) router.replace("/(tabs)");
-      return;
-    }
-
-    if (accessDestination === "paywall" && !inPaywall) {
-      router.replace("/paywall");
-    }
-  }, [accessDestination, segments, router]);
+    // The decision lives in lib/accessGate.ts (resolveGateRedirect) so the
+    // alarm-safety tests in lib/alarmStopPath.test.mjs can exercise it.
+    const redirect = resolveGateRedirect({
+      devSkipGates,
+      accessDestination,
+      currentRoute: segments[0],
+    });
+    if (redirect) router.replace(redirect);
+  }, [accessDestination, devSkipGates, segments, router]);
 
   // ── iOS: foreground handler — reschedule alarms + check AlarmKit payload ──
   // Combined into one AppState listener to handle both cold launch and warm
@@ -383,8 +371,11 @@ function RootLayoutNav() {
           }}
         />
       </Stack>
-      {!devSkipGates && (accessDestination === "loading" ||
-          (accessDestination === "paywall" && segments[0] !== "paywall")) && (
+      {shouldShowGateOverlay({
+          devSkipGates,
+          accessDestination,
+          currentRoute: segments[0],
+        }) && (
         <View
           style={{
             position: "absolute",
