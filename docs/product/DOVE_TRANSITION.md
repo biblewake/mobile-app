@@ -91,7 +91,7 @@ These are in order of need. None of them blocks code, because placeholders sit b
    - sky and water layers
    - time-of-day lighting
 4. **Static fallback images** for every critical scene and companion state.
-5. **A paid Rive plan** before the final `.riv` export, to avoid the Rive splash screen on free exports.
+5. ~~A paid Rive plan~~: **done.** The founder's Rive account is on a paid plan (2026-12-08), so exports carry no Rive splash screen.
 6. **P1 art:** the First Shore and Olive Grove scenes, the permanent nest, the world map, 15 collectible icons, 8 decorations, 5 accessories and 3 region thumbnails.
 
 Editable source files stay private (`docs/private/` or the founder's design tool). Only the exported `.riv` and fallback images ship in the app.
