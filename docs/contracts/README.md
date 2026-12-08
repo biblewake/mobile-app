@@ -1,0 +1,11 @@
+# Contracts
+
+These are the shared contracts every G2 workstream builds against. The tickets are in
+[backlog/G1.md](../product/backlog/G1.md).
+
+A0 owns this index and updates it when each contract is merged. Once a contract is frozen,
+any change goes through A0 with a version bump.
+
+| Contract | Owner | Version | Status |
+|---|---|---|---|
+| _None merged yet_ | | | |

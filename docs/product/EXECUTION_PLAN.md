@@ -162,7 +162,7 @@ Claude coordinates as **A0**. Each workstream runs as its own Claude session in 
 
 ## 7. First steps once approved
 
-1. **A0:** create the ticket backlog for G0 and G1 in `docs/product/backlog/` (G0 done: [backlog/G0.md](backlog/G0.md)).
+1. **A0:** create the ticket backlog for G0 and G1 in `docs/product/backlog/` ([G0.md](backlog/G0.md), [G1.md](backlog/G1.md)).
 2. **A1:** finish the new project's setup: `feature_flags`, advisor fixes, secrets, auth.
 3. **A3:** reproduce both Android stop-path bugs on a device and get dev builds working.
 4. **A0 + A5:** add CI and the i18n setup.
