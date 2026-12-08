@@ -28,6 +28,7 @@ import {
 } from "@/lib/androidAlarmLogic";
 import { requestAndroidDeviceUnlock } from "@/lib/androidKeyguard";
 import { completeAlarmDismissal } from "@/lib/alarmDismissal";
+import { planSlideToStop } from "@/lib/alarmStopPath";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SLIDE_THRESHOLD = SCREEN_WIDTH * 0.55;
@@ -189,19 +190,20 @@ export default function AlarmRingingScreen() {
   // initial empty-render closure, when the slide animation finishes.
   const beginChallenge = useRef<() => Promise<void>>(async () => {});
   beginChallenge.current = async () => {
-    if (!alarm) return;
+    // Decision extracted to lib/alarmStopPath.ts for the stop-path tests.
+    const plan = planSlideToStop({
+      alarmLoaded: !!alarm,
+      checksCount: checks.length,
+    });
+    if (!plan.proceed) return;
     if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) {
       thumbX.setValue(0);
       trackOpacity.setValue(1);
       return;
     }
     setSlid(true);
-    if (checks.length) {
-      setPhase("checks");
-    } else {
-      await stopAlarm();
-      setPhase("recital");
-    }
+    if (plan.stopRingingNow) await stopAlarm();
+    setPhase(plan.nextPhase);
   };
 
   const panResponder = useRef(
