@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "1.1.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "1.2.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -84,12 +84,15 @@ export type ScreenId =
   // gate layer
   | "onboarding.welcome"
   | "onboarding.pillars"
-  | "onboarding.alarm"
-  | "onboarding.alarmPermission"
   | "onboarding.meetCompanion"
   | "onboarding.nameCompanion"
   | "onboarding.yourName"
-  | "onboarding.starterPlan"
+  | "onboarding.firstLesson"
+  | "onboarding.firstConfession"
+  | "onboarding.results"
+  | "onboarding.introFlight"
+  | "onboarding.alarm"
+  | "onboarding.alarmPermission"
   | "onboarding.notifications"
   | "auth.signIn"
   | "auth.callback"
@@ -195,14 +198,21 @@ export const SCREENS: readonly ScreenSpec[] = [
   },
 
   // ── gate layer ──
+  // In order: first value before tomorrow (design direction v2 §4.2). The lesson,
+  // confession, results and intro flight steps are gate-layer routes that render
+  // the same feature components, and settle through the same functions, as the
+  // activity screens; activity routes can't open while the onboarding gate is up.
   onboarding("onboarding.welcome", "welcome", "welcome"),
   onboarding("onboarding.pillars", "pillars", "pillars"),
-  onboarding("onboarding.alarm", "alarm", "alarm"),
-  onboarding("onboarding.alarmPermission", "alarm-permission", "alarmPermission"),
   onboarding("onboarding.meetCompanion", "meet-companion", "meetCompanion"),
   onboarding("onboarding.nameCompanion", "name-companion", "nameCompanion"),
   onboarding("onboarding.yourName", "your-name", "yourName"),
-  onboarding("onboarding.starterPlan", "starter-plan", "starterPlan"),
+  onboarding("onboarding.firstLesson", "first-lesson", "firstLesson"),
+  onboarding("onboarding.firstConfession", "first-confession", "firstConfession"),
+  onboarding("onboarding.results", "results", "results"),
+  onboarding("onboarding.introFlight", "intro-flight", "introFlight"),
+  onboarding("onboarding.alarm", "alarm", "alarm"),
+  onboarding("onboarding.alarmPermission", "alarm-permission", "alarmPermission"),
   onboarding("onboarding.notifications", "notifications", "notifications"),
   {
     id: "auth.signIn",
@@ -441,6 +451,22 @@ export const SCREENS: readonly ScreenSpec[] = [
     titleKey: "nav.me.alarmHelp",
   },
 ];
+
+/** The onboarding steps, in order (design direction v2 §4.2). Returning users see a short version: meet, name, intro flight. */
+export const ONBOARDING_STEPS = [
+  "onboarding.welcome",
+  "onboarding.pillars",
+  "onboarding.meetCompanion",
+  "onboarding.nameCompanion",
+  "onboarding.yourName",
+  "onboarding.firstLesson",
+  "onboarding.firstConfession",
+  "onboarding.results",
+  "onboarding.introFlight",
+  "onboarding.alarm",
+  "onboarding.alarmPermission",
+  "onboarding.notifications",
+] as const satisfies readonly ScreenId[];
 
 /** The four tabs, left to right (DESIGN_DIRECTION.md §3). */
 export const TABS = ["tabs.home", "tabs.learn", "tabs.alarms", "tabs.me"] as const satisfies readonly ScreenId[];

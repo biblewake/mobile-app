@@ -178,6 +178,15 @@ export const ASSET_REGISTRY = {
     release: "R1",
     placeholder: true,
   },
+  /** An Ark story keepsake (addendum: "Keepsakes: feather, sky sketch"). */
+  "icon.keepsake.sky-sketch": {
+    kind: "image",
+    file: "assets/keepsakes/sky-sketch.png",
+    fallbackColorRole: "bg.sunken",
+    release: "R1",
+    placeholder: true,
+  },
+  // No sound assets: the dove's dawn coo is P1 (D-018) and never replaces the native alarm sound.
 } as const satisfies Record<string, AssetEntry>;
 
 export type AssetId = keyof typeof ASSET_REGISTRY;
