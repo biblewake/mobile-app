@@ -17,15 +17,15 @@ experience end to end. Art is placeholder until the founder approves assets (D-0
 | Foundational pathway: Unit 1 "God's Love" | WEB text (D-008); founder-reviewed before publishing |
 | Exercise and review engine, with new recital scoring | Word-order-aware scoring, per-mode pass rules, offline fallback |
 | Confessions | Short, reviewed, labeled as paraphrase; non-speaking alternative for accessibility |
-| Lamb companion: adopt, name, basic reactions | Placeholder art behind the final Rive state contract |
-| Adventure engine with one short intro adventure | Placeholder art; no forced waiting |
+| Dove companion: adopt, name, basic reactions (D-017) | Placeholder art behind the final Rive state contract |
+| Flight (adventure) engine: the Ark scene, a temporary nest and the intro flight with its immediate return (D-017) | Placeholder art; no forced waiting |
 | One Scripture streak, XP and energy | Settled on the server, counted once per activity |
 | Access control | Everything free for now (D-011). Access checks sit behind one switch so premium can be enabled later |
 | Analytics for the core loop | One canonical event per activity |
 
 **Later, not Release 1:**
-- **P1:** more regions, stories and collectibles, lamb personality, pasture, friends, cooperative challenges, basic Flocks, evening routine, new Insights, notification rules.
-- **P2:** shop and currency, more regions, decoration, friend streaks, competition, more curriculum, shared pasture, yearly recaps.
+- **P1:** the First Shore and Olive Grove regions with the olive-leaf, land and nest milestones, stories and collectibles, dove personality, the permanent nest, friends, cooperative challenges, basic Flocks, evening routine, new Insights, notification rules.
+- **P2:** shop and currency, more regions, decoration, friend streaks, competition, more curriculum, shared grove, yearly recaps.
 
 ## 2. Stages
 
@@ -54,7 +54,7 @@ Each stage ends with a check-in with the founder. The next stage starts only whe
 - **Event dictionary:** names, properties and the rule that events are recorded where an activity is settled, not on every tap.
 - **Streak rules:** based on the user's local day, with the time zone stored on the server; a single writer.
 - **Navigation map and design tokens:** screens, tabs, deep links (the alarm opens the right screen), colors, type and spacing.
-- **Lamb / Rive state contract:** states, inputs and events, so placeholder art can later be swapped for real art without code changes.
+- **Companion (dove) / Rive state contract:** states, inputs and events, so placeholder art can later be swapped for real art without code changes.
 - **Native alarm interface:** schedule, cancel, snooze, stop, occurrence IDs and the offline cache. One shared API for iOS and Android.
 - **i18n setup:** `expo-localization` and `i18next`, string files, and a lint rule that blocks hard-coded text.
 
@@ -67,7 +67,7 @@ Each workstream builds against the G1 contracts and fixtures, in its own branch 
 
 ### G3: Integration
 Connect everything and verify the full loop on real devices:
-- alarm → recital or lesson → server settlement → Home → lamb reaction → analytics
+- alarm → recital or lesson → server settlement → Home → companion reaction → analytics
 - the same loop offline, with permissions denied, after a reboot, across a time-zone change, and retried twice
 
 **Exit:** the loop works end to end on at least one Android and one iOS device, with no duplicate rewards.
@@ -100,7 +100,7 @@ Claude coordinates as **A0**. Each workstream runs as its own Claude session in 
 | A1 Backend / data | **Only author of database migrations.** RLS, reward settlement, streak and XP logic, generated types, fixtures | G0–G3 |
 | A2 Learning / content | Exercise engine, scheduler, recital scoring, confession flow, content loading | G2–G3 |
 | A3 Native alarm | Android Kotlin and iOS AlarmKit code, safe stop, snooze, offline cache, occurrence IDs | G0–G3 |
-| A4 Companion | Lamb state machine, adventure engine, placeholder art | G2–G3 |
+| A4 Companion | Dove state machine, flight (adventure) engine, story milestones, placeholder art | G2–G3 |
 | A5 Frontend | Navigation, design tokens, Home, onboarding, shared components, accessibility, i18n | G1–G3 |
 | A7 Analytics / access | Event pipeline; the access switch (all free for now, D-011); keep RevenueCat wired but dormant. Access never blocks the alarm | G2–G3 |
 | A8 QA / release | Independent testing, device matrix, regression and security checks, release checklist | G3–G4 (writes tests from G1) |
@@ -132,6 +132,12 @@ Claude coordinates as **A0**. Each workstream runs as its own Claude session in 
 5. **Backend:** work only on the new Supabase project. The old project is never touched (D-001, D-010).
 6. **Rewards:** settled on the server and counted once per activity. Progress the client shows comes from the server, not from local guesses.
 7. **Privacy:** no voice recordings or personal content in logs or analytics.
+8. **Story boundaries (D-017):**
+   - The dove is an ordinary animal: never the Holy Spirit, a prophet or God speaking to the user.
+   - Story text is fiction inspired by Genesis 8 and is kept visibly separate from Scripture.
+   - Flood imagery is gentle; the story starts as the waters recede.
+   - A missed day never harms, strands or saddens the dove: the story pauses and resumes.
+   - The story never gates Scripture activities or the alarm.
 
 ## 5. Known bugs and where they get fixed
 
@@ -154,10 +160,10 @@ Claude coordinates as **A0**. Each workstream runs as its own Claude session in 
 | Approve this plan | Before G0 | Everything |
 | Review the Unit 1 draft | End of G2 | Publishing Unit 1 only (built as a fixture meanwhile) |
 | 10–20 example confessions, or approve drafts by Claude, plus who reviews theology | End of G2 | Publishing confessions |
-| Brand voice for the lamb and app copy (users name their own lamb, D-012) | G2 | Final text (placeholders until then) |
+| Brand voice for the dove and app copy (users name their own dove, D-012, D-017) | G2 | Final text (placeholders until then) |
 | Free/premium split, trial and pricing (deferred, D-011); plan for existing subscribers | Before premium is enabled / before live users migrate | Not Release 1 build work |
 | 5–10 testers | G3 | Device and first-use testing |
-| Lamb design, pasture art, app icon | Before G4 | Release (not the build) |
+| Master dove design and rig, Ark and nest scene art, app icon | Before G4 | Release (not the build) |
 | Store listing, submission and rollout approval | G4 | Release |
 
 ## 7. First steps once approved
