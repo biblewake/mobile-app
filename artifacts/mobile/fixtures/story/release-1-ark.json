@@ -1,7 +1,7 @@
 {
   "fixture": "release-1-ark",
-  "contractVersion": "1.0.0",
-  "note": "Release 1 story fixture (BW-G1-07): the Ark region, the intro flight template and its milestone. Text is i18n keys only; the copy is a draft for founder review, so the template stays in draft. Placeholder art (D-004).",
+  "contractVersion": "1.1.0",
+  "note": "Release 1 story fixture (BW-G1-07): the Ark region, the intro flight template and its milestone, and three placeholder Ark stories for the daily standard flights (D-019; the reviewed Release 1 set is about 8). Story text is i18n keys only: no prose is written here, the founder reviews it, so every template stays in draft. No personality in Release 1: no choices or trait deltas. Placeholder art (D-004).",
   "regions": [
     {
       "regionKey": "ark",
@@ -26,6 +26,7 @@
       "regionKey": "ark",
       "narrativeVersion": 1,
       "kind": "intro",
+      "release": "R1",
       "milestone": "intro_claimed",
       "minGrowthStage": 0,
       "prerequisiteMilestones": [],
@@ -40,6 +41,78 @@
       "editorialStatus": "draft",
       "enabled": true,
       "repeatPolicy": "once"
+    },
+    {
+      "templateId": "ark.cloud-shapes",
+      "version": 1,
+      "regionKey": "ark",
+      "narrativeVersion": 1,
+      "kind": "repeatable",
+      "release": "R1",
+      "milestone": null,
+      "minGrowthStage": 0,
+      "prerequisiteMilestones": [
+        "intro_claimed"
+      ],
+      "textKeys": {
+        "title": "story.ark.cloud-shapes.title",
+        "story": "story.ark.cloud-shapes.story"
+      },
+      "artAssetId": "scene.ark",
+      "choices": [],
+      "rewardItemId": "keepsake.sky-sketch",
+      "scriptureLink": null,
+      "editorialStatus": "draft",
+      "enabled": true,
+      "repeatPolicy": "after_exhaustion"
+    },
+    {
+      "templateId": "ark.gentle-wind",
+      "version": 1,
+      "regionKey": "ark",
+      "narrativeVersion": 1,
+      "kind": "repeatable",
+      "release": "R1",
+      "milestone": null,
+      "minGrowthStage": 0,
+      "prerequisiteMilestones": [
+        "intro_claimed"
+      ],
+      "textKeys": {
+        "title": "story.ark.gentle-wind.title",
+        "story": "story.ark.gentle-wind.story"
+      },
+      "artAssetId": "scene.ark",
+      "choices": [],
+      "rewardItemId": "keepsake.feather",
+      "scriptureLink": null,
+      "editorialStatus": "draft",
+      "enabled": true,
+      "repeatPolicy": "after_exhaustion"
+    },
+    {
+      "templateId": "ark.sunlight-on-water",
+      "version": 1,
+      "regionKey": "ark",
+      "narrativeVersion": 1,
+      "kind": "repeatable",
+      "release": "R1",
+      "milestone": null,
+      "minGrowthStage": 0,
+      "prerequisiteMilestones": [
+        "intro_claimed"
+      ],
+      "textKeys": {
+        "title": "story.ark.sunlight-on-water.title",
+        "story": "story.ark.sunlight-on-water.story"
+      },
+      "artAssetId": "scene.ark",
+      "choices": [],
+      "rewardItemId": "keepsake.sky-sketch",
+      "scriptureLink": null,
+      "editorialStatus": "draft",
+      "enabled": true,
+      "repeatPolicy": "after_exhaustion"
     }
   ],
   "keepsakes": [
@@ -47,6 +120,11 @@
       "itemId": "keepsake.feather",
       "nameKey": "keepsake.feather.name",
       "iconAssetId": "icon.keepsake.feather"
+    },
+    {
+      "itemId": "keepsake.sky-sketch",
+      "nameKey": "keepsake.sky-sketch.name",
+      "iconAssetId": "icon.keepsake.sky-sketch"
     }
   ]
 }

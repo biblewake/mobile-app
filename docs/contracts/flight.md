@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.0.0 |
+| **Version** | 1.1.0 |
 | **Status** | draft |
 | **Ticket** | BW-G1-07 |
 | **Owners** | A4 Companion (story, templates, assets); A1 Backend (tables, `settle_adventure_step`) |
@@ -36,7 +36,7 @@ It changes **nothing** about the reward architecture: flights settle through the
 - **Story template**: a reusable short story with a keepsake (§6). A run reserves one template version when it starts.
 - **Milestone**: a one-time story beat, such as the olive leaf. It is claimed at most once per user.
 - **Narrative version**: an integer per region, bumped when that region's story is rewritten. Each run records the version it was flown under, and analytics carry it.
-- **Release**: `R1` (Release 1, P0), `P1` or `P2`. Content for a release that isn't switched on is never offered.
+- **Release**: `R1` (Release 1, P0), `P1` or `P2`. Content for a release that isn't switched on is never offered. **Release 1** (D-018, D-019) is the Ark: meeting and naming the dove aboard it, the temporary nest, the intro flight with its immediate return (`intro_claimed`), and **daily standard flights from the Ark** with a small reviewed set of Ark stories (about 8). The olive leaf, the First Shore, the Olive Grove, personality and the dove's sound are P1.
 
 ## 3. Regions
 
@@ -61,7 +61,7 @@ Region names are i18n keys (`story.region.<key>.title`, with the key in camelCas
 
 - **Deterministic.** When a standard flight starts and the next milestone in order has its prerequisites met (`milestoneDue`), the server reserves that milestone's template. The olive leaf is a guaranteed beat, never a random drop: for an active user it is the second standard flight. While a milestone is due, its region is the only destination (`region_locked` otherwise), so the beat can't be skipped. If the milestone's template isn't published yet, the flight uses a repeatable story and the milestone waits.
 - **Pacing.** With one standard flight a day, a typical user claims the olive leaf on flight 2, sees land on flight 3 and builds the nest around flight 6. That matches the addendum's "land in roughly 3–5 Scripture-active days, nest around the first week" (tested). Growth stage and story progress are independent: a fledgling can reach the grove.
-- **Release 1** ships only `intro_claimed` (D-018). The P1 milestones are in the contract now, so the data and events are stable, but they never come due while P1 content is switched off (tested).
+- **Release 1** ships one milestone, `intro_claimed` (D-018), and then daily standard flights from the Ark with repeatable stories (D-019). The P1 milestones are in the contract now, so the data and events are stable, but they never come due while P1 content is switched off (tested).
 
 ## 5. Flights
 
@@ -144,6 +144,7 @@ All four are tested in `flight.test.mjs`.
 | `version` | From 1. A **published** version is immutable; any change is a new version (as for content) |
 | `regionKey`, `narrativeVersion` | Where it plays, and under which version of that region's story |
 | `kind` | `intro`, `milestone` or `repeatable` |
+| `release` | `R1`, `P1` or `P2`. A template is offered only when its release is switched on. Release 1: the intro and the Ark stories |
 | `milestone` | The milestone it claims (intro and milestone kinds); null for repeatables |
 | `minGrowthStage` | 0–3; later stages open longer stories |
 | `prerequisiteMilestones` | Milestones that must be claimed first |
@@ -178,7 +179,7 @@ Traits: `curiosity`, `courage`, `kindness`, `playfulness`, `tranquility`, `socia
 - A choice changes at most two traits, each by 0–3.
 - A change is **never negative**: nothing is punished.
 
-Traits are fictional and never describe the user's spiritual maturity. Nothing is stored or shown in Release 1: the types and bounds are here so P1 content can be written against them (tested by `traitDeltasValid`).
+Traits are fictional and never describe the user's spiritual maturity. **Nothing is stored or shown in Release 1** (D-019): Release 1 templates omit trait deltas or set them to zero (`storyTemplateFitsRelease`, tested), and the app skips the choice step. The types and bounds are here so P1 content can be written against them (`traitDeltasValid`).
 
 ## 7. Release 1 fixture
 
@@ -186,14 +187,12 @@ Traits are fictional and never describe the user's spiritual maturity. Nothing i
 
 - **region:** `ark`, narrative version 1, scene `scene.ark`
 - **milestone:** `intro_claimed` on template `ark.intro`
-- **template:** `ark.intro` v1:
-  - kind `intro`, no choices
-  - keepsake `keepsake.feather`, art `scene.ark`
-  - no Scripture link
-  - editorial status **`draft`**: the copy is the addendum's draft, pending founder review
-- **keepsake:** `keepsake.feather`, icon `icon.keepsake.feather`
+- **templates**, all release `R1`, editorial status **`draft`**, text as i18n keys only, no choices and no traits, no Scripture link, art `scene.ark`:
+  - `ark.intro` v1: kind `intro`, keepsake `keepsake.feather`
+  - three placeholder Ark stories for the daily standard flights (D-019), each repeatable after `intro_claimed`: `ark.cloud-shapes` (keepsake `keepsake.sky-sketch`), `ark.gentle-wind` (`keepsake.feather`) and `ark.sunlight-on-water` (`keepsake.sky-sketch`). The ideas come from the addendum's Ark list. **No story prose is written here:** the founder writes or reviews it, and the reviewed Release 1 set is about 8 stories.
+- **keepsakes:** `keepsake.feather` and `keepsake.sky-sketch`, with icons in the asset registry
 
-A test checks the fixture against the template contract, the regions, the milestones and the asset registry.
+A test checks the fixture against the template contract, the regions, the milestones and the asset registry. The model tests fly the fixture's stories as if published.
 
 The intro's outcome is fixed: one template, one keepsake, no choice, no XP. So onboarding can show the return straight from the fixture while the start and claim settle in the background, offline included. The milestone celebration still waits for settlement (rule 6).
 
@@ -220,7 +219,7 @@ Code refers to art **only by asset id**. Each id maps to bundled paths, a releas
 | `companion.dove.fallback.<state>` | image | R1 | `assets/rive/fallback/dove-<state>.png` for `idle`, `sleepy`, `sleeping`, `listening` and `ready` |
 | `scene.ark` | scene | R1 | The Ark deck with the temporary nest: layers `sky`, `sea`, `far`, `mid`, `near` in `assets/scenes/ark/` |
 | `scene.ark.fallback` | image | R1 | A flattened Ark scene; falls back to the colour `bg.info` |
-| `icon.keepsake.feather` | image | R1 | The intro's keepsake; falls back to `bg.sunken` |
+| `icon.keepsake.feather`, `icon.keepsake.sky-sketch` | image | R1 | The Ark keepsakes (addendum: feather, sky sketch); fall back to `bg.sunken` |
 | `scene.ark.land_in_view`, `scene.first_shore`, `scene.olive_grove`, `scene.nest` (+ `.fallback`) | scene / image | P1 | Reserved now, so content can name them |
 
 **Fallback chain:**
@@ -230,7 +229,9 @@ Code refers to art **only by asset id**. Each id maps to bundled paths, a releas
 
 Reduce Motion uses the flattened scene (no parallax). Time of day is a tint the app applies over the plates; there are no per-time files in Release 1. Tests check that the registry matches the companion contract's names and fallbacks, that every region's scene is registered, and that every scene has a static fallback with a colour behind it.
 
-Editable source files stay private. Only exported files ship (DOVE_TRANSITION §5).
+**No sound assets in Release 1.** The dove's dawn coo is P1 (D-018), and it never replaces the native alarm sound.
+
+The founder or their illustrator draws the master dove; A4 builds the Rive file around it (D-018). Editable source files stay private. Only exported files ship (DOVE_TRANSITION §5).
 
 ## 10. Events (additive, event dictionary 1.2.0)
 
@@ -344,7 +345,7 @@ create policy "Read flight rules"      on public.flight_rules     for select to 
 
 | # | Question | Default (provisional) |
 |---|---|---|
-| 1 | Does Release 1 ship standard Ark flights after the intro, and how many stories? | **Yes, if reviewed stories exist:** 3 short Ark repeatables (cloud shapes, a loose feather, sunlight on the water). With none published, standard flights stay unavailable (`no_eligible_template`). Founder to approve the copy. |
+| 1 | Does Release 1 ship standard Ark flights after the intro, and how many stories? | **Answered (D-019):** yes, one a day from the Ark, with a reviewed set of about 8 Ark stories. The fixture has 3 placeholders. Until stories are published, standard flights are refused (`no_eligible_template`) and nothing is spent. |
 | 2 | Exact milestone prerequisites | The table in §4: olive leaf on standard flight 2, land on flight 3, nest after 2 distinct shore discoveries. Founder to confirm (addendum: "confirm exact prerequisites before shipping"). |
 | 3 | Flight durations | Intro 0 min, early 45 min for the first 3 flights, then standard 3 h. Tunable in `flight_rules`. |
 | 4 | Does a `ready`, unclaimed flight block the next start? | **Yes** (one active flight). Claiming is one tap and never expires. |
@@ -352,10 +353,11 @@ create policy "Read flight rules"      on public.flight_rules     for select to 
 | 6 | The `adventure.return` route's param (navigation contract): run ids are runtime UUIDs, which stay out of URLs. | A5 to change it to no param: the return screen reads the current `ready` run from the flight store. Not changed here (navigation is A5's). |
 | 7 | Optional Scripture context for the intro (Genesis 8:6–12 as a reference) | None in the fixture until the founder's theology reviewer approves the wording around it. |
 | 8 | Should energy at the cap keep accruing for later? | No: the cap stays 60 (settlement contract). Readiness carries over until used. |
-| 9 | Personality in P1: show traits as words only? | Yes, as words ("curious, kind"), never numbers (design direction v2). |
+| 9 | Personality in P1: show traits as words only? | Yes, as words ("curious, kind"), never numbers (design direction v2). Release 1 has no traits at all (D-019). |
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
+| 1.1.0 | 2026-12-08 | D-018 and D-019: Release 1 is the Ark, the intro flight and daily standard flights from the Ark; templates carry a `release` (`storyTemplateFitsRelease`: no traits in Release 1); `FLIGHT_KIND_RELEASE`; the fixture adds 3 placeholder Ark stories (draft, i18n keys only) and `keepsake.sky-sketch`; the registry adds its icon and notes that sound is P1. |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-07): regions, milestones and the unlock policy, flight states and rules, story templates with reservation and retirement, P1-ready personality, the asset registry, the Release 1 fixture, the additive settlement and event changes, and draft SQL. |

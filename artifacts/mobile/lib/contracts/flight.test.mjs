@@ -35,8 +35,10 @@ import {
   STORY_TEMPLATE_ID_PATTERN,
   STORY_TEMPLATE_KINDS,
   TRAIT_DELTA_MAX,
+  FLIGHT_KIND_RELEASE,
   decideStart,
   milestoneDue,
+  storyTemplateFitsRelease,
   runState,
   traitDeltasValid,
   unlockedRegions,
@@ -62,6 +64,7 @@ function template(templateId, overrides = {}) {
     regionKey,
     narrativeVersion: 1,
     kind: "repeatable",
+    release: REGIONS[regionKey].release,
     milestone: null,
     minGrowthStage: 0,
     prerequisiteMilestones: [],
@@ -77,12 +80,21 @@ function template(templateId, overrides = {}) {
   };
 }
 
-const introTemplate = { ...FIXTURE.templates[0], editorialStatus: "published" };
+/** The fixture's templates, as if the founder had reviewed and published them. */
+const published = (t) => ({ ...t, editorialStatus: "published" });
+const introTemplate = published(FIXTURE.templates[0]);
 const milestoneTemplate = (m) =>
-  template(MILESTONES[m].templateId, { kind: "milestone", milestone: m, repeatPolicy: "once", prerequisiteMilestones: MILESTONES[m].requires.milestones });
+  template(MILESTONES[m].templateId, {
+    kind: "milestone",
+    release: MILESTONES[m].release,
+    milestone: m,
+    repeatPolicy: "once",
+    prerequisiteMilestones: MILESTONES[m].requires.milestones,
+  });
 
-/** Release 1: the intro plus three Ark repeatables. */
-const R1_CATALOGUE = [introTemplate, template("ark.cloud-shapes"), template("ark.loose-feather"), template("ark.sunlight-on-water")];
+/** Release 1 (D-019): the intro plus the fixture's placeholder Ark stories. */
+const R1_CATALOGUE = FIXTURE.templates.map(published);
+const ARK_STORIES = R1_CATALOGUE.filter((t) => t.kind === "repeatable").map((t) => t.templateId).sort();
 /** P1: adds the milestone stories and the shore. */
 const P1_CATALOGUE = [
   ...R1_CATALOGUE,
@@ -311,6 +323,11 @@ test("regions, milestones and flight vocabularies are consistent", () => {
   });
   assert.equal(MILESTONES.intro_claimed.flightKind, "intro");
   assert.equal(MILESTONES.intro_claimed.release, "R1");
+  for (const m of ["olive_leaf_found", "land_discovered", "nest_established"]) assert.equal(MILESTONES[m].release, "P1", m);
+  // D-019: daily standard flights from the Ark ship in Release 1.
+  assert.deepEqual(FLIGHT_KIND_RELEASE, { intro: "R1", standard: "R1" });
+  assert.equal(FLIGHT_CLASS_DURATION_MINUTES.early.release, "R1");
+  assert.equal(FLIGHT_CLASS_DURATION_MINUTES.standard.release, "R1");
   // The flight contract and the settlement contract agree on the rules they share.
   assert.equal(STANDARD_FLIGHT_ENERGY_COST, STANDARD_ADVENTURE_ENERGY_COST);
   assert.equal(SETTLEMENT_FUNCTIONS.adventure_step, "settle_adventure_step");
@@ -330,6 +347,18 @@ test("flight durations: the intro never waits; classes are ordered", () => {
   }
 });
 
+test("Release 1 templates carry no personality: trait deltas omitted or zero (D-019)", () => {
+  const choice = (traitDeltas) => ({ choiceId: "watch", textKey: "story.x.choice", outcomeTextKey: "story.x.outcome", traitDeltas, rewardItemId: null });
+  const r1 = template("ark.cloud-shapes");
+  assert.ok(storyTemplateFitsRelease(r1));
+  assert.ok(storyTemplateFitsRelease({ ...r1, choices: [choice({})] }));
+  assert.ok(storyTemplateFitsRelease({ ...r1, choices: [choice({ tranquility: 0 })] }));
+  assert.ok(!storyTemplateFitsRelease({ ...r1, choices: [choice({ tranquility: 2 })] }), "no traits in Release 1");
+  const p1 = template("first_shore.tide-pool");
+  assert.ok(storyTemplateFitsRelease({ ...p1, choices: [choice({ tranquility: 2 })] }), "P1 may move traits");
+  assert.ok(!storyTemplateFitsRelease({ ...p1, choices: [choice({}), choice({}), choice({}), choice({})] }), "at most three choices");
+});
+
 test("personality: six traits, bounded and never negative (P1-ready)", () => {
   assert.deepEqual([...PERSONALITY_TRAITS], ["curiosity", "courage", "kindness", "playfulness", "tranquility", "sociability"]);
   assert.ok(traitDeltasValid({ tranquility: 2 }));
@@ -342,21 +371,33 @@ test("personality: six traits, bounded and never negative (P1-ready)", () => {
 
 // ── Release 1 fixture ────────────────────────────────────────────────────────
 
-test("the Release 1 fixture: the Ark region, the intro template and its milestone", () => {
+test("the Release 1 fixture: the Ark region, the intro and placeholder Ark stories, and intro_claimed", () => {
   assert.deepEqual(FIXTURE.regions.map((r) => r.regionKey), ["ark"]);
   const ark = FIXTURE.regions[0];
   assert.equal(ark.narrativeVersion, REGIONS.ark.narrativeVersion);
   assert.equal(ark.sceneAssetId, REGIONS.ark.sceneAssetId);
   assert.equal(ark.titleKey, REGIONS.ark.titleKey);
   assert.deepEqual(FIXTURE.milestones, [{ milestone: "intro_claimed", regionKey: "ark", templateId: "ark.intro", flightKind: "intro" }]);
-  assert.equal(FIXTURE.templates.length, 1);
-  const t = FIXTURE.templates[0];
-  assert.equal(t.templateId, MILESTONES.intro_claimed.templateId);
-  assert.equal(t.kind, "intro");
-  assert.equal(t.milestone, "intro_claimed");
-  assert.equal(t.repeatPolicy, "once");
-  assert.deepEqual(t.choices, [], "no choices in Release 1 (personality is P1)");
-  assert.equal(t.editorialStatus, "draft", "copy awaits founder review");
+  const [intro, ...stories] = FIXTURE.templates;
+  assert.equal(intro.templateId, MILESTONES.intro_claimed.templateId);
+  assert.equal(intro.kind, "intro");
+  assert.equal(intro.milestone, "intro_claimed");
+  assert.equal(intro.repeatPolicy, "once");
+  // D-019: 2-3 placeholder Ark stories for the daily standard flights (the reviewed set is about 8).
+  assert.ok(stories.length >= 2 && stories.length <= 3, `${stories.length} placeholder stories`);
+  for (const t of stories) {
+    assert.equal(t.kind, "repeatable", t.templateId);
+    assert.equal(t.regionKey, "ark", t.templateId);
+    assert.equal(t.milestone, null, t.templateId);
+    assert.equal(t.repeatPolicy, "after_exhaustion", t.templateId);
+    assert.deepEqual(t.prerequisiteMilestones, ["intro_claimed"], t.templateId);
+  }
+  for (const t of FIXTURE.templates) {
+    assert.equal(t.release, "R1", t.templateId);
+    assert.deepEqual(t.choices, [], `${t.templateId}: no choices or traits in Release 1`);
+    assert.ok(storyTemplateFitsRelease(t), t.templateId);
+    assert.equal(t.editorialStatus, "draft", `${t.templateId}: the founder reviews the copy`);
+  }
 });
 
 test("every template in the fixture follows the template contract", () => {
@@ -368,6 +409,7 @@ test("every template in the fixture follows the template contract", () => {
     assert.ok(t.templateId.startsWith(`${t.regionKey}.`));
     assert.equal(t.narrativeVersion, REGIONS[t.regionKey].narrativeVersion);
     assert.ok(STORY_TEMPLATE_KINDS.includes(t.kind));
+    assert.ok(["R1", "P1", "P2"].includes(t.release));
     assert.ok(EDITORIAL_STATUSES.includes(t.editorialStatus));
     assert.ok(REPEAT_POLICIES.includes(t.repeatPolicy));
     assert.ok([0, 1, 2, 3].includes(t.minGrowthStage));
@@ -547,7 +589,7 @@ test("the whole arc unlocks by milestones, in order (P1 content switched on)", (
   assert.equal(server.progress(USER).distinctDiscoveries.first_shore, 3);
 });
 
-test("Release 1: only the Ark; P1 milestones never come due; no repeats before exhaustion", () => {
+test("Release 1: daily Ark flights; P1 milestones and stories never come due; no repeats before exhaustion", () => {
   const server = createServer({ catalogue: P1_CATALOGUE, releases: RELEASE_1_STORY_RELEASES });
   flyIntro(server, T0);
   const seen = [];
@@ -555,10 +597,12 @@ test("Release 1: only the Ark; P1 milestones never come due; no repeats before e
     const { start } = flyStandard(server, T0 + day * DAY);
     assert.equal(start.adventure.run.regionKey, "ark");
     assert.equal(start.adventure.run.milestone, null);
+    assert.equal(R1_CATALOGUE.find((t) => t.templateId === start.adventure.run.templateId).release, "R1");
     seen.push(start.adventure.run.templateId);
   }
-  assert.deepEqual(seen.slice(0, 3).sort(), ["ark.cloud-shapes", "ark.loose-feather", "ark.sunlight-on-water"]);
-  assert.deepEqual(seen.slice(3), seen.slice(0, 3), "then they cycle, least recently seen first");
+  const n = ARK_STORIES.length;
+  assert.deepEqual(seen.slice(0, n).sort(), ARK_STORIES);
+  assert.deepEqual(seen.slice(n, 2 * n), seen.slice(0, n), "then they cycle, least recently seen first");
   assert.equal(milestoneDue(server.progress(USER), RELEASE_1_STORY_RELEASES), null);
   // Asking for a locked region is refused.
   server.earnEnergy(USER, 60);
@@ -574,7 +618,20 @@ test("early flights first, then standard length", () => {
   assert.deepEqual(classes, [...Array(EARLY_FLIGHTS_BEFORE_STANDARD).fill("early"), "standard"]);
 });
 
-test("no eligible story: standard flights are refused, never invented", () => {
+test("standard flights switched off, or no eligible story: refused, never invented", () => {
+  const offProgress = { claimedMilestones: ["intro_claimed"], completedStandardFlights: 0, distinctDiscoveries: {}, growthStage: 0 };
+  const refused = decideStart({
+    kind: "standard",
+    requestedRegion: null,
+    progress: offProgress,
+    energy: 60,
+    hasActiveRun: false,
+    standardFlightsStartedToday: 0,
+    templates: R1_CATALOGUE,
+    history: {},
+    releases: [],
+  });
+  assert.equal(refused.reason, "no_eligible_template");
   const server = createServer({ catalogue: [introTemplate], releases: RELEASE_1_STORY_RELEASES });
   flyIntro(server, T0);
   server.earnEnergy(USER, 60);

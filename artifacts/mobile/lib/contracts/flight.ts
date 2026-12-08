@@ -1,4 +1,4 @@
-// Flight and story contract, version 1.0.0 (draft). Ticket BW-G1-07, owners A4 + A1.
+// Flight and story contract, version 1.1.0 (draft). Ticket BW-G1-07, owners A4 + A1.
 // Human-readable contract: docs/contracts/flight.md. Keep the two in step.
 //
 // "Flight" is the display term (D-017). Internal identifiers keep "adventure":
@@ -12,13 +12,19 @@
 import type { ActivitySessionId } from "./ids";
 import type { CompanionGrowthStage } from "./companion";
 
-export const FLIGHT_CONTRACT_VERSION = "1.0.0";
+export const FLIGHT_CONTRACT_VERSION = "1.1.0";
 export const FLIGHT_CONTRACT_STATUS = "draft";
 
 /** ISO 8601 instant in UTC with milliseconds (the settlement contract's UtcInstant). */
 export type UtcInstant = string;
 
-/** What ships when. "R1" is Release 1 (P0); P1 and P2 are later (EXECUTION_PLAN §1, D-018). */
+/**
+ * What ships when. "R1" is Release 1 (P0); P1 and P2 are later (EXECUTION_PLAN §1).
+ * Release 1 (D-018, D-019): the Ark, the intro flight, and daily standard
+ * flights from the Ark with a small reviewed set of Ark stories. The olive
+ * leaf, the First Shore, the Olive Grove and personality are P1: typed and
+ * keyed here now, never offered while P1 is off.
+ */
 export const STORY_RELEASES = ["R1", "P1", "P2"] as const;
 export type StoryRelease = (typeof STORY_RELEASES)[number];
 
@@ -148,6 +154,9 @@ export interface StoryProgress {
 /** "intro": the onboarding flight, free and once per user. "standard": everything else. */
 export const FLIGHT_KINDS = ["intro", "standard"] as const;
 export type FlightKind = (typeof FLIGHT_KINDS)[number];
+
+/** When each kind of flight ships: both in Release 1 (D-019: daily standard flights from the Ark). */
+export const FLIGHT_KIND_RELEASE: Readonly<Record<FlightKind, StoryRelease>> = { intro: "R1", standard: "R1" };
 
 /** Flight lengths (addendum "flight class"). Durations are provisional server config (`flight_rules`). */
 export const FLIGHT_CLASSES = ["intro", "early", "standard", "extended", "expedition"] as const;
@@ -304,6 +313,8 @@ export interface StoryTemplate {
   regionKey: RegionKey;
   narrativeVersion: number;
   kind: StoryTemplateKind;
+  /** Offered only when this release is switched on (Release 1: the intro and the Ark set, D-019). */
+  release: StoryRelease;
   /** The milestone a "milestone" or "intro" template claims; null for repeatables. */
   milestone: StoryMilestone | null;
   minGrowthStage: CompanionGrowthStage;
@@ -312,7 +323,7 @@ export interface StoryTemplate {
   textKeys: { title: string; story: string };
   /** Scene or art in the asset registry. */
   artAssetId: string;
-  /** 0 to 3 choices. Release 1 shows none (personality is P1). */
+  /** 0 to 3 choices. In Release 1 trait deltas are omitted or zero (personality is P1, D-019); see storyTemplateFitsRelease. */
   choices: readonly StoryChoice[];
   rewardItemId: KeepsakeId | null;
   scriptureLink: StoryScriptureLink | null;
@@ -371,9 +382,10 @@ export function milestoneDue(progress: StoryProgress, releases: readonly StoryRe
   return null;
 }
 
-/** A template can be offered when published, enabled, old enough and its prerequisites are claimed. */
-export function templateEligible(t: StoryTemplate, progress: StoryProgress): boolean {
+/** A template can be offered when released, published, enabled, old enough and its prerequisites are claimed. */
+export function templateEligible(t: StoryTemplate, progress: StoryProgress, releases: readonly StoryRelease[]): boolean {
   return (
+    releases.includes(t.release) &&
     t.editorialStatus === "published" &&
     t.enabled &&
     t.minGrowthStage <= progress.growthStage &&
@@ -391,8 +403,11 @@ export function selectRepeatable(
   regionKey: RegionKey,
   progress: StoryProgress,
   history: TemplateHistory,
+  releases: readonly StoryRelease[],
 ): StoryTemplate | null {
-  const eligible = templates.filter((t) => t.kind === "repeatable" && t.regionKey === regionKey && templateEligible(t, progress));
+  const eligible = templates.filter(
+    (t) => t.kind === "repeatable" && t.regionKey === regionKey && templateEligible(t, progress, releases),
+  );
   eligible.sort((a, b) => {
     const ha = history[a.templateId];
     const hb = history[b.templateId];
@@ -443,6 +458,8 @@ export function decideStart(input: StartInput): StartDecision {
     return { ok: true, regionKey: "ark", template, flightClass: "intro", energyCost: 0 };
   }
   if (!progress.claimedMilestones.includes("intro_claimed")) return { ok: false, reason: "intro_not_claimed" };
+  // A build with standard flights switched off refuses them; nothing is spent and no story is invented.
+  if (!input.releases.includes(FLIGHT_KIND_RELEASE.standard)) return { ok: false, reason: "no_eligible_template" };
   if (input.standardFlightsStartedToday >= STANDARD_FLIGHTS_PER_LOCAL_DAY) return { ok: false, reason: "flown_today" };
   if (input.energy < STANDARD_FLIGHT_ENERGY_COST) return { ok: false, reason: "energy_low" };
   const flightClass: FlightClass = progress.completedStandardFlights < EARLY_FLIGHTS_BEFORE_STANDARD ? "early" : "standard";
@@ -457,7 +474,7 @@ export function decideStart(input: StartInput): StartDecision {
   const open = unlockedRegions(progress, input.releases);
   const regionKey = input.requestedRegion ?? open[open.length - 1];
   if (!open.includes(regionKey)) return { ok: false, reason: "region_locked" };
-  const template = selectRepeatable(input.templates, regionKey, progress, input.history);
+  const template = selectRepeatable(input.templates, regionKey, progress, input.history, input.releases);
   if (!template) return { ok: false, reason: "no_eligible_template" };
   return { ok: true, regionKey, template, flightClass, energyCost: STANDARD_FLIGHT_ENERGY_COST };
 }
@@ -473,4 +490,18 @@ export function traitDeltasValid(deltas: Readonly<Partial<Record<PersonalityTrai
       (delta as number) >= 0 &&
       (delta as number) <= TRAIT_DELTA_MAX,
   );
+}
+
+/**
+ * Release rules a template must meet. Every template: at most 3 choices,
+ * with bounded deltas. Release 1 (D-019): no personality, so trait deltas are
+ * omitted or zero (the app also skips the choice step in Release 1).
+ */
+export function storyTemplateFitsRelease(t: StoryTemplate): boolean {
+  if (t.choices.length > 3) return false;
+  if (!t.choices.every((c) => traitDeltasValid(c.traitDeltas))) return false;
+  if (t.release === "R1") {
+    return t.choices.every((c) => Object.values(c.traitDeltas).every((d) => d === 0));
+  }
+  return true;
 }

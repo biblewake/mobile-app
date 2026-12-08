@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.1.0 |
+| **Version** | 1.2.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -73,8 +73,22 @@ Four tabs, labelled with words and icons; labels come from i18n keys (DESIGN_DIR
 | tabs | `me.progress`, `me.journal`, `me.companion`, `me.settings` | `/me/<name>` | — | push | yes |
 | tabs | `me.alarmHelp` | `/me/settings/alarm` | — | push | yes |
 
-The onboarding steps follow DESIGN_DIRECTION.md §4.2: `welcome`, `pillars`, `alarm`,
-`alarm-permission`, `meet-companion`, `name-companion`, `your-name`, `starter-plan`, `notifications`.
+The onboarding steps follow DESIGN_DIRECTION.md §4.2, in this order (`ONBOARDING_STEPS`):
+`welcome`, `pillars`, `meet-companion`, `name-companion`, `your-name`, `first-lesson`,
+`first-confession`, `results`, `intro-flight`, `alarm`, `alarm-permission`, `notifications`.
+This is the addendum's *first value before tomorrow*: the user meets and names the dove, learns,
+confesses and sees the first discovery before being asked for an alarm. A user who says "Not now"
+to the alarm still progresses. Returning users of the current app get the short version
+(`meet-companion`, `name-companion`, `intro-flight`, then Home), and their alarms are never reset.
+
+**The lesson, confession, results and intro flight are onboarding steps, not the activity
+screens.** While the onboarding gate is up, `resolveRootLayer` shows the gate layer only, and
+activity routes sit below it (§3.4). Letting them open inside the gate would weaken the gating
+rule that keeps the alarm safe. So these four steps are gate routes that render the **same
+feature components** as `activity.lesson`, `activity.confession`, `activity.results` and
+`adventure.return`, and settle through the **same settlement functions** with the same activity
+session ids. They have no deep links.
+
 There is no account wall before the companion is named; `auth.signIn` is offered once there is
 progress worth saving.
 
@@ -92,8 +106,9 @@ app/
     recital.tsx               alarm.recital
   onboarding/
     _layout.tsx
-    welcome.tsx  pillars.tsx  alarm.tsx  alarm-permission.tsx  meet-companion.tsx
-    name-companion.tsx  your-name.tsx  starter-plan.tsx  notifications.tsx
+    welcome.tsx  pillars.tsx  meet-companion.tsx  name-companion.tsx  your-name.tsx
+    first-lesson.tsx  first-confession.tsx  results.tsx  intro-flight.tsx
+    alarm.tsx  alarm-permission.tsx  notifications.tsx
   auth/
     sign-in.tsx  callback.tsx
   paywall.tsx                 dormant
@@ -301,5 +316,6 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 1.2.0 | 2026-12-08 | Onboarding follows design direction v2 §4.2 (BW-G1-07): `ONBOARDING_STEPS` in order, with meet and name the companion first, and the alarm and its permission offered after the first discovery. New gate steps `firstLesson`, `firstConfession`, `results` and `introFlight` reuse the activity screens' components. `starterPlan` is removed (not in v2). |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no behaviour change: `onboarding.meetLamb` / `nameLamb` → `onboarding.meetCompanion` / `nameCompanion` (steps `meet-companion`, `name-companion`); `me.lamb` → `me.companion` (`/me/companion`); `tabs.pasture` → `tabs.home` (title key `nav.tabs.home`, still the fallback screen). The label "Home" is D-018 (open question 6). |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-03). |
