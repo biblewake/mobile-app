@@ -1,6 +1,6 @@
 # Bible Wake rebuild: execution plan
 
-> **Status: DRAFT v0.1 for founder review (2026-12-07).** Nothing is built until this plan is agreed.
+> **Status: v0.1, approved by the founder on 2026-12-07 (D-013).** G0 is in progress.
 > Sources: the founder's product playbook v1.0 (private), the decision log
 > ([DECISIONS.md](DECISIONS.md)) and the December 2026 code audit of the current app.
 > No dates are promised until G0 confirms the real state of the code and assets.
@@ -20,7 +20,7 @@ experience end to end. Art is placeholder until the founder approves assets (D-0
 | Lamb companion: adopt, name, basic reactions | Placeholder art behind the final Rive state contract |
 | Adventure engine with one short intro adventure | Placeholder art; no forced waiting |
 | One Scripture streak, XP and energy | Settled on the server, counted once per activity |
-| Freemium access and subscription | Free/premium split decided by founder before G2 |
+| Access control | Everything free for now (D-011). Access checks sit behind one switch so premium can be enabled later |
 | Analytics for the core loop | One canonical event per activity |
 
 **Later, not Release 1:**
@@ -76,9 +76,9 @@ Connect everything and verify the full loop on real devices:
   - alarm: killed app, reboot, offline, DST, snooze, safe stop, mic denied, audio interruption
   - scoring edge cases
   - duplicate retries
-  - billing: trial, cancel, restore
+  - free access everywhere; existing subscribers unaffected
   - accessibility and small screens
-- Founder signs off on content, assets and pricing.
+- Founder signs off on content and assets.
 - Internal testers, then a staged rollout. **App Store and Google Play submission only with founder approval.**
 
 **Release blockers:**
@@ -101,7 +101,7 @@ Claude coordinates as **A0**. Each workstream runs as its own Claude session in 
 | A3 Native alarm | Android Kotlin and iOS AlarmKit code, safe stop, snooze, offline cache, occurrence IDs | G0–G3 |
 | A4 Companion | Lamb state machine, adventure engine, placeholder art | G2–G3 |
 | A5 Frontend | Navigation, design tokens, Home, onboarding, shared components, accessibility, i18n | G1–G3 |
-| A7 Analytics / billing | Event pipeline, RevenueCat entitlements, free/premium gating (never blocks the alarm) | G2–G3 |
+| A7 Analytics / access | Event pipeline; the access switch (all free for now, D-011); keep RevenueCat wired but dormant. Access never blocks the alarm | G2–G3 |
 | A8 QA / release | Independent testing, device matrix, regression and security checks, release checklist | G3–G4 (writes tests from G1) |
 | A6 Social | Friends and Flocks | Not until P1 |
 
@@ -153,15 +153,15 @@ Claude coordinates as **A0**. Each workstream runs as its own Claude session in 
 | Approve this plan | Before G0 | Everything |
 | Review the Unit 1 draft | End of G2 | Publishing Unit 1 only (built as a fixture meanwhile) |
 | 10–20 example confessions, or approve drafts by Claude, plus who reviews theology | End of G2 | Publishing confessions |
-| Lamb name and brand voice | G2 | Final text (placeholders until then) |
-| Free/premium split, trial length, plan for existing subscribers | Start of G2 | Billing workstream (A7) |
+| Brand voice for the lamb and app copy (users name their own lamb, D-012) | G2 | Final text (placeholders until then) |
+| Free/premium split, trial and pricing (deferred, D-011); plan for existing subscribers | Before premium is enabled / before live users migrate | Not Release 1 build work |
 | 5–10 testers | G3 | Device and first-use testing |
 | Lamb design, pasture art, app icon | Before G4 | Release (not the build) |
 | Store listing, submission and rollout approval | G4 | Release |
 
 ## 7. First steps once approved
 
-1. **A0:** create the ticket backlog for G0 and G1 in `docs/product/backlog/`.
+1. **A0:** create the ticket backlog for G0 and G1 in `docs/product/backlog/` (G0 done: [backlog/G0.md](backlog/G0.md)).
 2. **A1:** finish the new project's setup: `feature_flags`, advisor fixes, secrets, auth.
 3. **A3:** reproduce both Android stop-path bugs on a device and get dev builds working.
 4. **A0 + A5:** add CI and the i18n setup.
