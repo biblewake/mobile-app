@@ -1,4 +1,4 @@
-// Companion / Rive state contract, version 2.0.0 (draft). Ticket BW-G1-06, owner A4.
+// Companion / Rive state contract, version 2.0.1 (draft). Ticket BW-G1-06, owner A4.
 // Human-readable contract: docs/contracts/companion-rive.md. Keep the two in step.
 // Version 1.0.0 was the lamb contract (BW-G1-04, lamb.ts); D-017 replaced the
 // lamb with a dove and made the contract species-neutral.
@@ -19,7 +19,7 @@
 
 import type { ActivitySessionId, UserId } from "./ids";
 
-export const COMPANION_CONTRACT_VERSION = "2.0.0";
+export const COMPANION_CONTRACT_VERSION = "2.0.1";
 export const COMPANION_CONTRACT_STATUS = "draft";
 
 // ── Species (configuration) ──────────────────────────────────────────────────
@@ -277,7 +277,7 @@ export const COMPANION_STATE_MOTIONS: Readonly<Record<CompanionState, readonly C
   listening: ["perch", "curious"],
   away: [],
   ready: ["perch", "flap", "breathe"],
-  arriving: ["glide", "land", "look"],
+  arriving: ["flap", "land", "look"],
   waking: ["sleep", "flap", "blink"],
   greeting: ["look"],
   happy: ["perch", "flap"],

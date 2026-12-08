@@ -235,3 +235,22 @@ test("links: building a link for an unlinkable screen is a programming error", (
   assert.throws(() => buildDeepLink("activity.lesson", { pathway: "x" }));
   assert.throws(() => buildDeepLink("alarms.edit", { alarmId: "nope" }));
 });
+
+test("onboarding: first value before tomorrow, then the alarm offer (design direction v2 §4.2)", async () => {
+  const { ONBOARDING_STEPS, SCREENS } = await import("./navigation.ts");
+  const gateOnboarding = SCREENS.filter((s) => s.id.startsWith("onboarding.")).map((s) => s.id);
+  assert.deepEqual(gateOnboarding, [...ONBOARDING_STEPS], "the route table lists the steps in order");
+  const at = (id) => ONBOARDING_STEPS.indexOf(id);
+  assert.ok(at("onboarding.meetCompanion") < at("onboarding.nameCompanion"));
+  assert.ok(at("onboarding.nameCompanion") < at("onboarding.firstLesson"));
+  assert.ok(at("onboarding.firstLesson") < at("onboarding.firstConfession"));
+  assert.ok(at("onboarding.firstConfession") < at("onboarding.introFlight"));
+  assert.ok(at("onboarding.introFlight") < at("onboarding.alarm"), "the alarm is offered after the first discovery");
+  assert.ok(at("onboarding.alarm") < at("onboarding.alarmPermission"));
+  assert.equal(ONBOARDING_STEPS.at(-1), "onboarding.notifications");
+  for (const id of ONBOARDING_STEPS) {
+    const spec = SCREENS.find((s) => s.id === id);
+    assert.equal(spec.layer, "gate", id);
+    assert.equal(spec.deepLink, false, id);
+  }
+});
