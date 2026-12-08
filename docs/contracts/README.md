@@ -8,4 +8,6 @@ any change goes through A0 with a version bump.
 
 | Contract | Owner | Version | Status |
 |---|---|---|---|
-| _None merged yet_ | | | |
+| [IDs](ids.md) | A1 Backend | 1.0.0 | draft (#9) |
+| [Content schema](content-schema.md) | A1 Backend | 1.0.0 | draft (#12) |
+| [Lamb / Rive](lamb-rive.md) | A4 Companion | 1.0.0 | draft (#10) |
