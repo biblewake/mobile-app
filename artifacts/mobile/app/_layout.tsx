@@ -23,6 +23,8 @@ import {
   View,
 } from "react-native";
 import { supabase } from "@/lib/supabase";
+// Initializes i18next with the device language before the first render (D-009).
+import "@/lib/i18n";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";

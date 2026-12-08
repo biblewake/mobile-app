@@ -1,0 +1,49 @@
+name: CI
+
+# Checks every pull request to main, and main itself after a merge:
+# install with the committed lockfile, then typecheck, test and lint the app.
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    name: Mobile app checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --filter @workspace/mobile typecheck
+
+      - name: Test
+        run: pnpm --filter @workspace/mobile test
+
+      - name: Lint
+        run: pnpm --filter @workspace/mobile lint
