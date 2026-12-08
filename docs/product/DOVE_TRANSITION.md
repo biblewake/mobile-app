@@ -113,4 +113,8 @@ These are the addendum's own open decisions, plus what this audit found:
 - Story and Scripture editorial boundaries, and the opening copy.
 - The initial scene layout, sound identity (an optional dawn coo) and asset readiness.
 - The final minimum P1 content.
-- *Raised in the audit:* the tab layout and the Home tab's name.
+- *Answered (D-018):*
+  - The tab label is **Home**.
+  - Release 1 is the Ark plus the intro flight.
+  - The founder or their illustrator makes the master dove.
+  - The dove sound comes in P1.
