@@ -1,0 +1,237 @@
+// Checks for the navigation contract (docs/contracts/navigation.md).
+// The main one: no access state can cover or replace a ringing alarm.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  FALLBACK_SCREEN,
+  LAYERS,
+  LINK_ID_PATTERNS,
+  OCCURRENCE_KINDS,
+  SCREENS,
+  TABS,
+  buildDeepLink,
+  deepLinkTiming,
+  parseDeepLink,
+  resolveRootLayer,
+  screenById,
+} from "./navigation.ts";
+import * as ids from "./ids.ts";
+
+const ACCESS = ["loading", "onboarding", "signIn", "paywall", "open"];
+const FLOWS = ["none", "ringing", "afterStop"];
+
+const ALARM_ID = "3f2b6c1e-8d4a-4f7b-9c2e-1a5d7e9f0b3c";
+const OCCURRENCE_ID = "6d2be8c1-8bb1-5c33-bd72-ace3e76d899c";
+
+/** A valid value for each param kind, for round-trip tests. */
+const SAMPLE = {
+  uuid: ALARM_ID,
+  scheduledForUtc: "2026-12-08T06:30:00Z",
+  pathwaySlug: "rooted-in-the-word",
+  unitSlug: "unit-01",
+  passageSlug: "jhn-3-16",
+  contentSlug: "no-condemnation",
+  occurrenceKind: "scheduled",
+};
+
+// ── The gating rule ─────────────────────────────────────────────────────────
+
+test("gating: a ringing alarm is shown whatever the access state", () => {
+  for (const access of ACCESS) {
+    assert.deepEqual(
+      resolveRootLayer({ alarmFlow: "ringing", access }),
+      { layer: "alarm", screen: "alarm.ringing" },
+      `access '${access}' must not cover the ringing screen`,
+    );
+  }
+});
+
+test("gating: the recital after Stop is not interrupted by a gate either", () => {
+  for (const access of ACCESS) {
+    assert.deepEqual(resolveRootLayer({ alarmFlow: "afterStop", access }), {
+      layer: "alarm",
+      screen: "alarm.recital",
+    });
+  }
+});
+
+test("gating: with no alarm, gates apply in the usual way", () => {
+  assert.deepEqual(resolveRootLayer({ alarmFlow: "none", access: "open" }), { layer: "app" });
+  for (const access of ["loading", "onboarding", "signIn", "paywall"]) {
+    assert.deepEqual(resolveRootLayer({ alarmFlow: "none", access }), { layer: "gate", gate: access });
+  }
+});
+
+test("gating: the decision is total (every input gives an answer)", () => {
+  for (const alarmFlow of FLOWS) {
+    for (const access of ACCESS) {
+      const d = resolveRootLayer({ alarmFlow, access });
+      assert.ok(["alarm", "gate", "app"].includes(d.layer));
+    }
+  }
+});
+
+test("gating: links into the alarm layer open now, even behind a gate", () => {
+  const gate = resolveRootLayer({ alarmFlow: "none", access: "paywall" });
+  assert.equal(deepLinkTiming("alarm.ringing", gate), "openNow");
+  assert.equal(deepLinkTiming("activity.lesson", gate), "afterGate");
+  const ringing = resolveRootLayer({ alarmFlow: "ringing", access: "open" });
+  assert.equal(deepLinkTiming("tabs.me", ringing), "afterAlarm");
+  assert.equal(deepLinkTiming("tabs.me", { layer: "app" }), "openNow");
+});
+
+// ── Agreement with the IDs contract ─────────────────────────────────────────
+
+test("ids: link patterns are identical to ids.ts", () => {
+  assert.equal(LINK_ID_PATTERNS.uuid.source, ids.UUID_PATTERN.source);
+  assert.equal(LINK_ID_PATTERNS.slug.source, ids.SLUG_PATTERN.source);
+  assert.equal(LINK_ID_PATTERNS.unitSlug.source, ids.UNIT_SLUG_PATTERN.source);
+  assert.equal(LINK_ID_PATTERNS.passageSlug.source, ids.PASSAGE_SLUG_PATTERN.source);
+  assert.equal(LINK_ID_PATTERNS.scheduledForUtc.source, ids.SCHEDULED_FOR_UTC_PATTERN.source);
+  assert.equal(LINK_ID_PATTERNS.slugMaxLength, ids.SLUG_MAX_LENGTH);
+  assert.deepEqual([...OCCURRENCE_KINDS], [...ids.ALARM_OCCURRENCE_KINDS]);
+});
+
+test("ids: the ringing link carries the alarm, the occurrence and its planned time", () => {
+  const [vector] = ids.ALARM_OCCURRENCE_TEST_VECTORS;
+  const url = buildDeepLink("alarm.ringing", {
+    alarmId: vector.alarmId,
+    occurrenceId: vector.occurrenceId,
+    scheduledForUtc: vector.scheduledForUtc,
+    kind: "scheduled",
+  });
+  assert.deepEqual(parseDeepLink(url), {
+    ok: true,
+    screen: "alarm.ringing",
+    params: {
+      alarmId: vector.alarmId,
+      occurrenceId: vector.occurrenceId,
+      scheduledForUtc: vector.scheduledForUtc,
+      kind: "scheduled",
+    },
+  });
+});
+
+test("ids: ids that ids.md keeps out of URLs have no route param", () => {
+  for (const s of SCREENS) {
+    for (const name of Object.keys(s.params)) {
+      assert.doesNotMatch(name, /activitySession|installation/i, `${s.id}: ${name}`);
+    }
+  }
+});
+
+// ── The route table ─────────────────────────────────────────────────────────
+
+test("routes: ids, paths and files are unique", () => {
+  for (const key of ["id", "path", "file"]) {
+    const values = SCREENS.map((s) => s[key]);
+    assert.equal(new Set(values).size, values.length, `duplicate ${key}`);
+  }
+});
+
+test("routes: every screen is in a known layer and path params are declared", () => {
+  for (const s of SCREENS) {
+    assert.ok(LAYERS.includes(s.layer), s.id);
+    for (const seg of s.path.split("/").filter((x) => x.startsWith(":"))) {
+      const name = seg.slice(1);
+      assert.ok(s.params[name]?.required, `${s.id}: path param ${name} must be declared and required`);
+    }
+  }
+});
+
+test("routes: the ringing screen is a full-screen alarm-layer screen reachable by link", () => {
+  const ringing = screenById("alarm.ringing");
+  assert.equal(ringing.layer, "alarm");
+  assert.equal(ringing.presentation, "fullScreenModal");
+  assert.equal(ringing.deepLink, true);
+  assert.equal(ringing.params.alarmId.kind, "uuid");
+  assert.equal(ringing.params.occurrenceId.kind, "uuid");
+});
+
+test("routes: exactly four tabs, all in the tabs layer", () => {
+  assert.equal(TABS.length, 4);
+  for (const id of TABS) {
+    const s = screenById(id);
+    assert.equal(s.layer, "tabs");
+    assert.equal(s.presentation, "tab");
+  }
+});
+
+test("routes: gate screens cannot be opened by a link (except the auth return)", () => {
+  const linkable = SCREENS.filter((s) => s.layer === "gate" && s.deepLink).map((s) => s.id);
+  assert.deepEqual(linkable, ["auth.callback"]);
+});
+
+test("routes: no parameter carries a user id or personal data", () => {
+  for (const s of SCREENS) {
+    for (const name of Object.keys(s.params)) {
+      assert.doesNotMatch(name, /user|email|name|token/i, `${s.id}: ${name}`);
+    }
+  }
+});
+
+test("routes: titles are i18n keys under nav.*", () => {
+  for (const s of SCREENS) assert.match(s.titleKey, /^nav(\.[a-z][A-Za-z0-9]*)+$/, s.id);
+});
+
+// ── Deep links ──────────────────────────────────────────────────────────────
+
+test("links: every linkable screen round-trips through build and parse", () => {
+  for (const s of SCREENS.filter((x) => x.deepLink)) {
+    const params = Object.fromEntries(
+      Object.entries(s.params).map(([name, p]) => [name, SAMPLE[p.kind]]),
+    );
+    const url = buildDeepLink(s.id, params);
+    assert.ok(url.startsWith("biblewake://"), url);
+    assert.deepEqual(parseDeepLink(url), { ok: true, screen: s.id, params }, url);
+  }
+});
+
+test("links: the alarm opens the ringing screen directly", () => {
+  const url = `biblewake://alarm/ringing?alarmId=${ALARM_ID}&occurrenceId=${OCCURRENCE_ID}&kind=test`;
+  assert.deepEqual(parseDeepLink(url), {
+    ok: true,
+    screen: "alarm.ringing",
+    params: { alarmId: ALARM_ID, occurrenceId: OCCURRENCE_ID, kind: "test" },
+  });
+});
+
+test("links: path-only form and static-before-param matching", () => {
+  assert.equal(parseDeepLink("/alarms/new").screen, "alarms.new");
+  assert.equal(parseDeepLink(`/alarms/${ALARM_ID}`).screen, "alarms.edit");
+  assert.equal(parseDeepLink("biblewake://").screen, "tabs.pasture");
+});
+
+test("links: anything invalid falls back to Pasture with a reason", () => {
+  const cases = [
+    ["https://example.com/lesson/a/unit-01/jhn-3-16", "scheme"],
+    ["biblewake://nowhere", "unknownPath"],
+    ["biblewake://onboarding/welcome", "notLinkable"],
+    ["biblewake://paywall", "notLinkable"],
+    ["biblewake://results", "notLinkable"],
+    [`biblewake://alarm/ringing?alarmId=${ALARM_ID}&occurrenceId=${OCCURRENCE_ID}&scheduledForUtc=2026-12-08T06:30:15Z`, "badParam"],
+    ["biblewake://alarm/ringing?alarmId=not-a-uuid&occurrenceId=x", "badParam"],
+    [`biblewake://alarm/ringing?alarmId=${ALARM_ID}`, "badParam"],
+    [`biblewake://alarm/ringing?alarmId=${ALARM_ID}&occurrenceId=${OCCURRENCE_ID}&kind=real`, "badParam"],
+    ["biblewake://lesson/Rooted/unit-01/jhn-3-16", "badParam"],
+    ["biblewake://lesson/rooted-in-the-word/unit-1/jhn-3-16", "badParam"],
+    ["biblewake://lesson/rooted-in-the-word/unit-01/%E0%A4%A", "badParam"],
+  ];
+  for (const [url, reason] of cases) {
+    assert.deepEqual(parseDeepLink(url), { ok: false, screen: FALLBACK_SCREEN, reason }, url);
+  }
+});
+
+test("links: unknown query params and fragments are dropped", () => {
+  assert.deepEqual(parseDeepLink("biblewake://review?utm_source=x#frag"), {
+    ok: true,
+    screen: "activity.review",
+    params: {},
+  });
+});
+
+test("links: building a link for an unlinkable screen is a programming error", () => {
+  assert.throws(() => buildDeepLink("onboarding.welcome"));
+  assert.throws(() => buildDeepLink("activity.lesson", { pathway: "x" }));
+  assert.throws(() => buildDeepLink("alarms.edit", { alarmId: "nope" }));
+});
