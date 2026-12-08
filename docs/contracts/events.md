@@ -72,6 +72,7 @@ activity is settled, so analytics agree with XP, streaks and Insights and never 
 | `level_reached`, `growth_stage_reached` | Level or lamb growth stage goes up | `level`, `growth_stage` |
 | `verse_mastered`, `verse_retention_confirmed` | Unique per passage | `passage_path` |
 | `unit_completed`, `pathway_completed` | Unique per unit / pathway | `unit_path`, `content_version` / `pathway` |
+| `companion_named` | `set_companion_name` saves a name (adoption or rename) | `is_rename`. **Never the name** (lamb contract §6.2) |
 | `settlement_rejected` | A non-retryable rejection | `error` only. No request content |
 
 "Settled fields" are `rewarded`, `not_rewarded_reason` (`none` when rewarded), `xp_awarded`,

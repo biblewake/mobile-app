@@ -186,6 +186,8 @@ export const EVENTS = {
   verse_retention_confirmed: { source: "server", owner: "A1", properties: { passage_path: "string" } },
   unit_completed: { source: "server", owner: "A1", properties: { unit_path: "string", content_version: "number" } },
   pathway_completed: { source: "server", owner: "A1", properties: { pathway: "string" } },
+  /** set_companion_name saved a name. Never carries the name (rule 7, lamb contract §6.2). */
+  companion_named: { source: "server", owner: "A1", properties: { is_rename: "boolean" } },
   /** Diagnostics: a non-retryable rejection. No request content. */
   settlement_rejected: {
     source: "server",

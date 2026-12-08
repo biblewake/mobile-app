@@ -376,6 +376,86 @@ The rules above cover offline completion, skew, retries and pending display. In 
 - **Queue on the device:** keyed by `activitySessionId`, so the same activity can't be queued twice.
   It survives app restarts and is cleared only by a `settled` response or a non-retryable rejection.
 
+## Companion (lamb) record
+
+This section is the server side of the lamb contract ([lamb-rive.md](lamb-rive.md) §6 and §11).
+
+- **One lamb per user** in `companions`, keyed by the user id. The row is created by the first
+  `set_companion_name` call (adoption). A name chosen before sign-in waits on the device as `pending`
+  and is written once a user session exists. No anonymous identity is assumed (lamb contract changelog, IDs contract).
+- **`set_companion_name(SetCompanionNameRequest)`** returns `SetCompanionNameResponse`: either the saved
+  `LambCompanionRecord` or a `LambNameError` (`empty`, `too_long`, `invalid_character`). It applies
+  §6.1 again on the server:
+  1. NFC normalization, whitespace runs collapsed to one space, then trim.
+  2. 1–64 code points.
+  3. Refuse control and format characters, zero-width spaces, bidi overrides and `< > @ / :`.
+  4. Require at least one letter, number or emoji.
+
+  The 24-grapheme limit is checked on the device. The server counts code points, the unit the lamb
+  contract says it can count. Renaming updates `name_updated_at`. `adopted_at` never changes.
+- **Growth** is written **only by settlement**: `growth_stage = max(current, stage for active_days_total)`,
+  using thresholds 0 / 7 / 30 / 90 (`COMPANION_GROWTH_STAGE_MIN_ACTIVE_DAYS`, checked against the
+  lamb contract by a test). It never goes backwards. Every settlement response carries
+  `companion.growthStage` and `companion.activeDaysTotal`. A rise is reported once as a
+  `growth_stage_up` milestone. `streak_milestone` and `unit_completed` are in the milestone list too.
+- **Privacy:** the name is personal content. It is readable only by its owner and never appears in
+  logs, analytics (the event dictionary forbids `lamb_name` and `name`), URLs or the Rive file.
+- **`get_companion()`** returns the record or `null`. Read-only.
+
+**Draft SQL (not applied in G1):**
+
+```sql
+create table public.companions (
+  user_id         uuid primary key references public.users(id) on delete cascade,
+  name            text not null
+                    check (name = normalize(name, NFC) and name = btrim(name)
+                           and char_length(name) between 1 and 64),
+  growth_stage    smallint not null default 0 check (growth_stage between 0 and 3),
+  adopted_at      timestamptz not null default now(),
+  name_updated_at timestamptz not null default now()
+);
+
+alter table public.companions enable row level security;
+create policy "Read own companion" on public.companions
+  for select to authenticated using (user_id = (select auth.uid()));
+-- No client insert/update/delete: the name goes through set_companion_name, growth through settlement.
+
+create function private.set_companion_name(request jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid  uuid := auth.uid();
+  raw  text := request->>'name';
+  clean text;
+begin
+  if uid is null then
+    return jsonb_build_object('status', 'rejected', 'error', 'not_authenticated');
+  end if;
+  clean := btrim(regexp_replace(normalize(coalesce(raw, ''), NFC), '\s+', ' ', 'g'));
+  if char_length(clean) = 0 then
+    return jsonb_build_object('status', 'rejected', 'error', 'empty');
+  end if;
+  if char_length(clean) > 64 then
+    return jsonb_build_object('status', 'rejected', 'error', 'too_long');
+  end if;
+  -- Refused: controls, zero-width space, bidi embeddings/overrides/isolates, BOM, and < > @ / :
+  if clean ~ '[[:cntrl:]​‪-‮⁦-⁩﻿<>@/:]'
+     or clean !~ '[[:alnum:]]|[←-⯿\U0001F000-\U0001FAFF]' then
+    return jsonb_build_object('status', 'rejected', 'error', 'invalid_character');
+  end if;
+  insert into public.companions as c (user_id, name)
+  values (uid, clean)
+  on conflict (user_id) do update
+    set name = excluded.name,
+        name_updated_at = case when c.name is distinct from excluded.name then now() else c.name_updated_at end;
+  return jsonb_build_object('status', 'saved', 'companion',
+    (select jsonb_build_object('userId', user_id, 'name', name, 'growthStage', growth_stage,
+                               'adoptedAt', adopted_at, 'nameUpdatedAt', name_updated_at)
+       from public.companions where user_id = uid));
+end;
+$$;
+-- public invoker wrapper + grant to authenticated, as for the settle_* functions.
+```
+
 ## Out of scope
 
 - Mastery and retention criteria and the review scheduler (A2). Settlement applies the bonus when

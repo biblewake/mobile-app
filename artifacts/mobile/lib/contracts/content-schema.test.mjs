@@ -257,11 +257,11 @@ test("scoring equivalences from the content doc are present", () => {
   assert.deepEqual(john.nearMisses.engwebp[0].accepted, ["only begotten son", "one and only son"]);
 });
 
-test("Jeremiah 31:3 keeps the source's unclosed quote, with a provisional display rule", () => {
+test("Jeremiah 31:3 keeps the source's unclosed quote, shown as the source until the reviewer decides", () => {
   const jer = bundle.passages.find((p) => p.slug === "jer-31-3");
   const text = passageText(jer.ref, "engwebp");
   assert.equal((text.match(/"/g) ?? []).length, 1, "source has one opening quote mark");
-  assert.deepEqual(jer.display.engwebp, [{ kind: "unclosed_quote", handling: "close_at_end", status: "provisional" }]);
+  assert.deepEqual(jer.display.engwebp, [{ kind: "unclosed_quote", handling: "as_source", status: "provisional" }]);
 });
 
 test("normalization keeps word-internal apostrophes and drops quotes and punctuation", () => {

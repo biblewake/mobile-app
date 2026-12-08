@@ -232,3 +232,8 @@ test("legacy events are mapped or dropped; none survive under their old names", 
     if (next !== null) assert.ok(EVENTS[next], `${legacy} -> ${next}`);
   }
 });
+
+test("lamb events never carry the lamb's name", () => {
+  assert.deepEqual(Object.keys(EVENTS.companion_named.properties), ["is_rename"]);
+  for (const n of names) assert.ok(!Object.keys(EVENTS[n].properties).some((p) => /(^|_)name($|_)/.test(p)), n);
+});
