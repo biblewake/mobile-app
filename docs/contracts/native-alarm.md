@@ -55,6 +55,23 @@ Occurrence ids follow the [IDs contract](ids.md) (`AlarmOccurrenceId`, `Schedule
 - The native layer decides the real fire time under DST (§6), and that instant is the
   `scheduledForUtc`, as `ids.md` requires.
 
+**Deriving the id natively is practical on both platforms** (answers `ids.md` open question 2:
+yes to deterministic UUIDv5). The work is SHA-1 over the 16 namespace bytes plus the UTF-8
+name, then setting the version and variant bits. That's about 15 lines per platform, with
+no new dependency:
+
+| Where | SHA-1 | Note |
+|---|---|---|
+| Android (Kotlin, `AlarmScheduler` / `BootReceiver`) | `java.security.MessageDigest.getInstance("SHA-1")`, available on every API level | `java.util.UUID.nameUUIDFromBytes` is MD5 (v3), so don't use it; set the bits by hand |
+| iOS (Swift, alongside `expo-alarm-kit`) | `CryptoKit.Insecure.SHA1` (iOS 13+) | `CommonCrypto` `CC_SHA1` also works |
+| JS (app) | `expo-crypto` `digest(SHA1)`, or a small pure-JS SHA-1 so ids stay synchronous | the fake uses `node:crypto` for tests |
+| Server | `uuid_generate_v5` (`uuid-ossp`), already in `ids.md` | |
+
+Each implementation runs `ALARM_OCCURRENCE_TEST_VECTORS` from `ids.ts` as a unit test (a G2
+acceptance item). The fake already does (`alarm.test.mjs`). The id is computed when an
+occurrence is planned or delivered, never on the stop path. So a hashing failure can't block
+`stop()`: the ring would carry no id, and `stop()` doesn't need one (§4.2).
+
 ## 3. Interface
 
 The full types are in `alarm.ts`. Summary:
