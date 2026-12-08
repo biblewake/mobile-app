@@ -1,0 +1,450 @@
+{
+  "schemaVersion": "1.0.0",
+  "pathway": {
+    "slug": "rooted-in-the-word",
+    "position": 1,
+    "title": {
+      "en": "Rooted in the Word"
+    },
+    "reviewStatus": "draft"
+  },
+  "unit": {
+    "slug": "unit-01",
+    "path": "rooted-in-the-word/unit-01",
+    "pathway": "rooted-in-the-word",
+    "position": 1,
+    "contentVersion": 1,
+    "contentVersionRef": "rooted-in-the-word/unit-01@1",
+    "reviewStatus": "draft",
+    "title": {
+      "en": "God's Love"
+    },
+    "passages": [
+      "jhn-3-16",
+      "1jn-4-19",
+      "rom-5-8",
+      "jer-31-3",
+      "lam-3-22-23",
+      "rom-8-38-39"
+    ]
+  },
+  "editions": [
+    {
+      "id": "engwebp",
+      "locale": "en",
+      "nameKey": "bible.editions.engwebp",
+      "textDirection": "ltr",
+      "source": {
+        "url": "https://ebible.org/engwebp/",
+        "retrievedOn": "2026-12-07",
+        "format": "usfm"
+      },
+      "license": "public_domain"
+    }
+  ],
+  "verses": [
+    {
+      "edition": "engwebp",
+      "book": "JHN",
+      "chapter": 3,
+      "verse": 16,
+      "text": "For God so loved the world, that he gave his only born Son, that whoever believes in him should not perish, but have eternal life."
+    },
+    {
+      "edition": "engwebp",
+      "book": "1JN",
+      "chapter": 4,
+      "verse": 19,
+      "text": "We love him, because he first loved us."
+    },
+    {
+      "edition": "engwebp",
+      "book": "ROM",
+      "chapter": 5,
+      "verse": 8,
+      "text": "But God commends his own love toward us, in that while we were yet sinners, Christ died for us."
+    },
+    {
+      "edition": "engwebp",
+      "book": "JER",
+      "chapter": 31,
+      "verse": 3,
+      "text": "The LORD appeared of old to me, saying, \"Yes, I have loved you with an everlasting love. Therefore I have drawn you with loving kindness."
+    },
+    {
+      "edition": "engwebp",
+      "book": "LAM",
+      "chapter": 3,
+      "verse": 22,
+      "text": "It is because of the LORD's loving kindnesses that we are not consumed, because his mercies don't fail."
+    },
+    {
+      "edition": "engwebp",
+      "book": "LAM",
+      "chapter": 3,
+      "verse": 23,
+      "text": "They are new every morning. Great is your faithfulness."
+    },
+    {
+      "edition": "engwebp",
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 38,
+      "text": "For I am persuaded that neither death, nor life, nor angels, nor principalities, nor things present, nor things to come, nor powers,"
+    },
+    {
+      "edition": "engwebp",
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 39,
+      "text": "nor height, nor depth, nor any other created thing will be able to separate us from God's love which is in Christ Jesus our Lord."
+    }
+  ],
+  "passages": [
+    {
+      "slug": "jhn-3-16",
+      "path": "rooted-in-the-word/unit-01/jhn-3-16",
+      "position": 1,
+      "ref": {
+        "book": "JHN",
+        "chapter": 3,
+        "verse": 16
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "For God so loved the world,",
+          "that he gave his only born Son,",
+          "that whoever believes in him",
+          "should not perish, but have eternal life."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "only born",
+            "meaning": "His one and only, uniquely His own"
+          }
+        ]
+      },
+      "context": {
+        "en": "Jesus speaking to Nicodemus, a religious leader who came to Him at night with questions. The love described is wide (\"the world\") and personal (\"whoever\")."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God loves me. He gave His Son for me. I trust in Jesus, and in Him I have life that does not end."
+        }
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "only born son",
+            "accepted": [
+              "only begotten son",
+              "one and only son"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "many users know this verse as \"only begotten Son\" (KJV) or \"one and only Son\" (NIV). Scoring should accept those as near-misses during early practice, not hard failures."
+        }
+      ]
+    },
+    {
+      "slug": "1jn-4-19",
+      "path": "rooted-in-the-word/unit-01/1jn-4-19",
+      "position": 2,
+      "ref": {
+        "book": "1JN",
+        "chapter": 4,
+        "verse": 19
+      },
+      "difficulty": 1,
+      "chunks": {
+        "engwebp": [
+          "We love him,",
+          "because he first loved us."
+        ]
+      },
+      "explanations": {
+        "en": []
+      },
+      "context": {
+        "en": "John writing to early believers. Our love for God is a response; it starts with His."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God loved me first. I don't earn His love — I answer it. I love Him because He first loved me."
+        }
+      },
+      "nearMisses": {
+        "engwebp": []
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "rom-5-8",
+      "path": "rooted-in-the-word/unit-01/rom-5-8",
+      "position": 3,
+      "ref": {
+        "book": "ROM",
+        "chapter": 5,
+        "verse": 8
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "But God commends his own love toward us,",
+          "in that while we were yet sinners,",
+          "Christ died for us."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "commends",
+            "meaning": "shows, proves"
+          },
+          {
+            "term": "yet",
+            "meaning": "still"
+          }
+        ]
+      },
+      "context": {
+        "en": "Paul explaining that God's love did not wait for people to become good first; Christ died for them while they were still far from Him."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God proved His love for me. Christ died for me before I ever turned to Him. I don't have to be perfect to be loved."
+        }
+      },
+      "nearMisses": {
+        "engwebp": []
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "jer-31-3",
+      "path": "rooted-in-the-word/unit-01/jer-31-3",
+      "position": 4,
+      "ref": {
+        "book": "JER",
+        "chapter": 31,
+        "verse": 3
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "The LORD appeared of old to me, saying,",
+          "Yes, I have loved you with an everlasting love.",
+          "Therefore I have drawn you with loving kindness."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "of old",
+            "meaning": "long ago"
+          },
+          {
+            "term": "loving kindness",
+            "meaning": "loyal, steadfast love"
+          },
+          {
+            "term": "drawn",
+            "meaning": "drawn close, brought near"
+          }
+        ]
+      },
+      "context": {
+        "en": "Spoken through the prophet Jeremiah to God's people Israel during a painful season of exile, promising restoration. It reveals the lasting character of God's love."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God's love for me is everlasting. It doesn't run out or wear off. With kindness, He draws me close to Himself."
+        }
+      },
+      "nearMisses": {
+        "engwebp": []
+      },
+      "display": {
+        "engwebp": [
+          {
+            "kind": "unclosed_quote",
+            "handling": "close_at_end",
+            "status": "provisional"
+          }
+        ]
+      },
+      "notes": [
+        {
+          "audience": "display",
+          "text": "in the WEB the quotation continues into verse 4, so the source has an opening quote mark and no closing one. On a standalone card, close the quote after \"loving kindness.\" (or drop both marks) — reviewer to decide; the spoken words are unchanged either way."
+        },
+        {
+          "audience": "reviewer",
+          "text": "applied here to believers by extension; keep the context note so the original audience is respected."
+        }
+      ]
+    },
+    {
+      "slug": "lam-3-22-23",
+      "path": "rooted-in-the-word/unit-01/lam-3-22-23",
+      "position": 5,
+      "ref": {
+        "book": "LAM",
+        "chapter": 3,
+        "verse": 22,
+        "endVerse": 23
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "It is because of the LORD's loving kindnesses",
+          "that we are not consumed,",
+          "because his mercies don't fail.",
+          "They are new every morning.",
+          "Great is your faithfulness."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "consumed",
+            "meaning": "destroyed, used up"
+          },
+          {
+            "term": "loving kindnesses",
+            "meaning": "acts of loyal, steadfast love"
+          }
+        ]
+      },
+      "context": {
+        "en": "Written in deep grief after Jerusalem fell. In the middle of sorrow, the writer remembers that God's mercy is still fresh every day. Hope here is honest, not a denial of pain."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God's mercy has not run out on me. This morning His compassion is new again. Whatever today holds, He is faithful."
+        }
+      },
+      "nearMisses": {
+        "engwebp": []
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "product",
+          "text": "strong candidate for the post-alarm celebration line and the first \"morning\" confession."
+        }
+      ]
+    },
+    {
+      "slug": "rom-8-38-39",
+      "path": "rooted-in-the-word/unit-01/rom-8-38-39",
+      "position": 6,
+      "ref": {
+        "book": "ROM",
+        "chapter": 8,
+        "verse": 38,
+        "endVerse": 39
+      },
+      "difficulty": 5,
+      "chunks": {
+        "engwebp": [
+          "For I am persuaded",
+          "that neither death, nor life, nor angels,",
+          "nor principalities, nor things present,",
+          "nor things to come, nor powers,",
+          "nor height, nor depth, nor any other created thing",
+          "will be able to separate us from God's love",
+          "which is in Christ Jesus our Lord."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "persuaded",
+            "meaning": "fully convinced"
+          },
+          {
+            "term": "principalities",
+            "meaning": "spiritual rulers and authorities"
+          }
+        ]
+      },
+      "context": {
+        "en": "The climax of Paul's argument in Romans 8: nothing in all creation can cut believers off from God's love in Christ."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I am convinced: nothing can separate me from God's love in Christ Jesus — not my past, not my future, not anything I face today."
+        }
+      },
+      "nearMisses": {
+        "engwebp": []
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "learning",
+          "text": "the list is the hard part, and the WEB order differs from the KJV (\"powers\" comes last in verse 38). The exercise engine should practise it in pairs (death/life, angels/principalities, things present/things to come, powers, height/depth) before full recall."
+        }
+      ]
+    }
+  ],
+  "scoring": [
+    {
+      "edition": "engwebp",
+      "normalization": [
+        "unify_apostrophes",
+        "lowercase",
+        "strip_quote_marks",
+        "strip_punctuation",
+        "collapse_whitespace"
+      ],
+      "equivalences": [
+        {
+          "forms": [
+            "don't",
+            "do not"
+          ]
+        },
+        {
+          "forms": [
+            "loving kindness",
+            "lovingkindness"
+          ]
+        },
+        {
+          "forms": [
+            "loving kindnesses",
+            "lovingkindnesses"
+          ]
+        }
+      ]
+    }
+  ]
+}
