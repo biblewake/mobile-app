@@ -295,11 +295,11 @@ And by review in G2:
 | 3 | Should `alarm.recital` be in the alarm layer (above gates), or only `alarm.ringing`? | In the alarm layer: covering a recital in progress loses the user's work, and the user can always leave it. Rule 2 only requires `alarm.ringing`. |
 | 4 | `app.json` `associatedDomains` still points at the legacy Supabase project. | Remove it in G2 unless the auth callback needs universal links; use the custom scheme. |
 | 5 | Should links to gated screens open after onboarding, or be dropped? | Open after the gate (one pending link). Dropping them breaks notification taps on a first launch. |
-| 6 | Tab labels "Home" and "Me" are English placeholders behind i18n keys. The Home tab was "Pasture" (`tabs.pasture`) before D-017; the addendum calls the home scene "My Nest", and the Ark deck comes before the nest. | Screen id `tabs.home`, key `nav.tabs.home`, placeholder label "Home". The founder chooses the final label (and the tab layout) with the brand voice (EXECUTION_PLAN §6, DOVE_TRANSITION §7). |
+| 6 | What is the Home tab called? It was "Pasture" (`tabs.pasture`) before D-017. | **Answered (D-018):** "Home". Screen id `tabs.home`, key `nav.tabs.home`. Its scene is the Ark deck until land is found, then the nest. "Me" stays an English placeholder until the brand voice is settled (EXECUTION_PLAN §6). |
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
-| 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no behaviour change: `onboarding.meetLamb` / `nameLamb` → `onboarding.meetCompanion` / `nameCompanion` (steps `meet-companion`, `name-companion`); `me.lamb` → `me.companion` (`/me/companion`); `tabs.pasture` → `tabs.home` (title key `nav.tabs.home`, still the fallback screen). The Home tab's label waits on the founder (open question 6). |
+| 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no behaviour change: `onboarding.meetLamb` / `nameLamb` → `onboarding.meetCompanion` / `nameCompanion` (steps `meet-companion`, `name-companion`); `me.lamb` → `me.companion` (`/me/companion`); `tabs.pasture` → `tabs.home` (title key `nav.tabs.home`, still the fallback screen). The label "Home" is D-018 (open question 6). |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-03). |

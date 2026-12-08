@@ -72,7 +72,7 @@ For the dove, `activity` means:
 | `asleep` | Tucked in to sleep (while the alarm rings or is snoozed) |
 | `away` | Out on a flight: not in the scene |
 
-**No string properties.** The companion's name, speech bubbles and every other word are React Native text through i18n, drawn outside the Rive view (D-009). The `.riv` file contains no text runs.
+**No string properties.** The companion's name, the narrator captions and every other word are React Native text through i18n, drawn outside the Rive view (D-009). The dove doesn't talk (design direction v2 §5). The `.riv` file contains no text runs.
 
 ### 3.3 Inputs: trigger properties (app → Rive)
 
@@ -277,7 +277,7 @@ Names are **not unique** and are **not filtered** in Release 1: only the user se
 4. **`CompanionView` component** (A4): takes the current values and a stream of app events, maps them with `COMPANION_EVENT_TABLE`, writes the view model with `useRiveEnum` / `useRiveNumber` / `useRiveBoolean` / `useRiveTrigger`, listens for `arrivalDone` and `reactionDone`, and renders the fallback on any error. Screens never touch Rive directly; they only send app events.
 5. **Placeholder marking**: `COMPANION_ASSET.isPlaceholder = true`. In development builds `CompanionView` shows a small badge (i18n key `debug.placeholderArt`); release builds show nothing extra.
 6. **Schema check in CI**: generate the file's schema with the runtime's `rive-gen-types` tool and add a test that compares its artboards, state machines, enums and view model properties with `companion.ts`. A file that drifts from the contract fails CI.
-7. **Swapping in the real art**: the founder's `.riv` replaces `assets/rive/dove.riv` (and the fallback PNGs) at the same paths, passes the schema check, and `isPlaceholder` flips to `false`. No other code changes. The founder needs a paid Rive plan before that export (§12 question 7).
+7. **Swapping in the real art**: the founder or their illustrator supplies the master dove art (D-018); A4 rigs it to this contract. The final `.riv` replaces `assets/rive/dove.riv` (and the fallback PNGs) at the same paths, passes the schema check, and `isPlaceholder` flips to `false`. No other code changes. A paid Rive plan is needed before that export (§12 question 7).
 
 ## 10. Out of scope
 
@@ -285,8 +285,9 @@ Names are **not unique** and are **not filtered** in Release 1: only the user se
 - The scenes: the Ark deck, the temporary and permanent nests, the shore and the grove, sky, water and time-of-day light (separate scene layers, A5 / A4; the asset registry in BW-G1-07 names them).
 - The flight engine's rules, timers, regions and story milestones (BW-G1-07; this contract only reads the server's flight state).
 - Friends' dove visits and social greetings (P1).
-- Speech bubble copy, the opening story copy and the brand voice (founder input, EXECUTION_PLAN §6).
-- Sound, including an optional dawn coo (never a replacement for the native alarm sound).
+- Caption copy, the opening story copy and the brand voice (founder input, EXECUTION_PLAN §6).
+- Sound, including the dawn coo (P1, D-018; never a replacement for the native alarm sound).
+- Story props such as the olive leaf the dove brings back (P1). The addendum makes the leaf an earned prop, never part of the base rig; a prop will be an additive view model property.
 - Installing Rive or building any screen (G2).
 
 ## 11. Dependencies and assumptions
@@ -313,7 +314,7 @@ Names are **not unique** and are **not filtered** in Release 1: only the user se
 | 8 | Is a `ready` state worth its own art, or is it the `idle` pose plus a Home badge? | A state of its own ("perches with wings ready" in the addendum's daily lifecycle). If art time is short, the placeholder may reuse `idle` with raised wings. |
 | 9 | Should a tap play `curious` (look around) or `happy` (a hop)? | `curious`: the addendum lists "tap to greet, look around". A hop stays for settled activities, so a tap never looks like a reward. |
 | 10 | Should the server store the species on the companion row? | **Not yet.** One species ships, so it is build configuration. When a second species exists, A1 adds a `species` column with default `dove` (additive). |
-| 11 | Master dove design: silhouette, palette, expression range, rig-ready layers | Founder to approve (DOVE_TRANSITION §5). Placeholders until then (D-004). |
+| 11 | Master dove design: silhouette, palette, expression range, rig-ready layers | **Owner decided (D-018):** the founder or their illustrator draws the master dove; Claude (A4) builds the Rive file and the simple motions around it. Style is design direction v2 question 4. Placeholders until the art arrives (D-004). |
 
 **For G2 to verify on device:** Hermes supports the Unicode property escapes in `COMPANION_NAME.allowedCodePoint` and `Intl.Segmenter`; if not, use the code-point fallback described in §6.1.
 
@@ -321,5 +322,5 @@ Names are **not unique** and are **not filtered** in Release 1: only the user se
 
 | Version | Date | Change |
 |---|---|---|
-| 2.0.0 | 2026-12-08 | **The dove replaces the lamb (D-017); the contract becomes species-neutral** (BW-G1-06). Renamed from `lamb-rive.md` / `lamb.ts`: every `Lamb*` / `LAMB_*` identifier is now `Companion*` / `COMPANION_*`; Rive names are `Companion`, `CompanionMachine`, `CompanionVM`, `CompanionActivity`, `CompanionTimeOfDay`; the file is `assets/rive/dove.riv`; fallbacks are `dove-<state>.png`; name error keys are `companion.name.error.*`; app events `lamb_meet_shown`, `lamb_named`, `lamb_tapped` became `companion_meet_shown`, `companion_name_saved`, `companion_tapped`. Added `COMPANION_SPECIES` (`dove`). The 13 states keep their ids, mapped to the dove (`away` = flying, `returning` = landing, `arriving` = arrival aboard the Ark). Added the `ready` activity and state, the `takingOff` and `curious` one-shots with the `takeOff` and `lookAround` triggers, `takeOff` as the one trigger allowed while away, and the motion list (§3.7). A tap now plays `curious`. Open questions 1 and 2 answered by the founder's addendum; neutral pronouns. |
+| 2.0.0 | 2026-12-08 | **The dove replaces the lamb (D-017); the contract becomes species-neutral** (BW-G1-06). Renamed from `lamb-rive.md` / `lamb.ts`: every `Lamb*` / `LAMB_*` identifier is now `Companion*` / `COMPANION_*`; Rive names are `Companion`, `CompanionMachine`, `CompanionVM`, `CompanionActivity`, `CompanionTimeOfDay`; the file is `assets/rive/dove.riv`; fallbacks are `dove-<state>.png`; name error keys are `companion.name.error.*`; app events `lamb_meet_shown`, `lamb_named`, `lamb_tapped` became `companion_meet_shown`, `companion_name_saved`, `companion_tapped`. Added `COMPANION_SPECIES` (`dove`). The 13 states keep their ids, mapped to the dove (`away` = flying, `returning` = landing, `arriving` = arrival aboard the Ark). Added the `ready` activity and state, the `takingOff` and `curious` one-shots with the `takeOff` and `lookAround` triggers, `takeOff` as the one trigger allowed while away, and the motion list (§3.7). A tap now plays `curious`. Open questions 1 and 2 answered by the founder's addendum (arrival aboard the Ark, neutral pronouns), question 11 by D-018 (who draws the art); the dove does not talk, so words appear as narrator captions (design direction v2). |
 | 1.0.0 | 2026-12-08 | First draft as the lamb contract (BW-G1-04). Aligned with the merged IDs contract: `UserId` and `ActivitySessionId` types, `LambSettlementReaction`, no IDs in URLs or logs; a name chosen before sign-in waits on the device as `pending` (no anonymous identity assumed). |
