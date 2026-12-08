@@ -43,6 +43,7 @@ Each stage ends with a check-in with the founder. The next stage starts only whe
   - storage buckets
 - Reproduce every audit bug on a device and write a failing test where possible.
 - Check that the Expo, Rive, AlarmKit and Android alarm APIs behave as expected on current versions.
+- Write the design direction from Finch and other references found through Mobbin (D-014). It feeds the G1 design tokens.
 
 **Exit:** green CI, both dev builds running against the new backend, and a bug list with reproduction steps.
 

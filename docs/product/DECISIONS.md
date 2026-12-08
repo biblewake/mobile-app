@@ -5,6 +5,8 @@ Newest first. Each entry: date, decision, decided by, notes.
 
 | # | Date | Decision | By | Notes |
 |---|---|---|---|---|
+| D-015 | 2026-12-07 | Claude starts workstream sessions without asking first, pausing only when a founder step is needed. | Founder | App-store actions and the old project still need sign-off (D-010). |
+| D-014 | 2026-12-07 | UI inspiration: **Finch** is the primary reference, researched through the Mobbin MCP. | Founder | Direction doc: `docs/design/DESIGN_DIRECTION.md` (BW-G0-05). Current-app baseline: `docs/design/current-app/`. Bible Wake keeps its own identity (lamb, pasture). |
 | D-013 | 2026-12-07 | Execution plan v0.1 approved; G0 starts. | Founder | [EXECUTION_PLAN.md](EXECUTION_PLAN.md). |
 | D-012 | 2026-12-07 | Each user names their own lamb during onboarding. There is no fixed lamb name to decide. | Founder | Matches the playbook. A default display name for marketing or store screenshots can be chosen later if needed. |
 | D-011 | 2026-12-07 | Everything is **free** for now. The free/premium split, trial and pricing are decided later. | Founder | Build access checks behind one switch that is currently "everything free", so premium can be turned on later without reworking screens. The plan for existing subscribers is needed before live users are migrated. |
