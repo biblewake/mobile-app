@@ -199,10 +199,10 @@ test("links: the alarm opens the ringing screen directly", () => {
 test("links: path-only form and static-before-param matching", () => {
   assert.equal(parseDeepLink("/alarms/new").screen, "alarms.new");
   assert.equal(parseDeepLink(`/alarms/${ALARM_ID}`).screen, "alarms.edit");
-  assert.equal(parseDeepLink("biblewake://").screen, "tabs.pasture");
+  assert.equal(parseDeepLink("biblewake://").screen, "tabs.home");
 });
 
-test("links: anything invalid falls back to Pasture with a reason", () => {
+test("links: anything invalid falls back to Home with a reason", () => {
   const cases = [
     ["https://example.com/lesson/a/unit-01/jhn-3-16", "scheme"],
     ["biblewake://nowhere", "unknownPath"],

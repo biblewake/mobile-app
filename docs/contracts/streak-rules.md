@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.0 |
+| Version | 1.0.1 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
@@ -104,7 +104,7 @@ each local day began) and applies one rule between each day and the previous one
 
 - Default, from the playbook's proposal: **one grace day per local calendar month**, applied
   automatically to bridge a **single** missed day. A gap of two or more days is never bridged.
-- A grace day isn't a Scripture-active day: it doesn't add to `current`, `activeDaysTotal` or lamb
+- A grace day isn't a Scripture-active day: it doesn't add to `current`, `activeDaysTotal` or companion
   growth. Analytics report it separately (event dictionary).
 - Grace is part of the deterministic walk, so a late sync that fills the gap gives the grace back.
 - Config: `GraceConfig { mode: "none" | "monthly_allowance"; perMonth }`. The founder's alternatives
@@ -152,7 +152,7 @@ file. G2 adds a test that runs both on the same fixtures.
 5. The same set of active days gives the same streak, whatever order they arrived in.
 6. DST transitions never break or double-count a streak; crossing the date line never breaks one.
 7. Test alarms, normal alarms, adventures and app opens never make a day active.
-8. Missed days never remove verses, progress, lamb growth or anything earned (playbook).
+8. Missed days never remove verses, progress, companion growth or anything earned (playbook).
 
 ## Error and offline behaviour
 
@@ -218,3 +218,10 @@ drop policy "Users can manage own streak" on public.streaks;
 | 2 | Which time zone attributes the local date: the device's at completion, or the stored one? | **The device's at completion.** It is the day the user experienced. The stored zone is for server-side jobs |
 | 3 | Does an unscheduled review count for the streak? | **Yes.** It is real practice; it just earns no review XP |
 | 4 | Do completed confessions count? | **Yes**, spoken, silent or read, matching the playbook's qualifying list |
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0.1 | 2026-12-08 | Wording only, for the dove (D-017, BW-G1-06): references to the lamb contract now point to the companion contract. No rule changes. |
+| 1.0.0 | 2026-12-08 | First draft (BW-G1-02). |

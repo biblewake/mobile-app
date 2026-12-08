@@ -1,5 +1,5 @@
 /**
- * Event dictionary contract, v1.0.0 (draft). Human-readable version: docs/contracts/events.md.
+ * Event dictionary contract, v1.1.0 (draft). Human-readable version: docs/contracts/events.md.
  *
  * Every analytics event the rebuild may send, with its source, owner and
  * properties. Plain constants and types only. Enum values that also exist in
@@ -9,7 +9,7 @@
 
 import type { StopReason } from "./alarm";
 
-export const EVENTS_CONTRACT_VERSION = "1.0.0";
+export const EVENTS_CONTRACT_VERSION = "1.1.0";
 /** Sent as `schema_version` on every event. */
 export const EVENT_SCHEMA_VERSION = "1.0.0";
 
@@ -186,7 +186,7 @@ export const EVENTS = {
   verse_retention_confirmed: { source: "server", owner: "A1", properties: { passage_path: "string" } },
   unit_completed: { source: "server", owner: "A1", properties: { unit_path: "string", content_version: "number" } },
   pathway_completed: { source: "server", owner: "A1", properties: { pathway: "string" } },
-  /** set_companion_name saved a name. Never carries the name (rule 7, lamb contract §6.2). */
+  /** set_companion_name saved a name. Never carries the name (rule 7, companion contract §6.2). */
   companion_named: { source: "server", owner: "A1", properties: { is_rename: "boolean" } },
   /** Diagnostics: a non-retryable rejection. No request content. */
   settlement_rejected: {
@@ -274,7 +274,7 @@ export const FORBIDDEN_PROPERTY_NAMES = [
   "name",
   "display_name",
   "full_name",
-  "lamb_name",
+  "companion_name",
   "user_id",
   "phone",
   "transcript",

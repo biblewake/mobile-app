@@ -31,9 +31,9 @@ ruleTester.run("no-hardcoded-text", rule, {
     `<Text>{i18n.t("streak.dayCount", { count })}</Text>`,
     `<Button title={t("actions.save")} />`,
     `<Pressable accessibilityLabel={t("alarm.ringing.stopButton")} />`,
-    `<Text>{t("greeting", { name: lambName })}</Text>`,
-    // Variables and user content (a lamb name, a verse from the content files).
-    `<Text>{lambName}</Text>`,
+    `<Text>{t("greeting", { name: companionName })}</Text>`,
+    // Variables and user content (a companion name, a verse from the content files).
+    `<Text>{companionName}</Text>`,
     `<Text>{verse.text}</Text>`,
     // No letters: numbers, punctuation, symbols, emoji, whitespace.
     `<Text>{count}</Text>`,
@@ -58,7 +58,7 @@ ruleTester.run("no-hardcoded-text", rule, {
     { code: "<Text>{`Good morning, ${name}`}</Text>", errors: [{ messageId: "text" }] },
     { code: `<Text>{done ? "Done" : t("a")}</Text>`, errors: [{ messageId: "text" }] },
     { code: `<Text>{error && "Something went wrong"}</Text>`, errors: [{ messageId: "text" }] },
-    { code: `<Text>{name ?? "Your lamb"}</Text>`, errors: [{ messageId: "text" }] },
+    { code: `<Text>{name ?? "Your dove"}</Text>`, errors: [{ messageId: "text" }] },
     // Non-English text is still hard-coded.
     { code: `<Text>Buenos días</Text>`, errors: [{ messageId: "text" }] },
     { code: `<Text>доброе утро</Text>`, errors: [{ messageId: "text" }] },
@@ -69,10 +69,10 @@ ruleTester.run("no-hardcoded-text", rule, {
     },
     // User-facing props.
     { code: `<Button title="Save" />`, errors: [{ messageId: "prop", data: { text: "Save", prop: "title" } }] },
-    { code: `<TextInput placeholder={"Name your lamb"} />`, errors: [{ messageId: "prop" }] },
+    { code: `<TextInput placeholder={"Name your dove"} />`, errors: [{ messageId: "prop" }] },
     { code: `<Pressable accessibilityLabel="Stop alarm" />`, errors: [{ messageId: "prop" }] },
-    { code: `<Image alt="A lamb in a field" />`, errors: [{ messageId: "prop" }] },
-    { code: `<Tabs.Screen options={{}} tabBarLabel="Pasture" />`, errors: [{ messageId: "prop" }] },
+    { code: `<Image alt="A dove on the Ark" />`, errors: [{ messageId: "prop" }] },
+    { code: `<Tabs.Screen options={{}} tabBarLabel="Home" />`, errors: [{ messageId: "prop" }] },
     // Extra props from options.
     { code: `<Chip caption="New" />`, options: [{ props: ["caption"] }], errors: [{ messageId: "prop" }] },
   ],
@@ -104,8 +104,8 @@ export default function Screen() {
     "app/(activity)/lesson/[pathway]/[unit]/[passage].tsx",
     "app/(tabs)/learn/index.tsx",
     "app/(tabs)/me/settings/alarm.tsx",
-    "app/onboarding/name-lamb.tsx",
-    "features/pasture/NextStepCard.tsx",
+    "app/onboarding/name-companion.tsx",
+    "features/home/NextStepCard.tsx",
     "components/ui/Button.tsx",
   ];
   const LEGACY = [

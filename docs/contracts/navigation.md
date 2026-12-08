@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Version** | 1.0.0 |
+| **Version** | 1.1.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
 | **Types** | [`artifacts/mobile/lib/contracts/navigation.ts`](../../artifacts/mobile/lib/contracts/navigation.ts) |
 | **Tests** | [`artifacts/mobile/lib/contracts/navigation.test.mjs`](../../artifacts/mobile/lib/contracts/navigation.test.mjs) |
-| **Depends on** | [IDs contract](ids.md) 1.0.0 (A1, BW-G1-01) for every ID in a link; [lamb contract](lamb-rive.md) for adventure state |
+| **Depends on** | [IDs contract](ids.md) 1.0.0 (A1, BW-G1-01) for every ID in a link; [companion contract](companion-rive.md) for flight (adventure) state |
 
 ## 1. Purpose
 
@@ -43,7 +43,7 @@ Four tabs, labelled with words and icons; labels come from i18n keys (DESIGN_DIR
 
 | Order | Screen id | Path | Title key |
 |---|---|---|---|
-| 1 | `tabs.pasture` | `/` | `nav.tabs.pasture` |
+| 1 | `tabs.home` | `/` | `nav.tabs.home` |
 | 2 | `tabs.learn` | `/learn` | `nav.tabs.learn` |
 | 3 | `tabs.alarms` | `/alarms` | `nav.tabs.alarms` |
 | 4 | `tabs.me` | `/me` | `nav.tabs.me` |
@@ -70,12 +70,12 @@ Four tabs, labelled with words and icons; labels come from i18n keys (DESIGN_DIR
 | tabs | `learn.unit` | `/learn/:pathway/:unit` | pathway and unit slugs | push | yes |
 | tabs | `alarms.new` | `/alarms/new` | — | sheet | yes |
 | tabs | `alarms.edit` | `/alarms/:alarmId` | alarm UUID | sheet | yes |
-| tabs | `me.progress`, `me.journal`, `me.lamb`, `me.settings` | `/me/<name>` | — | push | yes |
+| tabs | `me.progress`, `me.journal`, `me.companion`, `me.settings` | `/me/<name>` | — | push | yes |
 | tabs | `me.alarmHelp` | `/me/settings/alarm` | — | push | yes |
 
 The onboarding steps follow DESIGN_DIRECTION.md §4.2: `welcome`, `pillars`, `alarm`,
-`alarm-permission`, `meet-lamb`, `name-lamb`, `your-name`, `starter-plan`, `notifications`.
-There is no account wall before the lamb is named; `auth.signIn` is offered once there is
+`alarm-permission`, `meet-companion`, `name-companion`, `your-name`, `starter-plan`, `notifications`.
+There is no account wall before the companion is named; `auth.signIn` is offered once there is
 progress worth saving.
 
 ### 3.3 expo-router layout for G2
@@ -92,8 +92,8 @@ app/
     recital.tsx               alarm.recital
   onboarding/
     _layout.tsx
-    welcome.tsx  pillars.tsx  alarm.tsx  alarm-permission.tsx  meet-lamb.tsx
-    name-lamb.tsx  your-name.tsx  starter-plan.tsx  notifications.tsx
+    welcome.tsx  pillars.tsx  alarm.tsx  alarm-permission.tsx  meet-companion.tsx
+    name-companion.tsx  your-name.tsx  starter-plan.tsx  notifications.tsx
   auth/
     sign-in.tsx  callback.tsx
   paywall.tsx                 dormant
@@ -108,10 +108,10 @@ app/
     adventure/[adventure].tsx
   (tabs)/
     _layout.tsx               four tabs (§3.1)
-    index.tsx                 Pasture
+    index.tsx                 Home
     learn/index.tsx  learn/[pathway]/[unit].tsx
     alarms/index.tsx  alarms/new.tsx  alarms/[alarmId].tsx
-    me/index.tsx  me/progress.tsx  me/journal.tsx  me/lamb.tsx
+    me/index.tsx  me/progress.tsx  me/journal.tsx  me/companion.tsx
     me/settings/index.tsx  me/settings/alarm.tsx
 ```
 
@@ -162,7 +162,7 @@ access state.
 ### 3.5 Deep links
 
 ```ts
-parseDeepLink(url): { ok: true, screen, params } | { ok: false, screen: "tabs.pasture", reason }
+parseDeepLink(url): { ok: true, screen, params } | { ok: false, screen: "tabs.home", reason }
 buildDeepLink(screen, params): string
 deepLinkTiming(screen, rootDecision): "openNow" | "afterGate" | "afterAlarm"
 ```
@@ -202,7 +202,7 @@ the screen works before any database read (ids.md):
 | Android | Full-screen intent / notification tap; cold start reads the last notification response | `data.alarmId` → `router.push("/alarm-ringing")` | The native module reports the ring; notification data carries `url` = `buildDeepLink("alarm.ringing", …)` |
 | iOS 26+ | AlarmKit launch payload on foreground | `getLaunchPayload().alarmId` → `router.push` | Same payload, adding `occurrenceId` and `scheduledForUtc`; mapped to `alarm.ringing` |
 | iOS < 26 | Notification tap | notification listener | `url` in the notification data |
-| Any | Cold start while ringing | the first screen is the tabs, then a push | The first screen is `alarm.ringing`. Pasture never renders first. |
+| Any | Cold start while ringing | the first screen is the tabs, then a push | The first screen is `alarm.ringing`. Home never renders first. |
 
 The link is a pointer, not proof. Two rules follow:
 
@@ -211,7 +211,7 @@ The link is a pointer, not proof. Two rules follow:
   still shows, because `resolveRootLayer` uses the alarm flow, not the link. That
   occurrence is just not eligible for a reward.
 - A ringing link with **no ring in progress** (an old notification tapped later, or a link
-  typed by hand) opens Pasture. A link never starts a ring and never settles a reward.
+  typed by hand) opens Home. A link never starts a ring and never settles a reward.
 
 **Timing.** Alarm-layer links open at once, whatever is showing. Other links that arrive
 while a gate is showing wait until the gate clears, then open (one pending link; the newest
@@ -244,7 +244,7 @@ These are checked by `navigation.test.mjs` in CI:
 11. The link ID patterns are identical to `ids.ts`. Activity session and installation IDs never
     appear as route params.
 12. Anything invalid (another scheme, unknown path, unlinkable screen, bad or missing
-    parameter, broken percent-encoding) gives Pasture with a reason. It never throws and never
+    parameter, broken percent-encoding) gives Home with a reason. It never throws and never
     shows an error screen.
 
 And by review in G2:
@@ -261,7 +261,7 @@ And by review in G2:
   step. They never bounce to another route.
 - **Access stuck in `loading`** (no network for the trial or RevenueCat check): the gate shows a
   loading view with a retry, never a blank screen. The alarm layer is unaffected.
-- **Bad links:** Pasture, with the reason available for a debug log. The URL is not logged,
+- **Bad links:** Home, with the reason available for a debug log. The URL is not logged,
   because it may contain content slugs a user chose.
 - **Unknown route at runtime:** `+not-found` redirects to `/`.
 - **Content that no longer exists** (a link to a passage removed from a unit): the screen shows
@@ -282,7 +282,7 @@ And by review in G2:
 | Today | Release 1 |
 |---|---|
 | `app/alarm-ringing.tsx`, params `alarmId`, `type`, `fromAlarmKit` | `app/alarm/ringing.tsx`, params `alarmId`, `occurrenceId`, `kind` |
-| Tabs: Home, Alarms, Insights, Settings | Tabs: Pasture, Learn, Alarms, Me |
+| Tabs: Home, Alarms, Insights, Settings | Tabs: Home, Learn, Alarms, Me |
 | Gate decides from `segments[0]`; overlay covers any screen | `resolveRootLayer` decides from the alarm flow first; no overlay over the alarm layer |
 | Paywall reachable as a gate | Dormant (D-011) |
 
@@ -291,8 +291,15 @@ And by review in G2:
 | # | Question | Recommended default |
 |---|---|---|
 | 1 | Should contracts be allowed to import values (not just types) from `ids.ts`? That needs `allowImportingTsExtensions` in `tsconfig.json`. | No for now: keep the copied patterns plus the equality test. Revisit if more contracts need the same patterns. |
-| 2 | Confession and adventure ids are not in the IDs contract 1.0.0 or the lamb contract. | A generic `contentSlug` until A1 (confessions) and A4 (adventures) define them. |
+| 2 | Confession and adventure ids are not in the IDs contract 1.0.0 or the companion contract. | A generic `contentSlug` until A1 (confessions) and A4 (adventures) define them. |
 | 3 | Should `alarm.recital` be in the alarm layer (above gates), or only `alarm.ringing`? | In the alarm layer: covering a recital in progress loses the user's work, and the user can always leave it. Rule 2 only requires `alarm.ringing`. |
 | 4 | `app.json` `associatedDomains` still points at the legacy Supabase project. | Remove it in G2 unless the auth callback needs universal links; use the custom scheme. |
 | 5 | Should links to gated screens open after onboarding, or be dropped? | Open after the gate (one pending link). Dropping them breaks notification taps on a first launch. |
-| 6 | Tab names "Pasture" and "Me" are English placeholders behind i18n keys. | Keep them until the founder settles the brand voice (EXECUTION_PLAN §6). |
+| 6 | Tab labels "Home" and "Me" are English placeholders behind i18n keys. The Home tab was "Pasture" (`tabs.pasture`) before D-017; the addendum calls the home scene "My Nest", and the Ark deck comes before the nest. | Screen id `tabs.home`, key `nav.tabs.home`, placeholder label "Home". The founder chooses the final label (and the tab layout) with the brand voice (EXECUTION_PLAN §6, DOVE_TRANSITION §7). |
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no behaviour change: `onboarding.meetLamb` / `nameLamb` → `onboarding.meetCompanion` / `nameCompanion` (steps `meet-companion`, `name-companion`); `me.lamb` → `me.companion` (`/me/companion`); `tabs.pasture` → `tabs.home` (title key `nav.tabs.home`, still the fallback screen). The Home tab's label waits on the founder (open question 6). |
+| 1.0.0 | 2026-12-08 | First draft (BW-G1-03). |

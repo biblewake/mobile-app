@@ -219,7 +219,7 @@ test("rule 7: the sender rejects personal content, voice data and anything off-d
   const base = { launch: "cold", signed_in: true };
   assert.throws(() => toMixpanel("app_opened", { ...base, email: "a@example.com" }, CTX), /forbidden property email/);
   assert.throws(() => toMixpanel("app_opened", { ...base, transcript: "for god so loved" }, CTX), /forbidden property transcript/);
-  assert.throws(() => toMixpanel("app_opened", { ...base, lamb_name: "Snow" }, CTX), /forbidden property lamb_name/);
+  assert.throws(() => toMixpanel("app_opened", { ...base, companion_name: "Snow" }, CTX), /forbidden property companion_name/);
   assert.throws(() => toMixpanel("app_opened", { ...base, device_model: "Pixel" }, CTX), /not in the dictionary/);
   assert.throws(() => toMixpanel("app_opened", { ...base, launch: "hot" }, CTX), /not one of/);
   assert.throws(() => toMixpanel("app_opened", { ...base, signed_in: { nested: true } }, CTX), /not a boolean/);
@@ -233,7 +233,7 @@ test("legacy events are mapped or dropped; none survive under their old names", 
   }
 });
 
-test("lamb events never carry the lamb's name", () => {
+test("companion events never carry the companion's name", () => {
   assert.deepEqual(Object.keys(EVENTS.companion_named.properties), ["is_rename"]);
   for (const n of names) assert.ok(!Object.keys(EVENTS[n].properties).some((p) => /(^|_)name($|_)/.test(p)), n);
 });

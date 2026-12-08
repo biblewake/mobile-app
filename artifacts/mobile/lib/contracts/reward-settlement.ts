@@ -1,5 +1,5 @@
 /**
- * Reward settlement contract, v1.0.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
+ * Reward settlement contract, v1.1.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
  *
  * Request/response types for the one server function per activity type, the
  * provisional reward table and the rules every implementation must follow.
@@ -17,10 +17,10 @@ import type {
   PassageRef,
   ScheduledForUtc,
 } from "./ids";
-import type { LambCompanionRecord, LambNameError } from "./lamb";
+import type { CompanionNameError, CompanionRecord } from "./companion";
 import type { StreakState } from "./streak-rules";
 
-export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.0.0";
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.1.0";
 /** Sent in every request; the server rejects unknown major versions. */
 export const SETTLEMENT_SCHEMA_VERSION = "1.0.0";
 
@@ -273,7 +273,7 @@ export interface SettledResponse {
   companion: {
     /** Cumulative distinct Scripture-active local days. */
     activeDaysTotal: number;
-    /** 0..3, from the lamb contract's thresholds. */
+    /** 0..3, from the companion contract's thresholds. */
     growthStage: number;
   };
   settledAtUtc: UtcInstant;
@@ -390,27 +390,27 @@ export function levelForXp(xpTotal: number): number {
 }
 
 // ---------------------------------------------------------------------------
-// Companion (lamb) record: the server side of docs/contracts/lamb-rive.md §6
+// Companion record: the server side of docs/contracts/companion-rive.md §6
 // ---------------------------------------------------------------------------
 
-/** RPCs for the user's one lamb. Settlement is still the only writer of growth. */
+/** RPCs for the user's one companion. Settlement is still the only writer of growth. */
 export const COMPANION_FUNCTIONS = {
-  /** SetCompanionNameRequest -> SetCompanionNameResponse. Creates the lamb on first call (adoption). */
+  /** SetCompanionNameRequest -> SetCompanionNameResponse. Creates the companion on first call (adoption). */
   setCompanionName: "set_companion_name",
-  /** No arguments -> LambCompanionRecord | null. Read-only. */
+  /** No arguments -> CompanionRecord | null. Read-only. */
   getCompanion: "get_companion",
 } as const;
 
 export interface SetCompanionNameRequest {
-  /** Already normalized on the device by LAMB_NAME's steps; the server normalizes and checks again. */
+  /** Already normalized on the device by COMPANION_NAME's steps; the server normalizes and checks again. */
   name: string;
   /** Device clock when the user chose the name (a pending name may be written much later). */
   chosenAtUtc: UtcInstant;
 }
 
 export type SetCompanionNameResponse =
-  | { status: "saved"; companion: LambCompanionRecord }
-  | { status: "rejected"; error: LambNameError | "not_authenticated" };
+  | { status: "saved"; companion: CompanionRecord }
+  | { status: "rejected"; error: CompanionNameError | "not_authenticated" };
 
-/** Growth stage from cumulative Scripture-active days (thresholds from the lamb contract). Never decreases. */
+/** Growth stage from cumulative Scripture-active days (thresholds from the companion contract). Never decreases. */
 export const COMPANION_GROWTH_STAGE_MIN_ACTIVE_DAYS = [0, 7, 30, 90] as const;

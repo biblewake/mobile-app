@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.0 |
+| Version | 1.0.1 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-01 |
@@ -278,7 +278,7 @@ create policy "Published versions, or drafts when content preview is on"
   read and the normalization they must match.
 - Seeding verse text from the `engwebp` USFM files (A1, G2).
 - Per-user progress, mastery and review state (reward settlement contract and A2's G2 work).
-- Adventure content (A4) and lamb copy.
+- Flight (adventure) content (A4) and companion copy.
 - UI strings (i18n string files, A5).
 
 ## Open questions
@@ -290,3 +290,10 @@ create policy "Published versions, or drafts when content preview is on"
 | 3 | Jeremiah 31:3 on a standalone card: show the source as is, close the quote, or drop both marks? | **`as_source`**: the unaltered source, with its unclosed quote, because the "World English Bible" name may be used only with unaltered text. `close_at_end` and `drop_marks` stay options for the founder's review. The spoken and scored words are the same in every case. (Changed from `close_at_end` after A0's review of #12.) |
 | 4 | How do G2 builds see `draft` Unit 1 before it is reviewed? | **A `content_preview` feature flag**, on in the new project during G2–G3 and turned off before release. |
 | 5 | Store localized fields as `jsonb` keyed by locale, or as separate translation rows? | **`jsonb` inside the immutable unit bundle.** Adding a locale is a new content version, which also gets the new text reviewed. Separate rows can come later if translators need a tool. |
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0.1 | 2026-12-08 | Wording only, for the dove (D-017, BW-G1-06): references to the lamb contract now point to the companion contract. No rule changes. The bundle `schemaVersion` stays `1.0.0`. |
+| 1.0.0 | 2026-12-08 | First draft (BW-G1-01). |

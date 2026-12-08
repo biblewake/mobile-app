@@ -1,12 +1,12 @@
 /**
- * IDs contract, v1.0.0 (draft). Human-readable version: docs/contracts/ids.md.
+ * IDs contract, v1.0.1 (draft). Human-readable version: docs/contracts/ids.md.
  *
  * Plain types, constants and dependency-free pure helpers only. Other contract
  * files import from here with `import type` so Node's type stripping (used by
  * the .test.mjs files) never has to resolve an extensionless value import.
  */
 
-export const IDS_CONTRACT_VERSION = "1.0.0";
+export const IDS_CONTRACT_VERSION = "1.0.1";
 
 /** A string tagged with a brand so different ID kinds cannot be mixed up. */
 type Brand<T, B extends string> = T & { readonly __brand: B };
