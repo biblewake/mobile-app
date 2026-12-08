@@ -157,7 +157,7 @@ Rules for the app side:
 
 - **Milestone or not.** `activity_settled_milestone` is used when the settlement response reports a milestone (a streak milestone, a unit completed). A confession never celebrates on the confession screen: confessions use `activity_settled` (a nod), per the design direction's quiet confession screen.
 - **Celebrations quiet.** With Celebrations = quiet, the app sends `activity_settled` instead of `activity_settled_milestone` and sets `reducedMotion`.
-- **Once per activity.** The app reacts to a given settlement once, keyed by its activity session ID, so a retried request or a re-render never replays a celebration.
+- **Once per activity.** The app reacts to a given settlement once, keyed by its activity session ID (`ActivitySessionId`, a device UUIDv4 from [ids.md](ids.md); payload type `LambSettlementReaction`), so a retried request or a re-render never replays a celebration.
 - **Taps** are throttled to one `lamb_tapped` per 1.5 s.
 
 ## 6. Naming the lamb (D-012)
@@ -199,8 +199,9 @@ Names are **not unique** and are **not filtered** in Release 1: only the user se
 5. **The lamb never sits on the alarm's critical path.** The ringing screen renders its Stop and Snooze controls first; the lamb is decorative and appears only if Rive is ready, otherwise its static image. Loading, failing or slow Rive never delays or blocks stopping the alarm (rule 2; playbook: core alarm functions don't depend on Rive).
 6. The app never waits on an output trigger for longer than `LAMB_OUTPUT_TIMEOUT_MS`.
 7. Rive never owns data: losing the Rive view loses nothing. The inputs can always be rebuilt from server data, the clock and the current screen.
-8. Missed days never make the lamb sad, sick or smaller. There is no negative mood state (playbook companion section).
-9. The `.riv` file's names (artboard, state machine, view model, enums and their values, properties) match `lamb.ts` exactly.
+8. No user ID or lamb name goes into a URL, deep link, log, analytics event or the Rive file ([ids.md](ids.md) invariant 7, rule 7). The lamb has no deep link of its own.
+9. Missed days never make the lamb sad, sick or smaller. There is no negative mood state (playbook companion section).
+10. The `.riv` file's names (artboard, state machine, view model, enums and their values, properties) match `lamb.ts` exactly.
 
 ## 8. Errors, fallback and offline
 
@@ -262,4 +263,4 @@ The IDs contract ([ids.md](ids.md), BW-G1-01 part 1) is merged and this contract
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0.0 | 2026-12-08 | First draft (BW-G1-04). Aligned with the merged IDs contract: `UserId` type; a name chosen before sign-in waits on the device as `pending` (no anonymous identity assumed). |
+| 1.0.0 | 2026-12-08 | First draft (BW-G1-04). Aligned with the merged IDs contract: `UserId` and `ActivitySessionId` types, `LambSettlementReaction`, no IDs in URLs or logs; a name chosen before sign-in waits on the device as `pending` (no anonymous identity assumed). |

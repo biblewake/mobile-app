@@ -11,7 +11,7 @@
 // "input" here is a view model property and every "event back" is a view model
 // trigger that the .riv file fires and the app observes (data binding).
 
-import type { UserId } from "./ids";
+import type { ActivitySessionId, UserId } from "./ids";
 
 export const LAMB_CONTRACT_VERSION = "1.0.0";
 export const LAMB_CONTRACT_STATUS = "draft";
@@ -251,6 +251,16 @@ export type LambEventMapping = {
   fire: LambInputTrigger | null;
 };
 
+/**
+ * Payload of activity_settled / activity_settled_milestone. The app reacts to
+ * each activity session at most once, so a retry or re-render never replays a
+ * celebration.
+ */
+export type LambSettlementReaction = {
+  activitySessionId: ActivitySessionId;
+  milestone: boolean;
+};
+
 export const LAMB_EVENT_TABLE: Readonly<Record<LambAppEvent, LambEventMapping>> = {
   // Home and clock
   home_shown: { driver: "server", set: { activity: "$payload", timeOfDay: "$payload" }, fire: null },
@@ -347,7 +357,10 @@ export type LambNameCheck = { ok: true; name: string } | { ok: false; error: Lam
 
 /** The companion row the server returns. Draft: A1 owns the table and its SQL. */
 export type LambCompanionRecord = {
-  /** Supabase Auth user id (docs/contracts/ids.md). One lamb per user. */
+  /**
+   * Supabase Auth user id (docs/contracts/ids.md). One lamb per user. Never
+   * in URLs, deep links, logs or analytics.
+   */
   userId: UserId;
   /** Already normalized by the rules above. Personal content: never logged or sent to analytics. */
   name: string;
