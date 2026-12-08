@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
-| Depends on | [IDs](ids.md), [streak rules](streak-rules.md) |
+| Depends on | [IDs](ids.md), [streak rules](streak-rules.md); [flight and story](flight.md) for adventure steps |
 | Types | [`artifacts/mobile/lib/contracts/reward-settlement.ts`](../../artifacts/mobile/lib/contracts/reward-settlement.ts) |
 | Tests | [`artifacts/mobile/lib/contracts/reward-settlement.test.mjs`](../../artifacts/mobile/lib/contracts/reward-settlement.test.mjs): an in-memory model of the server that runs every worked example below |
 
@@ -47,7 +47,7 @@ sign-ins included. The user is always `auth.uid()`, never a field in the body.
 | Lesson | `settle_lesson(request jsonb)` | `LessonRequest` | 30 XP, 20 energy | 1 |
 | Scheduled review | `settle_review(request jsonb)` | `ReviewRequest` | 15 XP, 15 energy | 1 |
 | Confession | `settle_confession(request jsonb)` | `ConfessionRequest` | 25 XP, 20 energy | 1 |
-| Adventure step | `settle_adventure_step(request jsonb)` | `AdventureStepRequest` | none; `start` spends 60 energy (intro: free) | 1 standard adventure / local day |
+| Adventure step (a flight) | `settle_adventure_step(request jsonb)` | `AdventureStepRequest` | none; `start` spends 60 energy (intro: free) | 1 standard adventure / local day |
 
 Each returns `SettlementResponse` as `jsonb`. Unique bonuses, at most once per user and subject:
 verse mastered (+40 XP), retention confirmed (+25 XP), pathway completed (+150 XP). The values come from the
@@ -59,7 +59,7 @@ L50 100,000); levels between anchors are provisional (linear, rounded down to 50
 
 ```ts
 interface SettlementRequestBase {
-  schemaVersion: "1.0.0";
+  schemaVersion: "1.1.0";
   activitySessionId: ActivitySessionId;   // idempotency key, identical on every retry
   installationId: InstallationId;
   startedAtUtc: UtcInstant;
@@ -93,8 +93,14 @@ type SettlementResponse =
 
 `companion.growthStage` uses the companion contract's thresholds (0 / 7 / 30 / 90 Scripture-active days).
 `milestones` includes `streak_milestone` (7, 30, 100, 365), `level_up`, `growth_stage_up`,
-`verse_mastered`, `retention_confirmed`, `unit_completed` and `pathway_completed`. That is enough
+`verse_mastered`, `retention_confirmed`, `unit_completed`, `pathway_completed` and (1.2.0)
+`story_milestone`, whose `value` is the milestone key (`intro_claimed`…). That is enough
 for the companion's `activity_settled_milestone` reaction.
+
+**Added in 1.2.0, for flights (all optional, so nothing existing changes):** `settle_adventure_step`
+responses carry `adventure` (`AdventureStepResult`: the run, the story milestones and regions first
+claimed by this step); a `not_eligible` rejection carries `notEligibleReason`; `start` may send
+`regionKey` and `claim` may send `choiceId`. The rules are in the [flight and story contract](flight.md) §5.
 
 ### Not-rewarded reasons and errors
 
@@ -120,7 +126,7 @@ for the companion's `activity_settled_milestone` reaction.
 | `session_conflict` | no | The session id was settled before with a different body, or by another user |
 | `occurrence_mismatch` | no | A scheduled occurrence id that isn't `uuidv5(alarmId, scheduledForUtc)` |
 | `future_timestamp` | no | Completion is in the future even after skew correction |
-| `not_eligible` | no | Adventure: not enough energy, one already running, or claiming one that isn't running |
+| `not_eligible` | no | Adventure: not enough energy, one already running, or claiming one that isn't running. The detail is in `notEligibleReason` (flight contract §5.3–5.4) |
 
 ## Rules
 
@@ -159,7 +165,9 @@ for the companion's `activity_settled_milestone` reaction.
 - **Review:** rewarded when `completed` and `wasScheduled`. An unscheduled review still qualifies
   for the streak.
 - **Adventure step:** never rewards XP and never qualifies for the streak. `start` spends energy;
-  `claim` settles the discovery once (A4 owns discoveries).
+  `claim` settles the discovery once (A4 owns discoveries). The flight rules (one active flight,
+  the intro first, story milestones claimed once, server timestamps) are in [flight.md](flight.md).
+  A claim carries no XP or energy, so the offline reward window never stops it.
 - **Access (D-011):** settlement never checks entitlements in Release 1. When premium is turned on,
   the access switch may limit which activities exist, but it never blocks alarm recital settlement or
   the alarm itself (rule 2).
@@ -460,7 +468,7 @@ $$;
 
 - Mastery and retention criteria and the review scheduler (A2). Settlement applies the bonus when
   A2's server-side rule says a milestone is reached.
-- Adventure discoveries and timers (A4); achievements and collectibles (P1).
+- Adventure discoveries and timers: the [flight and story contract](flight.md) (A4 + A1); achievements and collectibles (P1).
 - Analytics events (event dictionary).
 - Social and shared bonuses, evening sessions (later releases).
 
@@ -473,12 +481,13 @@ $$;
 | 3 | Offline reward window | **14 days.** Long enough for travel and no-signal trips; later activity is recorded only |
 | 4 | Alarm completion window | **4 hours** after the scheduled time, to cover snoozes and a slow start |
 | 5 | Does a pass after a failed attempt on the same alarm earn the reward? | **Yes, once.** The occurrence keeps the best outcome and pays at most once |
-| 6 | Adventure cost and limits | **60 energy** (one full bar) for a standard adventure, intro free, one running at a time. A4 to confirm in its adventure ticket |
+| 6 | Adventure cost and limits | **60 energy** (one full bar) for a standard adventure, intro free, one running at a time. Confirmed by the flight contract (BW-G1-07) |
 | 7 | Should a recital the device scored offline be trusted? | **Yes**, with `scoredOffline: true` stored for audit. Server rescoring isn't possible without audio, which we don't send (rule 7) |
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
+| 1.2.0 | 2026-12-08 | Additive, for flights (BW-G1-07): optional `regionKey` / `choiceId` on `AdventureStepRequest`, optional `adventure` on `SettledResponse`, optional `notEligibleReason` on `RejectedResponse`, and the `story_milestone` milestone kind. `SETTLEMENT_SCHEMA_VERSION` 1.1.0 (same major, so 1.0.0 bodies are still accepted). Nothing else changes. |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no behaviour or wire change: `LambCompanionRecord` → `CompanionRecord`, `LambNameError` → `CompanionNameError` (imported from `companion.ts`), "Companion (lamb) record" → "Companion record". `SETTLEMENT_SCHEMA_VERSION` stays `1.0.0`; growth thresholds and energy values are unchanged and already match the addendum. |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-02). |

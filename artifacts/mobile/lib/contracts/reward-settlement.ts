@@ -1,5 +1,5 @@
 /**
- * Reward settlement contract, v1.1.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
+ * Reward settlement contract, v1.2.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
  *
  * Request/response types for the one server function per activity type, the
  * provisional reward table and the rules every implementation must follow.
@@ -18,11 +18,12 @@ import type {
   ScheduledForUtc,
 } from "./ids";
 import type { CompanionNameError, CompanionRecord } from "./companion";
+import type { AdventureStepResult, FlightNotEligibleReason, RegionKey } from "./flight";
 import type { StreakState } from "./streak-rules";
 
-export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.1.0";
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.2.0";
 /** Sent in every request; the server rejects unknown major versions. */
-export const SETTLEMENT_SCHEMA_VERSION = "1.0.0";
+export const SETTLEMENT_SCHEMA_VERSION = "1.1.0";
 
 // ---------------------------------------------------------------------------
 // Activity types and their server functions
@@ -188,6 +189,14 @@ export interface AdventureStepRequest extends SettlementRequestBase {
   step: "start" | "claim";
   /** `intro` is the onboarding adventure: free and once per user. */
   adventureKind: "intro" | "standard";
+  /**
+   * Added in 1.1.0 (flight contract). `start` only: the destination the user
+   * picked. Omitted or null: the server chooses (a due milestone's region,
+   * else the most recently unlocked region).
+   */
+  regionKey?: RegionKey | null;
+  /** Added in 1.1.0. `claim` only: the story choice (P1). Omitted or null in Release 1. */
+  choiceId?: string | null;
 }
 
 export type SettlementRequest =
@@ -234,6 +243,8 @@ export const MILESTONE_KINDS = [
   "pathway_completed",
   "level_up",
   "growth_stage_up",
+  /** Added in 1.2.0: a story milestone (flight contract); `value` is its key, e.g. `intro_claimed`. */
+  "story_milestone",
 ] as const;
 export type MilestoneKind = (typeof MILESTONE_KINDS)[number];
 
@@ -277,6 +288,8 @@ export interface SettledResponse {
     growthStage: number;
   };
   settledAtUtc: UtcInstant;
+  /** Added in 1.2.0. Present on `settle_adventure_step` responses only (flight contract). */
+  adventure?: AdventureStepResult;
 }
 
 export const SETTLEMENT_ERROR_CODES = [
@@ -305,6 +318,8 @@ export interface RejectedResponse {
   activitySessionId: ActivitySessionId;
   error: SettlementErrorCode;
   retryable: boolean;
+  /** Added in 1.2.0. With `not_eligible` from `settle_adventure_step`: which flight rule refused it. */
+  notEligibleReason?: FlightNotEligibleReason;
 }
 
 export type SettlementResponse = SettledResponse | RejectedResponse;
