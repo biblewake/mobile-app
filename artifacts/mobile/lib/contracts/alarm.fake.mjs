@@ -6,26 +6,26 @@
 // Fake-only controls live under `fake.*` (clock, time zone, reboot, damage).
 // Node only (uses node:crypto); never import it from app code.
 import { Buffer } from "node:buffer";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   DEFAULT_SNOOZE_MAX_COUNT,
   MAX_RING_SECONDS,
   MISSED_RING_GRACE_MINUTES,
-  OCCURRENCE_ID_NAMESPACE,
   OFFLINE_CACHE_SCHEMA_VERSION,
   TERMINAL_OCCURRENCE_STATES,
 } from "./alarm.ts";
+import { ALARM_OCCURRENCE_NAMESPACE, alarmOccurrenceName } from "./ids.ts";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
-// ── Occurrence ids (provisional UUIDv5, see OccurrenceId) ──────────────────
+// ── Occurrence ids (docs/contracts/ids.md) ──────────────────────────────────
 
 export function occurrenceIdFor(alarmId, scheduledForUtc) {
-  const ns = Buffer.from(OCCURRENCE_ID_NAMESPACE.replace(/-/g, ""), "hex");
+  const ns = Buffer.from(ALARM_OCCURRENCE_NAMESPACE.replace(/-/g, ""), "hex");
   const hash = createHash("sha1")
     .update(ns)
-    .update(`${alarmId}|${scheduledForUtc}`, "utf8")
+    .update(alarmOccurrenceName(alarmId, scheduledForUtc), "utf8")
     .digest();
   const b = hash.subarray(0, 16);
   b[6] = (b[6] & 0x0f) | 0x50; // version 5
@@ -91,6 +91,11 @@ export function wallClockToUtc(date, time, timeZone) {
 
 function iso(ms) {
   return new Date(ms).toISOString();
+}
+
+/** ScheduledForUtc: minute precision, "YYYY-MM-DDTHH:MM:00Z". */
+function scheduledIso(ms) {
+  return new Date(ms).toISOString().slice(0, 16) + ":00Z";
 }
 
 function addDays(date, days) {
@@ -181,7 +186,7 @@ export function createFakeNativeAlarm({
   function makeOccurrence(spec, date) {
     const at = wallClockToUtc(date, spec.schedule.localTime, zone);
     const local = localParts(at, zone);
-    const scheduledForUtc = iso(at);
+    const scheduledForUtc = scheduledIso(at);
     return {
       occurrenceId: occurrenceIdFor(spec.alarmId, scheduledForUtc),
       alarmId: spec.alarmId,
@@ -190,7 +195,7 @@ export function createFakeNativeAlarm({
       state: "pending",
       snoozeCount: 0,
       reringAtUtc: null,
-      isTest: spec.isTest,
+      kind: "scheduled",
     };
   }
 
@@ -232,7 +237,7 @@ export function createFakeNativeAlarm({
     if (!ringing) return null;
     const occ = occurrences.get(ringing.occurrenceId);
     const alarmId = occ && specs.has(occ.alarmId) ? occ.alarmId : null;
-    const entry = occ ? cache.get(occ.alarmId) ?? null : null;
+    const entry = occ?.testEntry ?? (occ ? cache.get(occ.alarmId) ?? null : null);
     return {
       occurrenceId: ringing.occurrenceId,
       alarmId,
@@ -240,7 +245,7 @@ export function createFakeNativeAlarm({
       snoozeCount: occ?.snoozeCount ?? 0,
       source: RING_SOURCE[caps.engine],
       cached: entry,
-      isTest: occ?.isTest ?? false,
+      kind: occ?.kind ?? "scheduled",
     };
   }
 
@@ -257,7 +262,7 @@ export function createFakeNativeAlarm({
     occ.reringAtUtc = null;
     if (state === "stopped") emit({ type: "stopped", occurrenceId: occ.occurrenceId, reason, atUtc: iso(at) });
     if (state === "missed") emit({ type: "missed", occurrenceId: occ.occurrenceId, scheduledForUtc: occ.scheduledForUtc });
-    planNext(occ.alarmId, Math.max(at, Date.parse(occ.scheduledForUtc)));
+    if (occ.kind === "scheduled") planNext(occ.alarmId, Math.max(at, Date.parse(occ.scheduledForUtc)));
     return true;
   }
 
@@ -392,7 +397,7 @@ export function createFakeNativeAlarm({
       return [...occurrences.values()]
         .filter((o) => !isTerminal(o))
         .sort((a, b) => dueAt(a) - dueAt(b))
-        .map((o) => ({ ...o }));
+        .map(({ testEntry, ...o }) => o);
     },
     async getRinging() {
       return ringingState();
@@ -419,6 +424,25 @@ export function createFakeNativeAlarm({
     },
     async reconcile(trigger) {
       return reconcileAll(trigger);
+    },
+    async ringTest(spec) {
+      // A real alarm that is already ringing wins; the test ring is not started.
+      if (ringing) return ringingState();
+      const occ = {
+        occurrenceId: randomUUID(),
+        alarmId: spec.alarmId,
+        scheduledForUtc: scheduledIso(clock),
+        scheduledLocal: { ...localParts(clock, zone), timeZone: zone },
+        state: "pending",
+        snoozeCount: 0,
+        reringAtUtc: null,
+        kind: "test",
+        testEntry: { schemaVersion: OFFLINE_CACHE_SCHEMA_VERSION, spec, writtenAtUtc: iso(clock) },
+      };
+      delete occ.scheduledLocal.weekday;
+      occurrences.set(occ.occurrenceId, occ);
+      startRinging(occ, clock);
+      return ringingState();
     },
     addListener(listener) {
       listeners.add(listener);

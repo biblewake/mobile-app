@@ -33,23 +33,27 @@ under this contract (§7).
 | **Ringing screen** | The app screen shown for a ringing occurrence (route owned by the navigation contract, BW-G1-03). |
 | **Terminal outcome** | `stopped`, `cancelled` or `missed`. Each occurrence gets exactly one. |
 
-### Occurrence ids (provisional)
+### Occurrence ids
 
-`docs/contracts/ids.md` (BW-G1-01, A1) is not merged yet. Until it is, and unless it says
-otherwise, the default is:
+Occurrence ids follow the [IDs contract](ids.md) (`AlarmOccurrenceId`, `ScheduledForUtc`,
+`ALARM_OCCURRENCE_NAMESPACE`, `ALARM_OCCURRENCE_TEST_VECTORS` in `ids.ts`):
 
-- `OccurrenceId` = UUIDv5 over the namespace `OCCURRENCE_ID_NAMESPACE` and the name
-  `${alarmId}|${scheduledForUtc}`. `scheduledForUtc` is ISO 8601 UTC with milliseconds, for
-  example `2026-12-08T11:30:00.000Z`.
-- It is **deterministic**:
-  - the device creates it offline;
-  - native code and JS derive the same id independently;
-  - a reboot reschedule reproduces it;
-  - the server counts each occurrence once (rule 6), because the same ring always has the same id.
-- It is **unique once synced**, because alarm ids are UUIDs and one alarm has one occurrence
-  per instant.
-- When an occurrence is moved to a new instant before it rings (time-zone or clock change),
-  it gets a new id. The old one never rang, so nothing was counted for it.
+- A **scheduled** occurrence is
+  `uuidv5(ALARM_OCCURRENCE_NAMESPACE, lower(alarmId) + "|" + scheduledForUtc)`, where
+  `scheduledForUtc` is the planned fire time in UTC at minute precision
+  (`2026-12-08T11:30:00Z`). Its `kind` is `"scheduled"`.
+- A **test ring** (`ringTest`, the "Test alarm" in settings) is a UUIDv4 with `kind: "test"`.
+  It is never rewarded.
+- Scheduled ids are **deterministic**:
+  - the device creates them offline;
+  - Android native, iOS and JS derive the same id independently;
+  - a reboot reschedule reproduces them;
+  - the server counts each occurrence once (rule 6) and can verify an id by recomputing it.
+- A snooze keeps the occurrence id.
+- When an occurrence moves to a new instant before it rings (time-zone or clock change), it
+  gets a new id. The old one never rang, so nothing was counted for it.
+- The native layer decides the real fire time under DST (§6), and that instant is the
+  `scheduledForUtc`, as `ids.md` requires.
 
 ## 3. Interface
 
@@ -68,6 +72,7 @@ interface NativeAlarmModule {
   snooze(request: SnoozeRequest): Promise<SnoozeResult>;
   stop(request: StopRequest): Promise<StopResult>;          // never rejects
   reconcile(trigger: ReconcileTrigger): Promise<ReconcileSummary>;
+  ringTest(spec: AlarmSpec): Promise<RingingState>;          // UUIDv4 "test" occurrence
   addListener(listener: (event: NativeAlarmEvent) => void): Subscription;
 }
 ```
@@ -109,6 +114,7 @@ AlarmKit through the patched `expo-alarm-kit`. "iOS < 26" is the provisional fal
 | `snooze` | stops the sound now; an exact alarm re-rings after `minutes`; same occurrence id | AlarmKit snooze (countdown); same occurrence id | returns `unsupported` |
 | `stop` | stops `AlarmService` (sound, vibration, foreground notification) whatever the occurrence; works from the notification action with JS dead | AlarmKit stop / cancel of the alerting alarm; the system UI stop works with the app not running | removes the delivered notification; the sound is already finished |
 | `reconcile` | run by `BootReceiver` (`BOOT_COMPLETED`, `LOCKED_BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`), by `TIME_SET` and `TIMEZONE_CHANGED`, and on app start | on app start and foreground: re-sync with AlarmKit (the system keeps alarms across reboot) | on app start and foreground |
+| `ringTest` | starts `AlarmService` now with a `test` occurrence; same stop paths | an AlarmKit alarm a few seconds ahead (AlarmKit has no "ring now"), `test` occurrence | an immediate local notification, `test` occurrence |
 | `addListener` | events from the module; `AlarmService` start opens the ringing deep link | events from AlarmKit updates and the launch payload | events from notification responses |
 
 ## 4. Stop: the safety rules
@@ -144,8 +150,8 @@ AlarmKit through the patched `expo-alarm-kit`. "iOS < 26" is the provisional fal
 On every successful `schedule()`, native code writes an `AlarmOfflineCacheEntry`:
 
 - `schemaVersion` (`OFFLINE_CACHE_SCHEMA_VERSION`, 1)
-- the whole `AlarmSpec`: schedule, sound, vibration, snooze policy, `isTest`, `ownerUserId`
-  and the verse snapshot (`AlarmPassageSnapshot`: slug, edition `engwebp`, content version,
+- the whole `AlarmSpec`: schedule, sound, vibration, snooze policy, `ownerUserId`
+  and the verse snapshot (`AlarmPassageSnapshot`: passage path, edition `engwebp`, content version,
   structured reference, verbatim seeded text, locale)
 - `writtenAtUtc`
 
@@ -208,7 +214,7 @@ conform.
   settlement and event contracts (BW-G1-02) define the payloads. Because ids are
   deterministic and each occurrence has exactly one terminal outcome, a retry never counts
   twice.
-- Test alarms (`isTest`) ring and stop the same way but never count toward rewards or stats.
+- Test rings (`kind: "test"`) ring and stop the same way but never count toward rewards or stats. A test ring never interrupts a real alarm that is ringing.
 - No user-facing text crosses this interface. Native strings use keys (D-009), for example
   `alarm.notification.title`, `alarm.notification.body`, `alarm.notification.action.stop`
   and `alarm.notification.action.snooze`. Android resolves them from localized resources;
@@ -219,13 +225,12 @@ conform.
 | # | Question | Provisional default |
 |---|---|---|
 | Q1 | What happens below iOS 26, where AlarmKit doesn't exist? Today nothing is scheduled at all, silently. | Time-sensitive local notifications (`ios-local-notification`), with capabilities reported honestly (no silent-mode ringing, 30 s sound). The UI warns using a string key. Alternative: don't support alarms below iOS 26. |
-| Q2 | Occurrence id format | UUIDv5 as in §2, until `ids.md` decides. |
-| Q3 | Snooze length and limit | 9 minutes, at most 3 snoozes, on by default and adjustable per alarm. |
-| Q4 | Auto-stop after ringing with nobody stopping it | 10 minutes (`MAX_RING_SECONDS`), recorded as `stopped` / `timeout`. Whether a timeout counts as a missed wake-up is A1's call. |
-| Q5 | Late-ring grace after a reboot or clock change | 10 minutes (`MISSED_RING_GRACE_MINUTES`). |
-| Q6 | Sign-out | `cancelAll("signed-out")`: anything ringing is silenced and pending alarms and the cache are cleared. An expired session (not an explicit sign-out) changes nothing. |
-| Q7 | Must silencing wait for a device unlock on Android? | No (§4.6). The unlock is asked for before the recital, not before silencing. |
-| Q8 | Two alarms due at once | One rings; the other rings after it is silenced, within the grace window (§3). |
+| Q2 | Snooze length and limit | 9 minutes, at most 3 snoozes, on by default and adjustable per alarm. |
+| Q3 | Auto-stop after ringing with nobody stopping it | 10 minutes (`MAX_RING_SECONDS`), recorded as `stopped` / `timeout`. Whether a timeout counts as a missed wake-up is A1's call. |
+| Q4 | Late-ring grace after a reboot or clock change | 10 minutes (`MISSED_RING_GRACE_MINUTES`). |
+| Q5 | Sign-out | `cancelAll("signed-out")`: anything ringing is silenced and pending alarms and the cache are cleared. An expired session (not an explicit sign-out) changes nothing. |
+| Q6 | Must silencing wait for a device unlock on Android? | No (§4.6). The unlock is asked for before the recital, not before silencing. |
+| Q7 | Two alarms due at once | One rings; the other rings after it is silenced, within the grace window (§3). |
 
 ## 10. Gaps between today's native code and this contract (G2 work, verified in G3)
 

@@ -15,6 +15,7 @@ import {
   STOP_MUST_NOT_DEPEND_ON,
 } from "./alarm.ts";
 import { createFakeNativeAlarm, occurrenceIdFor } from "./alarm.fake.mjs";
+import { ALARM_OCCURRENCE_TEST_VECTORS, SCHEDULED_FOR_UTC_PATTERN, UUID_V4_PATTERN } from "./ids.ts";
 import { resolveGateRedirect, shouldShowGateOverlay } from "../accessGate.ts";
 
 const MIN = 60_000;
@@ -32,15 +33,14 @@ function spec(overrides = {}) {
     vibrate: true,
     snooze: { allowed: true, minutes: DEFAULT_SNOOZE_MINUTES, maxCount: DEFAULT_SNOOZE_MAX_COUNT },
     passage: {
-      passageSlug: "rooted-in-the-word/unit-01/john-3-16",
+      passagePath: "rooted-in-the-word/unit-01/jhn-3-16",
       editionId: "engwebp",
-      contentVersion: "test-fixture",
-      reference: { bookId: "JHN", chapter: 3, verseStart: 16, verseEnd: 16 },
+      contentVersion: "rooted-in-the-word/unit-01@1",
+      reference: { book: "JHN", chapter: 3, verse: 16 },
       text: "<verse text from the seeded engwebp database>",
       locale: "en",
     },
     challengeKey: null,
-    isTest: false,
     ownerUserId: "user-1",
     ...overrides,
   };
@@ -65,12 +65,19 @@ test("contract version is declared", () => {
 
 // ── Occurrence ids ──────────────────────────────────────────────────────────
 
+test("occurrence ids reproduce the IDs contract test vectors", () => {
+  for (const v of ALARM_OCCURRENCE_TEST_VECTORS) {
+    assert.equal(occurrenceIdFor(v.alarmId, v.scheduledForUtc), v.occurrenceId);
+    assert.equal(occurrenceIdFor(v.alarmId.toUpperCase(), v.scheduledForUtc), v.occurrenceId);
+  }
+});
+
 test("occurrence ids are deterministic UUIDv5 values, unique per alarm and instant", () => {
-  const a = occurrenceIdFor("alarm-a", "2026-12-08T11:30:00.000Z");
+  const a = occurrenceIdFor("alarm-a", "2026-12-08T11:30:00Z");
   assert.match(a, UUID_V5);
-  assert.equal(a, occurrenceIdFor("alarm-a", "2026-12-08T11:30:00.000Z"));
-  assert.notEqual(a, occurrenceIdFor("alarm-a", "2026-12-09T11:30:00.000Z"));
-  assert.notEqual(a, occurrenceIdFor("alarm-b", "2026-12-08T11:30:00.000Z"));
+  assert.equal(a, occurrenceIdFor("alarm-a", "2026-12-08T11:30:00Z"));
+  assert.notEqual(a, occurrenceIdFor("alarm-a", "2026-12-09T11:30:00Z"));
+  assert.notEqual(a, occurrenceIdFor("alarm-b", "2026-12-08T11:30:00Z"));
 });
 
 // ── Gating: the second known failure (lib/alarmStopPath.test.mjs) ───────────
@@ -119,9 +126,11 @@ for (const profile of ["android", "ios-26", "ios-18"]) {
     assert.equal(result.status, "scheduled");
     assert.equal(result.occurrences.length, 5);
     const list = await module.list();
-    assert.equal(list[0].scheduledForUtc, "2026-12-08T11:30:00.000Z"); // Tue 06:30 EST
+    assert.equal(list[0].scheduledForUtc, "2026-12-08T11:30:00Z"); // Tue 06:30 EST
     assert.deepEqual(list[0].scheduledLocal, { date: "2026-12-08", time: "06:30", timeZone: "America/New_York" });
     for (const occ of list) {
+      assert.match(occ.scheduledForUtc, SCHEDULED_FOR_UTC_PATTERN);
+      assert.equal(occ.kind, "scheduled");
       assert.equal(occ.occurrenceId, occurrenceIdFor(occ.alarmId, occ.scheduledForUtc));
       assert.equal(occ.state, "pending");
     }
@@ -159,7 +168,7 @@ for (const profile of ["android", "ios-26", "ios-18"]) {
 
   t("the ringing state comes from native state and carries the cached verse", async () => {
     const { ringing, fake } = await ringingFixture({ profile });
-    assert.equal(ringing.occurrenceId, occurrenceIdFor(spec().alarmId, "2026-12-08T11:30:00.000Z"));
+    assert.equal(ringing.occurrenceId, occurrenceIdFor(spec().alarmId, "2026-12-08T11:30:00Z"));
     assert.equal(ringing.cached.spec.passage.editionId, "engwebp");
     assert.equal(ringing.cached.spec.passage.text, spec().passage.text);
     assert.equal(countEvents(fake, "ringing"), 1);
@@ -204,7 +213,7 @@ for (const profile of ["android", "ios-26", "ios-18"]) {
     await module.stop({ reason: "recital-complete" });
     const list = await module.list();
     assert.ok(!list.some((o) => o.occurrenceId === ringing.occurrenceId));
-    assert.ok(list.some((o) => o.scheduledForUtc === "2026-12-15T11:30:00.000Z"), "next Tuesday is planned");
+    assert.ok(list.some((o) => o.scheduledForUtc === "2026-12-15T11:30:00Z"), "next Tuesday is planned");
   });
 
   t("cancelling a ringing alarm silences it; sign-out silences and clears everything", async () => {
@@ -291,14 +300,14 @@ for (const profile of ["android", "ios-26", "ios-18"]) {
     const summary = fake.reboot(due - MIN, due + (MISSED_RING_GRACE_MINUTES + 1) * MIN);
     assert.equal(summary.missed, 1);
     assert.equal(await module.getRinging(), null);
-    assert.ok((await module.list()).some((o) => o.scheduledForUtc === "2026-12-15T11:30:00.000Z"));
+    assert.ok((await module.list()).some((o) => o.scheduledForUtc === "2026-12-15T11:30:00Z"));
   });
 
   t("DST: a time in the spring-forward gap moves forward by the gap", async () => {
     const { module } = createFakeNativeAlarm({ now: Date.UTC(2027, 2, 10, 12), profile });
     await module.schedule(spec({ schedule: { kind: "once", localDate: "2027-03-14", localTime: "02:30" } }));
     const [occ] = await module.list();
-    assert.equal(occ.scheduledForUtc, "2027-03-14T07:30:00.000Z"); // 03:30 EDT
+    assert.equal(occ.scheduledForUtc, "2027-03-14T07:30:00Z"); // 03:30 EDT
     assert.equal(occ.scheduledLocal.time, "03:30");
   });
 
@@ -306,13 +315,13 @@ for (const profile of ["android", "ios-26", "ios-18"]) {
     const { module } = createFakeNativeAlarm({ now: Date.UTC(2027, 10, 3, 12), profile });
     await module.schedule(spec({ schedule: { kind: "once", localDate: "2027-11-07", localTime: "01:30" } }));
     const [occ] = await module.list();
-    assert.equal(occ.scheduledForUtc, "2027-11-07T05:30:00.000Z"); // 01:30 EDT, not EST
+    assert.equal(occ.scheduledForUtc, "2027-11-07T05:30:00Z"); // 01:30 EDT, not EST
   });
 
   t("DST: a weekly alarm keeps its wall-clock time across the change", async () => {
     const { module, fake } = createFakeNativeAlarm({ now: Date.UTC(2027, 2, 12, 12), profile });
     await module.schedule(spec({ schedule: { kind: "weekly", weekdays: [1], localTime: "06:30" } }));
-    assert.equal((await module.list())[0].scheduledForUtc, "2027-03-15T10:30:00.000Z"); // EDT
+    assert.equal((await module.list())[0].scheduledForUtc, "2027-03-15T10:30:00Z"); // EDT
     fake.advanceTo(Date.UTC(2027, 2, 15, 10, 30));
     await module.stop({ reason: "slide" });
     assert.equal((await module.list())[0].scheduledLocal.time, "06:30");
@@ -356,9 +365,23 @@ for (const profile of ["android", "ios-26", "ios-18"]) {
     assert.notEqual(second.occurrenceId, first.occurrenceId);
   });
 
-  t("test alarms ring and stop like real ones and stay marked as tests", async () => {
-    const { module, ringing } = await ringingFixture({ profile }, { isTest: true });
-    assert.equal(ringing.isTest, true);
+  t("a test ring uses a UUIDv4 test occurrence, stops the same way and leaves the schedule alone", async () => {
+    const { module } = createFakeNativeAlarm({ now: MONDAY_NOON_UTC, profile });
+    await module.schedule(spec());
+    const before = (await module.list()).map((o) => o.occurrenceId);
+    const ringing = await module.ringTest(spec());
+    assert.equal(ringing.kind, "test");
+    assert.match(ringing.occurrenceId, UUID_V4_PATTERN);
+    assert.equal(ringing.cached.spec.passage.text, spec().passage.text);
     assert.equal((await module.stop({ reason: "slide" })).wasRinging, true);
+    assert.equal(await module.getRinging(), null);
+    assert.deepEqual((await module.list()).map((o) => o.occurrenceId), before);
+  });
+
+  t("a test ring never interrupts a real alarm", async () => {
+    const { module, ringing } = await ringingFixture({ profile });
+    const result = await module.ringTest(spec());
+    assert.equal(result.occurrenceId, ringing.occurrenceId);
+    assert.equal(result.kind, "scheduled");
   });
 }

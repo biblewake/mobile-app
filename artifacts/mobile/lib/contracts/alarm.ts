@@ -5,30 +5,36 @@
 // Plain types and constants only, no runtime dependencies (G1 convention).
 // No user-facing English here: anything shown to people is a string key (D-009).
 
+import type {
+  AlarmId,
+  AlarmOccurrenceId,
+  AlarmOccurrenceKind,
+  BibleEditionId,
+  ContentVersionRef,
+  LocaleId,
+  PassagePath,
+  PassageRef,
+  ScheduledForUtc,
+  UserId,
+} from "./ids";
+
+export type { AlarmId, AlarmOccurrenceId, AlarmOccurrenceKind, ScheduledForUtc };
+
 export const NATIVE_ALARM_CONTRACT_VERSION = "1.0.0";
 export const NATIVE_ALARM_CONTRACT_STATUS = "draft" as "draft" | "frozen";
 
 // ── Identifiers ─────────────────────────────────────────────────────────────
 
-/** UUID of an alarm definition (the alarms table row, or created offline). */
-export type AlarmId = string;
+// AlarmId, AlarmOccurrenceId and ScheduledForUtc come from the IDs contract
+// (docs/contracts/ids.md). A scheduled occurrence id is
+// uuidv5(ALARM_OCCURRENCE_NAMESPACE, lower(alarmId) + "|" + scheduledForUtc)
+// with scheduledForUtc at minute precision ("2026-12-08T11:30:00Z"); a test
+// ring gets a UUIDv4. Snoozes keep the occurrence id.
 
-/**
- * One ring of one alarm at one scheduled instant. Snoozes keep the same id.
- *
- * PROVISIONAL until docs/contracts/ids.md (BW-G1-01) lands: a UUIDv5 over
- * `OCCURRENCE_ID_NAMESPACE` and the name `${alarmId}|${scheduledForUtc}`,
- * where `scheduledForUtc` is `UtcInstant` with milliseconds (".000Z").
- * Deterministic, so the device creates it offline, native and JS derive the
- * same id independently, a reboot reschedule reproduces it, and the server
- * can count each occurrence once.
- */
-export type OccurrenceId = string;
+/** Short alias used throughout this contract. */
+export type OccurrenceId = AlarmOccurrenceId;
 
-/** PROVISIONAL: namespace for occurrence UUIDv5 ids (see OccurrenceId). */
-export const OCCURRENCE_ID_NAMESPACE = "c62d87c8-e5c9-4106-8efc-1ee75e08c965";
-
-/** ISO 8601 UTC instant with milliseconds, e.g. "2026-12-08T06:30:00.000Z". */
+/** ISO 8601 UTC instant for event times, e.g. "2026-12-08T11:30:12.345Z". */
 export type UtcInstant = string;
 /** Local calendar date "YYYY-MM-DD". */
 export type LocalDate = string;
@@ -53,16 +59,16 @@ export type TimeZonePolicy = "device";
 
 /** Verse snapshot cached on the device so a cold start needs no network. */
 export interface AlarmPassageSnapshot {
-  /** Content slug from the content schema, e.g. "rooted-in-the-word/unit-01/john-3-16". */
-  passageSlug: string;
+  /** Passage path from the IDs contract, e.g. "rooted-in-the-word/unit-01/jhn-3-16". */
+  passagePath: PassagePath;
   /** Bible edition id. Launch edition: "engwebp" (D-008). */
-  editionId: string;
-  contentVersion: string;
-  /** Structured reference; the UI formats it per locale. */
-  reference: { bookId: string; chapter: number; verseStart: number; verseEnd: number };
+  editionId: BibleEditionId;
+  contentVersion: ContentVersionRef;
+  /** Language-neutral reference; the UI formats it per locale. */
+  reference: PassageRef;
   /** Verse text copied verbatim from the seeded database. Never generated. */
   text: string;
-  locale: string;
+  locale: LocaleId;
 }
 
 export interface AlarmSnoozePolicy {
@@ -84,10 +90,8 @@ export interface AlarmSpec {
   passage: AlarmPassageSnapshot | null;
   /** Opaque challenge config key owned by the recital contract (A2). */
   challengeKey: string | null;
-  /** Test alarms ring like real ones but never count toward rewards or stats. */
-  isTest: boolean;
-  /** Opaque user id that owns the alarm, or null for a guest. Used only for sign-out cleanup. */
-  ownerUserId: string | null;
+  /** User that owns the alarm, or null for a guest. Used only for sign-out cleanup. */
+  ownerUserId: UserId | null;
 }
 
 // ── Occurrences and ringing ─────────────────────────────────────────────────
@@ -109,14 +113,15 @@ export const TERMINAL_OCCURRENCE_STATES: readonly OccurrenceState[] = [
 export interface ScheduledOccurrence {
   occurrenceId: OccurrenceId;
   alarmId: AlarmId;
-  scheduledForUtc: UtcInstant;
+  scheduledForUtc: ScheduledForUtc;
   /** Wall-clock time and zone the instant was computed from. */
   scheduledLocal: { date: LocalDate; time: LocalTime; timeZone: TimeZoneId };
   state: OccurrenceState;
   snoozeCount: number;
   /** When a snoozed occurrence rings again; null otherwise. */
   reringAtUtc: UtcInstant | null;
-  isTest: boolean;
+  /** "scheduled" (UUIDv5 id) or "test" (UUIDv4 id, never rewarded). */
+  kind: AlarmOccurrenceKind;
 }
 
 export type RingSource =
@@ -137,7 +142,7 @@ export interface RingingState {
   source: RingSource;
   /** Offline cache entry for the alarm, or null if missing or unreadable. */
   cached: AlarmOfflineCacheEntry | null;
-  isTest: boolean;
+  kind: AlarmOccurrenceKind;
 }
 
 // ── Offline cache ───────────────────────────────────────────────────────────
@@ -290,7 +295,7 @@ export type NativeAlarmEvent =
   | { type: "ringing"; ringing: RingingState }
   | { type: "stopped"; occurrenceId: OccurrenceId; reason: StopReason; atUtc: UtcInstant }
   | { type: "snoozed"; occurrenceId: OccurrenceId; reringAtUtc: UtcInstant; snoozeCount: number }
-  | { type: "missed"; occurrenceId: OccurrenceId; scheduledForUtc: UtcInstant }
+  | { type: "missed"; occurrenceId: OccurrenceId; scheduledForUtc: ScheduledForUtc }
   | { type: "reconciled"; summary: ReconcileSummary };
 
 export interface Subscription {
@@ -321,6 +326,12 @@ export interface NativeAlarmModule {
   snooze(request: SnoozeRequest): Promise<SnoozeResult>;
   stop(request: StopRequest): Promise<StopResult>;
   reconcile(trigger: ReconcileTrigger): Promise<ReconcileSummary>;
+  /**
+   * Rings the alarm now as a test ("Test alarm" in settings): a "test"
+   * occurrence with a UUIDv4 id, same ringing and stop rules, never rewarded.
+   * Leaves the alarm's scheduled occurrences alone.
+   */
+  ringTest(spec: AlarmSpec): Promise<RingingState>;
   addListener(listener: (event: NativeAlarmEvent) => void): Subscription;
 }
 
@@ -336,12 +347,14 @@ export const DEFAULT_SOUND_ID = "bright_chirps";
 
 /**
  * Deep link native uses to open the ringing screen. Route shape is owned by
- * the navigation contract (BW-G1-03); only the occurrence id is required.
+ * the navigation contract (BW-G1-03). Per ids.md the payload carries the
+ * occurrence id plus alarmId and scheduledForUtc, so the screen works before
+ * any database read; the screen still renders from getRinging().
  */
 export const RINGING_DEEP_LINK = {
   scheme: "biblewake",
   route: "alarm-ringing",
-  requiredParams: ["occurrenceId"],
+  params: ["occurrenceId", "alarmId", "scheduledForUtc"],
 } as const;
 
 /** Screens that may never replace or cover the ringing screen. */
