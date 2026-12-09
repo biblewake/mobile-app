@@ -1,0 +1,120 @@
+import React, { useEffect, useState } from "react";
+import { Animated, Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { ARRIVE_SPRING, EASE_EXIT, NATIVE_DRIVER } from "./motion";
+import { Text } from "./Text";
+import { useTheme } from "./theme";
+
+export interface SheetProps {
+  visible: boolean;
+  onClose: () => void;
+  /** Already translated. */
+  title?: string;
+  /** Read for the backdrop, which closes the sheet ("Close"). Already translated. */
+  closeLabel: string;
+  children: React.ReactNode;
+  testID?: string;
+}
+
+/**
+ * A bottom sheet over a dimmed backdrop: feedback after an answer, the
+ * readiness explainer, small pickers. Springs up from the bottom; with
+ * Reduce Motion it fades. Tapping the backdrop closes it.
+ *
+ * Never used over the alarm layer: the root layout draws nothing over a
+ * ringing alarm (navigation contract §3.4).
+ */
+export function Sheet({ visible, onClose, title, closeLabel, children, testID }: SheetProps) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const offscreen = Dimensions.get("window").height;
+  const progress = useState(() => new Animated.Value(0))[0];
+  const [mounted, setMounted] = useState(visible);
+  // Mount as soon as it is asked for; unmount only after the exit animation.
+  if (visible && !mounted) setMounted(true);
+
+  useEffect(() => {
+    if (!mounted) return;
+    if (visible) {
+      const anim = theme.reducedMotion
+        ? Animated.timing(progress, { toValue: 1, duration: theme.motion.duration.base, useNativeDriver: NATIVE_DRIVER })
+        : Animated.spring(progress, { toValue: 1, ...ARRIVE_SPRING, useNativeDriver: NATIVE_DRIVER });
+      anim.start();
+      return () => anim.stop();
+    }
+    const anim = Animated.timing(progress, {
+      toValue: 0,
+      duration: theme.motion.duration.base,
+      easing: EASE_EXIT,
+      useNativeDriver: NATIVE_DRIVER,
+    });
+    anim.start(({ finished }) => {
+      if (finished) setMounted(false);
+    });
+    return () => anim.stop();
+  }, [visible, mounted, progress, theme.reducedMotion, theme.motion.duration.base]);
+
+  const translateY = theme.reducedMotion
+    ? 0
+    : progress.interpolate({ inputRange: [0, 1], outputRange: [offscreen * 0.6, 0], extrapolateRight: "extend" });
+
+  return (
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.root} testID={testID}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: progress }]}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={closeLabel}
+          />
+        </Animated.View>
+        <Animated.View
+          accessibilityViewIsModal
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: theme.colors["bg.surface"],
+              borderTopLeftRadius: theme.radius.xl,
+              borderTopRightRadius: theme.radius.xl,
+              paddingHorizontal: theme.layout.screenPadding,
+              paddingTop: theme.space[3],
+              paddingBottom: Math.max(insets.bottom, theme.space[5]),
+              gap: theme.space[4],
+              boxShadow: theme.elevation[2],
+              opacity: theme.reducedMotion ? progress : 1,
+              transform: [{ translateY }],
+            },
+          ]}
+        >
+          <View style={[styles.handle, { backgroundColor: theme.colors["border.subtle"], borderRadius: theme.radius.pill }]} />
+          {title ? (
+            <Text variant="title.2" accessibilityRole="header">
+              {title}
+            </Text>
+          ) : null}
+          {children}
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  backdrop: {
+    backgroundColor: "rgba(31, 42, 31, 0.45)",
+  },
+  sheet: {
+    maxHeight: "90%",
+  },
+  handle: {
+    alignSelf: "center",
+    width: 40,
+    height: 5,
+  },
+});

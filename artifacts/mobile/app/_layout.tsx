@@ -3,7 +3,6 @@ import {
   Inter_500Medium,
   Inter_600SemiBold,
   Inter_700Bold,
-  useFonts,
 } from "@expo-google-fonts/inter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -31,6 +30,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AlarmProvider } from "@/context/AlarmContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
+import { UiThemeProvider, useAppFonts } from "@/components/ui";
 import { ensureAndroidAlarmChannel, cancelRetiredFollowUpNotifications } from "@/lib/alarmScheduler";
 import { isRetiredAlarmEvent } from "@/lib/wakeUpChecks";
 import {
@@ -207,6 +207,8 @@ function RootLayoutNav() {
       accessDestination,
       currentRoute: segments[0],
     });
+    // The dev-only UI kit (app/dev/ui-kit.tsx) is left alone in development builds.
+    if (devSkipGates && segments[0] === "dev") return;
     if (redirect) router.replace(redirect);
   }, [accessDestination, devSkipGates, segments, router]);
 
@@ -417,7 +419,9 @@ function RootLayoutNav() {
 }
 
 function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
+  // The rebuild's Nunito and Literata plus the legacy screens' Inter. The app
+  // draws with the system font if they are slow or fail (useAppFonts).
+  const fonts = useAppFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
@@ -479,28 +483,30 @@ function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    if (fonts.settled) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [fonts.settled]);
 
-  if (!fontsLoaded && !fontError) return null;
+  if (!fonts.settled) return null;
 
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
         <ThemeProvider>
-          <QueryClientProvider client={queryClient}>
-            <GestureWrapper>
-              <AuthProvider>
-                <SubscriptionProvider>
-                  <AlarmProvider>
-                    <RootLayoutNav />
-                  </AlarmProvider>
-                </SubscriptionProvider>
-              </AuthProvider>
-            </GestureWrapper>
-          </QueryClientProvider>
+          <UiThemeProvider fontsReady={fonts.ready}>
+            <QueryClientProvider client={queryClient}>
+              <GestureWrapper>
+                <AuthProvider>
+                  <SubscriptionProvider>
+                    <AlarmProvider>
+                      <RootLayoutNav />
+                    </AlarmProvider>
+                  </SubscriptionProvider>
+                </AuthProvider>
+              </GestureWrapper>
+            </QueryClientProvider>
+          </UiThemeProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
