@@ -55,11 +55,28 @@ class AlarmService : Service() {
     const val RINGING_LINK = "biblewake://alarm/ringing"
 
     /**
+     * The pre-contract route. Used only when the ids can't go in the contract
+     * route (it requires UUIDs): alarms created by the legacy app as a guest
+     * have ids like "1796802362095f0liyjpiw", and a lost definition has no
+     * alarm id. The app opens the ringing screen for this form too
+     * (lib/incomingLink.ts), so every ring reaches it.
+     */
+    const val LEGACY_RINGING_LINK = "biblewake://alarm-ringing"
+
+    /** The navigation contract's uuid pattern (LINK_ID_PATTERNS in navigation.ts). */
+    private val CONTRACT_UUID = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+
+    /** Whether parseDeepLink("alarm.ringing") accepts these ids. */
+    fun contractIds(info: AlarmEngine.RingInfo?): Boolean =
+      info != null && CONTRACT_UUID.matches(info.alarmId) && CONTRACT_UUID.matches(info.occurrenceId)
+
+    /**
      * biblewake://alarm/ringing?alarmId=…&occurrenceId=…&scheduledForUtc=…&kind=…,
-     * in buildDeepLink("alarm.ringing", …)'s parameter order.
+     * in buildDeepLink("alarm.ringing", …)'s parameter order; the legacy route
+     * with the same parameters when the ids aren't UUIDs.
      */
     fun deepLink(info: AlarmEngine.RingInfo?): String {
-      val b = Uri.parse(RINGING_LINK).buildUpon()
+      val b = Uri.parse(if (contractIds(info)) RINGING_LINK else LEGACY_RINGING_LINK).buildUpon()
       if (info != null) {
         if (info.alarmId.isNotEmpty()) b.appendQueryParameter("alarmId", info.alarmId)
         b.appendQueryParameter("occurrenceId", info.occurrenceId)

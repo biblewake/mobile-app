@@ -197,7 +197,8 @@ test("native prebuild output preserves removal at initialization, reboot, and de
   assert.ok(receivers.indexOf('== "wakeup"') < receivers.indexOf("AlarmEngine.fire"));
   assert.match(receivers, /cancelRetiredFollowUps\(context\)/);
   // Reboot and app start: reconcile migrates the pre-contract store and skips retired rows.
-  const engine = files.get("AlarmEngine.kt");
+  // Line endings normalized: a Windows checkout may have CRLF.
+  const engine = files.get("AlarmEngine.kt").replace(/\r\n/g, "\n");
   assert.match(engine, /fun reconcile\(context: Context, trigger: String\): JSONObject \{\s+val store = AlarmStore\.open\(context\)\s+runCatching \{ migrateLegacy\(context, store\) \}/);
   assert.match(engine, /if \(isRetired\(row\) \|\| !row\.optBoolean\("enabled", false\)\) continue/);
   assert.match(engine, /fun cancelRetiredFollowUps\(context: Context\) \{\s+migrateLegacy/);
