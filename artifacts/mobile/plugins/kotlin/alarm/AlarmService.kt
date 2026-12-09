@@ -51,12 +51,18 @@ class AlarmService : Service() {
       return CHANNEL_ID
     }
 
-    /** biblewake://alarm-ringing?occurrenceId=…&alarmId=…&scheduledForUtc=…&kind=… (RINGING_DEEP_LINK in alarm.ts). */
+    /** RINGING_DEEP_LINK in alarm.ts: the navigation contract's alarm.ringing route. */
+    const val RINGING_LINK = "biblewake://alarm/ringing"
+
+    /**
+     * biblewake://alarm/ringing?alarmId=…&occurrenceId=…&scheduledForUtc=…&kind=…,
+     * in buildDeepLink("alarm.ringing", …)'s parameter order.
+     */
     fun deepLink(info: AlarmEngine.RingInfo?): String {
-      val b = Uri.Builder().scheme("biblewake").authority("alarm-ringing")
+      val b = Uri.parse(RINGING_LINK).buildUpon()
       if (info != null) {
-        b.appendQueryParameter("occurrenceId", info.occurrenceId)
         if (info.alarmId.isNotEmpty()) b.appendQueryParameter("alarmId", info.alarmId)
+        b.appendQueryParameter("occurrenceId", info.occurrenceId)
         if (info.kind == "scheduled" && info.scheduledForUtc.isNotEmpty()) b.appendQueryParameter("scheduledForUtc", info.scheduledForUtc)
         b.appendQueryParameter("kind", info.kind)
       }

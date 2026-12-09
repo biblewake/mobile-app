@@ -188,7 +188,7 @@ function sources(config) {
         source = source.replace(
           /override fun onCreate\(savedInstanceState: Bundle\?\) \{/,
           (match) => `${match}
-    val isAlarmLaunch = intent?.data?.host == "alarm-ringing"
+    val isAlarmLaunch = intent?.data.let { (it?.host == "alarm" && it?.path == "/ringing") || it?.host == "alarm-ringing" }
     if (isAlarmLaunch && android.os.Build.VERSION.SDK_INT >= 27) {
       setShowWhenLocked(true)
       setTurnScreenOn(true)
@@ -208,7 +208,7 @@ function sources(config) {
   override fun onNewIntent(intent: android.content.Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    if (intent.data?.host == "alarm-ringing") {
+    if ((intent.data?.host == "alarm" && intent.data?.path == "/ringing") || intent.data?.host == "alarm-ringing") {
       if (android.os.Build.VERSION.SDK_INT >= 27) {
         setShowWhenLocked(true)
         setTurnScreenOn(true)

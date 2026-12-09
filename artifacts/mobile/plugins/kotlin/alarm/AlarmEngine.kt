@@ -31,7 +31,7 @@ import java.util.UUID
 
 object AlarmEngine {
   // Mirrors lib/contracts/alarm.ts; features/alarm/androidPlugin.test.mjs checks they match.
-  const val CONTRACT_VERSION = "1.0.0"
+  const val CONTRACT_VERSION = "1.0.1"
   const val MAX_RING_SECONDS = 600
   const val MISSED_RING_GRACE_MINUTES = 10
   const val DEFAULT_SOUND_ID = "bright_chirps"

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.0 |
+| Version | 1.0.1 |
 | Status | draft |
 | Owner | A3 Native alarm |
 | Ticket | BW-G1-05 ([backlog/G1.md](../product/backlog/G1.md)) |
@@ -298,3 +298,8 @@ This is for planning only. **G1 changes no native code.**
 ## Changelog
 
 - 1.0.0 (draft, 2026-12-08): first version. Q1 decided the same day: iOS 26+ only (D-016).
+- 1.0.1 (draft, 2026-12-09): `RINGING_DEEP_LINK` is the navigation contract's route,
+  `biblewake://alarm/ringing?alarmId=…&occurrenceId=…&scheduledForUtc=…&kind=…` (what
+  `buildDeepLink("alarm.ringing", …)` produces), instead of `alarm-ringing`. Native emits it
+  from the first build that has the engine (BW-G2-02). Links from older builds are mapped in
+  JS by the app shell.

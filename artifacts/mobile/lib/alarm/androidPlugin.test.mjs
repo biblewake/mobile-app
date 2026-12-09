@@ -17,9 +17,12 @@ import {
   NATIVE_ALARM_CONTRACT_VERSION,
   RINGING_DEEP_LINK,
 } from "../contracts/alarm.ts";
+import { ALARM_OCCURRENCE_TEST_VECTORS } from "../contracts/ids.ts";
+import { buildDeepLink, parseDeepLink } from "../contracts/navigation.ts";
 
 const require = createRequire(import.meta.url);
-const kotlin = (name) => readFileSync(new URL(`../../plugins/kotlin/alarm/${name}`, import.meta.url), "utf8");
+// Line endings normalized: a Windows checkout may have CRLF.
+const kotlin = (name) => readFileSync(new URL(`../../plugins/kotlin/alarm/${name}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const engine = kotlin("AlarmEngine.kt");
 const service = kotlin("AlarmService.kt");
 
@@ -62,9 +65,42 @@ test("the notification carries Stop (always) and Snooze (when allowed) actions h
   assert.doesNotMatch(service, /"Bible Wake"|"Time to wake up"/, "notification text comes from string resources");
 });
 
-test("the ringing deep link is RINGING_DEEP_LINK with the occurrence id", () => {
-  assert.match(service, new RegExp(`scheme\\("${RINGING_DEEP_LINK.scheme}"\\)\\.authority\\("${RINGING_DEEP_LINK.route}"\\)`));
-  for (const param of RINGING_DEEP_LINK.params) assert.match(service, new RegExp(`appendQueryParameter\\("${param}"`));
+/** The link AlarmService.deepLink builds, in the order its source appends the parameters. */
+function nativeRingingLink(values) {
+  const base = service.match(/const val RINGING_LINK = "([^"]+)"/)[1];
+  const body = service.slice(service.indexOf("fun deepLink("), service.indexOf("private fun actionIntent"));
+  const order = [...body.matchAll(/appendQueryParameter\("(\w+)", ([^)]+)\)/g)].map((m) => [m[1], m[2]]);
+  const query = order
+    .map(([name, source]) => [name, source.startsWith('"') ? source.slice(1, -1) : values[name]])
+    .filter(([, value]) => value !== undefined)
+    .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`);
+  return { base, order: order.map(([name]) => name), url: `${base}?${query.join("&")}` };
+}
+
+test("native opens RINGING_DEEP_LINK: the navigation contract's alarm.ringing route", () => {
+  const vector = ALARM_OCCURRENCE_TEST_VECTORS[0];
+  const scheduled = { alarmId: vector.alarmId, occurrenceId: vector.occurrenceId, scheduledForUtc: vector.scheduledForUtc, kind: "scheduled" };
+  const { base, order, url } = nativeRingingLink(scheduled);
+  assert.equal(base, `${RINGING_DEEP_LINK.scheme}://${RINGING_DEEP_LINK.route}`);
+  assert.deepEqual(order.slice(0, RINGING_DEEP_LINK.params.length), [...RINGING_DEEP_LINK.params]);
+
+  const parsed = parseDeepLink(url);
+  assert.equal(parsed.ok, true, url);
+  assert.equal(parsed.screen, "alarm.ringing");
+  assert.deepEqual(parsed.params, scheduled);
+  // Same link as the app builds itself, plus the legacy screen's two extra params.
+  assert.ok(url.startsWith(buildDeepLink("alarm.ringing", scheduled) + "&"), url);
+
+  const testRing = { alarmId: vector.alarmId, occurrenceId: "1b4e28ba-2fa1-41d2-883f-0016d3cca427", kind: "test" };
+  const parsedTest = parseDeepLink(nativeRingingLink(testRing).url);
+  assert.equal(parsedTest.ok, true);
+  assert.deepEqual(parsedTest.params, testRing);
+});
+
+test("MainActivity shows over the lock screen for the new link and the old one", () => {
+  const plugin = readFileSync(new URL("../../plugins/withBootReceiver.js", import.meta.url), "utf8");
+  assert.match(plugin, /val isAlarmLaunch = intent\?\.data\.let \{ \(it\?\.host == "alarm" && it\?\.path == "\/ringing"\) \|\| it\?\.host == "alarm-ringing" \}/);
+  assert.match(plugin, /if \(\(intent\.data\?\.host == "alarm" && intent\.data\?\.path == "\/ringing"\) \|\| intent\.data\?\.host == "alarm-ringing"\) \{/);
 });
 
 test("request codes come from a persisted counter; hashCode() is used only to find pre-contract intents", () => {
