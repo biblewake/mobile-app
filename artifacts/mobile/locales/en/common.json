@@ -2,6 +2,18 @@
   "app": {
     "name": "Bible Wake"
   },
+  "alarm": {
+    "engineUnavailable": "Alarms need iOS 26 or later. Update your iPhone to use Bible Wake alarms.",
+    "notification": {
+      "title": "Time to wake up",
+      "body": "Your verse is waiting. Tap to open Bible Wake.",
+      "channel": "Alarms",
+      "action": {
+        "stop": "Stop",
+        "snooze": "Snooze"
+      }
+    }
+  },
   "actions": {
     "cancel": "Cancel",
     "continue": "Continue",
