@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Animated,
@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Haptics } from "@/lib/haptics";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
 import { useIsNativeTabs } from "@/hooks/useIsNativeTabs";
@@ -21,7 +21,8 @@ import { Alarm, useAlarms } from "@/context/AlarmContext";
 import AlarmCard from "@/components/AlarmCard";
 import AlarmEditSheet from "@/components/AlarmEditSheet";
 
-const TAB_BAR_HEIGHT = Platform.OS === "web" ? 84 : 49;
+// Room for the floating game tab bar (features/shell/TabBar.tsx).
+const TAB_BAR_HEIGHT = 80;
 
 export default function AlarmsScreen() {
   const colors = useColors();
@@ -33,6 +34,22 @@ export default function AlarmsScreen() {
   const [showNewAlarm, setShowNewAlarm] = useState(false);
   const [newAlarmType, setNewAlarmType] = useState<"verse" | "normal">("verse");
   const [fabOpen, setFabOpen] = useState(false);
+
+  // `alarms.new` and `alarms.edit` (navigation contract §3.2) open the editor
+  // sheet on this list: /alarms/new and /alarms/<id> redirect here with `open`.
+  const { open } = useLocalSearchParams<{ open?: string }>();
+  useEffect(() => {
+    if (!open) return;
+    if (open === "new") {
+      setNewAlarmType("verse");
+      setShowNewAlarm(true);
+    } else {
+      const target = alarms.find((a) => a.id === open || a.supabaseId === open);
+      if (!target) return; // wait for the alarms to load
+      setEditingAlarm(target);
+    }
+    router.setParams({ open: undefined });
+  }, [open, alarms, router]);
 
   const overlayOpacity = useRef(new Animated.Value(0)).current;
   const pill1TranslateY = useRef(new Animated.Value(40)).current;

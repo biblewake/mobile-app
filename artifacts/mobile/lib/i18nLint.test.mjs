@@ -102,6 +102,8 @@ export default function Screen() {
     "app/alarm/ringing.tsx",
     "app/auth/sign-in.tsx",
     "app/(activity)/lesson/[pathway]/[unit]/[passage].tsx",
+    "app/(tabs)/index.tsx",
+    "app/(tabs)/_layout.tsx",
     "app/(tabs)/learn/index.tsx",
     "app/(tabs)/me/settings/alarm.tsx",
     "app/onboarding/name-companion.tsx",
@@ -110,8 +112,9 @@ export default function Screen() {
   ];
   const LEGACY = [
     "app/alarm-ringing.tsx",
-    "app/(tabs)/index.tsx",
-    "app/(tabs)/alarms.tsx",
+    "app/(tabs)/alarms/index.tsx",
+    "app/(tabs)/me/settings/index.tsx",
+    "app/(tabs)/me/progress.tsx",
     "app/onboarding/index.tsx",
     "app/paywall.tsx",
     "components/AlarmCard.tsx",
