@@ -1,5 +1,5 @@
 /**
- * Reward settlement contract, v1.3.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
+ * Reward settlement contract, v1.4.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
  *
  * Request/response types for the one server function per activity type, the
  * provisional reward table and the rules every implementation must follow.
@@ -18,10 +18,10 @@ import type {
   ScheduledForUtc,
 } from "./ids";
 import type { CompanionNameError, CompanionRecord } from "./companion";
-import type { AdventureStepResult, FlightNotEligibleReason, FlightRun, RegionKey, StoryMilestone } from "./flight";
+import type { AdventureStepResult, FlightKind, FlightNotEligibleReason, FlightRun, RegionKey, StoryMilestone } from "./flight";
 import type { StreakState } from "./streak-rules";
 
-export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.3.0";
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.4.0";
 /** Sent in every request; the server rejects unknown major versions. */
 export const SETTLEMENT_SCHEMA_VERSION = "1.1.0";
 
@@ -433,6 +433,12 @@ export interface HomeState {
   activeRun: FlightRun | null;
   /** The active run's state by the server clock: `in_progress` until `returnsAtUtc`, then `ready`. */
   activeRunState: "in_progress" | "ready" | null;
+  /**
+   * Added in 1.4.0. The server's own dry run of the flight start rules (flight contract §5.3)
+   * for the next flight: the intro until it is claimed, then a standard flight. `ok: false`
+   * carries the first rule that failed, so the client never re-implements them.
+   */
+  nextStart: { ok: true; kind: FlightKind } | { ok: false; reason: FlightNotEligibleReason };
   story: {
     claimedMilestones: StoryMilestone[];
     /** Released regions open to this user, in region order. */
