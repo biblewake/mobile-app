@@ -1,12 +1,11 @@
 -- SQL tests for migration 015 (settlement core): the reward settlement contract's worked
 -- examples and invariants, run through the public RPCs as the `authenticated` role.
 --
--- It runs as ONE transaction that is never committed, because it creates throwaway auth users.
--- The file opens that transaction itself, so send it whole and never add a COMMIT:
--- through Supabase MCP execute_sql, the call ends and the transaction is rolled back; with
--- psql, the session ends uncommitted. The last statement returns the number of recorded
--- calls; any failure raises "FAIL: …". Each call pins the server clock with
--- bible_wake.test_now (private.server_now()).
+-- It runs as ONE transaction that opens with BEGIN and ends with ROLLBACK, because it creates
+-- throwaway auth users: test data never commits, even on the NEW project. Send the file whole
+-- (Supabase MCP execute_sql returns the last SELECT before the ROLLBACK; psql works the same).
+-- That SELECT reports the number of recorded calls; any failure raises "FAIL: …". Each call
+-- pins the server clock with bible_wake.test_now (private.server_now()).
 
 begin;
 
@@ -384,3 +383,5 @@ select jsonb_build_object(
      from (select (count(*) filter (where outcome = 'recited_passed'))::float
             / nullif(count(*) filter (where outcome in ('recited_passed','recited_failed')), 0) as recital_success_rate
            from public.alarm_occurrences group by user_id) s)) as result;
+
+rollback;
