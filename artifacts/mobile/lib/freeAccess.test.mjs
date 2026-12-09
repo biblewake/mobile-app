@@ -11,8 +11,9 @@ import {
 import {
   isFreeTrialActive,
   resolveAccessDestination,
-  resolveGateRedirect,
 } from "./accessGate.ts";
+import { resolveRootLayer } from "./contracts/navigation.ts";
+import { accessStateFor, planRootGate } from "./rootGate.ts";
 
 const end = "2026-10-20T12:00:00Z";
 
@@ -118,13 +119,13 @@ test("onboarding has no rendered paywall or RevenueCat hook, and saves free acce
 test("hard-paywall redirects cover deep links and prevent dismissal without bypassing entitlements", () => {
   const root = fs.readFileSync(new URL("../app/_layout.tsx", import.meta.url), "utf8");
   const paywall = fs.readFileSync(new URL("../app/paywall.tsx", import.meta.url), "utf8");
-  // The redirect decision moved to resolveGateRedirect (BW-G0-04).
-  assert.match(root, /resolveGateRedirect\(/);
-  assert.match(root, /router\.replace\(redirect\)/);
-  const release = { devSkipGates: false, accessDestination: "paywall" };
-  assert.equal(resolveGateRedirect({ ...release, currentRoute: "(tabs)" }), "/paywall");
-  assert.equal(resolveGateRedirect({ ...release, currentRoute: "settings" }), "/paywall");
-  assert.equal(resolveGateRedirect({ ...release, currentRoute: "paywall" }), null);
+  // The redirect decision moved to lib/rootGate.ts on resolveRootLayer (BW-G2-03).
+  assert.match(root, /planRootGate\(/);
+  assert.match(root, /router\.replace\(livePlan\.redirect\)/);
+  const paywallGate = resolveRootLayer({ alarmFlow: "none", access: accessStateFor("paywall", false) });
+  assert.equal(planRootGate({ decision: paywallGate, currentRoute: "(tabs)" }).redirect, "/paywall");
+  assert.equal(planRootGate({ decision: paywallGate, currentRoute: "settings" }).redirect, "/paywall");
+  assert.equal(planRootGate({ decision: paywallGate, currentRoute: "paywall" }).redirect, null);
   assert.match(root, /gestureEnabled: false/);
   assert.match(paywall, /hardwareBackPress/);
   assert.match(paywall, /presentRemotePaywall/);

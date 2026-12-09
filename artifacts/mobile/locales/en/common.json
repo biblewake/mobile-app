@@ -21,6 +21,13 @@
     "save": "Save",
     "tryAgain": "Try again"
   },
+  "gate": {
+    "loading": "Loading",
+    "accessError": {
+      "title": "Unable to check your access",
+      "body": "Check your connection and try again. Your free-access period won't be reset."
+    }
+  },
   "streak": {
     "dayCount_one": "{{count}} day",
     "dayCount_other": "{{count}} days"
