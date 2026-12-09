@@ -3,6 +3,8 @@
 // can be tested without a device. See alarmStopPath.test.mjs.
 
 export type RingingPhase = "ringing" | "checks" | "recital";
+/** Where a completed slide leads: a phase of the ringing screen, or Home. */
+export type SlideDestination = RingingPhase | "home";
 
 export interface SlideToStopInput {
   /**
@@ -20,21 +22,29 @@ export interface SlideToStopPlan {
   proceed: boolean;
   /** Stop the ringing (native Android service and JS player) right away. */
   stopRingingNow: boolean;
-  /** Phase to move to after the slide. */
-  nextPhase: RingingPhase;
+  /**
+   * Phase to move to after the slide. "home": there is nothing to run after
+   * stopping (no alarm record), so the alarm is dismissed and the app goes Home.
+   */
+  nextPhase: SlideDestination;
 }
 
 /**
- * What happens when the user completes slide-to-stop. Mirrors the current
- * `beginChallenge` in app/alarm-ringing.tsx. The Android keyguard unlock
- * prompt runs between `proceed` and acting on the rest of the plan.
+ * What happens when the user completes slide-to-stop. Mirrors
+ * `beginChallenge` in app/alarm-ringing.tsx.
+ *
+ * Stopping never needs the alarm record (native alarm contract §4.1, BW-G2-02):
+ * after an offline cold start the JS alarm list can be empty, and the slide
+ * still silences the native alarm and goes Home. When `stopRingingNow` is set,
+ * the ringing stops before the Android unlock prompt (§4.6); the unlock only
+ * guards what comes next.
  */
 export function planSlideToStop({
   alarmLoaded,
   checksCount,
 }: SlideToStopInput): SlideToStopPlan {
   if (!alarmLoaded) {
-    return { proceed: false, stopRingingNow: false, nextPhase: "ringing" };
+    return { proceed: true, stopRingingNow: true, nextPhase: "home" };
   }
   if (checksCount > 0) {
     return { proceed: true, stopRingingNow: false, nextPhase: "checks" };

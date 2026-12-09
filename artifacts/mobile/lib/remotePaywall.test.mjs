@@ -31,7 +31,7 @@ test("native paywall uses remote options, protected presentation, and no unlock 
 });
 
 test("Settings offers a dismissible RevenueCat upgrade paywall to non-subscribers", () => {
-  const settings = fs.readFileSync(new URL("../app/(tabs)/settings.tsx", import.meta.url), "utf8");
+  const settings = fs.readFileSync(new URL("../app/(tabs)/me/settings/index.tsx", import.meta.url), "utf8");
   assert.match(settings, /label="Upgrade to Premium"/);
   assert.match(settings, /!isSubscribed && !subscriptionLoading/);
   assert.doesNotMatch(settings, /if \(!canPresentPaywall\)/);

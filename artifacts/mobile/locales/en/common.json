@@ -16,16 +16,89 @@
   },
   "actions": {
     "cancel": "Cancel",
+    "close": "Close",
     "continue": "Continue",
     "done": "Done",
     "save": "Save",
     "tryAgain": "Try again"
+  },
+  "nav": {
+    "tabs": {
+      "home": "Home",
+      "learn": "Learn",
+      "alarms": "Alarms",
+      "me": "Me"
+    },
+    "learn": {
+      "unit": "Unit"
+    },
+    "alarms": {
+      "new": "New alarm",
+      "edit": "Edit alarm"
+    },
+    "me": {
+      "progress": "Progress",
+      "journal": "Journal",
+      "companion": "Your dove",
+      "settings": "Settings",
+      "alarmHelp": "Alarm help"
+    }
   },
   "gate": {
     "loading": "Loading",
     "accessError": {
       "title": "Unable to check your access",
       "body": "Check your connection and try again. Your free-access period won't be reset."
+    }
+  },
+  "placeholder": {
+    "badge": "Coming soon"
+  },
+  "home": {
+    "sceneCaption": "Your dove is watching the water",
+    "placeholder": {
+      "title": "Your journey starts here",
+      "body": "The Ark, your dove and today's next step arrive in the next update. Your alarms work as they do today."
+    },
+    "nextAlarm": {
+      "title": "Next alarm",
+      "none": "No alarm set yet",
+      "setOne": "Set a morning alarm",
+      "open": "Open alarms"
+    }
+  },
+  "alarmPermission": {
+    "denied": {
+      "title": "Alarm access is off",
+      "body": "Tap to grant permission so your alarms can ring."
+    },
+    "fullScreen": {
+      "title": "Lock-screen alarms are off",
+      "body": "Tap to let alarms show on the lock screen."
+    }
+  },
+  "learn": {
+    "placeholder": {
+      "title": "Your path is on its way",
+      "body": "Short lessons that help you hide God's word in your heart, one passage at a time."
+    },
+    "unit": {
+      "placeholderTitle": "This unit is on its way",
+      "backToLearn": "Back to Learn"
+    }
+  },
+  "me": {
+    "title": "Me",
+    "tiles": {
+      "progress": "Progress",
+      "journal": "Journal",
+      "companion": "Your dove",
+      "settings": "Settings"
+    },
+    "placeholder": {
+      "title": "Not built yet",
+      "body": "This part of Me arrives in a later update.",
+      "back": "Back to Me"
     }
   },
   "streak": {
