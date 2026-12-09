@@ -1,4 +1,4 @@
-// Asset registry, version 1.0.0 (draft). Ticket BW-G1-07, owner A4.
+// Asset registry, version 1.1.0 (draft). Ticket BW-G1-07, owner A4.
 // Human-readable contract: docs/contracts/flight.md §9 ("Asset registry").
 //
 // Code refers to art only by asset id. Each id maps to bundled file paths, so
@@ -14,7 +14,7 @@
 import type { ColorRole } from "./tokens";
 import type { StoryRelease } from "./flight";
 
-export const ASSETS_CONTRACT_VERSION = "1.0.0";
+export const ASSETS_CONTRACT_VERSION = "1.1.0";
 
 /** `<group>.<name>[.<part>…]`, lower case, for example `companion.dove.rig` or `scene.ark`. */
 export const ASSET_ID_PATTERN = /^[a-z]+(?:\.[a-z0-9_-]+)+$/;
@@ -74,7 +74,7 @@ const companionFallback = (state: string): ImageAsset => ({
   file: `assets/rive/fallback/dove-${state}.png`,
   fallbackColorRole: null,
   release: "R1",
-  placeholder: true,
+  placeholder: false,
 });
 
 /**
@@ -98,7 +98,7 @@ export const ASSET_REGISTRY = {
       away: null,
     },
     release: "R1",
-    placeholder: true,
+    placeholder: false,
   },
   "companion.dove.fallback.idle": companionFallback("idle"),
   "companion.dove.fallback.sleepy": companionFallback("sleepy"),
@@ -113,6 +113,14 @@ export const ASSET_REGISTRY = {
     kind: "image",
     file: "assets/scenes/ark/fallback.png",
     fallbackColorRole: "bg.info",
+    release: "R1",
+    placeholder: true,
+  },
+  /** The temporary nest by the rail, on its own above the `near` plate (design direction v2 §8.9). */
+  "scene.ark.nest": {
+    kind: "image",
+    file: "assets/scenes/ark/nest.png",
+    fallbackColorRole: null,
     release: "R1",
     placeholder: true,
   },
