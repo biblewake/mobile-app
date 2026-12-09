@@ -5,33 +5,42 @@
  * Pure and dependency-free (contract imports only), so node --test covers it.
  * The server decides every flight rule (flight contract §5.3–5.4); the client
  * only chooses what to show from the server's answer and server time:
- * - `HomeState` is the planned result of A1's read-only `get_home_state()` RPC.
- *   Until it ships, Home builds it from the last settlement response.
+ * - `HomeState` is Home's flight view of the server's `HomeState` (reward settlement
+ *   contract 1.4.0, `get_home_state()`), made by `homeStateFromServer()`. Between reads,
+ *   Home updates it from settlement responses (`homeAfterSettledStep()`).
  * - Server time is estimated as the server's `serverNowUtc` plus the time
  *   elapsed on the device since it was received, never from the device's
  *   absolute clock, so a device clock running ahead can't land the dove early.
  */
 import type { CompanionActivity } from "../contracts/companion.ts";
 import type { ActivitySessionId, InstallationId } from "../contracts/ids.ts";
-import { runState, type FlightKind, type FlightNotEligibleReason, type FlightRun, type UtcInstant } from "../contracts/flight.ts";
+import { runState, type FlightKind, type UtcInstant } from "../contracts/flight.ts";
 import {
   SETTLEMENT_SCHEMA_VERSION,
   type AdventureStepRequest,
+  type HomeState as ServerHomeState,
   type SettledResponse,
 } from "../contracts/reward-settlement.ts";
 
-/** Planned `get_home_state()` result (A1, BW-G2-01): everything Home needs in one read. */
-export interface HomeState {
-  serverNowUtc: UtcInstant;
+/**
+ * Home's flight view of `get_home_state()`. The server's `HomeState` (reward settlement
+ * contract) is the source of truth; this keeps only what the flight chip needs, with the
+ * energy flattened.
+ */
+export interface HomeState extends Pick<ServerHomeState, "serverNowUtc" | "activeRun" | "nextStart"> {
   energy: number;
   energyCap: number;
-  /** The unclaimed run, `in_progress` or `ready` (at most one, flight contract §5.3 rule 1). */
-  activeRun: FlightRun | null;
-  /**
-   * The server's dry run of `decideStart` for the next flight: the intro until it is
-   * claimed, then a standard flight. `ok: false` carries the first rule that failed.
-   */
-  nextStart: { ok: true; kind: FlightKind } | { ok: false; reason: FlightNotEligibleReason };
+}
+
+/** The flight view of a `get_home_state()` result. */
+export function homeStateFromServer(server: ServerHomeState): HomeState {
+  return {
+    serverNowUtc: server.serverNowUtc,
+    energy: server.balances.energy,
+    energyCap: server.balances.energyCap,
+    activeRun: server.activeRun,
+    nextStart: server.nextStart,
+  };
 }
 
 /** A HomeState as received, with the device's monotonic-ish clock at that moment. */
@@ -104,7 +113,8 @@ export function homeAfterSettledStep(home: HomeState, response: SettledResponse)
   const active = run && run.claimedAtUtc === null ? run : null;
   return {
     ...home,
-    serverNowUtc: response.settledAtUtc,
+    // serverNowUtc (settlement 1.3.0) is now; settledAtUtc is the first settlement's, older on a replay.
+    serverNowUtc: response.serverNowUtc ?? response.settledAtUtc,
     energy: response.balances.energy,
     energyCap: response.balances.energyCap,
     activeRun: active,
