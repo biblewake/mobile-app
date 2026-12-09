@@ -11,5 +11,5 @@ export { Screen, TAB_BAR_CLEARANCE, type ScreenProps } from "./Screen";
 export { Sheet, type SheetProps } from "./Sheet";
 export { Text, type TextColor, type TextProps } from "./Text";
 export { TextField, type TextFieldProps } from "./TextField";
-export { usePressMotion, useReducedMotionSetting, useAnimatedNumber } from "./motion";
+export { NATIVE_DRIVER, usePressMotion, useReducedMotionSetting, useAnimatedNumber } from "./motion";
 export { APP_FONTS, RELEASE_COLOR_SCHEME, UiThemeProvider, useAppFonts, useTheme, type Theme } from "./theme";

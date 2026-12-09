@@ -1,19 +1,9 @@
-/** Learn (`tabs.learn`). Placeholder until BW-G2-07 builds the path. */
+/** Learn (`tabs.learn`): the current unit as a path of passages (BW-G2-07). */
 import React from "react";
-import { useTranslation } from "react-i18next";
 
-import { PlaceholderScreen } from "@/features/shell/PlaceholderScreen";
+import { currentBundle } from "@/features/learn/content";
+import { UnitPath } from "@/features/learn/UnitPath";
 
 export default function LearnScreen() {
-  const { t } = useTranslation();
-  return (
-    <PlaceholderScreen
-      testID="learn-screen"
-      title={t("nav.tabs.learn")}
-      icon="book"
-      heading={t("learn.placeholder.title")}
-      body={t("learn.placeholder.body")}
-      next={{ screen: "alarms.new", label: t("home.nextAlarm.setOne") }}
-    />
-  );
+  return <UnitPath bundle={currentBundle()} />;
 }
