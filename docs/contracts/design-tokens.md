@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.1.0 |
+| **Version** | 1.2.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -51,21 +51,21 @@ Light theme (Release 1):
 | `bg.canvas` | `#F7F5EF` | App background | `bg.canvas` *(provisional, Q2)* |
 | `bg.surface` | `#FFFFFF` | Cards, sheets | `bg.surface` |
 | `bg.sunken` | `#EFEBE1` | Inputs, unselected tiles, progress track | `bg.sunken` *(provisional, Q2)* |
-| `bg.success` | `#DCEBD3` | Selected tiles, success sheet | `brand.pasture.soft` |
+| `bg.success` | `#E6EBD8` | Selected tiles, success sheet | olive, soft (v2) |
 | `bg.retry` | `#F7E3DC` | "Not quite" sheet | `feedback.retry.soft` |
 | `bg.info` | `#E3F0F6` | Info backgrounds | `accent.water.soft` |
-| `text.primary` | `#1F2A1F` | Body and headings | same |
-| `text.secondary` | `#5B6559` | Supporting text | same |
+| `text.primary` | `#1F2A33` | Body and headings | sea ink (v2) |
+| `text.secondary` | `#56636B` | Supporting text | sea grey (v2) |
 | `text.onBrand` | `#FFFFFF` | Text on `fill.brand` | `text.inverse` |
-| `text.link` | `#29647F` | Links, info text | `accent.water`, **darkened** (see §6) |
-| `text.accent` | `#94500F` | Dawn-coloured text | `accent.dawn.strong`, **darkened** |
-| `text.success` | `#2F6A2B` | Success text on the success sheet | new: `brand.pasture` fails on its soft fill |
+| `text.link` | `#245A73` | Links, info text | sea (v2), **darker** than `border.focus` (see §6) |
+| `text.accent` | `#A34700` | Dawn-coloured text; the orange's text form | Bible Wake orange, **darkened** (v2) |
+| `text.success` | `#41592A` | Success text on the success sheet | olive, dark (v2) |
 | `text.retry` | `#97402B` | "Not quite" text and icon | `feedback.retry`, **darkened** |
-| `fill.brand` | `#3F7D3A` | Primary buttons, active tab | `brand.pasture` |
-| `fill.brandLip` | `#356A31` | Pressable bottom edge | `press.lip` |
-| `fill.streak` | `#E8892B` | Streak lamp, morning accents | `accent.dawn` *(provisional, Q1)* |
-| `fill.milestone` | `#D9A73A` | Milestones, collectibles | `accent.honey` *(provisional, Q7)* |
-| `fill.companion` | `#FFFDF8` | Placeholder companion body and highlights | `lamb.wool` *(provisional, Q4)* |
+| `fill.brand` | `#4E6B2E` | Primary buttons, active tab, "Ready to fly" | **olive** (v2) |
+| `fill.brandLip` | `#3F5725` | Pressable bottom edge | olive, pressed edge (v2) |
+| `fill.streak` | `#FF6B00` | Streak lamp, morning accents. Never text, and never alone as an indicator (2.62:1 on canvas) | Bible Wake orange (v2) *(provisional, Q1)* |
+| `fill.milestone` | `#E3A63B` | Milestones, collectibles | dawn gold (v2) *(provisional, Q7)* |
+| `fill.companion` | `#F4F2EE` | Placeholder companion body and highlights | dove plumage (v2) *(provisional, Q4)* |
 | `border.subtle` | `#DDD8CB` | Dividers, card outlines | new *(provisional, Q2)* |
 | `border.focus` | `#2F6F8F` | Focus ring | `accent.water` |
 
@@ -200,6 +200,11 @@ darkened; the original stays as a fill or border:
 | `accent.dawn.strong` `#A85A12` | 4.26:1 on `bg.sunken` | `text.accent` `#94500F` |
 | `feedback.retry` `#B5523B` | 4.01:1 on its own sheet `bg.retry` | `text.retry` `#97402B` |
 | `brand.pasture` `#3F7D3A` as text | 4.01:1 on `bg.success` | `text.success` `#2F6A2B`; `#3F7D3A` stays as `fill.brand` |
+
+1.2.0 replaced these v1 values with the v2 world palette (DESIGN_DIRECTION.md §6.1). Every v2
+text role passes 4.5:1 on every background; the lowest is `text.accent` `#A34700` on `bg.retry`
+at 4.91:1. The Bible Wake orange `#FF6B00` is 2.62:1 on the canvas, so it is a fill only: the
+streak number beside the lamp carries the meaning in `text.primary`.
 | `dawn.horizon` with white text | 1.76:1 | No text on the horizon; Stop is a solid pill |
 
 The `press.lip` "15% darker" rule became a fixed colour, `fill.brandLip`.
@@ -225,5 +230,6 @@ The `press.lip` "15% darker" rule became a fixed colour, `fill.brandLip`.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.2.0 | 2026-12-09 | Values only, no role changes: the v2 *Beyond the Horizon* palette from DESIGN_DIRECTION.md §6.1 (sea ink and grey text, sea link, olive brand and success, Bible Wake orange streak `#FF6B00` and its text form `#A34700`, dawn-gold milestone, dove-plumage companion). Elevation shadows use the new `text.primary` ink. The dark theme and the alarm colours are unchanged. The new values stay provisional until the founder signs off the palette (D-017). |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no value changes: `fill.lamb` → `fill.companion`, `motion.spring.lamb` → `motion.spring.companion`, `reducedMotion.lamb` → `reducedMotion.companion`. The palette, including the `brand.pasture` source names in §3, stays until the founder approves the dove art and the Beyond the Horizon direction (BW-G1-08). |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-03). |
