@@ -1,0 +1,106 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, type Href } from "expo-router";
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, View } from "react-native";
+
+import { Button, ProgressBar, Screen, Text, useTheme } from "@/components/ui";
+import { ONBOARDING_STEPS, screenById, type ScreenId } from "@/lib/contracts/navigation";
+
+type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+
+/** The route path of an onboarding step. */
+export function stepPath(step: OnboardingStep): Href {
+  return screenById(step).path as Href;
+}
+
+/** The step after `step` in the v2 order, or null after the last one. */
+export function nextStep(step: OnboardingStep): OnboardingStep | null {
+  const i = ONBOARDING_STEPS.indexOf(step);
+  return i >= 0 && i < ONBOARDING_STEPS.length - 1 ? ONBOARDING_STEPS[i + 1] : null;
+}
+
+/** Pushes the step after `step`. */
+export function useGoNext(step: OnboardingStep) {
+  const router = useRouter();
+  return () => {
+    const next = nextStep(step);
+    if (next) router.push(stepPath(next));
+  };
+}
+
+export interface StepFrameProps {
+  step: OnboardingStep & ScreenId;
+  title?: string;
+  subtitle?: string;
+  children?: React.ReactNode;
+  primary?: { label: string; onPress: () => void; disabled?: boolean; testID?: string };
+  secondary?: { label: string; onPress: () => void; testID?: string };
+  /** The first step has nowhere to go back to. */
+  hideBack?: boolean;
+  scroll?: boolean;
+  testID?: string;
+}
+
+/**
+ * One onboarding step (DESIGN_DIRECTION §4.2: each screen asks one thing):
+ * a back chevron and the progress bar on top, the question, the body, and
+ * one primary button pinned to the bottom, with at most one quiet secondary.
+ */
+export function StepFrame({ step, title, subtitle, children, primary, secondary, hideBack, scroll = true, testID }: StepFrameProps) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const router = useRouter();
+  const index = ONBOARDING_STEPS.indexOf(step);
+  const count = ONBOARDING_STEPS.length;
+
+  const footer =
+    primary || secondary ? (
+      <View style={{ gap: theme.space[2] }}>
+        {primary ? <Button testID={primary.testID} label={primary.label} onPress={primary.onPress} disabled={primary.disabled} /> : null}
+        {secondary ? (
+          <Button testID={secondary.testID} label={secondary.label} onPress={secondary.onPress} variant="ghost" fullWidth />
+        ) : null}
+      </View>
+    ) : undefined;
+
+  return (
+    <Screen testID={testID ?? `onboarding-${step}`} scroll={scroll} footer={footer}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[3] }}>
+        {hideBack ? (
+          <View style={{ width: theme.touchTarget.min }} />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("onboarding.back")}
+            onPress={() => router.back()}
+            hitSlop={8}
+            style={{ width: theme.touchTarget.min, height: theme.touchTarget.min, justifyContent: "center" }}
+          >
+            <Ionicons name="chevron-back" size={28} color={theme.colors["text.secondary"]} />
+          </Pressable>
+        )}
+        <View style={{ flex: 1 }}>
+          <ProgressBar
+            progress={(index + 1) / count}
+            height={12}
+            accessibilityLabel={t("onboarding.progress", { step: index + 1, count })}
+          />
+        </View>
+      </View>
+      {title ? (
+        <View style={{ gap: theme.space[2], marginTop: theme.space[2] }}>
+          <Text variant="title.1" accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text variant="body" color="text.secondary">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {children}
+    </Screen>
+  );
+}

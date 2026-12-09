@@ -104,5 +104,74 @@
   "streak": {
     "dayCount_one": "{{count}} day",
     "dayCount_other": "{{count}} days"
+  },
+  "companion": {
+    "name": {
+      "error": {
+        "empty": "Give your dove a name.",
+        "tooLong": "That name is a little long. Try a shorter one.",
+        "invalidCharacter": "Use letters, numbers, spaces or emoji."
+      }
+    }
+  },
+  "onboarding": {
+    "back": "Back",
+    "progress": "Step {{step}} of {{count}}",
+    "continue": "Continue",
+    "skip": "Skip",
+    "welcome": {
+      "title": "Bible Wake",
+      "body": "A morning journey with a dove, beyond the horizon. Inspired by Noah's Ark.",
+      "start": "Get started"
+    },
+    "pillars": {
+      "title": "What would you like help with?",
+      "subtitle": "Choose as many as you like. You can change this later.",
+      "wake": {
+        "title": "Wake",
+        "body": "Start the day with Scripture when your alarm rings."
+      },
+      "memorize": {
+        "title": "Memorize",
+        "body": "Hide God's word in your heart, a few words at a time."
+      },
+      "confess": {
+        "title": "Confess",
+        "body": "Speak His promises over your life each day."
+      }
+    },
+    "meetCompanion": {
+      "title": "Meet your dove",
+      "caption": "A young dove hops up onto the rail and looks your way.",
+      "continue": "Say hello"
+    },
+    "nameCompanion": {
+      "title": "Name your dove",
+      "placeholder": "Your dove's name",
+      "label": "Dove's name",
+      "shuffle": "Shuffle",
+      "shuffleHint": "Suggests a name",
+      "changeLater": "You can change this later.",
+      "suggestions": [
+        "Pip",
+        "Olive",
+        "Sky",
+        "Dawn",
+        "Pebble",
+        "Willow",
+        "Hope",
+        "Breeze",
+        "Juniper",
+        "Sunny",
+        "Cove",
+        "Maple"
+      ]
+    },
+    "yourName": {
+      "title": "What should we call you?",
+      "subtitle": "Optional. Your dove's story uses it now and then.",
+      "placeholder": "Your first name",
+      "label": "Your name"
+    }
   }
 }
