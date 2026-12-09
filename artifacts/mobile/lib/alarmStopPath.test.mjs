@@ -126,28 +126,21 @@ test("slide-to-stop: with wake-up checks, the checks run next", () => {
 
 // ── Required slide-to-stop behaviour (known failure in the current app) ─────
 
-test(
-  "slide-to-stop: stops the ringing when alarms are empty after an offline cold start",
-  {
-    todo:
-      "KNOWN FAILURE (Android offline cold start): for a signed-in user " +
-      "AlarmContext loads alarms from Supabase only; offline the fetch fails " +
-      "and `alarms` stays [] (the AsyncStorage alarm cache is not read, and is " +
-      "then overwritten with []). " +
-      "beginChallenge then hits `if (!alarm) return;`, so the slide is ignored, " +
-      "the slider has already faded out, and AlarmService keeps ringing. " +
-      "Fix in G2: stop the native ringing without needing the alarm record " +
-      "(and keep an offline alarm cache).",
-  },
-  () => {
-    const plan = planSlideToStop({ alarmLoaded: false, checksCount: 0 });
+// Fixed in BW-G2-02: was a known failure (Android offline cold start, where
+// AlarmContext's alarms stay [] and the slide was ignored while AlarmService
+// rang on). Stopping now needs only the native ringing state: the slide stops
+// the alarm and goes Home, and the notification's Stop action works with no
+// JS at all (plugins/kotlin/alarm, native alarm contract §4.1).
+test("slide-to-stop: stops the ringing when alarms are empty after an offline cold start", () => {
+  for (const checksCount of [0, 2]) {
+    const plan = planSlideToStop({ alarmLoaded: false, checksCount });
     assert.equal(plan.proceed, true, "the slide must not be ignored");
     assert.equal(plan.stopRingingNow, true, "the ringing must stop");
-  },
-);
+    assert.equal(plan.nextPhase, "home", "with no record there is no recital or check to run");
+  }
+});
 
 test("slide-to-stop: every completed slide either stops the ringing or moves on", () => {
-  // Holds today for every loaded alarm; the unloaded case is the todo above.
   for (const checksCount of [0, 1, 3]) {
     const plan = planSlideToStop({ alarmLoaded: true, checksCount });
     assert.equal(plan.proceed, true);

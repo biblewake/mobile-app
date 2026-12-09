@@ -205,13 +205,22 @@ export default function AlarmRingingScreen() {
       checksCount: checks.length,
     });
     if (!plan.proceed) return;
+    if (plan.nextPhase === "home") {
+      // No alarm record (offline cold start): silence the native alarm and
+      // leave. Nothing here needs the record (native alarm contract §4.1).
+      setSlid(true);
+      await handleDismiss();
+      return;
+    }
+    // Silencing never waits for an unlock (contract §4.6): stop first; the
+    // unlock only guards the checks and the recital that follow.
+    if (plan.stopRingingNow) await stopAlarm();
     if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) {
       thumbX.setValue(0);
       trackOpacity.setValue(1);
       return;
     }
     setSlid(true);
-    if (plan.stopRingingNow) await stopAlarm();
     setPhase(plan.nextPhase);
   };
 
