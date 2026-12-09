@@ -164,9 +164,14 @@ function main(argv) {
     report(casesFor(a), results);
   } else if (flag === "--psql") {
     const cases = casesFor("all");
-    const args = ["-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", paritySql(cases)];
+    // The query goes in on stdin: as one argument it is larger than Linux allows (E2BIG).
+    const args = ["-X", "-At", "-v", "ON_ERROR_STOP=1", "-f", "-"];
     if (process.env.DATABASE_URL) args.unshift(process.env.DATABASE_URL);
-    const out = execFileSync("psql", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const out = execFileSync("psql", args, {
+      input: paritySql(cases),
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
     report(cases, JSON.parse(out));
   } else {
     console.error("usage: streak-parity.mjs --psql | --sql [named|all] | --compare [named|all] <result.json>");
