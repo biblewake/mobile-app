@@ -22,6 +22,7 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import { Alarm } from "@/context/AlarmContext";
+import { alarmBridgeKind, legacyAlarmToSpec, nativeAlarm } from "@/features/alarm";
 import {
   canScheduleAndroidExactAlarms,
   cancelNativeAndroidAlarm,
@@ -138,6 +139,16 @@ export async function scheduleAlarmNotifications(alarm: Alarm): Promise<void> {
       exactAlarmCapable: await canScheduleAndroidExactAlarms(),
       notificationsGranted: permission.status === "granted",
     });
+    // Builds with the contract engine (BW-G2-02): native plans, rings,
+    // snoozes, stops and reconciles; JS only hands it the definition.
+    if ((await alarmBridgeKind()) === "android-contract") {
+      const result = await nativeAlarm.schedule(legacyAlarmToSpec(alarm));
+      if (result.status === "rejected") {
+        throw new Error(`Android could not schedule this alarm (${result.reason}).`);
+      }
+      return;
+    }
+    // Builds from before the contract engine.
     await cancelNativeAndroidAlarm(alarm.id);
     if (!alarm.enabled) return;
     const hour24 = to24Hour(alarm.hour, alarm.isPM);
