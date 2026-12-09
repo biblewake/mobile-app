@@ -60,6 +60,7 @@
   },
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.13.5",
+    "@rive-app/react-native": "0.5.20",
     "@supabase/supabase-js": "^2.106.2",
     "expo-alarm-kit": "^0.1.11",
     "expo-apple-authentication": "~57.0.2",
@@ -85,6 +86,7 @@
     "lottie-react-native": "^7.3.8",
     "mixpanel-react-native": "^3.6.0",
     "react-i18next": "^18.0.3",
+    "react-native-nitro-modules": "0.37.2",
     "react-native-purchases": "^10.6.0",
     "react-native-purchases-ui": "10.6.0",
     "react-native-view-shot": "5.1.0",
