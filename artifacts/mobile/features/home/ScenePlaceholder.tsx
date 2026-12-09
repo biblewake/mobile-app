@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { Text, useTheme } from "@/components/ui";
 
@@ -20,16 +20,28 @@ const SCENE = {
 } as const;
 
 /**
+ * Home's scene slot (DESIGN_DIRECTION §4.1: the top ~40% of the screen). The
+ * first item on Home, inside the screen padding, rounded `radius.xl` with a
+ * 2 pt `border.subtle` outline. A4's `<CompanionScene>` (BW-G2-06) replaces
+ * the placeholder in this slot and keeps its size.
+ */
+export function useHomeSceneHeight(): number {
+  const { height } = useWindowDimensions();
+  return Math.round(Math.min(380, Math.max(240, height * 0.4)));
+}
+
+/**
  * The Home scene's placeholder: sky, a low horizon with dawn light, calm sea
  * and the deck rail, with the narrator caption at the bottom. No dove yet:
  * the companion view replaces the empty rail.
  */
 export function ScenePlaceholder({ caption }: { caption: string }) {
   const theme = useTheme();
+  const height = useHomeSceneHeight();
   return (
     <View
       testID="home-scene"
-      style={[styles.scene, { borderRadius: theme.radius.xl, borderColor: theme.colors["border.subtle"] }]}
+      style={[styles.scene, { height, borderRadius: theme.radius.xl, borderColor: theme.colors["border.subtle"] }]}
       accessible
       accessibilityLabel={caption}
     >
@@ -62,7 +74,6 @@ export function ScenePlaceholder({ caption }: { caption: string }) {
 
 const styles = StyleSheet.create({
   scene: {
-    height: 260,
     overflow: "hidden",
     borderWidth: 2,
   },
