@@ -11,94 +11,100 @@
 // `todo` option so the test becomes a hard requirement.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  resolveGateRedirect,
-  shouldShowGateOverlay,
-} from "./accessGate.ts";
+import { resolveRootLayer } from "./contracts/navigation.ts";
+import { accessStateFor, planRootGate } from "./rootGate.ts";
 import { planSlideToStop } from "./alarmStopPath.ts";
 
+// The legacy access decisions (resolveAccessDestination) and routes.
 const DESTINATIONS = ["loading", "onboarding", "paywall", "tabs"];
 const ROUTES = ["(tabs)", "onboarding", "paywall", "alarm-ringing", undefined];
 
-function gate(accessDestination, currentRoute, devSkipGates = false) {
-  return { devSkipGates, accessDestination, currentRoute };
+/**
+ * The root layout's plan (app/_layout.tsx), rewritten in BW-G2-03 on the
+ * navigation contract's resolveRootLayer. `alarmFlow` is the alarm session
+ * store: the ringing screen registers it when it mounts, so "alarm-ringing is
+ * on screen" means a flow of at least `ringing`.
+ */
+function plan(accessDestination, currentRoute, { devSkipGates = false, alarmFlow } = {}) {
+  const flow = alarmFlow ?? (currentRoute === "alarm-ringing" ? "ringing" : "none");
+  const decision = resolveRootLayer({ alarmFlow: flow, access: accessStateFor(accessDestination, devSkipGates) });
+  return planRootGate({ decision, currentRoute });
 }
 
-// ── Current gate behaviour (guards the extraction from app/_layout.tsx) ─────
+// ── Gate behaviour for ordinary screens (unchanged by the rewrite) ──────────
 
 test("gate: development builds skip gates but never leave the ringing screen", () => {
   for (const destination of DESTINATIONS) {
-    assert.equal(resolveGateRedirect(gate(destination, "alarm-ringing", true)), null);
-    assert.equal(resolveGateRedirect(gate(destination, "(tabs)", true)), null);
-    assert.equal(resolveGateRedirect(gate(destination, "onboarding", true)), "/(tabs)");
-    assert.equal(shouldShowGateOverlay(gate(destination, "alarm-ringing", true)), false);
+    const dev = { devSkipGates: true };
+    assert.equal(plan(destination, "alarm-ringing", dev).redirect, null);
+    assert.equal(plan(destination, "(tabs)", dev).redirect, null);
+    assert.equal(plan(destination, "onboarding", dev).redirect, "/(tabs)");
+    assert.equal(plan(destination, "alarm-ringing", dev).overlay, "none");
   }
 });
 
 test("gate: release builds route normal screens as before", () => {
-  assert.equal(resolveGateRedirect(gate("loading", "(tabs)")), null);
-  assert.equal(resolveGateRedirect(gate("onboarding", "(tabs)")), "/onboarding");
-  assert.equal(resolveGateRedirect(gate("onboarding", "onboarding")), null);
-  assert.equal(resolveGateRedirect(gate("tabs", "paywall")), "/(tabs)");
-  assert.equal(resolveGateRedirect(gate("tabs", "onboarding")), "/(tabs)");
-  assert.equal(resolveGateRedirect(gate("tabs", "(tabs)")), null);
-  assert.equal(resolveGateRedirect(gate("paywall", "(tabs)")), "/paywall");
-  assert.equal(resolveGateRedirect(gate("paywall", "paywall")), null);
-  assert.equal(shouldShowGateOverlay(gate("loading", "(tabs)")), true);
-  assert.equal(shouldShowGateOverlay(gate("paywall", "(tabs)")), true);
-  assert.equal(shouldShowGateOverlay(gate("paywall", "paywall")), false);
-  assert.equal(shouldShowGateOverlay(gate("tabs", "(tabs)")), false);
+  assert.equal(plan("loading", "(tabs)").redirect, null);
+  assert.equal(plan("onboarding", "(tabs)").redirect, "/onboarding");
+  assert.equal(plan("onboarding", "onboarding").redirect, null);
+  assert.equal(plan("tabs", "paywall").redirect, "/(tabs)");
+  assert.equal(plan("tabs", "onboarding").redirect, "/(tabs)");
+  assert.equal(plan("tabs", "(tabs)").redirect, null);
+  assert.equal(plan("paywall", "(tabs)").redirect, "/paywall");
+  assert.equal(plan("paywall", "paywall").redirect, null);
+  assert.equal(plan("loading", "(tabs)").overlay, "loading");
+  assert.equal(plan("paywall", "(tabs)").overlay, "cover");
+  assert.equal(plan("paywall", "paywall").overlay, "none");
+  assert.equal(plan("tabs", "(tabs)").overlay, "none");
 });
 
 test("gate: an entitled user is never moved off the ringing screen", () => {
-  assert.equal(resolveGateRedirect(gate("tabs", "alarm-ringing")), null);
-  assert.equal(resolveGateRedirect(gate("loading", "alarm-ringing")), null);
+  assert.equal(plan("tabs", "alarm-ringing").redirect, null);
+  assert.equal(plan("loading", "alarm-ringing").redirect, null);
 });
 
-// ── Required gate behaviour (known failures in the current app) ─────────────
+// ── Required gate behaviour (fixed in G2 by the resolveRootLayer root) ──────
 
-test(
-  "gate: never redirects away from alarm-ringing, whatever the access state",
-  {
-    todo:
-      "KNOWN FAILURE (Android paywall trap): release builds call " +
-      "router.replace('/paywall') when access resolves to 'paywall' (expired " +
-      "subscription or trial, RevenueCat failure) and router.replace('/onboarding') " +
-      "when it resolves to 'onboarding' (signed out), even while alarm-ringing is " +
-      "on screen. The ringing screen is replaced and AlarmService keeps ringing. " +
-      "Fix in G2: exempt alarm-ringing in resolveGateRedirect.",
-  },
-  () => {
-    for (const destination of DESTINATIONS) {
-      assert.equal(
-        resolveGateRedirect(gate(destination, "alarm-ringing")),
-        null,
-        `access '${destination}' must not redirect away from alarm-ringing`,
-      );
+test("gate: never redirects away from alarm-ringing, whatever the access state", () => {
+  // Was the Android paywall trap: release builds replaced the ringing screen
+  // with /paywall or /onboarding while AlarmService kept ringing.
+  for (const destination of DESTINATIONS) {
+    for (const alarmFlow of ["ringing", "afterStop"]) {
+      for (const route of ROUTES) {
+        assert.equal(
+          plan(destination, route, { alarmFlow }).redirect,
+          null,
+          `access '${destination}' must not redirect while the alarm flow is '${alarmFlow}' (route ${route})`,
+        );
+      }
     }
-  },
-);
+    // Even before the session reaches the store, the ringing screen is not moved.
+    assert.equal(plan(destination, "alarm-ringing", { alarmFlow: "none" }).redirect, null);
+  }
+});
 
-test(
-  "gate: never draws the loading or paywall overlay over alarm-ringing",
-  {
-    todo:
-      "KNOWN FAILURE: the full-screen gate overlay in app/_layout.tsx is drawn " +
-      "whenever access is 'loading' (for example RevenueCat or the trial check " +
-      "waiting on a network that is not there) or 'paywall', on top of whatever " +
-      "screen is mounted, so it covers the slide-to-stop control. Fix in G2: " +
-      "skip the overlay while alarm-ringing is on screen.",
-  },
-  () => {
-    for (const destination of DESTINATIONS) {
-      assert.equal(
-        shouldShowGateOverlay(gate(destination, "alarm-ringing")),
-        false,
-        `access '${destination}' must not cover alarm-ringing`,
-      );
+test("gate: never draws the loading or paywall overlay over alarm-ringing", () => {
+  for (const destination of DESTINATIONS) {
+    for (const alarmFlow of ["ringing", "afterStop"]) {
+      for (const route of ROUTES) {
+        assert.equal(
+          plan(destination, route, { alarmFlow }).overlay,
+          "none",
+          `access '${destination}' must not cover the alarm (flow '${alarmFlow}', route ${route})`,
+        );
+      }
     }
-  },
-);
+    assert.equal(plan(destination, "alarm-ringing", { alarmFlow: "none" }).overlay, "none");
+  }
+});
+
+test("gate: a ringing alarm off its screen is opened above every gate", () => {
+  for (const destination of DESTINATIONS) {
+    for (const route of ["(tabs)", "onboarding", "paywall", undefined]) {
+      assert.equal(plan(destination, route, { alarmFlow: "ringing" }).showAlarm, true);
+    }
+  }
+});
 
 // ── Current slide-to-stop behaviour ─────────────────────────────────────────
 
