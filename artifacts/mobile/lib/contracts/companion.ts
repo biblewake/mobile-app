@@ -1,4 +1,4 @@
-// Companion / Rive state contract, version 2.0.1 (draft). Ticket BW-G1-06, owner A4.
+// Companion / Rive state contract, version 2.0.2 (draft). Ticket BW-G1-06, owner A4.
 // Human-readable contract: docs/contracts/companion-rive.md. Keep the two in step.
 // Version 1.0.0 was the lamb contract (BW-G1-04, lamb.ts); D-017 replaced the
 // lamb with a dove and made the contract species-neutral.
@@ -19,7 +19,7 @@
 
 import type { ActivitySessionId, UserId } from "./ids";
 
-export const COMPANION_CONTRACT_VERSION = "2.0.1";
+export const COMPANION_CONTRACT_VERSION = "2.0.2";
 export const COMPANION_CONTRACT_STATUS = "draft";
 
 // ── Species (configuration) ──────────────────────────────────────────────────
@@ -211,9 +211,10 @@ export const COMPANION_PERSISTENT_STATE_RULES: readonly {
 ];
 
 /**
- * What each input trigger plays. Higher priority interrupts a lower or equal
- * one-shot that is playing; a lower-priority trigger fired during a one-shot is
- * dropped (never queued). While activity is "away", every trigger except those
+ * What each input trigger plays. Higher priority interrupts a lower one-shot
+ * that is playing; a lower-priority trigger fired during a one-shot is dropped
+ * (never queued). Re-firing the trigger of the one-shot already playing is
+ * ignored (Rive has no self-transitions), so it does not restart. While activity is "away", every trigger except those
  * in COMPANION_TRIGGERS_ALLOWED_WHILE_AWAY is ignored: to bring the companion
  * home, set activity first, then fire returnHome.
  */
