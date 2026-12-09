@@ -74,7 +74,7 @@ const companionFallback = (state: string): ImageAsset => ({
   file: `assets/rive/fallback/dove-${state}.png`,
   fallbackColorRole: null,
   release: "R1",
-  placeholder: true,
+  placeholder: false,
 });
 
 /**
@@ -98,7 +98,7 @@ export const ASSET_REGISTRY = {
       away: null,
     },
     release: "R1",
-    placeholder: true,
+    placeholder: false,
   },
   "companion.dove.fallback.idle": companionFallback("idle"),
   "companion.dove.fallback.sleepy": companionFallback("sleepy"),

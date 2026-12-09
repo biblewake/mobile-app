@@ -95,6 +95,6 @@ One deviation from the reference model: Rive has no self-transitions, so re-firi
 
 ## Open
 
-- `isPlaceholder` stays `true` in `companion.ts` and `assets.ts` until the founder approves this look.
+- The founder approved the dove's look (D-022), so `isPlaceholder` is `false` for the dove. The Ark scene layers stay `placeholder: true` until the founder approves them.
 - Growth stages 1–3 (P1): `growthStage` is in the view model, but stage 0 is the only body for now.
 - Props (olive leaf, keepsakes) and accessories (P1) need attachment points on `Head` and `Body` when they're added.

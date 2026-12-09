@@ -383,8 +383,8 @@ export const COMPANION_EVENT_TABLE: Readonly<Record<CompanionAppEvent, Companion
 // ── Placeholder and fallback assets (D-004) ──────────────────────────────────
 
 export const COMPANION_ASSET = {
-  /** True until the founder-approved .riv replaces the placeholder at the same path. */
-  isPlaceholder: true,
+  /** False since D-022: the founder approved the rigged dove (dove.riv and its fallbacks). */
+  isPlaceholder: false,
   /**
    * Static images shown when Rive cannot render (load error, Expo Go, web
    * before the canvas runtime is set up). One per persistent state, except
