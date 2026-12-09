@@ -1,4 +1,4 @@
-// Flight and story contract, version 1.1.0 (draft). Ticket BW-G1-07, owners A4 + A1.
+// Flight and story contract, version 1.1.1 (draft). Ticket BW-G1-07, owners A4 + A1.
 // Human-readable contract: docs/contracts/flight.md. Keep the two in step.
 //
 // "Flight" is the display term (D-017). Internal identifiers keep "adventure":
@@ -12,7 +12,7 @@
 import type { ActivitySessionId } from "./ids";
 import type { CompanionGrowthStage } from "./companion";
 
-export const FLIGHT_CONTRACT_VERSION = "1.1.0";
+export const FLIGHT_CONTRACT_VERSION = "1.1.1";
 export const FLIGHT_CONTRACT_STATUS = "draft";
 
 /** ISO 8601 instant in UTC with milliseconds (the settlement contract's UtcInstant). */

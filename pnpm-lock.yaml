@@ -342,6 +342,9 @@ importers:
       '@react-native-async-storage/async-storage':
         specifier: 2.2.0
         version: 2.2.0(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))
+      '@rive-app/canvas':
+        specifier: 2.58.0
+        version: 2.58.0
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.100.9(react@19.2.3)
@@ -2309,6 +2312,9 @@ packages:
 
   '@revenuecat/purchases-typescript-internal@18.28.0':
     resolution: {integrity: sha512-VPbRlXsPuJaG99EcoJlE1fZNxJqj2yE9+ywX24JEUNAfA+Y1CHCsGu4DlEK/ngl5a2wwXkEY18tE9sdSxnvm5Q==}
+
+  '@rive-app/canvas@2.58.0':
+    resolution: {integrity: sha512-T7f9wmabithGOPwLT613dKpCPh7P/VM20WITMgXenOrBWF9nfYhGXGWlABDiyh59oGkkIkdVX57YINclv1sj7Q==}
 
   '@rolldown/pluginutils@1.0.0-rc.3':
     resolution: {integrity: sha512-eybk3TjzzzV97Dlj5c+XrBFW57eTNhzod66y9HrBlzJ6NsCrWCp/2kaPS3K9wJmurBC0Tdw4yPjXKZqlznim3Q==}
@@ -8927,6 +8933,8 @@ snapshots:
   '@revenuecat/purchases-js@1.49.1': {}
 
   '@revenuecat/purchases-typescript-internal@18.28.0': {}
+
+  '@rive-app/canvas@2.58.0': {}
 
   '@rolldown/pluginutils@1.0.0-rc.3': {}
 
