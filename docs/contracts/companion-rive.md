@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 2.0.1 |
+| **Version** | 2.0.2 |
 | **Status** | draft |
 | **Ticket** | BW-G1-06 (was BW-G1-04, the lamb contract) |
 | **Owner** | A4 Companion |
@@ -137,14 +137,14 @@ The `.riv` file must behave like this (the test file has a reference model of ex
    | 6 | otherwise | `idle` |
 
 2. **One-shots.** Firing a trigger plays its one-shot state, then returns to the persistent state for the *current* values and fires `reactionDone` (and `arrivalDone` after `arriving`).
-3. **Priority.** A trigger with a higher priority interrupts a one-shot that is playing. A trigger with lower priority fired during a one-shot is **dropped, not queued**.
+3. **Priority.** A trigger with a higher priority interrupts a one-shot that is playing. A trigger with lower priority fired during a one-shot is **dropped, not queued**. Re-firing the trigger of the one-shot that is already playing is also ignored: Rive has no self-transitions, so it does not restart (the visible state is the same as the reference model's).
 4. **Away.** While `activity = away`, every trigger is ignored **except `takeOff`** (`COMPANION_TRIGGERS_ALLOWED_WHILE_AWAY`). A flight starts by setting `activity = away` and then firing `takeOff`: the dove takes off, glides out, and the machine settles in `away`. To bring it home, the app sets `activity` first, then fires `returnHome` (the landing).
 5. **Growth stage and reduced motion never change which state is chosen.** `growthStage` selects the body design for every state (a skin layer). `reducedMotion = true` makes every state a still pose; a one-shot holds its pose for `COMPANION_REDUCED_MOTION_HOLD_MS` (800 ms), then returns. No hops, flutters, spins, particles or parallax; `takingOff` and `returning` become a short fade out and in.
 6. **No pointer listeners in the file.** A tap on the companion is handled by React Native (so accessibility actions work the same way) and sent as an app event.
 
 ### 3.7 Motions
 
-Motions are the animation timelines inside the `.riv` (`COMPANION_MOTIONS`). They come from the founder's addendum: its core set (idle/breathe, blink, look/greet, celebrate, flap/glide, takeoff, land, sleep) plus perch, preen and curious, which fit the Release 1 loop. The app never plays a motion; it writes properties and fires triggers, and the state machine plays the motions. The names are here so the artist, A4 and A5 agree, and so the G2 schema check can find them. A placeholder may use one timeline for several motions ("the initial set can combine motions").
+Motions are the animation timelines inside the `.riv` (`COMPANION_MOTIONS`). They come from the founder's addendum: its core set (idle/breathe, blink, look/greet, celebrate, flap/glide, takeoff, land, sleep) plus perch, preen and curious, which fit the Release 1 loop. The app never plays a motion; it writes properties and fires triggers, and the state machine plays the motions. The names are here so the artist, A4 and A5 agree, and so the G2 schema check can find them. A placeholder may use one timeline for several motions ("the initial set can combine motions"). The Release 1 file does that throughout: each state has one timeline that combines its motions (timeline and node names are not exported to the runtime, so the schema check verifies behaviour, not motion names). Two helpers sit beside the contract's states: a routing state `Settle` that picks the persistent state after a one-shot, and a second layer `ReducedMotion` that holds the still poses.
 
 | State | Motions |
 |---|---|
@@ -322,6 +322,7 @@ Names are **not unique** and are **not filtered** in Release 1: only the user se
 
 | Version | Date | Change |
 |---|---|---|
+| 2.0.2 | 2026-12-09 | The Release 1 `dove.riv` (BW-G2-04). Re-firing the playing one-shot's trigger is ignored (§3.6 rule 3), and each state's motions are combined in one timeline (§3.7). The CI check `lib/contracts/companion-riv.test.mjs` loads the file with the Rive web runtime and verifies the names, the defaults and the §3.6 rules. The founder approved the look (D-022), so `COMPANION_ASSET.isPlaceholder` is now `false` (§9 step 7). No interface change. |
 | 2.0.1 | 2026-12-08 | Arrival aligned with design direction v2 §4.2: the dove hops up onto the Ark's rail from below the frame (`arriving` motions `flap`, `land`, `look`; no glide in from the horizon). Open question 7 answered: the founder's Rive plan is paid. No interface change. |
 | 2.0.0 | 2026-12-08 | **The dove replaces the lamb (D-017); the contract becomes species-neutral** (BW-G1-06). Renamed from `lamb-rive.md` / `lamb.ts`: every `Lamb*` / `LAMB_*` identifier is now `Companion*` / `COMPANION_*`; Rive names are `Companion`, `CompanionMachine`, `CompanionVM`, `CompanionActivity`, `CompanionTimeOfDay`; the file is `assets/rive/dove.riv`; fallbacks are `dove-<state>.png`; name error keys are `companion.name.error.*`; app events `lamb_meet_shown`, `lamb_named`, `lamb_tapped` became `companion_meet_shown`, `companion_name_saved`, `companion_tapped`. Added `COMPANION_SPECIES` (`dove`). The 13 states keep their ids, mapped to the dove (`away` = flying, `returning` = landing, `arriving` = arrival aboard the Ark). Added the `ready` activity and state, the `takingOff` and `curious` one-shots with the `takeOff` and `lookAround` triggers, `takeOff` as the one trigger allowed while away, and the motion list (§3.7). A tap now plays `curious`. Open questions 1 and 2 answered by the founder's addendum (arrival aboard the Ark, neutral pronouns), question 11 by D-018 (who draws the art); the dove does not talk, so words appear as narrator captions (design direction v2). |
 | 1.0.0 | 2026-12-08 | First draft as the lamb contract (BW-G1-04). Aligned with the merged IDs contract: `UserId` and `ActivitySessionId` types, `LambSettlementReaction`, no IDs in URLs or logs; a name chosen before sign-in waits on the device as `pending` (no anonymous identity assumed). |

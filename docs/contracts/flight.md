@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.1.0 |
+| **Version** | 1.1.1 |
 | **Status** | draft |
 | **Ticket** | BW-G1-07 |
 | **Owners** | A4 Companion (story, templates, assets); A1 Backend (tables, `settle_adventure_step`) |
@@ -219,6 +219,7 @@ Code refers to art **only by asset id**. Each id maps to bundled paths, a releas
 | `companion.dove.fallback.<state>` | image | R1 | `assets/rive/fallback/dove-<state>.png` for `idle`, `sleepy`, `sleeping`, `listening` and `ready` |
 | `scene.ark` | scene | R1 | The Ark deck with the temporary nest: layers `sky`, `sea`, `far`, `mid`, `near` in `assets/scenes/ark/` |
 | `scene.ark.fallback` | image | R1 | A flattened Ark scene; falls back to the colour `bg.info` |
+| `scene.ark.nest` | image | R1 | The temporary nest (a coil of rope and straw by the rail), drawn on its own above the `near` plate; draws nothing if missing |
 | `icon.keepsake.feather`, `icon.keepsake.sky-sketch` | image | R1 | The Ark keepsakes (addendum: feather, sky sketch); fall back to `bg.sunken` |
 | `scene.ark.land_in_view`, `scene.first_shore`, `scene.olive_grove`, `scene.nest` (+ `.fallback`) | scene / image | P1 | Reserved now, so content can name them |
 
@@ -359,5 +360,6 @@ create policy "Read flight rules"      on public.flight_rules     for select to 
 
 | Version | Date | Change |
 |---|---|---|
+| 1.1.1 | 2026-12-09 | BW-G2-04: the Ark deck layers are built from the founder's art, and the registry adds `scene.ark.nest`, the temporary nest on its own layer (design direction v2 §8.9). Registry version 1.1.0. |
 | 1.1.0 | 2026-12-08 | D-018 and D-019: Release 1 is the Ark, the intro flight and daily standard flights from the Ark; templates carry a `release` (`storyTemplateFitsRelease`: no traits in Release 1); `FLIGHT_KIND_RELEASE`; the fixture adds 3 placeholder Ark stories (draft, i18n keys only) and `keepsake.sky-sketch`; the registry adds its icon and notes that sound is P1. |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-07): regions, milestones and the unlock policy, flight states and rules, story templates with reservation and retirement, P1-ready personality, the asset registry, the Release 1 fixture, the additive settlement and event changes, and draft SQL. |

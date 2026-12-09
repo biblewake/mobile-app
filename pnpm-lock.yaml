@@ -235,7 +235,7 @@ importers:
         version: 0.13.5(react@19.2.3)
       '@rive-app/react-native':
         specifier: 0.5.20
-        version: 0.5.20(react-native-nitro-modules@0.37.2(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))(react@19.2.3)
+        version: 0.5.20(@rive-app/canvas@2.58.0)(react-native-nitro-modules@0.37.2(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))(react@19.2.3)
       '@supabase/supabase-js':
         specifier: ^2.106.2
         version: 2.106.2
@@ -348,6 +348,9 @@ importers:
       '@react-native-async-storage/async-storage':
         specifier: 2.2.0
         version: 2.2.0(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))
+      '@rive-app/canvas':
+        specifier: 2.58.0
+        version: 2.58.0
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.100.9(react@19.2.3)
@@ -2315,6 +2318,9 @@ packages:
 
   '@revenuecat/purchases-typescript-internal@18.28.0':
     resolution: {integrity: sha512-VPbRlXsPuJaG99EcoJlE1fZNxJqj2yE9+ywX24JEUNAfA+Y1CHCsGu4DlEK/ngl5a2wwXkEY18tE9sdSxnvm5Q==}
+
+  '@rive-app/canvas@2.58.0':
+    resolution: {integrity: sha512-T7f9wmabithGOPwLT613dKpCPh7P/VM20WITMgXenOrBWF9nfYhGXGWlABDiyh59oGkkIkdVX57YINclv1sj7Q==}
 
   '@rive-app/react-native@0.5.20':
     resolution: {integrity: sha512-5Jkjzt5NrM+o9vxzeQ3+4oZCsNart6DbIeKy9tcuJbNbkLh0dGFurwt3UMroH38GEXB7g8336fqtoAtOwLMkIQ==}
@@ -8955,11 +8961,15 @@ snapshots:
 
   '@revenuecat/purchases-typescript-internal@18.28.0': {}
 
-  '@rive-app/react-native@0.5.20(react-native-nitro-modules@0.37.2(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))(react@19.2.3)':
+  '@rive-app/canvas@2.58.0': {}
+
+  '@rive-app/react-native@0.5.20(@rive-app/canvas@2.58.0)(react-native-nitro-modules@0.37.2(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))(react@19.2.3)':
     dependencies:
       react: 19.2.3
       react-native: 0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3)
       react-native-nitro-modules: 0.37.2(react-native@0.86.3(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.2.3))(react@19.2.3)
+    optionalDependencies:
+      '@rive-app/canvas': 2.58.0
 
   '@rolldown/pluginutils@1.0.0-rc.3': {}
 
