@@ -254,3 +254,13 @@ test("onboarding: first value before tomorrow, then the alarm offer (design dire
     assert.equal(spec.deepLink, false, id);
   }
 });
+
+test("adventure.return takes no param: run ids stay out of URLs (1.3.0, flight contract Q6)", () => {
+  const spec = screenById("adventure.return");
+  assert.equal(spec.path, "/adventure");
+  assert.deepEqual(spec.params, {});
+  assert.equal(buildDeepLink("adventure.return"), "biblewake://adventure");
+  assert.deepEqual(parseDeepLink("biblewake://adventure"), { ok: true, screen: "adventure.return", params: {} });
+  // The 1.2.0 slug form is no longer a route and lands on Home.
+  assert.equal(parseDeepLink("biblewake://adventure/along-the-shore").ok, false);
+});

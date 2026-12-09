@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.2.0 |
+| **Version** | 1.3.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -66,7 +66,7 @@ Four tabs, labelled with words and icons; labels come from i18n keys (DESIGN_DIR
 | activity | `activity.confession` | `/confession/:confession` | confession slug *(placeholder)* | full-screen modal | yes |
 | activity | `activity.results` | `/results` | none: reads the settled session from the activity store (session ids stay out of URLs, ids.md) | push | no |
 | activity | `streak.today` | `/streak` | — | sheet | yes |
-| activity | `adventure.return` | `/adventure/:adventure` | adventure slug *(placeholder, A4)* | full-screen modal | yes |
+| activity | `adventure.return` | `/adventure` | none: reads the current `ready` run from the flight store (run ids stay out of URLs, flight contract Q6) | full-screen modal | yes |
 | tabs | `learn.unit` | `/learn/:pathway/:unit` | pathway and unit slugs | push | yes |
 | tabs | `alarms.new` | `/alarms/new` | — | sheet | yes |
 | tabs | `alarms.edit` | `/alarms/:alarmId` | alarm UUID | sheet | yes |
@@ -120,7 +120,7 @@ app/
     confession/[confession].tsx
     results.tsx
     streak.tsx
-    adventure/[adventure].tsx
+    adventure.tsx
   (tabs)/
     _layout.tsx               four tabs (§3.1)
     index.tsx                 Home
@@ -193,7 +193,7 @@ test fails if they ever differ from `ids.ts`.
 | `pathwaySlug` | lower-case words and hyphens, ≤ 64 | `rooted-in-the-word` | pathway |
 | `unitSlug` | `unit-NN` | `unit-01` | unit |
 | `passageSlug` | USFM book, chapter, verse(s) | `jhn-3-16`, `lam-3-22-23` | passage |
-| `contentSlug` | lower-case words and hyphens, ≤ 64 | `no-condemnation` | confession, adventure *(placeholders)* |
+| `contentSlug` | lower-case words and hyphens, ≤ 64 | `no-condemnation` | confession *(placeholder)* |
 | `occurrenceKind` | `scheduled` or `test` | `test` | ringing screen |
 
 **Examples.**
@@ -306,7 +306,7 @@ And by review in G2:
 | # | Question | Recommended default |
 |---|---|---|
 | 1 | Should contracts be allowed to import values (not just types) from `ids.ts`? That needs `allowImportingTsExtensions` in `tsconfig.json`. | No for now: keep the copied patterns plus the equality test. Revisit if more contracts need the same patterns. |
-| 2 | Confession and adventure ids are not in the IDs contract 1.0.0 or the companion contract. | A generic `contentSlug` until A1 (confessions) and A4 (adventures) define them. |
+| 2 | Confession and adventure ids are not in the IDs contract 1.0.0 or the companion contract. | A generic `contentSlug` until A1 (confessions) defines them. **Adventures answered in 1.3.0:** `adventure.return` takes no param (flight contract Q6). |
 | 3 | Should `alarm.recital` be in the alarm layer (above gates), or only `alarm.ringing`? | In the alarm layer: covering a recital in progress loses the user's work, and the user can always leave it. Rule 2 only requires `alarm.ringing`. |
 | 4 | `app.json` `associatedDomains` still points at the legacy Supabase project. | Remove it in G2 unless the auth callback needs universal links; use the custom scheme. |
 | 5 | Should links to gated screens open after onboarding, or be dropped? | Open after the gate (one pending link). Dropping them breaks notification taps on a first launch. |
@@ -316,6 +316,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3.0 | 2026-12-09 | `adventure.return` takes no param (flight contract question 6): `/adventure`, file `(activity)/adventure.tsx`. Run ids are runtime UUIDs and stay out of URLs; the return screen reads the current `ready` run from the flight store. A link to `/adventure/<slug>` from 1.2.0 is now an unknown path and opens Home. |
 | 1.2.0 | 2026-12-08 | Onboarding follows design direction v2 §4.2 (BW-G1-07): `ONBOARDING_STEPS` in order, with meet and name the companion first, and the alarm and its permission offered after the first discovery. New gate steps `firstLesson`, `firstConfession`, `results` and `introFlight` reuse the activity screens' components. `starterPlan` is removed (not in v2). |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no behaviour change: `onboarding.meetLamb` / `nameLamb` → `onboarding.meetCompanion` / `nameCompanion` (steps `meet-companion`, `name-companion`); `me.lamb` → `me.companion` (`/me/companion`); `tabs.pasture` → `tabs.home` (title key `nav.tabs.home`, still the fallback screen). The label "Home" is D-018 (open question 6). |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-03). |

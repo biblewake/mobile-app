@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "1.2.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "1.3.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -317,10 +317,12 @@ export const SCREENS: readonly ScreenSpec[] = [
   {
     id: "adventure.return",
     layer: "activity",
-    file: "(activity)/adventure/[adventure].tsx",
-    path: "/adventure/:adventure",
-    // PLACEHOLDER: adventure ids belong to A4's contract (BW-G1-04).
-    params: { adventure: { kind: "contentSlug", required: true } },
+    file: "(activity)/adventure.tsx",
+    path: "/adventure",
+    // No param (flight contract question 6): run ids are runtime UUIDs and
+    // stay out of URLs. The screen reads the current `ready` run from the
+    // flight store, like `activity.results` reads its session.
+    params: NO_PARAMS,
     presentation: "fullScreenModal",
     deepLink: true,
     titleKey: "nav.adventure.return",
