@@ -4,7 +4,11 @@
  * The pnpm patch (patches/expo-alarm-kit@0.1.11.patch) handles pod installation:
  *  - expo-module.config.json: adds podspecPath so use_expo_modules! finds the pod
  *  - ios/ExpoAlarmKit.podspec: lowers minimum 26.1→26.0, adds s.frameworks='AlarmKit'
- *  - ios/ExpoAlarmKitModule.swift: fixes AlarmPresentation.Alert stopButton compile error
+ *  - ios/ExpoAlarmKitModule.swift: fixes AlarmPresentation.Alert stopButton compile error,
+ *    and (BW-G2-02) adds what features/alarm/iosBridge.ts needs: alerting state
+ *    (getAlarmStates, onAlarmUpdates), stopAlarm, countdownAlarm (snooze), an
+ *    App Group store, stop/snooze taps recorded by the intents, the snooze
+ *    button when the alarm allows it, and an App Group id that survives a cold launch
  *
  * This plugin does NOT add an explicit pod line — that would duplicate the one
  * that use_expo_modules!/autolinking adds from the pnpm store path, causing:

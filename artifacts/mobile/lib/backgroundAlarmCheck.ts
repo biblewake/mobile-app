@@ -29,6 +29,7 @@ import { Platform } from "react-native";
 import { Alarm, ALARM_CACHE_KEY } from "@/context/AlarmContext";
 import { scheduleAlarmNotifications } from "./alarmScheduler";
 import { cancelRetiredAlarmKitFollowUps, scheduleAlarmKit } from "./alarmKitScheduler";
+import { alarmBridgeKind, nativeAlarm } from "@/features/alarm";
 
 export const BACKGROUND_ALARM_TASK = "BACKGROUND_ALARM_CHECK";
 
@@ -50,6 +51,13 @@ export async function rescheduleAllAlarms(): Promise<void> {
   // Android: reschedule via expo-notifications (no auth concept).
   //
   if (Platform.OS === "ios") {
+    // Counts stops and snoozes made in AlarmKit's system UI (also while the
+    // app was not running) and re-arms alarms AlarmKit lost (BW-G2-02).
+    if ((await alarmBridgeKind()) === "ios-alarmkit") {
+      await nativeAlarm.reconcile("app-foreground").catch((error) => {
+        console.warn("[BibleWake] Alarm reconcile failed:", error);
+      });
+    }
     await cancelRetiredAlarmKitFollowUps().catch((error) => {
       console.warn("[BibleWake] Could not cancel retired follow-ups:", error);
     });

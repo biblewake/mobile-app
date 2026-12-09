@@ -76,6 +76,7 @@ test("iOS schedules only main alarms and removes queued follow-ups without cance
   const scheduler = loadScheduler("alarmKitScheduler.ts", {
     "@react-native-async-storage/async-storage": store,
     "react-native": { Platform: { OS: "ios" } },
+    "@/features/alarm": { alarmBridgeKind: async () => "unavailable" },
     "expo-alarm-kit": {
       configure: () => true,
       requestAuthorization: async () => "authorized",
@@ -97,6 +98,41 @@ test("iOS schedules only main alarms and removes queued follow-ups without cance
   await scheduler.scheduleAlarmKit({ ...alarm, scheduleType: "one-time" });
   assert.equal(scheduled.length, 1);
   assert.equal(scheduled[0].id, "morning");
+});
+
+test("iOS builds with the patched AlarmKit hand UUID alarms to the NativeAlarmModule", async () => {
+  const specs = [];
+  const direct = [];
+  const id = "3f2b6c1e-8d4a-4f7b-9c2e-1a5d7e9f0b3c";
+  const scheduler = loadScheduler("alarmKitScheduler.ts", {
+    "@react-native-async-storage/async-storage": storage(),
+    "react-native": { Platform: { OS: "ios" } },
+    "@/features/alarm": {
+      alarmBridgeKind: async () => "ios-alarmkit",
+      legacyAlarmToSpec: (a) => ({ alarmId: a.id }),
+      nativeAlarm: {
+        schedule: async (spec) => (specs.push(spec), { status: "scheduled", occurrences: [] }),
+        cancel: async (alarmId) => direct.push(["module-cancel", alarmId]),
+      },
+    },
+    "expo-alarm-kit": {
+      configure: () => true,
+      requestAuthorization: async () => "authorized",
+      getAllAlarms: () => [],
+      cancelAlarm: async (alarmId) => (direct.push(["cancel", alarmId]), true),
+      scheduleRepeatingAlarm: async (input) => (direct.push(["schedule", input.id]), true),
+      scheduleAlarm: async (input) => (direct.push(["schedule", input.id]), true),
+    },
+  });
+  assert.equal(await scheduler.scheduleAlarmKit({ ...alarm, id }), "ok");
+  assert.deepEqual(specs, [{ alarmId: id }]);
+  assert.deepEqual(direct, [["cancel", `${id}_wakeup`]], "only the retired follow-up is touched directly");
+  await scheduler.cancelAlarmKit(id);
+  assert.deepEqual(direct.at(-1), ["module-cancel", id]);
+  // Ids AlarmKit can't use keep the previous path.
+  direct.length = 0;
+  assert.equal(await scheduler.scheduleAlarmKit(alarm), "ok");
+  assert.ok(direct.some(([kind]) => kind === "schedule"));
 });
 
 test("retired Expo notifications are cancelled and dismissed while main notifications remain", async () => {
