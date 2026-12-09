@@ -47,3 +47,46 @@ jobs:
 
       - name: Lint
         run: pnpm --filter @workspace/mobile lint
+
+  database:
+    name: Database checks
+    # Pure SQL from the backend migrations, run in a throwaway Postgres (never a Supabase
+    # project): the streak engine must match computeStreak (streak rules contract).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install the Postgres client if missing
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+
+      - name: Load the streak engine (migration 014)
+        run: psql -X -v ON_ERROR_STOP=1 -f artifacts/mobile/supabase/migrations/014_streak_engine.sql
+
+      - name: Streak parity with computeStreak
+        run: node artifacts/mobile/supabase/tests/streak-parity.mjs --psql
