@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.2.0 |
+| Version | 1.3.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
@@ -87,7 +87,8 @@ type SettlementResponse =
       balances: { xpTotal; level; energy; energyCap };   // current
       streak: StreakState;                               // current
       companion: { activeDaysTotal; growthStage };       // for the companion contract
-      settledAtUtc }
+      settledAtUtc;
+      serverNowUtc }                                     // 1.3.0: the server clock now
   | { status: "rejected"; activitySessionId; error: SettlementErrorCode; retryable: boolean };
 ```
 
@@ -101,6 +102,11 @@ for the companion's `activity_settled_milestone` reaction.
 responses carry `adventure` (`AdventureStepResult`: the run, the story milestones and regions first
 claimed by this step); a `not_eligible` rejection carries `notEligibleReason`; `start` may send
 `regionKey` and `claim` may send `choiceId`. The rules are in the [flight and story contract](flight.md) §5.
+
+**Added in 1.3.0 (additive):**
+- Every settled response carries `serverNowUtc`, the server clock when the response was built. A replay gets the current time, while `settledAtUtc` stays the first settlement's.
+- The read-only `get_home_state()` RPC returns `HomeState`: balances, streak, the unclaimed flight (if any) with its state by the server clock, story progress (claimed milestones, unlocked regions, completed standard flights) and `serverNowUtc`.
+- The client uses `serverNowUtc` with the flight's `returnsAtUtc` to tell "in flight" from "back" without trusting the device clock (flight contract §5.2). It can estimate the offset once per response: `serverNowUtc − device now`.
 
 ### Not-rewarded reasons and errors
 
@@ -488,6 +494,7 @@ $$;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3.0 | 2026-12-09 | Additive, for the flight engine (BW-G2-06): `serverNowUtc` on every `SettledResponse`, and the read-only `get_home_state()` RPC returning `HomeState` (`HOME_FUNCTIONS`). Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. Implemented in migration 019. |
 | 1.2.0 | 2026-12-08 | Additive, for flights (BW-G1-07): optional `regionKey` / `choiceId` on `AdventureStepRequest`, optional `adventure` on `SettledResponse`, optional `notEligibleReason` on `RejectedResponse`, and the `story_milestone` milestone kind. `SETTLEMENT_SCHEMA_VERSION` 1.1.0 (same major, so 1.0.0 bodies are still accepted). Nothing else changes. |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no behaviour or wire change: `LambCompanionRecord` → `CompanionRecord`, `LambNameError` → `CompanionNameError` (imported from `companion.ts`), "Companion (lamb) record" → "Companion record". `SETTLEMENT_SCHEMA_VERSION` stays `1.0.0`; growth thresholds and energy values are unchanged and already match the addendum. |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-02). |
