@@ -11,7 +11,7 @@
  * answered.
  */
 
-export const DESIGN_TOKENS_VERSION = "1.2.0" as const;
+export const DESIGN_TOKENS_VERSION = "1.3.0" as const;
 export const DESIGN_TOKENS_STATUS: "draft" | "frozen" = "draft";
 
 /** A 6-digit hex colour, upper case, e.g. `#3F7D3A`. */
@@ -142,6 +142,27 @@ export const alarmColors: Readonly<Record<AlarmColorRole, HexColor>> = {
   "alarm.control": "#FFFFFF", // Stop control fill
   "alarm.controlText": "#1E2A44",
   "alarm.holdRing": "#F2B880", // press-and-hold progress ring
+};
+
+/**
+ * Time-of-day light for the companion scene (DESIGN_DIRECTION §4.1: "time of
+ * day re-lights whichever scene is active"). Art only: an overlay A4's scene
+ * draws over its plates. Never a UI colour and never under text, so these are
+ * not colour roles and have no contrast pairs. Provisional (Q4).
+ */
+export type SceneTimeOfDay = "morning" | "day" | "evening" | "night";
+
+export interface SceneTint {
+  color: HexColor;
+  /** 0–1. `day` is 0: the plates are drawn in daylight. */
+  opacity: number;
+}
+
+export const sceneTints: Readonly<Record<SceneTimeOfDay, SceneTint>> = {
+  morning: { color: "#F2B880", opacity: 0.18 }, // dawn peach, low and warm
+  day: { color: "#FFFFFF", opacity: 0 },
+  evening: { color: "#D98A5F", opacity: 0.22 }, // dusk amber
+  night: { color: "#1E2A44", opacity: 0.45 }, // the alarm screen's night
 };
 
 /** WCAG 2.2 minimums: 1.4.3 text (AA), 1.4.11 non-text UI. */
@@ -381,4 +402,5 @@ export const PROVISIONAL_TOKENS: Readonly<Record<string, readonly FounderQuestio
   "motion.duration.celebrateMin": [7],
   "motion.duration.celebrateMax": [7],
   reducedMotion: [7],
+  sceneTints: [4],
 };
