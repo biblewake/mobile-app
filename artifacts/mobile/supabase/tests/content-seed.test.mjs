@@ -6,7 +6,10 @@ import { readFileSync } from "node:fs";
 import { expandRef, parseUsfmBook } from "../seed/usfm.mjs";
 import { unifyQuotes } from "../seed/build-content-seed.mjs";
 
-const SEED = readFileSync(new URL("../migrations/013_seed_content_unit_01.sql", import.meta.url), "utf8");
+const SEED = readFileSync(new URL("../migrations/013_seed_content_unit_01.sql", import.meta.url), "utf8").replace(
+  /\r\n/g,
+  "\n",
+);
 const FIXTURE = JSON.parse(
   readFileSync(new URL("../../fixtures/content/unit-01-gods-love.json", import.meta.url), "utf8"),
 );
