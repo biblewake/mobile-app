@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { Chip, TextField, useTheme } from "@/components/ui";
-import { useCompanionEvents } from "@/features/companion";
+import { setCompanionNameCache, useCompanionEvents } from "@/features/companion";
 import { COMPANION_NAME_ERROR_KEYS } from "@/lib/contracts/companion";
 import { checkCompanionName } from "@/lib/onboarding/companionName";
 import { updateOnboardingDraft, useOnboardingDraft } from "@/features/onboarding/draft";
@@ -39,6 +39,8 @@ export default function NameCompanionStep() {
       return;
     }
     updateOnboardingDraft({ companionName: check.name, companionNameChosenAtUtc: new Date().toISOString() });
+    // Every screen shows the new name at once (the server copy is saved at the finish).
+    setCompanionNameCache(check.name);
     // The dove reacts to its name on the next screen's scene; never wait on it here.
     send("companion_name_saved", undefined);
     next();
