@@ -60,6 +60,18 @@ export default function HomeScreen() {
     >
       <CompanionScene testID="home-scene" height={homeSceneHeight(height)} name={companionName} />
 
+      {/* The Journey opens from Home (DESIGN_DIRECTION §3): a push, not a tab. */}
+      <View style={{ alignItems: "flex-end", marginTop: -theme.space[2] }}>
+        <Pill
+          testID="home-open-journey"
+          icon="map"
+          tone="brand"
+          label={t("journey.title")}
+          accessibilityLabel={t("journey.open")}
+          onPress={() => router.push(hrefForScreen("journey", {}) as Href)}
+        />
+      </View>
+
       <NextStepCard name={name} scriptureDoneToday={scriptureDoneToday(home?.streak)} />
 
       {nextAlarm ? (

@@ -1,4 +1,5 @@
 diff --git a/expo-module.config.json b/expo-module.config.json
+index 9ded8fdee5ef4e4d9f00faa2a79cff5fce5bdfe0..5a1a7e95696a2eef26ddf89fed5da87651c84fec 100644
 --- a/expo-module.config.json
 +++ b/expo-module.config.json
 @@ -1,6 +1,7 @@
@@ -11,27 +12,240 @@ diff --git a/expo-module.config.json b/expo-module.config.json
    }
  }
 diff --git a/ios/ExpoAlarmKit.podspec b/ios/ExpoAlarmKit.podspec
+index 83351543845b08852d1c2042a5597a1260bb4e7c..c3908fda109eb752481f16d4a6a8babc811f527c 100644
 --- a/ios/ExpoAlarmKit.podspec
 +++ b/ios/ExpoAlarmKit.podspec
-@@ -13,4 +13,4 @@
+@@ -11,13 +11,14 @@ Pod::Spec.new do |s|
+   s.author         = package['author']
+   s.homepage       = package['homepage']
    s.platforms      = {
 -    :ios => '26.1',
 +    :ios => '26.0',
    }
    s.swift_version  = '5.9'
-@@ -18,5 +18,6 @@
+   s.source         = { git: 'https://github.com/nickdeupree/expo-alarm-kit' }
    s.static_framework = true
  
    s.dependency 'ExpoModulesCore'
 +  s.frameworks = 'AlarmKit'
  
    # Swift/Objective-C compatibility
+   s.pod_target_xcconfig = {
 diff --git a/ios/ExpoAlarmKitModule.swift b/ios/ExpoAlarmKitModule.swift
+index eadb113dd4afecf6ca40e750a385fafb335e3ea5..0f9cb03d5074834307df7276fe95210add08d0d5 100644
 --- a/ios/ExpoAlarmKitModule.swift
 +++ b/ios/ExpoAlarmKitModule.swift
-@@ -350,20 +350,9 @@
-             )
+@@ -11,7 +11,17 @@ private let launchAppKeyPrefix = "ExpoAlarmKit.launchApp:"
+ // MARK: - App Group Storage Manager
+ @available(iOS 26.0, *)
+ public class ExpoAlarmKitStorage {
+-    public static var appGroupIdentifier: String? = nil
++    // BW-G2-02: remembered across launches, so the stop and snooze intents can
++    // reach the App Group in a process JS has not configured yet.
++    private static var configuredGroup: String? = nil
++    private static let groupKey = "ExpoAlarmKit.appGroupIdentifier"
++    public static var appGroupIdentifier: String? {
++        get { configuredGroup ?? UserDefaults.standard.string(forKey: groupKey) }
++        set {
++            configuredGroup = newValue
++            if let value = newValue { UserDefaults.standard.set(value, forKey: groupKey) }
++        }
++    }
+     
+     public static var sharedDefaults: UserDefaults? {
+         guard let groupId = appGroupIdentifier else {
+@@ -61,6 +71,40 @@ public class ExpoAlarmKitStorage {
+     public static func removeLaunchAppOnDismiss(alarmId: String) {
+         sharedDefaults?.removeObject(forKey: launchAppKeyPrefix + alarmId)
+     }
++
++    // MARK: BW-G2-02 — stop and snooze taps recorded by the intents
++    private static let actionsKey = "ExpoAlarmKit.actions"
++
++    public static func recordAction(alarmId: String, action: String) {
++        guard let defaults = sharedDefaults else { return }
++        var list = defaults.array(forKey: actionsKey) as? [[String: Any]] ?? []
++        list.append(["alarmId": alarmId.lowercased(), "action": action, "atEpochSeconds": Date().timeIntervalSince1970])
++        if list.count > 50 { list.removeFirst(list.count - 50) }
++        defaults.set(list, forKey: actionsKey)
++    }
++
++    public static func takeActions() -> [[String: Any]] {
++        guard let defaults = sharedDefaults else { return [] }
++        let list = defaults.array(forKey: actionsKey) as? [[String: Any]] ?? []
++        defaults.removeObject(forKey: actionsKey)
++        return list
++    }
++}
++
++@available(iOS 26.0, *)
++private func alarmStateName(_ state: Alarm.State) -> String {
++    switch state {
++    case .scheduled: return "scheduled"
++    case .countdown: return "countdown"
++    case .paused: return "paused"
++    case .alerting: return "alerting"
++    @unknown default: return "unknown"
++    }
++}
++
++@available(iOS 26.0, *)
++private func alarmStateList(_ alarms: [Alarm]) -> [[String: String]] {
++    return alarms.map { ["id": $0.id.uuidString.lowercased(), "state": alarmStateName($0.state)] }
+ }
  
+ // MARK: - Record Structs for Expo Module
+@@ -81,6 +125,7 @@ struct ScheduleAlarmOptions: Record {
+     @Field var snoozeButtonColor: String?
+     @Field var tintColor: String?
+     @Field var snoozeDuration: Int?
++    @Field var snoozeEnabled: Bool?
+ }
+ 
+ @available(iOS 26.0, *)
+@@ -102,6 +147,7 @@ struct ScheduleRepeatingAlarmOptions: Record {
+     @Field var snoozeButtonColor: String?
+     @Field var tintColor: String?
+     @Field var snoozeDuration: Int?
++    @Field var snoozeEnabled: Bool?
+ }
+ 
+ @available(iOS 26.0, *)
+@@ -164,6 +210,8 @@ public struct AlarmDismissIntent: LiveActivityIntent {
+     public func perform() async throws -> some IntentResult {
+         // Store payload for JS to retrieve
+         ExpoAlarmKitModule.launchPayload = buildLaunchPayload(alarmId: self.alarmId, payload: self.payload)
++        // BW-G2-02: counted by the app even if JS was not running.
++        ExpoAlarmKitStorage.recordAction(alarmId: self.alarmId, action: "dismiss")
+         
+         // Clean up App Group storage
+         ExpoAlarmKitStorage.removeAlarm(id: self.alarmId)
+@@ -196,6 +244,8 @@ public struct AlarmDismissIntentWithLaunch: LiveActivityIntent {
+     public func perform() async throws -> some IntentResult {
+         // Store payload for JS to retrieve
+         ExpoAlarmKitModule.launchPayload = buildLaunchPayload(alarmId: self.alarmId, payload: self.payload)
++        // BW-G2-02: counted by the app even if JS was not running.
++        ExpoAlarmKitStorage.recordAction(alarmId: self.alarmId, action: "dismiss")
+         
+         // Clean up App Group storage
+         ExpoAlarmKitStorage.removeAlarm(id: self.alarmId)
+@@ -227,6 +277,8 @@ public struct AlarmSnoozeIntent: LiveActivityIntent {
+     
+     public func perform() async throws -> some IntentResult {
+         ExpoAlarmKitModule.launchPayload = buildLaunchPayload(alarmId: self.alarmId, payload: self.payload)
++        // BW-G2-02: counted by the app even if JS was not running.
++        ExpoAlarmKitStorage.recordAction(alarmId: self.alarmId, action: "snooze")
+         return .result()
+     }
+ }
+@@ -253,6 +305,8 @@ public struct AlarmSnoozeIntentWithLaunch: LiveActivityIntent {
+     
+     public func perform() async throws -> some IntentResult {
+         ExpoAlarmKitModule.launchPayload = buildLaunchPayload(alarmId: self.alarmId, payload: self.payload)
++        // BW-G2-02: counted by the app even if JS was not running.
++        ExpoAlarmKitStorage.recordAction(alarmId: self.alarmId, action: "snooze")
+         return .result()
+     }
+ }
+@@ -262,9 +316,94 @@ public struct AlarmSnoozeIntentWithLaunch: LiveActivityIntent {
+ public class ExpoAlarmKitModule: Module {
+     // Static payload for app launch detection
+     public static var launchPayload: [String: Any]? = nil
++    // BW-G2-02: forwards AlarmKit's alarm updates to JS while it listens.
++    private var updatesTask: Task<Void, Never>? = nil
+     
+     public func definition() -> ModuleDefinition {
+         Name("ExpoAlarmKit")
++
++        // MARK: - BW-G2-02: alerting state, stop, snooze, App Group store, events
++        Events("onAlarmUpdates")
++
++        OnStartObserving {
++            self.updatesTask?.cancel()
++            self.updatesTask = Task { [weak self] in
++                for await alarms in AlarmManager.shared.alarmUpdates {
++                    self?.sendEvent("onAlarmUpdates", ["alarms": alarmStateList(alarms)])
++                }
++            }
++        }
++
++        OnStopObserving {
++            self.updatesTask?.cancel()
++            self.updatesTask = nil
++        }
++
++        // Never shows the system prompt (requestAuthorization does).
++        Function("getAuthorizationState") { () -> String in
++            switch AlarmManager.shared.authorizationState {
++            case .authorized: return "authorized"
++            case .denied: return "denied"
++            case .notDetermined: return "notDetermined"
++            @unknown default: return "notDetermined"
++            }
++        }
++
++        // Every alarm AlarmKit knows, with its state (scheduled, countdown, paused, alerting).
++        Function("getAlarmStates") { () -> [[String: String]] in
++            do {
++                return alarmStateList(try AlarmManager.shared.alarms)
++            } catch {
++                print("[ExpoAlarmKit] Failed to read alarms: \(error)")
++                return []
++            }
++        }
++
++        // Ends the alert. A repeating alarm stays scheduled for its next time.
++        AsyncFunction("stopAlarm") { (id: String) -> Bool in
++            guard let uuid = UUID(uuidString: id) else { return false }
++            do {
++                try AlarmManager.shared.stop(id: uuid)
++                return true
++            } catch {
++                print("[ExpoAlarmKit] Failed to stop alarm: \(error)")
++                return false
++            }
++        }
++
++        // Snooze: starts the alarm's post-alert countdown.
++        AsyncFunction("countdownAlarm") { (id: String) -> Bool in
++            guard let uuid = UUID(uuidString: id) else { return false }
++            do {
++                try AlarmManager.shared.countdown(id: uuid)
++                return true
++            } catch {
++                print("[ExpoAlarmKit] Failed to snooze alarm: \(error)")
++                return false
++            }
++        }
++
++        Function("setStoreValue") { (key: String, value: String) in
++            ExpoAlarmKitStorage.sharedDefaults?.set(value, forKey: key)
++        }
++
++        Function("getStoreValue") { (key: String) -> String? in
++            return ExpoAlarmKitStorage.sharedDefaults?.string(forKey: key)
++        }
++
++        Function("removeStoreValue") { (key: String) in
++            ExpoAlarmKitStorage.sharedDefaults?.removeObject(forKey: key)
++        }
++
++        Function("getStoreKeys") { (prefix: String) -> [String] in
++            guard let all = ExpoAlarmKitStorage.sharedDefaults?.dictionaryRepresentation() else { return [] }
++            return all.keys.filter { $0.hasPrefix(prefix) }
++        }
++
++        // Stop and snooze taps the intents recorded since the last call.
++        Function("takeAlarmActions") { () -> [[String: Any]] in
++            return ExpoAlarmKitStorage.takeActions()
++        }
+         
+         // MARK: - Configure App Group
+         Function("configure") { (appGroupIdentifier: String) -> Bool in
+@@ -349,22 +488,28 @@ public class ExpoAlarmKitModule: Module {
+                 systemImageName: "stop.circle"
+             )
+             
 -            // Create snooze button
 -            let snoozeLabel = options.snoozeButtonLabel ?? "Snooze"
 -            let snoozeColor = options.snoozeButtonColor != nil ? colorFromHex(options.snoozeButtonColor!) : Color.white
@@ -40,20 +254,43 @@ diff --git a/ios/ExpoAlarmKitModule.swift b/ios/ExpoAlarmKitModule.swift
 -                textColor: snoozeColor,
 -                systemImageName: "clock.badge.checkmark"
 -            )
--
-             // Create alert presentation with intent if needed
-             let alertPresentation = AlarmPresentation.Alert(
-                 title: LocalizedStringResource(stringLiteral: options.title),
+-            
+-            // Create alert presentation with intent if needed
+-            let alertPresentation = AlarmPresentation.Alert(
+-                title: LocalizedStringResource(stringLiteral: options.title),
 -                stopButton: stopButton,
 -                secondaryButton: snoozeButton,
 -                secondaryButtonBehavior: .countdown
-+                stopButton: stopButton
-             )
- 
+-            )
++            // BW-G2-02: AlarmKit snooze (countdown) only when the alarm allows it.
++            let alertPresentation: AlarmPresentation.Alert
++            if options.snoozeEnabled ?? false {
++                let snoozeLabel = options.snoozeButtonLabel ?? "Snooze"
++                let snoozeColor = options.snoozeButtonColor != nil ? colorFromHex(options.snoozeButtonColor!) : Color.white
++                let snoozeButton = AlarmButton(
++                    text: LocalizedStringResource(stringLiteral: snoozeLabel),
++                    textColor: snoozeColor,
++                    systemImageName: "clock.badge.checkmark"
++                )
++                alertPresentation = AlarmPresentation.Alert(
++                    title: LocalizedStringResource(stringLiteral: options.title),
++                    stopButton: stopButton,
++                    secondaryButton: snoozeButton,
++                    secondaryButtonBehavior: .countdown
++                )
++            } else {
++                alertPresentation = AlarmPresentation.Alert(
++                    title: LocalizedStringResource(stringLiteral: options.title),
++                    stopButton: stopButton
++                )
++            }
+             
              let presentation = AlarmPresentation(alert: alertPresentation)
-@@ -470,20 +459,9 @@
+             
+@@ -469,22 +614,28 @@ public class ExpoAlarmKitModule: Module {
+                 systemImageName: "stop.circle"
              )
- 
+             
 -            // Create snooze button
 -            let snoozeLabel = options.snoozeButtonLabel ?? "Snooze"
 -            let snoozeColor = options.snoozeButtonColor != nil ? colorFromHex(options.snoozeButtonColor!) : Color.white
@@ -62,30 +299,50 @@ diff --git a/ios/ExpoAlarmKitModule.swift b/ios/ExpoAlarmKitModule.swift
 -                textColor: snoozeColor,
 -                systemImageName: "clock.badge.checkmark"
 -            )
--
-             // Create alert presentation
-             let alertPresentation = AlarmPresentation.Alert(
-                 title: LocalizedStringResource(stringLiteral: options.title),
+-            
+-            // Create alert presentation
+-            let alertPresentation = AlarmPresentation.Alert(
+-                title: LocalizedStringResource(stringLiteral: options.title),
 -                stopButton: stopButton,
 -                secondaryButton: snoozeButton,
 -                secondaryButtonBehavior: .countdown
-+                stopButton: stopButton
-             )
- 
+-            )
++            // BW-G2-02: AlarmKit snooze (countdown) only when the alarm allows it.
++            let alertPresentation: AlarmPresentation.Alert
++            if options.snoozeEnabled ?? false {
++                let snoozeLabel = options.snoozeButtonLabel ?? "Snooze"
++                let snoozeColor = options.snoozeButtonColor != nil ? colorFromHex(options.snoozeButtonColor!) : Color.white
++                let snoozeButton = AlarmButton(
++                    text: LocalizedStringResource(stringLiteral: snoozeLabel),
++                    textColor: snoozeColor,
++                    systemImageName: "clock.badge.checkmark"
++                )
++                alertPresentation = AlarmPresentation.Alert(
++                    title: LocalizedStringResource(stringLiteral: options.title),
++                    stopButton: stopButton,
++                    secondaryButton: snoozeButton,
++                    secondaryButtonBehavior: .countdown
++                )
++            } else {
++                alertPresentation = AlarmPresentation.Alert(
++                    title: LocalizedStringResource(stringLiteral: options.title),
++                    stopButton: stopButton
++                )
++            }
+             
              let presentation = AlarmPresentation(alert: alertPresentation)
-@@ -585,7 +563,12 @@
- 
+             
+@@ -585,7 +736,12 @@ public class ExpoAlarmKitModule: Module {
+             
              // Create alert presentation for when timer fires
--            let alert = AlarmPresentation.Alert(
+             let alert = AlarmPresentation.Alert(
 -                title: LocalizedStringResource(stringLiteral: options.title)
--            )
-+            let alert = AlarmPresentation.Alert(
 +                title: LocalizedStringResource(stringLiteral: options.title),
 +                stopButton: AlarmButton(
 +                    text: LocalizedStringResource(stringLiteral: "Stop"),
 +                    textColor: .white,
 +                    systemImageName: "stop.circle"
 +                )
-+            )
- 
+             )
+             
              let presentation = AlarmPresentation(alert: alert, countdown: countdown, paused: paused)

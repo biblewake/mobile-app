@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.3.0 |
+| **Version** | 1.4.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -67,6 +67,7 @@ Four tabs, labelled with words and icons; labels come from i18n keys (DESIGN_DIR
 | activity | `activity.results` | `/results` | none: reads the settled session from the activity store (session ids stay out of URLs, ids.md) | push | no |
 | activity | `streak.today` | `/streak` | — | sheet | yes |
 | activity | `adventure.return` | `/adventure` | none: reads the current `ready` run from the flight store (run ids stay out of URLs, flight contract Q6) | full-screen modal | yes |
+| tabs | `journey` | `/journey` | — | push (from Home, not a tab) | yes |
 | tabs | `learn.unit` | `/learn/:pathway/:unit` | pathway and unit slugs | push | yes |
 | tabs | `alarms.new` | `/alarms/new` | — | sheet | yes |
 | tabs | `alarms.edit` | `/alarms/:alarmId` | alarm UUID | sheet | yes |
@@ -112,6 +113,8 @@ app/
   auth/
     sign-in.tsx  callback.tsx
   paywall.tsx                 dormant
+  journey/
+    index.tsx                 journey: the Journey pathway, a push from Home (D-020)
   (activity)/
     _layout.tsx               full-screen modal stack, close ✕ top-left
     lesson/[pathway]/[unit]/[passage].tsx
@@ -316,6 +319,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 1.4.0 | 2026-12-09 | Adds `journey` (`/journey`, file `journey/index.tsx`): the Journey as a pathway (D-020), a full-screen push from Home, linkable. No other change. |
 | 1.3.0 | 2026-12-09 | `adventure.return` takes no param (flight contract question 6): `/adventure`, file `(activity)/adventure.tsx`. Run ids are runtime UUIDs and stay out of URLs; the return screen reads the current `ready` run from the flight store. A link to `/adventure/<slug>` from 1.2.0 is now an unknown path and opens Home. |
 | 1.2.0 | 2026-12-08 | Onboarding follows design direction v2 §4.2 (BW-G1-07): `ONBOARDING_STEPS` in order, with meet and name the companion first, and the alarm and its permission offered after the first discovery. New gate steps `firstLesson`, `firstConfession`, `results` and `introFlight` reuse the activity screens' components. `starterPlan` is removed (not in v2). |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no behaviour change: `onboarding.meetLamb` / `nameLamb` → `onboarding.meetCompanion` / `nameCompanion` (steps `meet-companion`, `name-companion`); `me.lamb` → `me.companion` (`/me/companion`); `tabs.pasture` → `tabs.home` (title key `nav.tabs.home`, still the fallback screen). The label "Home" is D-018 (open question 6). |

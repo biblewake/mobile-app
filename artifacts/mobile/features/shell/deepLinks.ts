@@ -10,7 +10,7 @@
  * - anything invalid opens Home.
  */
 import type { RootLayerDecision } from "@/lib/contracts/navigation";
-import { planIncomingLink } from "@/lib/incomingLink";
+import { devScreenPath, planIncomingLink } from "@/lib/incomingLink";
 
 import { beginAlarmRinging } from "./alarmSession";
 
@@ -34,6 +34,11 @@ export function takePendingLink(): string | null {
 
 /** Where an incoming URL goes now. */
 export function routeIncomingUrl(url: string): string {
+  // Dev builds only: biblewake://dev/rive, /dev/companion, /dev/ui-kit for device checks.
+  if (__DEV__) {
+    const dev = devScreenPath(url);
+    if (dev) return dev;
+  }
   const plan = planIncomingLink(url, rootDecision);
   switch (plan.kind) {
     case "alarm":

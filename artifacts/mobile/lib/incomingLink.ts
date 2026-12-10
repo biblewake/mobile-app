@@ -123,6 +123,23 @@ export function hrefForScreen(screen: ScreenId, params: Readonly<Record<string, 
   return q ? `${path}?${q}` : path;
 }
 
+/** Development-only screens under app/dev/ (each redirects to Home outside __DEV__). */
+export const DEV_SCREENS = ["rive", "companion", "ui-kit"] as const;
+
+/**
+ * `biblewake://dev/rive` (and the other DEV_SCREENS) as an in-app path, so a
+ * tester can open them on a dev build by tapping a link. Not part of the
+ * navigation contract: the caller uses it only when `__DEV__` is true, and
+ * anything else returns null. Query strings and fragments are dropped.
+ */
+export function devScreenPath(url: string): string | null {
+  const scheme = schemeOf(url);
+  if (scheme !== null && scheme !== URL_SCHEME) return null;
+  const { segments } = splitUrl(url);
+  if (segments.length !== 2 || segments[0] !== "dev") return null;
+  return (DEV_SCREENS as readonly string[]).includes(segments[1]) ? `/dev/${segments[1]}` : null;
+}
+
 /** What to do with an incoming URL, given the root layout's current decision. */
 export function planIncomingLink(url: string, root: RootLayerDecision): IncomingLinkPlan {
   // 1. The legacy alarm link, before anything else can reject it.
