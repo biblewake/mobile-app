@@ -91,6 +91,54 @@ jobs:
       - name: Streak parity with computeStreak
         run: node artifacts/mobile/supabase/tests/streak-parity.mjs --psql
 
+  loop-integration:
+    name: Loop integration (real SQL)
+    # Every backend migration except 024 (pg_cron / pg_net / Vault) in a throwaway Postgres with a
+    # small Supabase shim (supabase/tests/ci/supabase-shim.sql), never a Supabase project. Runs the
+    # SQL test files, then the full loop: the app's settlement queue -> settle_* -> get_home_state
+    # -> Home and the companion machine (BW-G3-03).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install the Postgres client if missing
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+
+      - name: Load the schema (shim, then migrations 001-023)
+        run: node artifacts/mobile/supabase/tests/ci/db.mjs setup
+
+      - name: SQL test files
+        run: node artifacts/mobile/supabase/tests/ci/db.mjs sql-tests
+
+      - name: The full loop
+        run: node --no-warnings artifacts/mobile/supabase/tests/loop-integration.mjs
+
   android-alarm-math:
     name: Android alarm math (Kotlin)
     # The native alarm's ids and DST math (artifacts/mobile/plugins/kotlin/alarm/AlarmMath.kt),
