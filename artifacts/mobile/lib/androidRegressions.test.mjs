@@ -14,10 +14,6 @@ const bootReceiverPluginSource = readFileSync(
   new URL("../plugins/withBootReceiver.js", import.meta.url),
   "utf8",
 );
-const onboardingSource = readFileSync(
-  new URL("../app/onboarding/index.tsx", import.meta.url),
-  "utf8",
-);
 const onboardingChartsSource = readFileSync(
   new URL("../components/onboarding/charts.tsx", import.meta.url),
   "utf8",
@@ -105,11 +101,6 @@ test("web haptics remain a safe no-op", async () => {
 
 test("requested onboarding animation haptics remain iOS-only", () => {
   for (const source of [
-    sourceBetween(
-      onboardingSource,
-      "function WelcomeScreen()",
-      "Main navigator",
-    ),
     sourceBetween(
       onboardingChartsSource,
       "function CountUpItem(",

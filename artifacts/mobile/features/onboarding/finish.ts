@@ -11,7 +11,8 @@
  * 3. `await startFreeTrial(); await completeOnboarding()`, so the access gate
  *    opens Home. (Everything is free, D-011; the trial is how the legacy gate
  *    knows it.)
- * 4. Best effort: the dove's name to the server (`set_companion_name`).
+ * 4. Best effort: the dove's name to the server (`set_companion_name`) and
+ *    the user's first name to the profile (`display_name`).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
@@ -41,7 +42,7 @@ function alarmVerse(): { ref: string; text: string } {
 }
 
 export function useFinishOnboarding() {
-  const { user, isGuest, signInAnonymously, startFreeTrial, completeOnboarding } = useAuth();
+  const { user, isGuest, signInAnonymously, startFreeTrial, completeOnboarding, updateProfile } = useAuth();
   const { addAlarm } = useAlarms();
   const [status, setStatus] = useState<FinishStatus>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +86,7 @@ export function useFinishOnboarding() {
           () => {},
         );
       }
+      if (draft.userName && user) void updateProfile({ display_name: draft.userName }).catch(() => {});
       await completeOnboarding();
       clearOnboardingDraft();
       // The root gate now opens Home.
@@ -92,7 +94,7 @@ export function useFinishOnboarding() {
       setError(e instanceof Error ? e.message : null);
       setStatus("failed");
     }
-  }, [addAlarm, startFreeTrial, completeOnboarding, user]);
+  }, [addAlarm, startFreeTrial, completeOnboarding, updateProfile, user]);
 
   // signInAnonymously shows its own alert and doesn't throw on failure: give up
   // waiting after a while and offer the retry instead of spinning forever.

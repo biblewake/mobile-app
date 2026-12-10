@@ -37,10 +37,12 @@ export interface OnboardingDraft {
   alarm: AlarmDraft | null;
   /** Signed in with an existing account: the short version, and alarms are never reset. */
   returning: boolean;
+  /** The step the user last saw, so a relaunch resumes there (a screen id from ONBOARDING_STEPS). */
+  lastStep: string | null;
 }
 
 const KEY = "@bible_wake_onboarding_v2";
-const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: DEFAULT_ALARM, returning: false };
+const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: DEFAULT_ALARM, returning: false, lastStep: null };
 
 let draft: OnboardingDraft = EMPTY;
 let loaded = false;
@@ -65,6 +67,7 @@ export async function loadOnboardingDraft(): Promise<OnboardingDraft> {
         userName: typeof parsed.userName === "string" ? parsed.userName : null,
         alarm: validAlarm(parsed.alarm),
         returning: parsed.returning === true,
+        lastStep: typeof parsed.lastStep === "string" ? parsed.lastStep : null,
       };
       emit();
     }

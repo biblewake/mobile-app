@@ -304,19 +304,31 @@
       "flying": "{{name}} is out over the water",
       "back": "{{name}} is back with something",
       "keepsakeTitle": "A small feather",
-      "keepsakeBody": "Found on the first flight. Added to Keepsakes."
+      "keepsakeBody": "Found on the first flight. Added to Keepsakes.",
+      "toHome": "Go to the Ark"
     },
     "alarm": {
       "title": "Set a morning alarm",
       "subtitle": "Wake up to Scripture. You can change it any time.",
       "time": "Alarm time",
+      "hour": "Hour",
+      "minutes": "Minutes",
       "hourEarlier": "One hour earlier",
       "hourLater": "One hour later",
       "minuteEarlier": "Five minutes earlier",
       "minuteLater": "Five minutes later",
       "days": "Repeat on",
       "set": "Set alarm",
-      "notNow": "Not now"
+      "notNow": "Not now",
+      "weekdays": {
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+      }
     },
     "alarmPermission": {
       "title": "Let your alarm ring",
@@ -334,7 +346,16 @@
       "failedTitle": "Let's try that again",
       "failedBody": "Check your connection and alarm permissions, then try again."
     },
-    "yourDove": "your dove"
+    "yourDove": "your dove",
+    "retry": "Try again",
+    "signIn": {
+      "title": "Welcome back",
+      "body": "Sign in to pick up where you left off. Your alarms stay as they are.",
+      "apple": "Continue with Apple",
+      "google": "Continue with Google",
+      "failed": "We couldn't sign you in. Please try again.",
+      "close": "Close"
+    }
   },
   "content": {
     "confession": {

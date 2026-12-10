@@ -27,8 +27,6 @@ const REBUILD_FILES = [
 ];
 // Legacy files inside a rebuild folder. Delete each line when the file is rewritten.
 const LEGACY_IN_REBUILD_FOLDERS = [
-  "app/onboarding/index.tsx",
-  "app/onboarding/_layout.tsx",
   // The current alarm list, Settings and Insights, moved into the four-tab
   // layout (BW-G2-03) until BW-G2-07 replaces them.
   "app/(tabs)/alarms/index.tsx",

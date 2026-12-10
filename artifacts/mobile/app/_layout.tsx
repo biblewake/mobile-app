@@ -47,6 +47,7 @@ import {
 } from "@/features/shell/alarmSession";
 import { LEGACY_RINGING_PATH, reportRootDecision, takePendingLink } from "@/features/shell/deepLinks";
 import { GateView } from "@/features/shell/GateView";
+import { useSettlementSync } from "@/features/settlement";
 
 // ── Module-level: only TaskManager.defineTask calls are safe here ─────────────
 // All other native void-method calls are deferred to useEffect in RootLayout.
@@ -241,6 +242,13 @@ function RootLayoutNav() {
       if (pending) router.push(pending as Href);
     }
   }, [access, alarmSession, currentRoute, router]);
+
+  // ── Settlement sync (BW-G2-10) ─────────────────────────────────────────────
+  // Queued activity settlements go out at launch, on every foreground and on
+  // sign-in. Mounted after the gate effect above, so the alarm layer is
+  // decided first; the flush is async network work and never awaits in render,
+  // so it can't delay or cover the ringing screen.
+  useSettlementSync();
 
   // ── iOS: foreground handler — reschedule alarms + check AlarmKit payload ──
   // Combined into one AppState listener to handle both cold launch and warm

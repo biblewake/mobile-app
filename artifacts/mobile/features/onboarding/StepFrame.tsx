@@ -1,13 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import { Button, ProgressBar, Screen, Text, useTheme } from "@/components/ui";
 import { ONBOARDING_STEPS, screenById, type ScreenId } from "@/lib/contracts/navigation";
 
-import { useOnboardingDraft } from "./draft";
+import { getOnboardingDraft, updateOnboardingDraft, useOnboardingDraft } from "./draft";
 
 type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
@@ -66,6 +66,11 @@ export function StepFrame({ step, title, subtitle, children, primary, secondary,
   const order = returning ? RETURNING_STEPS : ONBOARDING_STEPS;
   const index = Math.max(0, order.indexOf(step));
   const count = order.length;
+
+  // Remember the step so a relaunch resumes here (app/onboarding/index.tsx).
+  useEffect(() => {
+    if (getOnboardingDraft().lastStep !== step) updateOnboardingDraft({ lastStep: step });
+  }, [step]);
 
   const footer =
     primary || secondary ? (

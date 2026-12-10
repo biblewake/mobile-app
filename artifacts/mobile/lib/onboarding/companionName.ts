@@ -9,9 +9,7 @@ import { COMPANION_NAME, type CompanionNameCheck } from "../contracts/companion.
 export function graphemeCount(text: string): number {
   const Segmenter = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: "grapheme" }) => { segment(s: string): Iterable<unknown> } }).Segmenter;
   if (Segmenter) {
-    let n = 0;
-    for (const _ of new Segmenter(undefined, { granularity: "grapheme" }).segment(text)) n += 1;
-    return n;
+    return Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(text)).length;
   }
   return Array.from(text).length;
 }
