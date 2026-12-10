@@ -15,6 +15,10 @@ import { Platform } from "react-native";
 import type { LaunchPayload, AuthorizationStatus } from "expo-alarm-kit";
 
 import { Alarm } from "@/context/AlarmContext";
+import { alarmBridgeKind, legacyAlarmToSpec, nativeAlarm } from "@/features/alarm";
+
+/** AlarmKit identifies alarms by UUID. */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Re-export LaunchPayload as AlarmKitPayload for backward compatibility.
 export type AlarmKitPayload = LaunchPayload;
@@ -306,6 +310,15 @@ export async function scheduleAlarmKit(
 
   // Cancel any previously scheduled AlarmKit alarm for this app alarm ID,
   // including the wake-up check secondary alarm if one was scheduled.
+  // Builds with the patched expo-alarm-kit (BW-G2-02): the NativeAlarmModule
+  // owns the AlarmKit alarm, its snooze and its offline cache in the App Group.
+  if (UUID_PATTERN.test(alarm.id) && (await alarmBridgeKind()) === "ios-alarmkit") {
+    await cancelAlarmKit(`${alarm.id}_wakeup`);
+    const result = await nativeAlarm.schedule(legacyAlarmToSpec(alarm));
+    if (result.status === "rejected") return result.reason === "permission-denied" ? "denied" : "error";
+    return "ok";
+  }
+
   await Promise.all([cancelAlarmKit(alarm.id), cancelAlarmKit(`${alarm.id}_wakeup`)]);
   if (!alarm.enabled) return "ok";
 
@@ -392,6 +405,12 @@ export async function cancelRetiredAlarmKitFollowUps(): Promise<void> {
 export async function cancelAlarmKit(alarmId: string): Promise<void> {
   const ak = getAk();
   if (!ak) return;
+  // Through the NativeAlarmModule, so the offline cache goes too and a
+  // ringing alarm is silenced (contract: cancel silences it).
+  if (UUID_PATTERN.test(alarmId) && (await alarmBridgeKind()) === "ios-alarmkit") {
+    await nativeAlarm.cancel(alarmId as Parameters<typeof nativeAlarm.cancel>[0]);
+    return;
+  }
   try {
     await ak.cancelAlarm(alarmId);
     // Ignore the boolean return — best-effort cancel; failure is non-fatal.
