@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { LINK_ID_PATTERNS, resolveRootLayer } from "./contracts/navigation.ts";
-import { LEGACY_RINGING_PATH, legacyRingingLink, planIncomingLink } from "./incomingLink.ts";
+import { DEV_SCREENS, LEGACY_RINGING_PATH, devScreenPath, legacyRingingLink, planIncomingLink } from "./incomingLink.ts";
 import { planRootGate } from "./rootGate.ts";
 
 const GATES = [
@@ -190,4 +190,29 @@ test("ordinary links open now when the app is open, and wait while a gate or the
     { kind: "pending", href: "/lesson/rooted-in-the-word/unit-01/jhn-3-16" },
   );
   assert.deepEqual(planIncomingLink(`biblewake://alarms/${ALARM_ID}`, { layer: "app" }), { kind: "open", href: `/alarms/${ALARM_ID}` });
+});
+
+test("dev builds: biblewake://dev/<screen> opens the development screens, and nothing else", () => {
+  for (const screen of DEV_SCREENS) {
+    assert.equal(devScreenPath(`biblewake://dev/${screen}`), `/dev/${screen}`);
+    assert.equal(devScreenPath(`/dev/${screen}?x=1#y`), `/dev/${screen}`);
+    assert.ok(fs.existsSync(new URL(`../app/dev/${screen}.tsx`, import.meta.url)), `app/dev/${screen}.tsx exists`);
+  }
+  for (const url of [
+    "biblewake://dev",
+    "biblewake://dev/unknown",
+    "biblewake://dev/rive/extra",
+    "https://example.com/dev/rive",
+    `biblewake://alarm/ringing?alarmId=${ALARM_ID}&occurrenceId=${OCCURRENCE_ID}`,
+    `biblewake://alarm-ringing?alarmId=${ALARM_ID}`,
+    "biblewake://learn",
+  ]) {
+    assert.equal(devScreenPath(url), null, url);
+  }
+  // Only __DEV__ builds use it, and the screens themselves redirect Home outside __DEV__.
+  const route = fs.readFileSync(new URL("../features/shell/deepLinks.ts", import.meta.url), "utf8");
+  assert.match(route, /if \(__DEV__\) \{\s+const dev = devScreenPath\(url\);/);
+  for (const screen of DEV_SCREENS) {
+    assert.match(fs.readFileSync(new URL(`../app/dev/${screen}.tsx`, import.meta.url), "utf8"), /if \(!__DEV__\) return <Redirect href="\/" \/>/);
+  }
 });
