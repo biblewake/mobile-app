@@ -8,6 +8,7 @@ import {
   checkAttemptsFor,
   effectiveCheck,
   failedTooOften,
+  monotonicNow,
   msUntilTimedStop,
   recordFailure,
   saveCheckAttempts,
@@ -22,6 +23,8 @@ interface Props {
   checks: WakeUpCheckType[];
   difficulty: number;
   progressKey: string;
+  /** This ring's run of checks (`checkRunKey`): the clock, failures and switches are kept under it. */
+  runKey: string;
   onComplete: () => void;
   onReturnToRinging: () => void;
   /**
@@ -31,7 +34,7 @@ interface Props {
   onStop: () => void;
 }
 
-export default function WakeUpCheckFlow({ checks, difficulty, progressKey, onComplete, onReturnToRinging, onStop }: Props) {
+export default function WakeUpCheckFlow({ checks, difficulty, progressKey, runKey, onComplete, onReturnToRinging, onStop }: Props) {
   const { t } = useTranslation();
   const colors = useColors();
   const [index, setIndex] = useState<number | null>(null);
@@ -60,11 +63,11 @@ export default function WakeUpCheckFlow({ checks, difficulty, progressKey, onCom
 
   // ── D-027: fall back to math, then offer Stop ──────────────────────────────
   // The record outlives this component (back to the ringing screen and in again keeps it).
-  const [attempts, setAttempts] = useState<CheckAttempts>(() => checkAttemptsFor(progressKey));
+  const [attempts, setAttempts] = useState<CheckAttempts>(() => checkAttemptsFor(runKey));
   const update = (change: (current: CheckAttempts) => CheckAttempts) => {
     setAttempts((current) => {
       const next = change(current);
-      saveCheckAttempts(progressKey, next);
+      saveCheckAttempts(runKey, next);
       return next;
     });
   };
@@ -73,7 +76,7 @@ export default function WakeUpCheckFlow({ checks, difficulty, progressKey, onCom
   const startedAt = attempts.startedAt;
   useEffect(() => {
     if (timeUp) return;
-    const timer = setTimeout(() => setTimeUp(true), msUntilTimedStop({ startedAt, failures: 0, switchedToMath: [] }, Date.now()));
+    const timer = setTimeout(() => setTimeUp(true), msUntilTimedStop({ startedAt, failures: 0, switchedToMath: [] }, monotonicNow()));
     return () => clearTimeout(timer);
   }, [timeUp, startedAt]);
   const stopShown = timeUp || failedTooOften(attempts);
