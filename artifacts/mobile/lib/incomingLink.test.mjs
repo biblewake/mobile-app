@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { resolveRootLayer } from "./contracts/navigation.ts";
+import { LINK_ID_PATTERNS, resolveRootLayer } from "./contracts/navigation.ts";
 import { LEGACY_RINGING_PATH, legacyRingingLink, planIncomingLink } from "./incomingLink.ts";
 import { planRootGate } from "./rootGate.ts";
 
@@ -23,10 +23,50 @@ const ACCESS = ["loading", "onboarding", "signIn", "paywall", "open"];
 const ALARM_ID = "3f2b6c1e-8d4a-4f7b-9c2e-1a5d7e9f0b3c";
 const OCCURRENCE_ID = "9b1e4c2a-7d3f-5a8b-9c6d-2e4f6a8b0c1d";
 
-/** The exact URL AlarmService opens in the installed Android builds. */
+/**
+ * The exact URL AlarmService opens in the Android builds installed before the
+ * native alarm engine (BW-G2-02): withBootReceiver.js up to #37 built it as
+ * "biblewake://alarm-ringing?alarmId=" + Uri.encode(alarmId) + "&type=" +
+ * Uri.encode(type) + "&nativeOccurrence=true". Those builds stay on phones
+ * until the next install, so this form must keep working.
+ */
 function kotlinUrl(alarmId, type) {
-  // Mirrors withBootReceiver.js: Uri.encode(alarmId), Uri.encode(type), nativeOccurrence=true.
   return `biblewake://alarm-ringing?alarmId=${encodeURIComponent(alarmId)}&type=${encodeURIComponent(type)}&nativeOccurrence=true`;
+}
+
+// ── The native alarm engine's URL (plugins/kotlin/alarm/AlarmService.kt) ────
+// Line endings normalized: a Windows checkout may have CRLF.
+const alarmService = fs.readFileSync(new URL("../plugins/kotlin/alarm/AlarmService.kt", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+function kotlinConst(name) {
+  const match = alarmService.match(new RegExp(`const val ${name} = "([^"]+)"`));
+  assert.ok(match, `AlarmService.kt defines ${name}`);
+  return match[1];
+}
+
+/**
+ * The URL AlarmService.deepLink() builds, read from its source: the base it
+ * picks (contract route when both ids are UUIDs, else the legacy route) and
+ * its parameters in the order it appends them.
+ */
+function engineUrl({ alarmId = "", occurrenceId, scheduledForUtc = "", kind }) {
+  const uuid = new RegExp(alarmService.match(/CONTRACT_UUID = Regex\("([^"]+)"\)/)[1]);
+  const contract = uuid.test(alarmId) && uuid.test(occurrenceId);
+  const base = kotlinConst(contract ? "RINGING_LINK" : "LEGACY_RINGING_LINK");
+  const body = alarmService.slice(alarmService.indexOf("fun deepLink("), alarmService.indexOf("private fun actionIntent"));
+  // The conditions deepLink() puts on its optional parameters, applied below.
+  assert.ok(body.includes('if (info.alarmId.isNotEmpty()) b.appendQueryParameter("alarmId", info.alarmId)'));
+  assert.ok(body.includes('if (info.kind == "scheduled" && info.scheduledForUtc.isNotEmpty()) b.appendQueryParameter("scheduledForUtc", info.scheduledForUtc)'));
+  const include = {
+    alarmId: alarmId !== "",
+    scheduledForUtc: kind === "scheduled" && scheduledForUtc !== "",
+  };
+  const values = { alarmId, occurrenceId, scheduledForUtc, kind };
+  const query = [...body.matchAll(/appendQueryParameter\("(\w+)", ([^)]+)\)/g)]
+    .filter(([, name]) => include[name] ?? true)
+    .map(([, name, source]) => [name, source.startsWith('"') ? source.slice(1, -1) : values[name]])
+    .map(([name, value]) => `${encodeURIComponent(name)}=${encodeURIComponent(value)}`);
+  return `${base}?${query.join("&")}`;
 }
 
 function assertAlarmOnTop(plan, label) {
@@ -41,13 +81,49 @@ function assertAlarmOnTop(plan, label) {
   }
 }
 
-test("the installed builds still emit the legacy alarm URL this test covers", () => {
-  const plugin = fs.readFileSync(new URL("../plugins/withBootReceiver.js", import.meta.url), "utf8");
-  assert.match(
-    plugin,
-    /"biblewake:\/\/alarm-ringing\?alarmId=" \+ android\.net\.Uri\.encode\(alarmId\) \+ "&type=" \+ android\.net\.Uri\.encode\(type\) \+ "&nativeOccurrence=true"/,
-    "if AlarmService's URL changes, update kotlinUrl() and these tests in the same pull request",
+test("the native alarm engine opens the contract route, or the legacy route when the ids aren't UUIDs", () => {
+  assert.equal(kotlinConst("RINGING_LINK"), "biblewake://alarm/ringing");
+  assert.equal(kotlinConst("LEGACY_RINGING_LINK"), "biblewake://alarm-ringing");
+  // The UUID check is the navigation contract's, so a link native calls valid parses.
+  assert.equal(alarmService.match(/CONTRACT_UUID = Regex\("([^"]+)"\)/)[1], LINK_ID_PATTERNS.uuid.source);
+  assert.match(alarmService, /val b = Uri\.parse\(if \(contractIds\(info\)\) RINGING_LINK else LEGACY_RINGING_LINK\)\.buildUpon\(\)/);
+  assert.equal(
+    engineUrl({ alarmId: ALARM_ID, occurrenceId: OCCURRENCE_ID, scheduledForUtc: "2026-12-08T06:30:00Z", kind: "scheduled" }),
+    `biblewake://alarm/ringing?alarmId=${ALARM_ID}&occurrenceId=${OCCURRENCE_ID}&scheduledForUtc=2026-12-08T06%3A30%3A00Z&kind=scheduled&type=verse&nativeOccurrence=true`,
   );
+});
+
+test("every URL the native alarm engine emits reaches the ringing screen, whatever the root state", () => {
+  const rings = [
+    { alarmId: ALARM_ID, occurrenceId: OCCURRENCE_ID, scheduledForUtc: "2026-12-08T06:30:00Z", kind: "scheduled" },
+    { alarmId: ALARM_ID, occurrenceId: "1b4e28ba-2fa1-41d2-883f-0016d3cca427", kind: "test" },
+    // A guest alarm from the legacy app: its id is not a UUID.
+    { alarmId: "1796802362095f0liyjpiw", occurrenceId: OCCURRENCE_ID, scheduledForUtc: "2026-12-08T06:30:00Z", kind: "scheduled" },
+    // Native lost the definition: no alarm id at all.
+    { alarmId: "", occurrenceId: OCCURRENCE_ID, scheduledForUtc: "2026-12-08T06:30:00Z", kind: "scheduled" },
+  ];
+  for (const ring of rings) {
+    const url = engineUrl(ring);
+    for (const root of GATES) {
+      const plan = planIncomingLink(url, root);
+      assertAlarmOnTop(plan, url);
+      if (ring.alarmId) assert.equal(plan.params.alarmId, ring.alarmId, url);
+      assert.equal(plan.params.occurrenceId, ring.occurrenceId, url);
+    }
+  }
+});
+
+test("MainActivity shows the ringing screen over the lock screen for the contract and legacy hosts", () => {
+  const plugin = fs.readFileSync(new URL("../plugins/withBootReceiver.js", import.meta.url), "utf8");
+  // Every alarm-launch check in the generated MainActivity (onCreate and onNewIntent).
+  const checks = plugin.match(/host == "alarm[^\n]*/g) ?? [];
+  assert.equal(checks.length, 2, "onCreate and onNewIntent");
+  for (const check of checks) {
+    assert.match(check, /host == "alarm" && [^|]*path == "\/ringing"/, `contract host: ${check}`);
+    assert.match(check, /host == "alarm-ringing"/, `legacy host: ${check}`);
+  }
+  assert.match(plugin, /val isAlarmLaunch = intent\?\.data\.let \{ \(it\?\.host == "alarm" && it\?\.path == "\/ringing"\) \|\| it\?\.host == "alarm-ringing" \}/);
+  assert.match(plugin, /if \(\(intent\.data\?\.host == "alarm" && intent\.data\?\.path == "\/ringing"\) \|\| intent\.data\?\.host == "alarm-ringing"\) \{\s+if \(android\.os\.Build\.VERSION\.SDK_INT >= 27\) \{\s+setShowWhenLocked\(true\)/);
 });
 
 test("the exact Kotlin AlarmService URL reaches the ringing screen with every param, whatever the root state", () => {

@@ -61,7 +61,7 @@ async function ringingFixture(options = {}, overrides = {}) {
 const countEvents = (fake, type) => fake.events.filter((e) => e.type === type).length;
 
 test("contract version is declared", () => {
-  assert.equal(NATIVE_ALARM_CONTRACT_VERSION, "1.0.0");
+  assert.equal(NATIVE_ALARM_CONTRACT_VERSION, "1.0.1");
 });
 
 // ── Occurrence ids ──────────────────────────────────────────────────────────
