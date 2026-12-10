@@ -45,10 +45,17 @@ Until both required secrets are set, the function replies `503 not_configured` a
 
 ## Schedule
 
-A pg_cron job calls the function every 5 minutes through pg_net. It reads the bearer token from
-Vault, so the token never appears in a migration. The schedule migration is tracked in the PR. The
-founder then adds the Vault secret once, in Dashboard → Project Settings → Vault, under the name
-`analytics_sender_token`, using the same value as the function secret.
+Migration `024_analytics_outbox_schedule.sql` adds a pg_cron job, `analytics-outbox-sender`, that runs
+every minute. It calls `private.send_analytics_outbox()`, which POSTs to this function through pg_net
+with the bearer token read from Vault, so the token never appears in a migration.
+
+Until the founder adds the Vault secret, the job is a no-op. Each run raises a WARNING and makes no
+request. To turn it on, the founder:
+
+1. Sets the function secrets above (`MIXPANEL_PROJECT_SECRET`, `ANALYTICS_SENDER_TOKEN`).
+2. Adds the same token in Dashboard → Project Settings → Vault, under the name `analytics_sender_token`.
+
+To check a run without reading the token: `select status_code, created from net._http_response order by created desc limit 5;`
 
 ## Tests
 
