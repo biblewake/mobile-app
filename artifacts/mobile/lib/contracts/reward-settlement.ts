@@ -1,5 +1,5 @@
 /**
- * Reward settlement contract, v1.5.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
+ * Reward settlement contract, v1.6.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
  *
  * Request/response types for the one server function per activity type, the
  * provisional reward table and the rules every implementation must follow.
@@ -21,7 +21,7 @@ import type { CompanionNameError, CompanionRecord } from "./companion";
 import type { AdventureStepResult, FlightKind, FlightNotEligibleReason, FlightRun, RegionKey, StoryMilestone } from "./flight";
 import type { StreakState } from "./streak-rules";
 
-export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.5.0";
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.6.0";
 /** Sent in every request; the server rejects unknown major versions. */
 export const SETTLEMENT_SCHEMA_VERSION = "1.1.0";
 
@@ -450,6 +450,58 @@ export interface HomeState {
     unlockedRegions: RegionKey[];
     completedStandardFlights: number;
   };
+}
+
+// ---------------------------------------------------------------------------
+// Learning history (added in 1.6.0): the settled recall activities progress is rebuilt from
+// ---------------------------------------------------------------------------
+
+export const LEARNING_FUNCTIONS = {
+  /** LearningHistoryRequest -> LearningHistoryPage. Read-only; signed-in users only. */
+  getLearningHistory: "get_learning_history",
+} as const;
+
+/** The most entries one page returns. */
+export const LEARNING_HISTORY_PAGE_MAX = 500;
+
+export interface LearningHistoryRequest {
+  /** 1..500; default 500. */
+  limit?: number;
+  /** `nextCursor` from the previous page; omit or null for the first page. Opaque. */
+  after?: string | null;
+}
+
+interface LearningHistoryBase {
+  activitySessionId: ActivitySessionId;
+  /** The settled local date (`SettledResponse.localDate`). */
+  localDate: string;
+}
+
+/**
+ * One settled lesson, review or alarm recital of a content passage, projected to exactly the
+ * fields recallAttemptFromRequest reads (lib/learn/scheduler.ts). Identifiers, flags and scores
+ * only: never text (rule 7).
+ */
+export type LearningHistoryEntry =
+  | (LearningHistoryBase & Pick<LessonRequest, "activityType" | "passagePath" | "edition" | "completed" | "unaidedRecallScore">)
+  | (LearningHistoryBase & Pick<ReviewRequest, "activityType" | "passagePath" | "edition" | "completed" | "recallScore" | "passed">)
+  | (LearningHistoryBase & {
+      activityType: "alarm_recital";
+      occurrence: Pick<AlarmRecitalRequest["occurrence"], "kind">;
+      mode: AlarmRecitalRequest["mode"];
+      outcome: AlarmOutcome;
+      scripture: Pick<AlarmScripture, "passagePath" | "edition">;
+      evidence: Pick<RecitalEvidence, "method" | "score" | "hintsUsed">;
+    });
+
+/**
+ * Oldest first (by settled completion time, then session id). Page until `nextCursor` is null.
+ * A server-side progress table can later serve the same shape without changing the client.
+ */
+export interface LearningHistoryPage {
+  entries: LearningHistoryEntry[];
+  nextCursor: string | null;
+  serverNowUtc: UtcInstant;
 }
 
 // ---------------------------------------------------------------------------

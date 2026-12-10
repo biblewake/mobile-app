@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.5.0 |
+| Version | 1.6.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
@@ -203,6 +203,23 @@ settlement in the same transaction as the activity. Both sides run the shared ca
 - A bonus is an extra `award` line (`energy` 0). `rewarded` and `notRewardedReason` still describe the
   base reward, so a capped review can still carry a mastery bonus. Replays return the original award
   and no milestones.
+
+### Learning history (1.6.0)
+
+Per-passage learning progress (learning, practicing, memorized, retained, next review) is what the
+Learn path, reviews and Home's goals show, so it comes from the server (rule 6). The read-only
+`get_learning_history(request)` RPC (`LEARNING_FUNCTIONS`) returns the signed-in user's settled
+lessons, reviews and alarm recitals of content passages, oldest first (completion time, then session
+id). Each entry has exactly the fields `recallAttemptFromRequest` reads, plus `localDate`; no text.
+The client rebuilds progress with `rebuildProgress()` (lib/learn/scheduler.ts), the same rules
+settlement applies for the mastery bonuses.
+
+- Pages of at most 500 entries (`limit` 1..500); `nextCursor` (opaque) until the last page.
+- `security definer`, scoped to `auth.uid()`; signed-in users only; an unknown `limit` or cursor is
+  `invalid_request`.
+- Served by a partial index on `activity_settlements (user_id, completed_at, activity_session_id)`.
+- A server-side progress table can replace the replay later behind the same RPC shape; the client
+  only reads entries, so it doesn't change.
 
 ### Offline completion and clock skew
 
@@ -520,6 +537,7 @@ $$;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.6.0 | 2026-12-10 | Additive (BW-G2-08): the read-only `get_learning_history()` RPC (`LEARNING_FUNCTIONS`, `LearningHistoryRequest` / `LearningHistoryPage` / `LearningHistoryEntry`), the source of per-passage progress. Implemented in migration 022. Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.5.0 | 2026-12-10 | Additive (BW-G2-05): optional `RecitalEvidence.scoringVersion`. Settlement awards the `verse_mastered` and `retention_confirmed` bonuses and milestones by A2's mastery rules (§ "Mastery and retention bonuses"), with the `verse_mastered` / `verse_retention_confirmed` events. Implemented in migration 021. `SETTLEMENT_SCHEMA_VERSION` (1.1.0) is unchanged. |
 | 1.4.0 | 2026-12-10 | Additive (BW-G2-06): `HomeState.nextStart`, the server's dry run of the flight start rules. Implemented in migration 020. Wording only: the draft companion-name SQL writes its invisible and bidi characters as `\uXXXX` escapes. |
 | 1.3.0 | 2026-12-09 | Additive, for the flight engine (BW-G2-06): `serverNowUtc` on every `SettledResponse`, and the read-only `get_home_state()` RPC returning `HomeState` (`HOME_FUNCTIONS`). Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. Implemented in migration 019. |
