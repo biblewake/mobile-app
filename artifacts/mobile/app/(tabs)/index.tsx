@@ -1,14 +1,12 @@
 /**
  * Home (`tabs.home`, DESIGN_DIRECTION §4.1): the Ark deck scene with the
  * dove, its caption and the flight chip (A4's `CompanionScene`), then one
- * Next Step card chosen by the Home priority, then the next-alarm card.
+ * Next Step card chosen by the Home priority, then today's Scripture goals
+ * (Wake / Memorize / Confess rings), then the next-alarm card.
  *
- * The streak pill shows the server's streak once Home state has loaded
- * (never a made-up number before that).
- *
- * Not yet here: today's Scripture goals (Wake / Memorize / Confess rings).
- * No per-pillar "done today" data exists until lessons and confessions
- * settle (G2-08).
+ * The streak pill and the goal rings come only from the server's Home state
+ * (`HomeState.streak`, `HomeState.today`): before it loads, or signed out,
+ * neither shows (never a made-up number).
  */
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
@@ -19,6 +17,7 @@ import { View, useWindowDimensions } from "react-native";
 import { Button, Card, Pill, Screen, Text, useTheme } from "@/components/ui";
 import { useAlarms } from "@/context/AlarmContext";
 import { CompanionScene, useCompanionName } from "@/features/companion";
+import { GoalRings } from "@/features/home/GoalRings";
 import { NextStepCard } from "@/features/home/NextStepCard";
 import { formatAlarmTime } from "@/features/home/nextAlarm";
 import { useChosenPillars } from "@/features/home/pillars";
@@ -73,6 +72,8 @@ export default function HomeScreen() {
       </View>
 
       <NextStepCard name={name} scriptureDoneToday={scriptureDoneToday(home?.streak)} />
+
+      <GoalRings today={home?.today} />
 
       {nextAlarm ? (
         <Card testID="home-next-alarm" onPress={() => open("tabs.alarms")} accessibilityLabel={t("home.nextAlarm.open")}>
