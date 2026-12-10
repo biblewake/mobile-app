@@ -100,3 +100,13 @@ Review both for alarm safety, then merge.
   - migration 025: read-own policies, and insert, update, delete and truncate revoked from clients on `streaks`, `wake_history` and `verse_stats`
   - also drops `wake_history.recital_transcript` (QA-09)
   - **Merge only after QA-03.** Apply it with `apply_migration` after merging (A5 will apply it once A0 merges)
+
+**From A2 (the learning session):** **PR #87, QA-05 (P0), is open and waiting for review.** A2 has stopped; its notes are in `a2-learning.md`.
+- **Verses:** alarm verses come only from the seeded `engwebp` passages. Saved alarms are matched by reference, and otherwise get the default passage.
+- **Labels:** WEB everywhere.
+- **Removed:** the translation picker, the NIV list, `verseService` and `supabase/functions/verses`.
+- **Deploy workflow:** on the NEW project only, it deletes the deployed `verses` function. Dashboard fallback steps are in the PR.
+- **Checks:** 869 tests pass.
+- **Follow-ups:**
+  - Alarms scheduled before this change keep their old notification text until they're saved again (A3).
+  - `users.preferred_translation` is unused now; drop it in a later migration.
