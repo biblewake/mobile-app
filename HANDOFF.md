@@ -83,3 +83,20 @@ Review both for alarm safety, then merge.
    - review of the Unit 1 content
    - approval of the Ark scene
    - before release: turn off the `content_preview` and `story_preview` flags, and publish Unit 1 and the Ark stories
+
+## 6. Updates after the hand-off
+
+**From A5 (the app shell session):** three branches are pushed, each fresh from main. GitHub returned 500 on creating PRs, so the PRs may not exist yet. A5 has a background retry that opens them; if they're missing, open them yourself with `gh pr create --head <branch>`.
+- **`claude/g3-qa03-legacy-writers` (QA-03, P0):**
+  - removes `recordWakeEvent` and `incrementStreak` from `RecitalFlow`, plus `AlarmContext`'s UTC streak
+  - rebuilds Me → Progress on `get_streak`, `user_daily_activity`, `alarm_insight_summary` and the learning history
+  - adds a guard test against client writes
+  - 868 tests pass
+- **`claude/g3-qa12-dove-reacts` (QA-12):**
+  - the dove reacts to settlements, through a pure mapper mirroring `reactionPlan()`, wired once in the root layout off the alarm path
+  - the queue's settled event gains `activityType` (additive)
+  - 871 tests pass
+- **`claude/g3-qa04-revoke-legacy-writes` (QA-04):**
+  - migration 025: read-own policies, and insert, update, delete and truncate revoked from clients on `streaks`, `wake_history` and `verse_stats`
+  - also drops `wake_history.recital_transcript` (QA-09)
+  - **Merge only after QA-03.** Apply it with `apply_migration` after merging (A5 will apply it once A0 merges)
