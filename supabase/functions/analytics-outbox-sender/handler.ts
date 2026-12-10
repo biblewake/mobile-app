@@ -6,7 +6,8 @@
  * role, sends them to Mixpanel's import API and marks them delivered. A failed delivery adds
  * one to `attempts` and the row is retried later with exponential backoff, worked out from
  * `created_at` and `attempts` (the table has no "next attempt" column). After MAX_ATTEMPTS the
- * row stays undelivered for inspection and is no longer sent.
+ * row stays undelivered for inspection and is no longer sent. A record Mixpanel rejects as
+ * invalid (strict mode) goes straight to MAX_ATTEMPTS: re-sending the same data can't succeed.
  *
  * - `$insert_id` is the deterministic `event_id`, so a re-sent event is dropped by Mixpanel as a
  *   duplicate. Overlapping runs and retries are therefore harmless.
@@ -135,6 +136,32 @@ export function toMixpanelEvent(row: OutboxRow): MixpanelEvent | null {
   };
 }
 
+/** One entry of a strict-mode 400's `failed_records`. Mixpanel's docs show both id spellings. */
+export interface FailedRecord {
+  $insert_id?: unknown;
+  insert_id?: unknown;
+  index?: unknown;
+}
+
+/**
+ * The `$insert_id`s of the records Mixpanel rejected, matched to what was sent. A record names
+ * itself by `$insert_id` or `insert_id`, or else by its `index` in the request body. Ids that
+ * weren't in the request are ignored.
+ */
+export function rejectedInsertIds(records: FailedRecord[] | undefined, sent: MixpanelEvent[]): Set<string> {
+  const sentIds = new Set(sent.map((event) => event.properties.$insert_id));
+  const out = new Set<string>();
+  for (const record of Array.isArray(records) ? records : []) {
+    if (!record || typeof record !== "object") continue;
+    let id: unknown = record.$insert_id ?? record.insert_id;
+    if (typeof id !== "string" && typeof record.index === "number" && Number.isInteger(record.index)) {
+      id = sent[record.index]?.properties.$insert_id;
+    }
+    if (typeof id === "string" && sentIds.has(id)) out.add(id);
+  }
+  return out;
+}
+
 function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -157,7 +184,7 @@ function chunks<T>(items: T[], size: number): T[][] {
 
 type Delivery =
   | { kind: "delivered" }
-  | { kind: "partial"; failedInsertIds: Set<string> }
+  | { kind: "partial"; rejectedInsertIds: Set<string> }
   | { kind: "retry" }
   | { kind: "auth" };
 
@@ -229,9 +256,9 @@ export function createOutboxSender(config: SenderConfig) {
     if (res.status === 401 || res.status === 403) return { kind: "auth" };
     if (res.status === 400) {
       // Strict mode: valid records are imported, the invalid ones are listed.
-      const body = (await res.json().catch(() => null)) as { failed_records?: { $insert_id?: string }[] } | null;
-      const failed = new Set((body?.failed_records ?? []).map((r) => r.$insert_id).filter((id): id is string => !!id));
-      if (failed.size > 0) return { kind: "partial", failedInsertIds: failed };
+      const body = (await res.json().catch(() => null)) as { failed_records?: FailedRecord[] } | null;
+      const rejected = rejectedInsertIds(body?.failed_records, events);
+      if (rejected.size > 0) return { kind: "partial", rejectedInsertIds: rejected };
     }
     return { kind: "retry" };
   }
@@ -258,6 +285,7 @@ export function createOutboxSender(config: SenderConfig) {
 
     let delivered: OutboxRow[] = [];
     let failed: OutboxRow[] = [...unsendable];
+    let rejected: OutboxRow[] = [];
     if (events.length > 0) {
       const result = await deliver(events);
       if (result.kind === "auth") {
@@ -268,8 +296,8 @@ export function createOutboxSender(config: SenderConfig) {
       if (result.kind === "delivered") {
         delivered = sendable;
       } else if (result.kind === "partial") {
-        delivered = sendable.filter((row) => !result.failedInsertIds.has(row.event_id));
-        failed = failed.concat(sendable.filter((row) => result.failedInsertIds.has(row.event_id)));
+        delivered = sendable.filter((row) => !result.rejectedInsertIds.has(row.event_id));
+        rejected = sendable.filter((row) => result.rejectedInsertIds.has(row.event_id));
       } else {
         failed = failed.concat(sendable);
         summary.status = "mixpanel_unavailable";
@@ -280,7 +308,9 @@ export function createOutboxSender(config: SenderConfig) {
       await patch(delivered.map((row) => row.event_id), { delivered_at: new Date(nowMs).toISOString() });
     }
     if (failed.length > 0) await markFailed(failed);
-    return { ...summary, delivered: delivered.length, failed: failed.length };
+    // Invalid data: parked for inspection at MAX_ATTEMPTS, never sent again.
+    if (rejected.length > 0) await patch(rejected.map((row) => row.event_id), { attempts: MAX_ATTEMPTS });
+    return { ...summary, delivered: delivered.length, failed: failed.length + rejected.length };
   }
 
   return async function handle(req: Request): Promise<Response> {

@@ -17,7 +17,9 @@ the caller must send `Authorization: Bearer <ANALYTICS_SENDER_TOKEN>`.
    - properties are flat scalars; forbidden names (rule 7) are dropped
 4. Sends one `POST /import?strict=1` request.
    - **200:** every row is marked `delivered_at = now()`.
-   - **400 with `failed_records`:** the valid rows are marked delivered and the listed rows get `attempts + 1`.
+   - **400 with `failed_records`:** the valid rows are marked delivered. The listed rows are invalid
+     data, so they go straight to `attempts = 14` and are never re-sent. A listed record is matched by
+     `$insert_id`, `insert_id` or its `index` in the request.
    - **429, 5xx or a network error:** every row gets `attempts + 1`.
    - **401 or 403:** a bad secret. No row changes, and the run replies 502.
 5. Replies with counts only (`fetched`, `due`, `delivered`, `failed`). It never logs or returns event content.

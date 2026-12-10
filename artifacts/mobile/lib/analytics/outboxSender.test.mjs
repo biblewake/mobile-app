@@ -151,21 +151,38 @@ test("a network error is retried the same way", async () => {
   assert.deepEqual(calls.patch[0].body, { attempts: 1 });
 });
 
-test("strict-mode 400: valid records delivered, the listed ones retried", async () => {
-  const bad = "f94b7c7d-f923-57d3-b5ef-dcd143781ec6";
-  const rows = [row(), row({ event_id: bad })];
+for (const [label, record] of [
+  ["$insert_id", (bad) => ({ index: 1, $insert_id: bad, field: "x", message: "y" })],
+  ["insert_id", (bad) => ({ insert_id: bad, field: "x", message: "y" })],
+  ["index only", () => ({ index: 1, field: "x", message: "y" })],
+]) {
+  test(`strict-mode 400 (${label}): valid records delivered, the rejected one parked, not retried`, async () => {
+    const bad = "f94b7c7d-f923-57d3-b5ef-dcd143781ec6";
+    const rows = [row(), row({ event_id: bad })];
+    const { handler, calls } = fixture({
+      rows,
+      mixpanel: () => Response.json({ code: 400, failed_records: [record(bad)], num_records_imported: 1 }, { status: 400 }),
+    });
+    const body = await (await handler(post())).json();
+    assert.equal(body.delivered, 1);
+    assert.equal(body.failed, 1);
+    const delivered = calls.patch.find((p) => "delivered_at" in p.body);
+    const parked = calls.patch.find((p) => "attempts" in p.body);
+    assert.deepEqual(idsOf(delivered), [rows[0].event_id]);
+    assert.deepEqual(idsOf(parked), [bad]);
+    // MAX_ATTEMPTS: the next read (attempts < MAX_ATTEMPTS) never picks it up again.
+    assert.deepEqual(parked.body, { attempts: MAX_ATTEMPTS });
+  });
+}
+
+test("a 400 whose failed records match nothing sent retries the whole batch", async () => {
   const { handler, calls } = fixture({
-    rows,
-    mixpanel: () => Response.json({ code: 400, failed_records: [{ index: 1, $insert_id: bad, field: "x", message: "y" }],
-      num_records_imported: 1 }, { status: 400 }),
+    mixpanel: () => Response.json({ code: 400, failed_records: [{ insert_id: "not-sent" }, { index: 9 }] }, { status: 400 }),
   });
   const body = await (await handler(post())).json();
-  assert.equal(body.delivered, 1);
+  assert.equal(body.delivered, 0);
   assert.equal(body.failed, 1);
-  const delivered = calls.patch.find((p) => "delivered_at" in p.body);
-  const failed = calls.patch.find((p) => "attempts" in p.body);
-  assert.deepEqual(idsOf(delivered), [rows[0].event_id]);
-  assert.deepEqual(idsOf(failed), [bad]);
+  assert.deepEqual(calls.patch[0].body, { attempts: 1 });
 });
 
 test("a rejected Mixpanel secret changes no row", async () => {
