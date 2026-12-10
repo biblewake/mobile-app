@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "1.4.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "1.4.1" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -497,7 +497,7 @@ export function screenById(id: ScreenId): ScreenSpec {
 
 // ── Gating rule ─────────────────────────────────────────────────────────────
 
-/** What the access logic (lib/accessGate.ts today, A7's access switch in G2) decides. */
+/** What the access logic decides: A7's access switch (lib/access.ts), mapped by lib/rootGate.ts `accessStateFor`. */
 export type AccessState = "loading" | "onboarding" | "signIn" | "paywall" | "open";
 
 /**
