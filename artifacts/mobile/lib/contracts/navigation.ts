@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "1.3.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "1.4.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -107,6 +107,7 @@ export type ScreenId =
   | "adventure.return"
   // tabs layer
   | "tabs.home"
+  | "journey"
   | "tabs.learn"
   | "learn.unit"
   | "tabs.alarms"
@@ -338,6 +339,18 @@ export const SCREENS: readonly ScreenSpec[] = [
     presentation: "tab",
     deepLink: true,
     titleKey: "nav.tabs.home",
+  },
+  {
+    // The Journey pathway (D-020: a pathway, like Duolingo's, not a world map).
+    // A full-screen push from Home, not a tab (DESIGN_DIRECTION §3).
+    id: "journey",
+    layer: "tabs",
+    file: "journey/index.tsx",
+    path: "/journey",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: true,
+    titleKey: "nav.journey",
   },
   {
     id: "tabs.learn",
