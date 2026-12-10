@@ -105,6 +105,18 @@
     "streak": {
       "a11y_one": "Streak: {{count}} day",
       "a11y_other": "Streak: {{count}} days"
+    },
+    "goals": {
+      "title": "Today's Scripture",
+      "pillar": {
+        "wake": "Wake",
+        "memorize": "Memorize",
+        "confess": "Confess"
+      },
+      "a11y": {
+        "done": "{{pillar}}: done today",
+        "notYet": "{{pillar}}: not yet today"
+      }
     }
   },
   "alarmPermission": {
