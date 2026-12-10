@@ -37,6 +37,7 @@ import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFo
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { useAnalytics } from "@/features/analytics";
 import { useNativeRingingSession } from "@/features/alarm/useNativeRingingSession";
+import { purgeLeftoverVoiceRecordings } from "@/hooks/voiceRecordingFiles";
 import { isFreeTrialActive, resolveAppAccess } from "@/lib/access";
 import { resolveRootLayer } from "@/lib/contracts/navigation";
 import { accessStateFor, isAlarmRoute, planRootGate } from "@/lib/rootGate";
@@ -433,6 +434,10 @@ function RootLayout() {
 
     // Clear any stale AlarmKit "denied" flag written by the buggy configure()-before-auth path.
     clearStaleAlarmKitDenied().catch(() => {});
+
+    // Voice recordings never stay on the device (QA-08): delete any a previous
+    // run left behind (killed mid-recital). Best-effort, never awaited.
+    void purgeLeftoverVoiceRecordings();
 
     // Configure foreground notification presentation.
     try {
