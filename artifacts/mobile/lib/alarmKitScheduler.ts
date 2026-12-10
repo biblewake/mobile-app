@@ -11,6 +11,7 @@
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { t } from "i18next";
 import { Platform } from "react-native";
 import type { LaunchPayload, AuthorizationStatus } from "expo-alarm-kit";
 
@@ -330,7 +331,10 @@ export async function scheduleAlarmKit(
     ? 0
     : alarm.hour;
 
-  const title = "Bible Wake";
+  // Localized through string keys (D-009, QA-06): the system alarm screen shows these.
+  const title = t("alarm.notification.title");
+  const stopButtonLabel = t("alarm.notification.action.stop");
+  const snoozeButtonLabel = t("alarm.notification.action.snooze");
   const soundName = soundNameFromSoundId(alarm.soundId);
 
   // Respect scheduleType: "one-time" always takes the one-off path regardless
@@ -352,6 +356,8 @@ export async function scheduleAlarmKit(
         minute: alarm.minute,
         weekdays,
         title,
+        stopButtonLabel,
+        snoozeButtonLabel,
         soundName,
         launchAppOnDismiss: true,
         launchAppOnSnooze: true,
@@ -370,6 +376,8 @@ export async function scheduleAlarmKit(
         id: alarm.id,
         epochSeconds: Math.floor(target.getTime() / 1000),
         title,
+        stopButtonLabel,
+        snoozeButtonLabel,
         soundName,
         launchAppOnDismiss: true,
         launchAppOnSnooze: true,

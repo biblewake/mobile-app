@@ -8,6 +8,7 @@
       "title": "Time to wake up",
       "body": "Your verse is waiting. Tap to open Bible Wake.",
       "channel": "Alarms",
+      "channelDescription": "Bible Wake morning alarms",
       "action": {
         "stop": "Stop",
         "snooze": "Snooze"
