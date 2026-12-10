@@ -5,7 +5,7 @@
  *
  * Never on the stop path. The ringing screen silences the alarm before the recital begins (D-003:
  * the recital is rewarded, never enforced; D-024 keeps the sound only through wake-up checks), and
- * nothing in the stop path imports this module (alarmStopPathImports.test.mjs).
+ * nothing in the stop path imports this module (checked in alarmRecital.test.mjs).
  */
 import type { ScoringRules } from "./contracts/content-schema.ts";
 import { NORMALIZATION_STEPS } from "./contracts/content-schema.ts";

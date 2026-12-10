@@ -131,15 +131,6 @@ export default function AlarmRingingScreen() {
     if (phase === "checks" || phase === "recital") markAlarmStopped();
   }, [phase]);
 
-  // Stop first (D-003, BW-G2-08): a verse recital is rewarded, never enforced, so the sound is
-  // silenced as the recital begins, also after wake-up checks (D-024 keeps it ringing only through
-  // the checks). Nothing here waits on scoring, transcription, network or access.
-  useEffect(() => {
-    if (phase === "recital" && alarmType === "verse") void stopAlarm();
-    // stopAlarm is re-created each render; the phase change is what matters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, alarmType]);
-
   // The occurrence a recital settles against, when the ring carried one (settlement contract).
   const [occurrence] = useState(() => occurrenceFromRing(params, occurrenceIdFor));
 
@@ -217,6 +208,15 @@ export default function AlarmRingingScreen() {
     }
     if (requirePause && nativeStopError) throw nativeStopError;
   };
+
+  // Stop first (D-003, BW-G2-08): a verse recital is rewarded, never enforced, so the sound is
+  // silenced as the recital begins, also after wake-up checks (D-024 keeps it ringing only through
+  // the checks). Nothing here waits on scoring, transcription, network or access.
+  useEffect(() => {
+    if (phase === "recital" && alarmType === "verse") void stopAlarm();
+    // stopAlarm is re-created each render; the phase change is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, alarmType]);
 
   // PanResponder is created once. Read the current hydrated alarm, not its
   // initial empty-render closure, when the slide animation finishes.

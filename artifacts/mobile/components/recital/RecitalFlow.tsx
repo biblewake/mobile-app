@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { useRatingRequest } from "@/hooks/useRatingRequest";
@@ -25,6 +25,9 @@ import {
 } from "@/lib/alarmRecital";
 import type { RecitalMethod } from "@/lib/learn/recital";
 import { newActivitySessionId, settle } from "@/features/settlement";
+
+/** The device clock, for recital timing in event handlers (never during render). */
+const nowMs = () => Date.now();
 
 type Step =
   | "reciteVisible"
@@ -97,6 +100,13 @@ export default function RecitalFlow({
   const typedOfflineRef = useRef(false);
   const completionHandledRef = useRef(false);
 
+  // The recital's clock starts when its first screen shows (for the duration and startedAtUtc).
+  useEffect(() => {
+    if (recitalStartRef.current === null && (step === "reciteVisible" || step === "reciteMemory" || step === "reciteTyped")) {
+      recitalStartRef.current = nowMs();
+    }
+  }, [step]);
+
   const alarm = alarms.find((a) => a.id === alarmId);
   const effectiveVerseMode = verseMode ?? alarm?.verseMode ?? "memory";
   const { data: activeBackgroundUrl } = useActiveVerseBackground();
@@ -148,7 +158,7 @@ export default function RecitalFlow({
    * and never awaited: the alarm has already stopped, and nothing here can hold the user up.
    */
   const handleAttempt = (text: string, method: RecitalMethod, scoredOffline: boolean) => {
-    const startedAt = recitalStartRef.current ?? Date.now();
+    const startedAt = recitalStartRef.current ?? nowMs();
     const result = scoreAlarmRecital(verseText, text, effectiveVerseMode, method);
     setLastAccuracy(result.score);
     if (!result.heard) {
@@ -160,7 +170,7 @@ export default function RecitalFlow({
     const passed = result.passed;
     recitalResultRef.current = {
       accuracy: result.score ?? 0,
-      durationSeconds: Math.round((Date.now() - startedAt) / 1000),
+      durationSeconds: Math.round((nowMs() - startedAt) / 1000),
       success: passed,
     };
     const outcome = alarmAttemptOutcome(effectiveVerseMode, result);
@@ -174,7 +184,7 @@ export default function RecitalFlow({
         scoredOffline,
         activitySessionId: newActivitySessionId(),
         startedAtUtc: new Date(startedAt).toISOString(),
-        completedAtUtc: new Date().toISOString(),
+        completedAtUtc: new Date(nowMs()).toISOString(),
       });
       void settle("alarm_recital", body).catch(() => {
         // The queue keeps it and retries; nothing to show here.

@@ -94,3 +94,22 @@ test("the settlement body: scores only, scripture null, the scoring version reco
   });
   assert.ok(!JSON.stringify(body).includes(attempt.slice(0, 15)), "no transcript");
 });
+
+test("stop first: nothing on the stop path depends on the recital, and the recital silences the alarm", () => {
+  const read = (path) => fs.readFileSync(new URL(path, import.meta.url), "utf8");
+  // The stop path never imports scoring, learning or settlement code (D-003: stopping never waits on them).
+  for (const path of ["./alarmStopPath.ts", "./alarmDismissal.ts"]) {
+    const source = read(path);
+    assert.doesNotMatch(source, /alarmRecital|\/learn\/|settlement/, `${path} stays independent of the recital`);
+  }
+  // The legacy matcher and its single 0.70 threshold are gone.
+  assert.equal(fs.existsSync(new URL("../utils/verseMatch.ts", import.meta.url)), false);
+  assert.equal(fs.existsSync(new URL("../components/recital/AnalyzingVerse.tsx", import.meta.url)), false);
+  // A verse recital stops the sound when it begins, after the slide or after the wake-up checks (D-024).
+  const ringing = read("../app/alarm-ringing.tsx");
+  assert.match(ringing, /if \(phase === "recital" && alarmType === "verse"\) void stopAlarm\(\);/);
+  // The flow settles scores only: the transcript never reaches history or settlement (rule 7).
+  const flow = read("../components/recital/RecitalFlow.tsx");
+  assert.match(flow, /recitalTranscript: null/);
+  assert.doesNotMatch(flow, /0\.70?\b/);
+});
