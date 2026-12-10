@@ -56,15 +56,50 @@
   },
   "home": {
     "sceneCaption": "Your dove is watching the water",
-    "placeholder": {
-      "title": "Your journey starts here",
-      "body": "The Ark, your dove and today's next step arrive in the next update. Your alarms work as they do today."
-    },
     "nextAlarm": {
       "title": "Next alarm",
       "none": "No alarm set yet",
       "setOne": "Set a morning alarm",
       "open": "Open alarms"
+    },
+    "nextStep": {
+      "eyebrow": {
+        "wake": "Wake",
+        "today": "Today",
+        "dove": "Your dove",
+        "evening": "This evening",
+        "done": "Done for today"
+      },
+      "setAlarm": {
+        "title": "Set your morning alarm",
+        "body": "Wake up to Scripture tomorrow. It only takes a minute.",
+        "action": "Set alarm"
+      },
+      "todayPassage": {
+        "body": "A few minutes in the Word. Read it, then learn it a few words at a time.",
+        "action": "Start"
+      },
+      "flightBack": {
+        "title": "{{name}} is back",
+        "body": "See what {{name}} found on the way.",
+        "action": "Open"
+      },
+      "flightReady": {
+        "title": "{{name}} is ready to fly",
+        "body": "Your time in Scripture gave your dove the strength for a short flight.",
+        "action": "Let {{name}} fly"
+      },
+      "eveningCheck": {
+        "title": "Ready for tomorrow?",
+        "body": "Your next alarm rings at {{time}}.",
+        "bodyNone": "You have no alarm on for tomorrow.",
+        "action": "Check alarms"
+      },
+      "keepGoing": {
+        "title": "Keep going",
+        "body": "Practise another passage on your path, if you like.",
+        "action": "Open Learn"
+      }
     }
   },
   "alarmPermission": {

@@ -26,6 +26,8 @@ import i18n from "@/lib/i18n";
 import { passageRefMessage } from "@/lib/learn/path";
 import { canStartOnboardingCompletion, onboardingCompletionStatusAfterAttempt } from "@/lib/accessGate";
 
+import { saveChosenPillars } from "@/features/home/pillars";
+
 import { trackOnboardingCompleted } from "./analytics";
 import { clearOnboardingDraft, getOnboardingDraft } from "./draft";
 
@@ -88,6 +90,7 @@ export function useFinishOnboarding() {
         );
       }
       if (draft.userName && user) void updateProfile({ display_name: draft.userName }).catch(() => {});
+      if (!draft.returning) saveChosenPillars(draft.pillars);
       await completeOnboarding();
       trackOnboardingCompleted();
       clearOnboardingDraft();

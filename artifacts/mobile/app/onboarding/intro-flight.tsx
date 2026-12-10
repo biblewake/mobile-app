@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Text } from "@/components/ui";
-import { IntroFlightStep as IntroFlightScene } from "@/features/companion";
+import { IntroFlightStep as IntroFlightScene, useCompanionName } from "@/features/companion";
 import { trackStepCompleted } from "@/features/onboarding/analytics";
 import { useOnboardingDraft } from "@/features/onboarding/draft";
 import { useFinishOnboarding } from "@/features/onboarding/finish";
@@ -19,7 +19,8 @@ import { StepFrame, useGoNext, useRememberStep } from "@/features/onboarding/Ste
 export default function IntroFlightStep() {
   const { t } = useTranslation();
   const next = useGoNext("onboarding.introFlight");
-  const { returning, companionName } = useOnboardingDraft();
+  const { returning, companionName: draftName } = useOnboardingDraft();
+  const companionName = useCompanionName() ?? draftName;
   const { finish, status } = useFinishOnboarding();
   useRememberStep("onboarding.introFlight");
 

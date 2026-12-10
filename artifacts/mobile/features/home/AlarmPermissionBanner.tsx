@@ -7,6 +7,14 @@ import AlarmPermissionSheet, { type AlarmPermissionType } from "@/components/Ala
 import { Card, Text, useTheme } from "@/components/ui";
 import { useAlarmPermission } from "@/hooks/useAlarmPermission";
 
+/** True when the OS would stop alarms from ringing (never on web). Home's Next Step priority reads it. */
+export function useAlarmPermissionIssue(): boolean {
+  const { hasPermission, hasFullScreenIntentPermission, alarmKitAuthorized } = useAlarmPermission();
+  const fullScreenOff = Platform.OS === "android" && !hasFullScreenIntentPermission;
+  const alarmKitOff = Platform.OS === "ios" && !alarmKitAuthorized;
+  return Platform.OS !== "web" && !(hasPermission && !fullScreenOff && !alarmKitOff);
+}
+
 /**
  * Shown when the OS would stop alarms from ringing: notifications denied,
  * Android full-screen alarms off, or AlarmKit not authorized on iOS. Opens
