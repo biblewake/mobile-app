@@ -1335,7 +1335,6 @@ export type Database = {
           recital_accuracy: number | null
           recital_duration_seconds: number | null
           recital_success: boolean | null
-          recital_transcript: string | null
           user_id: string
           verse_background_image_id: string | null
           verse_mode: string | null
@@ -1357,7 +1356,6 @@ export type Database = {
           recital_accuracy?: number | null
           recital_duration_seconds?: number | null
           recital_success?: boolean | null
-          recital_transcript?: string | null
           user_id: string
           verse_background_image_id?: string | null
           verse_mode?: string | null
@@ -1378,7 +1376,6 @@ export type Database = {
           recital_accuracy?: number | null
           recital_duration_seconds?: number | null
           recital_success?: boolean | null
-          recital_transcript?: string | null
           user_id?: string
           verse_background_image_id?: string | null
           verse_mode?: string | null

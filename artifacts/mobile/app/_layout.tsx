@@ -37,6 +37,7 @@ import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFo
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { useAnalytics } from "@/features/analytics";
 import { useNativeRingingSession } from "@/features/alarm/useNativeRingingSession";
+import { purgeLeftoverVoiceRecordings } from "@/hooks/voiceRecordingFiles";
 import { isFreeTrialActive, resolveAppAccess } from "@/lib/access";
 import { resolveRootLayer } from "@/lib/contracts/navigation";
 import { accessStateFor, isAlarmRoute, planRootGate } from "@/lib/rootGate";
@@ -49,6 +50,7 @@ import {
 import { RINGING_PATH, reportRootDecision, takePendingLink } from "@/features/shell/deepLinks";
 import { GateView } from "@/features/shell/GateView";
 import { useSettlementSync } from "@/features/settlement";
+import { useSettlementReactions } from "@/features/companion/settlementReactions";
 
 // ── Module-level: only TaskManager.defineTask calls are safe here ─────────────
 // All other native void-method calls are deferred to useEffect in RootLayout.
@@ -253,6 +255,12 @@ function RootLayoutNav() {
   // so it can't delay or cover the ringing screen.
   useSettlementSync();
 
+  // ── The dove reacts to settlements (QA-12) ─────────────────────────────────
+  // A settled lesson, review, recital or confession makes the dove cheer,
+  // celebrate a milestone or grow, once per settlement. A subscription and a
+  // store update only: nothing on the alarm path waits on it.
+  useSettlementReactions();
+
   // ── Analytics (BW-G2-09) ───────────────────────────────────────────────────
   // Dictionary-checked client events: app_opened, alarm_stopped from the native
   // module's events, and the device queue. track() never waits, so this can't
@@ -433,6 +441,10 @@ function RootLayout() {
 
     // Clear any stale AlarmKit "denied" flag written by the buggy configure()-before-auth path.
     clearStaleAlarmKitDenied().catch(() => {});
+
+    // Voice recordings never stay on the device (QA-08): delete any a previous
+    // run left behind (killed mid-recital). Best-effort, never awaited.
+    void purgeLeftoverVoiceRecordings();
 
     // Configure foreground notification presentation.
     try {

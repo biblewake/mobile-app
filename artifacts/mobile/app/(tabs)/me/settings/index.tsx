@@ -20,6 +20,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Haptics } from "@/lib/haptics";
 import { useRouter } from "expo-router";
 import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
+import { getAlarmSession } from "@/features/shell/alarmSession";
 import Constants from "expo-constants";
 import type RevenueCatUIType from "react-native-purchases-ui";
 
@@ -225,6 +226,8 @@ export default function SettingsScreen() {
         return;
       }
       const ui = loadPaywallUI();
+      // Never over a ringing alarm (QA-02): the native paywall can't be dismissed from JS.
+      if (getAlarmSession().flow !== "none") return;
       const result = await presentRemotePaywall((offering) =>
         ui.presentPaywall({ offering, displayCloseButton: true })
       );

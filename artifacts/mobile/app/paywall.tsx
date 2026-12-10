@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type RevenueCatUIType from "react-native-purchases-ui";
 
 import colors from "@/constants/colors";
+import { getAlarmSession, useAlarmSession } from "@/features/shell/alarmSession";
 import { useSubscription } from "@/lib/revenuecat";
 import { selectHardPaywallOffering } from "@/lib/remotePaywall";
 
@@ -30,6 +31,9 @@ export default function PaywallScreen() {
     billingIdentityKey, presentRemotePaywall,
   } = useSubscription();
   const [attempt, setAttempt] = useState(0);
+  // The native paywall is its own window, and RevenueCat can't dismiss it from JS: never present it
+  // while an alarm is up (QA-02). It opens once the alarm flow ends, if this screen is still here.
+  const alarmUp = useAlarmSession().flow !== "none";
   const [status, setStatus] = useState<{ message: string; dismissed: boolean } | null>(null);
   const [retrying, setRetrying] = useState(false);
   const inFlight = useRef(false);
@@ -53,13 +57,14 @@ export default function PaywallScreen() {
   }, [isSubscribed]);
 
   useEffect(() => {
-    if (previewOnly || !canPresentPaywall || !offering || billingError || inFlight.current) return;
+    if (alarmUp || previewOnly || !canPresentPaywall || !offering || billingError || inFlight.current) return;
     inFlight.current = true;
     setStatus(null);
     const isCurrent = () => mounted.current && activeIdentity.current === billingIdentityKey;
     void (async () => {
       try {
         const ui = loadPaywallUI();
+        if (getAlarmSession().flow !== "none") return;
         const result = await present.current(
           (selectedOffering) =>
             ui.presentPaywall({
@@ -86,7 +91,7 @@ export default function PaywallScreen() {
     })();
     // The native presentation is deliberately not cancelled during cleanup:
     // Android identity changes must wait for its transaction to settle.
-  }, [previewOnly, canPresentPaywall, offering, billingIdentityKey, billingError, attempt]);
+  }, [alarmUp, previewOnly, canPresentPaywall, offering, billingIdentityKey, billingError, attempt]);
 
   const retry = async () => {
     if (inFlight.current) return;

@@ -19,6 +19,7 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
+import { t } from "i18next";
 import { Platform } from "react-native";
 
 import { Alarm } from "@/context/AlarmContext";
@@ -49,8 +50,8 @@ const ANDROID_ALARM_CHANNEL_ID = "bible_wake_alarms";
 export async function ensureAndroidAlarmChannel(): Promise<void> {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync(ANDROID_ALARM_CHANNEL_ID, {
-    name: "Alarms",
-    description: "Bible Wake morning alarms",
+    name: t("alarm.notification.channel"),
+    description: t("alarm.notification.channelDescription"),
     importance: Notifications.AndroidImportance.MAX,
     sound: "default",
     vibrationPattern: [0, 500, 200, 500],

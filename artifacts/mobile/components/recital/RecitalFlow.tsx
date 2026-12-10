@@ -11,11 +11,8 @@ import StreakCelebration from "./StreakCelebration";
 import WakeUpPhraseTyping from "./WakeUpPhraseTyping";
 import VerseCard from "@/components/VerseCard";
 import { useAlarms } from "@/context/AlarmContext";
-import { supabase } from "@/lib/supabase";
-import { recordWakeEvent } from "@/lib/wakeHistory";
 import { useActiveVerseBackground } from "@/hooks/useActiveVerseBackground";
 import { claimCompletionOnce } from "@/lib/androidAlarmLogic";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { WakeUpCheckType } from "@/lib/wakeUpChecks";
 import {
   alarmAttemptOutcome,
@@ -24,7 +21,7 @@ import {
   type AlarmOccurrence,
 } from "@/lib/alarmRecital";
 import type { RecitalMethod } from "@/lib/learn/recital";
-import { newActivitySessionId, settle } from "@/features/settlement";
+import { newActivitySessionId, settle, type SettleOutcome } from "@/features/settlement";
 import { alarmVerseEditionLabel } from "@/features/learn/alarmVerses";
 
 /** The device clock, for recital timing in event handlers (never during render). */
@@ -81,12 +78,15 @@ export default function RecitalFlow({
   completedWakeUpChecks = [],
   occurrence = null,
 }: RecitalFlowProps) {
-  const { streak, incrementStreak, alarms } = useAlarms();
+  const { alarms } = useAlarms();
   const { promptOnFirstAlarmDismissal, promptOnStreakMilestone } = useRatingRequest();
   const [step, setStep] = useState<Step>(
     alarmType === "normal" ? "wakeUpPhrase" : "reciteVisible"
   );
-  const [streakJustIncremented, setStreakJustIncremented] = useState(false);
+  // The streak the server settled for this recital (QA-03): the celebration shows
+  // only a settled number, never a local count.
+  const [settledStreak, setSettledStreak] = useState<number | null>(null);
+  const passedSettleRef = useRef<Promise<SettleOutcome> | null>(null);
   const [lastAccuracy, setLastAccuracy] = useState<number | null>(null);
 
   const recitalStartRef = useRef<number | null>(null);
@@ -111,47 +111,6 @@ export default function RecitalFlow({
   const alarm = alarms.find((a) => a.id === alarmId);
   const effectiveVerseMode = verseMode ?? alarm?.verseMode ?? "memory";
   const { data: activeBackgroundUrl } = useActiveVerseBackground();
-
-  const persistWakeEvent = async (opts: {
-    recitalSuccess?: boolean;
-    wakeUpCheckCompleted?: boolean;
-  }) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
-      try {
-        const key = "@bible_wake_guest_check_history";
-        const old = JSON.parse(await AsyncStorage.getItem(key) ?? "[]");
-        await AsyncStorage.setItem(key, JSON.stringify([
-          { alarmId, dismissedAt: new Date().toISOString(), completedWakeUpChecks, recitalSuccess: opts.recitalSuccess ?? null },
-          ...(Array.isArray(old) ? old : []),
-        ].slice(0, 100)));
-      } catch {
-        console.warn("[BibleWake] Could not save local wake-up check history");
-      }
-      return;
-    }
-
-    await recordWakeEvent({
-      userId: session.user.id,
-      alarmId: alarmId || null,
-      alarmName: alarm?.name ?? null,
-      verseRef: verseReference || null,
-      verseText: verseText || null,
-      verseMode: effectiveVerseMode,
-      wakeUpCheckRequired: completedWakeUpChecks.length > 0,
-      wakeUpCheckCompleted: opts.wakeUpCheckCompleted ?? completedWakeUpChecks.length > 0,
-      wakeUpCheckTypes: completedWakeUpChecks,
-      completedWakeUpChecks,
-      wakeUpPhraseAttempts: wakeUpAttemptsRef.current,
-      // Never the transcript (rule 7; settlement evidence is scores only).
-      recitalTranscript: null,
-      recitalAccuracy: recitalResultRef.current?.accuracy ?? null,
-      recitalDurationSeconds: recitalResultRef.current?.durationSeconds ?? null,
-      recitalSuccess: recitalResultRef.current?.success ?? opts.recitalSuccess ?? null,
-      verseBackgroundImageId:
-        alarm?.verseBackgroundImageId ?? verseBackgroundImageId ?? null,
-    });
-  };
 
   /**
    * One spoken or typed attempt, scored on the device by the word-order-aware scorer (memory:
@@ -187,9 +146,11 @@ export default function RecitalFlow({
         startedAtUtc: new Date(startedAt).toISOString(),
         completedAtUtc: new Date(nowMs()).toISOString(),
       });
-      void settle("alarm_recital", body).catch(() => {
+      const pending = settle("alarm_recital", body);
+      pending.catch(() => {
         // The queue keeps it and retries; nothing to show here.
       });
+      if (passed) passedSettleRef.current = pending;
     }
     setStep(passed ? "success" : "tryAgain");
   };
@@ -197,15 +158,28 @@ export default function RecitalFlow({
   const handleSuccessContinue = () => {
     if (!claimCompletionOnce(completionHandledRef)) return;
 
-    const recitalPassed = recitalResultRef.current?.success ?? true;
-    persistWakeEvent({ recitalSuccess: recitalPassed });
-    if (!isTest) {
-      incrementStreak(recitalPassed, (newStreak) => {
-        void promptOnStreakMilestone(newStreak);
-      });
-      setStreakJustIncremented(true);
+    // Settlement is the only streak writer (streak contract rule 1, QA-03). Show
+    // the celebration with the streak the server settled for this recital, if it
+    // answers quickly; offline or slow, skip it rather than show a guess. A test
+    // ring never counts.
+    const pending = isTest ? null : passedSettleRef.current;
+    if (!pending) {
+      handleStreakContinue();
+      return;
     }
-    setStep("streak");
+    void Promise.race([
+      pending.catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), STREAK_WAIT_MS)),
+    ]).then((outcome) => {
+      if (outcome && outcome.status === "settled") {
+        const current = outcome.response.streak.current;
+        setSettledStreak(current);
+        void promptOnStreakMilestone(current);
+        setStep("streak");
+      } else {
+        handleStreakContinue();
+      }
+    });
   };
 
   const handleStreakContinue = () => {
@@ -287,7 +261,7 @@ export default function RecitalFlow({
       case "streak":
         return (
           <StreakCelebration
-            streak={streak + (streakJustIncremented ? 0 : 1)}
+            streak={settledStreak ?? 0}
             onContinue={handleStreakContinue}
           />
         );
@@ -321,6 +295,9 @@ export default function RecitalFlow({
     </View>
   );
 }
+
+/** How long the success screen waits for the server's streak before moving on without it. */
+const STREAK_WAIT_MS = 1500;
 
 const styles = StyleSheet.create({
   container: {
