@@ -32,6 +32,15 @@ The full rows are in `ALARM_DEVICE_CHECKLIST.md`; the row numbers are in bracket
 | 10 | Settings → Bible Wake → Alarms off, then save an alarm. The app explains the missing permission. (7.3) | |
 | 11 | Delete an alarm while it's ringing. It stops and never rings again. (8.1) | |
 
+## Wake-up check fallback (QA-01, D-027)
+
+| # | Check | Result |
+|---|---|---|
+| 15 | An alarm with a photo check, phone offline: slide. The photo can't verify, and a math problem appears. | |
+| 16 | Camera denied in Settings: slide. Math appears straight away. | |
+| 17 | Get the math wrong 3 times. **Stop alarm** appears; tap it: silence, "Good morning", Home. | |
+| 18 | Wait 2 minutes on a check. **Stop alarm** appears. | |
+
 ## Dove
 
 | # | Check | Result |
