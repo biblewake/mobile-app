@@ -21,7 +21,7 @@ import type { CompanionNameError, CompanionRecord } from "./companion";
 import type { AdventureStepResult, FlightKind, FlightNotEligibleReason, FlightRun, RegionKey, StoryMilestone } from "./flight";
 import type { StreakState } from "./streak-rules";
 
-export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.6.0";
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.7.0";
 /** Sent in every request; the server rejects unknown major versions. */
 export const SETTLEMENT_SCHEMA_VERSION = "1.1.0";
 
@@ -449,6 +449,19 @@ export interface HomeState {
     /** Released regions open to this user, in region order. */
     unlockedRegions: RegionKey[];
     completedStandardFlights: number;
+  };
+  /**
+   * Added in 1.7.0. Today's Scripture pillars, for Home's goal rings: whether the user has a
+   * settled activity on `localDate` (= `streak.asOfLocalDate`) that counted toward the streak
+   * (streak contract, "counts"). wake = an alarm recital, memorize = a lesson or review,
+   * confess = a confession. Test alarms, failed or missed recitals, safe stops and uncompleted
+   * sessions never count; a capped activity still does.
+   */
+  today: {
+    localDate: string;
+    wake: boolean;
+    memorize: boolean;
+    confess: boolean;
   };
 }
 
