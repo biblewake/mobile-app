@@ -6,6 +6,9 @@
 -- `keys` (each event's property names) is saved as supabase/tests/outbox-keys.snapshot.json
 -- and checked against the event dictionary by outbox-keys.test.mjs.
 
+-- Recall scores here stay below 0.9, so these runs earn no mastery bonus (migration 021);
+-- 021_mastery_bonuses.test.sql covers the bonuses.
+
 begin;
 
 create temp table _r (label text primary key, res jsonb not null);
@@ -45,7 +48,7 @@ as $$
   select pg_temp.base(kind, sid, at_utc) || jsonb_build_object(
     'passagePath', passage, 'contentVersionRef', 'rooted-in-the-word/unit-01@1',
     'edition', 'engwebp', 'completed', true, 'exercisesCompleted', 6, 'exercisesTotal', 6, 'hintsUsed', 1,
-    'unaidedRecallScore', 0.876, 'wasScheduled', true, 'passed', true, 'recallScore', 0.9, 'locale', 'en', 'mode', 'spoken');
+    'unaidedRecallScore', 0.876, 'wasScheduled', true, 'passed', true, 'recallScore', 0.88, 'locale', 'en', 'mode', 'spoken');
 $$;
 
 create function pg_temp.recital(sid uuid, scheduled text, at_utc text, kind text default 'scheduled')
@@ -63,7 +66,7 @@ as $$
     'scripture', jsonb_build_object('passagePath', 'rooted-in-the-word/unit-01/jhn-3-16',
       'contentVersionRef', 'rooted-in-the-word/unit-01@1', 'ref', jsonb_build_object('book', 'JHN', 'chapter', 3, 'verse', 16),
       'edition', 'engwebp'),
-    'evidence', jsonb_build_object('method', 'speech', 'score', 0.9349, 'passMark', 0.8, 'scoredOffline', true,
+    'evidence', jsonb_build_object('method', 'speech', 'score', 0.8849, 'passMark', 0.8, 'scoredOffline', true,
       'attempts', 2, 'hintsUsed', 0));
 $$;
 
@@ -187,7 +190,7 @@ begin
     where properties ->> 'event_id' <> event_id::text or properties ->> 'schema_version' <> '1.1.0'
        or not properties ? 'occurred_at_utc' or not properties ? 'platform'), 'common properties');
   e := (select properties from public.analytics_outbox where event_id = 'a8b2aa96-f2ef-5f41-9c59-7a487f6006b0');
-  perform pg_temp.check((e ->> 'score')::numeric = 0.93 and (e ->> 'scored_offline')::boolean and (e ->> 'snooze_count')::int = 1
+  perform pg_temp.check((e ->> 'score')::numeric = 0.88 and (e ->> 'scored_offline')::boolean and (e ->> 'snooze_count')::int = 1
     and (e ->> 'minutes_after_scheduled')::int = 4 and e ->> 'local_date' = '2026-12-01' and (e ->> 'settle_delay_minutes')::int >= 0,
     'alarm properties typed and rounded');
 

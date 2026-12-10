@@ -1,5 +1,5 @@
 /**
- * Reward settlement contract, v1.4.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
+ * Reward settlement contract, v1.5.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
  *
  * Request/response types for the one server function per activity type, the
  * provisional reward table and the rules every implementation must follow.
@@ -21,7 +21,7 @@ import type { CompanionNameError, CompanionRecord } from "./companion";
 import type { AdventureStepResult, FlightKind, FlightNotEligibleReason, FlightRun, RegionKey, StoryMilestone } from "./flight";
 import type { StreakState } from "./streak-rules";
 
-export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.4.0";
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.5.0";
 /** Sent in every request; the server rejects unknown major versions. */
 export const SETTLEMENT_SCHEMA_VERSION = "1.1.0";
 
@@ -120,6 +120,11 @@ export interface RecitalEvidence {
   scoredOffline: boolean;
   attempts: number;
   hintsUsed: number;
+  /**
+   * Added in 1.5.0 (optional). The scoring engine version that produced `score`
+   * (`SCORING_VERSION` in lib/learn/normalize.ts), so scores from different engines can be told apart.
+   */
+  scoringVersion?: string;
 }
 
 /** The verse an alarm used: a content passage, or a fixed verse the user picked. */

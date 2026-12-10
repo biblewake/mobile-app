@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.4.0 |
+| Version | 1.5.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
@@ -107,6 +107,7 @@ claimed by this step); a `not_eligible` rejection carries `notEligibleReason`; `
 - Every settled response carries `serverNowUtc`, the server clock when the response was built. A replay gets the current time, while `settledAtUtc` stays the first settlement's.
 - The read-only `get_home_state()` RPC returns `HomeState`: balances, streak, the unclaimed flight (if any) with its state by the server clock, story progress (claimed milestones, unlocked regions, completed standard flights) and `serverNowUtc`.
 - **1.4.0:** `HomeState.nextStart` is the server's own dry run of the flight start rules (flight contract §5.3) for the next flight: `{ ok: true, kind }` (the intro until it is claimed, then standard) or `{ ok: false, reason }` with the first rule that failed. The client shows it and never re-implements the rules.
+- **1.5.0:** `RecitalEvidence` may carry `scoringVersion`, the scoring engine version that produced `score` (`SCORING_VERSION`, BW-G2-05). Optional; the server stores it with the request and doesn't validate evidence keys, so older bodies are unchanged. The `verse_mastered` and `retention_confirmed` bonuses are now awarded by settlement (migration 021, rules below).
 - The client uses `serverNowUtc` with the flight's `returnsAtUtc` to tell "in flight" from "back" without trusting the device clock (flight contract §5.2). It can estimate the offset once per response: `serverNowUtc − device now`.
 
 ### Not-rewarded reasons and errors
@@ -178,6 +179,30 @@ claimed by this step); a `not_eligible` rejection carries `notEligibleReason`; `
 - **Access (D-011):** settlement never checks entitlements in Release 1. When premium is turned on,
   the access switch may limit which activities exist, but it never blocks alarm recital settlement or
   the alarm itself (rule 2).
+
+### Mastery and retention bonuses (1.5.0)
+
+A2's rules (`MASTERY_RULES` and `recallAttemptFromRequest` in `lib/learn/scheduler.ts`), applied by
+settlement in the same transaction as the activity. Both sides run the shared cases in
+`lib/learn/mastery-cases.json`.
+
+- **A success** is a settled activity that is unaided recall of a passage, scoring 0.9 or more:
+  - lesson: `completed` and `unaidedRecallScore` ≥ 0.9
+  - review: `completed`, `passed` and `recallScore` ≥ 0.9
+  - alarm recital: a `scheduled` occurrence in `memory` mode with outcome `recited_passed`, evidence
+    `method` `speech` or `typed`, `hintsUsed` 0, `score` ≥ 0.9, and a content passage. Declare mode
+    and test rings never count.
+- **Success days** are the distinct local dates of successes for one user, passage and edition. A
+  different edition has its own days, so a translation change never carries exact-word mastery over.
+- **`verse_mastered`**: two or more success days. **`retention_confirmed`**: after the second
+  success day, a later success day 14 or more days after the success day before it.
+- Both depend only on the set of success days, not on the order requests arrive, so a late
+  offline sync can't change the result. They are checked when a success settles; the bonus goes to
+  the first settlement that meets the rule, once per user, kind and passage (any edition), with a
+  milestone `{ kind, value: passagePath }`.
+- A bonus is an extra `award` line (`energy` 0). `rewarded` and `notRewardedReason` still describe the
+  base reward, so a capped review can still carry a mastery bonus. Replays return the original award
+  and no milestones.
 
 ### Offline completion and clock skew
 
@@ -473,8 +498,8 @@ $$;
 
 ## Out of scope
 
-- Mastery and retention criteria and the review scheduler (A2). Settlement applies the bonus when
-  A2's server-side rule says a milestone is reached.
+- The review scheduler (A2, `lib/learn/scheduler.ts`). The mastery and retention bonus rules are
+  above (1.5.0).
 - Adventure discoveries and timers: the [flight and story contract](flight.md) (A4 + A1); achievements and collectibles (P1).
 - Analytics events (event dictionary).
 - Social and shared bonuses, evening sessions (later releases).
@@ -495,6 +520,7 @@ $$;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.5.0 | 2026-12-10 | Additive (BW-G2-05): optional `RecitalEvidence.scoringVersion`. Settlement awards the `verse_mastered` and `retention_confirmed` bonuses and milestones by A2's mastery rules (§ "Mastery and retention bonuses"), with the `verse_mastered` / `verse_retention_confirmed` events. Implemented in migration 021. `SETTLEMENT_SCHEMA_VERSION` (1.1.0) is unchanged. |
 | 1.4.0 | 2026-12-10 | Additive (BW-G2-06): `HomeState.nextStart`, the server's dry run of the flight start rules. Implemented in migration 020. Wording only: the draft companion-name SQL writes its invisible and bidi characters as `\uXXXX` escapes. |
 | 1.3.0 | 2026-12-09 | Additive, for the flight engine (BW-G2-06): `serverNowUtc` on every `SettledResponse`, and the read-only `get_home_state()` RPC returning `HomeState` (`HOME_FUNCTIONS`). Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. Implemented in migration 019. |
 | 1.2.0 | 2026-12-08 | Additive, for flights (BW-G1-07): optional `regionKey` / `choiceId` on `AdventureStepRequest`, optional `adventure` on `SettledResponse`, optional `notEligibleReason` on `RejectedResponse`, and the `story_milestone` milestone kind. `SETTLEMENT_SCHEMA_VERSION` 1.1.0 (same major, so 1.0.0 bodies are still accepted). Nothing else changes. |

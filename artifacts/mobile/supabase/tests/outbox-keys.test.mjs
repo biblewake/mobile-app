@@ -8,13 +8,15 @@ import { COMMON_PROPERTIES, EVENTS, FORBIDDEN_PROPERTY_NAMES, SERVER_COMMON_PROP
 
 const SNAPSHOT = JSON.parse(readFileSync(new URL("./outbox-keys.snapshot.json", import.meta.url), "utf8"));
 const SQL = readFileSync(new URL("../migrations/017_analytics_outbox.sql", import.meta.url), "utf8");
+const SQL_021 = readFileSync(new URL("../migrations/021_mastery_bonuses.sql", import.meta.url), "utf8");
 
 const { _source, ...written } = SNAPSHOT;
 const expectedKeys = (name) =>
   [...Object.keys(COMMON_PROPERTIES), ...Object.keys(SERVER_COMMON_PROPERTIES), ...Object.keys(EVENTS[name].properties)].sort();
 
-// Server events the settlement functions can't produce yet: A2's mastery and completion rules (G2-08).
-const NOT_YET_EMITTED = ["verse_mastered", "verse_retention_confirmed", "unit_completed", "pathway_completed"];
+// Server events the settlement functions can't produce yet: unit and pathway completion (G2-08).
+// verse_mastered and verse_retention_confirmed are emitted since migration 021 (BW-G2-05).
+const NOT_YET_EMITTED = ["unit_completed", "pathway_completed"];
 
 test("every event the outbox wrote has exactly the dictionary's properties", () => {
   assert.ok(_source, "the snapshot says where it came from");
@@ -25,13 +27,19 @@ test("every event the outbox wrote has exactly the dictionary's properties", () 
   }
 });
 
-test("every server event is emitted, except those that wait for A2's mastery rules", () => {
+test("every server event is emitted, except those that wait for unit and pathway completion", () => {
   const server = Object.entries(EVENTS).filter(([, e]) => e.source === "server").map(([n]) => n);
   assert.deepEqual(
     server.filter((n) => !NOT_YET_EMITTED.includes(n)).sort(),
     Object.keys(written).sort(),
   );
-  for (const name of NOT_YET_EMITTED) assert.doesNotMatch(SQL, new RegExp(`'${name}'`), `${name} is not emitted yet`);
+  for (const name of NOT_YET_EMITTED) {
+    assert.doesNotMatch(SQL, new RegExp(`'${name}'`), `${name} is not emitted yet`);
+    assert.ok(!SQL_021.includes(`private.emit(new.user_id, '${name}'`), `${name} is not emitted yet`);
+  }
+  for (const name of ["verse_mastered", "verse_retention_confirmed"]) {
+    assert.ok(SQL_021.includes(`private.emit(new.user_id, '${name}'`), `021 emits ${name}`);
+  }
 });
 
 test("no forbidden property name is ever written", () => {
