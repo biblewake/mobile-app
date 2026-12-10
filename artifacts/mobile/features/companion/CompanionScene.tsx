@@ -166,7 +166,7 @@ export function CompanionScene({ height = 300, name = null, variant = "home", on
           ) : null}
           <CompanionView
             testID="companion-dove"
-            name={displayName}
+            name={name}
             size={doveSize}
             style={{
               position: "absolute",

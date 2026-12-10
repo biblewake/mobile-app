@@ -7,6 +7,8 @@
  * - `MeetCompanionStep`, `IntroFlightStep`: the onboarding steps A5's routes render
  * - `registerCompanionRenderer`: where the Rive dove plugs in (see ./renderer)
  */
+import { registerCompanionRenderer } from "./renderer";
+
 export { CompanionScene, type CompanionSceneProps } from "./CompanionScene";
 export { CompanionView, type CompanionViewProps } from "./CompanionView";
 export { useCompanionEvents, useCompanionValues, useFlight, type UseFlightResult } from "./hooks";
@@ -14,3 +16,6 @@ export { setQuietCelebrations } from "./companionStore";
 export { setCompanionSources, type LoadHomeState, type SettleAdventureStep } from "./sources";
 export { IntroFlightStep, MeetCompanionStep, type IntroFlightStepProps, type MeetCompanionStepProps } from "./OnboardingSteps";
 export { registerCompanionRenderer, type CompanionRendererProps } from "./renderer";
+
+// The Rive dove (needs the native runtime, #39): loaded lazily, stills on web and on any error.
+registerCompanionRenderer(() => import("./RiveCompanion"));

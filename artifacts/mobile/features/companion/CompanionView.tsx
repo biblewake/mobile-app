@@ -60,7 +60,7 @@ export interface CompanionViewProps {
  * renderer is registered and loaded, and whenever it fails. It plays each
  * command and reports the output triggers, as the Rive file does.
  */
-function CompanionStill({ size }: { size: number }) {
+export function CompanionStill({ size }: { size: number }) {
   const values = useCompanionValues();
   const target = companionPersistentState(values);
   // What is drawn: during a take-off the dove keeps its pose until it has left.
@@ -252,9 +252,7 @@ export function CompanionView({ size, style, name, testID }: CompanionViewProps)
       onPress={() => sendCompanionEvent("companion_tapped", undefined)}
       disabled={away}
       accessibilityRole="button"
-      accessibilityLabel={t("companion.a11y.dove", {
-        name: name || t("companion.defaultName"),
-      })}
+      accessibilityLabel={name ? t("companion.a11y.dove", { name }) : t("companion.a11y.doveUnnamed")}
       accessibilityHint={t("companion.a11y.tapHint")}
       accessibilityElementsHidden={away}
       style={[{ width: size, height: size }, style]}

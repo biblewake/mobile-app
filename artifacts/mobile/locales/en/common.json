@@ -246,7 +246,8 @@
     },
     "a11y": {
       "dove": "{{name}}, your dove",
-      "tapHint": "Your dove looks around"
+      "tapHint": "Your dove looks around",
+      "doveUnnamed": "Your dove"
     },
     "intro": {
       "title": "First flight",

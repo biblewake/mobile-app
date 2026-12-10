@@ -7,10 +7,10 @@
  * Why a slot and not an import: @rive-app/react-native creates native objects
  * as soon as it is imported, and expo-router loads every route at start, so a
  * top-level import crashes any build without the native module (Expo Go, an
- * older dev build). The Rive renderer (features/companion/RiveCompanion.tsx)
- * lands with the native runtime (#39) and registers itself in index.ts as
+ * older dev build). index.ts registers the Rive dove (./RiveCompanion) as
  *   registerCompanionRenderer(() => import("./RiveCompanion"));
- * Until then every build draws the stills, with no change to callers.
+ * Web never registers it, and a failed load or render falls back to the stills
+ * for the rest of the run.
  *
  * A renderer receives the store's commands (companionStore.onCommand: write
  * values, then fire the trigger, in the same tick) and reports the output
