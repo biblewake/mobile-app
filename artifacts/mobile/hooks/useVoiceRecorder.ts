@@ -10,6 +10,7 @@ import { fetch as expoFetch } from "expo/fetch";
 import { File } from "expo-file-system";
 import { supabase, supabaseConfig } from "../lib/supabase";
 import { safeRecordingError, startVoiceRecording, type RecordingStartResult } from "../lib/voiceRecordingStartup";
+import { deleteVoiceRecording } from "./voiceRecordingFiles";
 
 const TRANSCRIPTION_TIMEOUT_MS = 45_000;
 
@@ -103,6 +104,24 @@ export function useVoiceRecorder({
   const transcriptionAbortRef = useRef<AbortController | null>(null);
   const meteringTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  /**
+   * Stops the recorder and deletes its file (rule 7, QA-08): a recording is
+   * kept only while a transcription can still be retried.
+   */
+  const discardRecording = () => {
+    const kept = uriRef.current;
+    uriRef.current = null;
+    try {
+      void recorder.stop().catch(() => {}).finally(() => {
+        let uri = kept;
+        try { uri = uri ?? recorder.uri; } catch (_) {}
+        void deleteVoiceRecording(uri);
+      });
+    } catch (_) {
+      void deleteVoiceRecording(kept);
+    }
+  };
+
   const clearMeteringTimer = () => {
     if (meteringTimer.current) {
       clearInterval(meteringTimer.current);
@@ -117,8 +136,8 @@ export function useVoiceRecorder({
       generation.current++;
       clearMeteringTimer();
       transcriptionAbortRef.current?.abort();
-      // useAudioRecorder owns native release; stop first when possible.
-      try { void recorder.stop().catch(() => {}); } catch (_) {}
+      // useAudioRecorder owns native release; stop first when possible, then delete the file.
+      discardRecording();
     };
   }, [recorder]);
 
@@ -127,12 +146,11 @@ export function useVoiceRecorder({
     transcriptionAbortRef.current?.abort();
     recordingRef.current = false;
     clearMeteringTimer();
-    try { void recorder.stop().catch(() => {}); } catch (_) {}
+    discardRecording();
     setMetering(0);
     setError(null);
     setFailure(null);
     setState("idle");
-    uriRef.current = null;
     setHasCapturedAudio(false);
     setNeedsSettings(false);
   }, [recorder]);
@@ -145,6 +163,8 @@ export function useVoiceRecorder({
     const currentGeneration = generation.current;
     const isCancelled = () => !mounted.current || generation.current !== currentGeneration;
     clearMeteringTimer();
+    // A new recording replaces the last one, which is deleted.
+    void deleteVoiceRecording(uriRef.current);
     uriRef.current = null;
     setHasCapturedAudio(false);
     setNeedsSettings(false);
@@ -334,7 +354,12 @@ export function useVoiceRecorder({
         };
 
         const transcript = await Promise.race([transcribe(), deadline]);
+        // Transcribed: the audio is no longer needed, so it is deleted now (QA-08).
+        // A failed transcription keeps it, so "Retry Transcription" can send it again.
+        void deleteVoiceRecording(uri);
+        if (uriRef.current === uri) uriRef.current = null;
         if (isCancelled()) return null;
+        setHasCapturedAudio(false);
         setState("idle");
         return transcript;
       } catch (error) {

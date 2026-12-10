@@ -101,7 +101,10 @@ function harness(overrides = {}) {
       supabaseConfig: { url: "https://example.supabase.co", anonKey: "public-api-key" },
     },
     "../lib/voiceRecordingStartup": startup,
+    // QA-08: recordings are deleted once transcribed; record which ones.
+    "./voiceRecordingFiles": { deleteVoiceRecording: async (uri) => { if (uri) deleted.push(uri); return Boolean(uri); } },
   };
+  const deleted = [];
   const module = { exports: {} };
   runInNewContext(source, {
     module, exports: module.exports,
@@ -130,7 +133,7 @@ function harness(overrides = {}) {
   const hook = module.exports.useVoiceRecorder({ beforeStart: overrides.pause ?? (async () => { events.push("pause"); }) });
   const cleanup = effects.map((effect) => effect());
   return {
-    hook, values, events, recorder, warnings, requests, formDataParts,
+    hook, values, events, recorder, warnings, requests, formDataParts, deleted,
     triggerTranscriptionTimeout() {
       assert.equal(typeof transcriptionTimeout, "function", "transcription deadline should be armed");
       transcriptionTimeout();
@@ -179,7 +182,11 @@ test("failed transcription can retry the same audio without recording or stoppin
   assert.equal(await h.hook.stop(), null);
   assert.equal(h.values[0], "error");
   assert.equal(h.values[3], true);
+  assert.deepEqual(h.deleted, [], "a failed transcription keeps the audio for the retry");
   assert.equal(await h.hook.stop(), "A real transcript");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.deleted.length, 1, "transcribed: the recording is deleted (QA-08)");
+  assert.equal(h.deleted[0], h.recorder.uri);
   assert.equal(h.requests.length, 2);
   assert.equal(h.events.filter((event) => event === "stop").length, 1);
   assert.equal(h.events.filter((event) => event === "record").length, 1);
