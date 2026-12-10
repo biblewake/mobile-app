@@ -110,3 +110,19 @@ Review both for alarm safety, then merge.
 - **Follow-ups:**
   - Alarms scheduled before this change keep their old notification text until they're saved again (A3).
   - `users.preferred_translation` is unused now; drop it in a later migration.
+
+## 7. 2026-12-10, 1:40pm CST: the founder's profile is A0 again
+
+**The teammate's sessions must not resume in these worktrees.** Agents from the founder's profile are working in them now.
+
+**Merged and applied:**
+- Merged #85, #86, #88, #90, #92, #93 and #94.
+- Applied migration 025 to the NEW project. Its test passes except the `delete_user` check: that check should look at `private.delete_user`, and A5 is fixing the test. The security advisor is clean, with 0 users.
+
+| Worktree | Agent (founder's profile) | Work |
+|---|---|---|
+| `adoring-perlman-197860` | A2 | #87 (QA-05): merge main and resolve conflicts. A0 pushed a fix for the workflow delete step (2fa6bab) |
+| `g2-native-alarm-135d73` | A3 | #89 (QA-11) fixes: crash fallback, early verse fallback. Then QA-01 (P0). #91 stays held for the next iPhone build |
+| `g2-app-shell-be4713` | A5 | Review follow-ups for QA-03, QA-02 and the QA-04 test |
+
+**Before resuming anything,** ask the founder which profile is A0. Then check `git log origin/main`, `gh pr list` and each worktree's `git status`.
