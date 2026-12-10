@@ -14,7 +14,6 @@ import { Haptics } from "@/lib/haptics";
 import type { PurchasesPackage } from "react-native-purchases";
 
 import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
-import { mpTrack } from "@/lib/mixpanel";
 
 type Plan = "yearly" | "weekly";
 
@@ -114,7 +113,6 @@ export function PaywallBottom({
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const pkg = isYearly ? annualPkg : weeklyPkg;
     if (!pkg) return;
-    mpTrack("Subscription Started", { plan: isYearly ? "annual" : "weekly" });
     if (__DEV__) {
       setPendingPkg(pkg);
       setConfirmVisible(true);
