@@ -8,10 +8,14 @@
  *   in-app Stop appears. Once shown it stays.
  * - The system Stop (Android notification, iOS AlarmKit) works throughout; this is the in-app one.
  *
- * Pure, so the Node tests cover it. The attempt record lives in memory per check run
- * (`checkProgressKey`), so going back to the ringing screen and starting again keeps the clock,
- * the failures and any switch to math. An app restart starts a new record; the clock only
- * matters while the app is open.
+ * Pure, so the Node tests cover it. The attempt record lives in memory per check run: one ring
+ * on one ringing screen (the screen fixes a run key when the checks first start, and clears the
+ * record when it goes away). Going back to the ringing screen and in again keeps the clock, the
+ * failures and any switch to math; a snoozed or repeated ring is a new screen, so a new run. An
+ * app restart starts a new record too.
+ *
+ * Times are from `monotonicNow()`, which a wall-clock change can't move; the timer is clamped to
+ * 2 minutes as well, so a Stop is never more than 2 minutes away.
  */
 import type { WakeUpCheckType } from "./wakeUpChecks.ts";
 
@@ -68,25 +72,50 @@ export function checkStopOffered(attempts: CheckAttempts, now: number): boolean 
   return failedTooOften(attempts) || now - attempts.startedAt >= STOP_AFTER_MS;
 }
 
-/** Milliseconds until the 2-minute Stop shows (0 when it already does), for a timer. */
+/**
+ * Milliseconds until the 2-minute Stop shows (0 when it already does), for a timer. Never more
+ * than 2 minutes, even if `now` is earlier than the start (a clock that moved backward).
+ */
 export function msUntilTimedStop(attempts: CheckAttempts, now: number): number {
-  return Math.max(0, attempts.startedAt + STOP_AFTER_MS - now);
+  return Math.min(STOP_AFTER_MS, Math.max(0, attempts.startedAt + STOP_AFTER_MS - now));
+}
+
+/**
+ * A clock that only moves forward while the app runs (`performance.now()`), so changing the
+ * phone's time can't delay the Stop. Falls back to `Date.now()` where there is none.
+ */
+export function monotonicNow(): number {
+  const perf = (globalThis as { performance?: { now?: () => number } }).performance;
+  return typeof perf?.now === "function" ? perf.now() : Date.now();
 }
 
 const runs = new Map<string, CheckAttempts>();
 
 /** The attempt record for a run of checks, started now if it is new. */
-export function checkAttemptsFor(progressKey: string, now: number = Date.now()): CheckAttempts {
-  let attempts = runs.get(progressKey);
+export function checkAttemptsFor(runKey: string, now: number = monotonicNow()): CheckAttempts {
+  let attempts = runs.get(runKey);
   if (!attempts) {
     attempts = { startedAt: now, failures: 0, switchedToMath: [] };
-    runs.set(progressKey, attempts);
+    runs.set(runKey, attempts);
   }
   return attempts;
 }
 
-export function saveCheckAttempts(progressKey: string, attempts: CheckAttempts): void {
-  runs.set(progressKey, attempts);
+export function saveCheckAttempts(runKey: string, attempts: CheckAttempts): void {
+  runs.set(runKey, attempts);
+}
+
+/** Forgets a run (the ringing screen went away). */
+export function clearCheckAttempts(runKey: string): void {
+  runs.delete(runKey);
+}
+
+/**
+ * The run key for one ringing screen's checks: the progress key (alarm, account, day) plus the
+ * moment the screen opened, so the next ring of the same alarm that day starts fresh.
+ */
+export function checkRunKey(progressKey: string, openedAtMs: number): string {
+  return `${progressKey}#${openedAtMs}`;
 }
 
 /** Tests only. */

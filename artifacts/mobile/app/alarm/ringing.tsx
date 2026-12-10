@@ -65,6 +65,7 @@ import { requestAndroidDeviceUnlock } from "@/lib/androidKeyguard";
 import type { RingingState, ScheduledOccurrence, StopReason } from "@/lib/contracts/alarm";
 import { alarmColors } from "@/lib/contracts/tokens";
 import { checkProgressKey, checksForAlarm, isRetiredAlarmEvent } from "@/lib/wakeUpChecks";
+import { checkRunKey, clearCheckAttempts } from "@/lib/wakeUpCheckFallback";
 
 const C = alarmColors;
 const HOLD_SIZE = 96;
@@ -182,6 +183,19 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const fromAlarmKit = params.fromAlarmKit === "true";
   const [openedAt] = useState(() => new Date());
   const progressKey = checkProgressKey(user?.id ?? "guest", params.alarmId ?? ring?.alarmId ?? "", openedAt, isTest);
+  /**
+   * Fixed when the checks first start (D-027): a sign-in or a late native read that changes
+   * `progressKey` mid-run can't remount the checks and restart their clock. The run key is this
+   * screen's own, so a snoozed or repeated ring of the same alarm that day starts fresh.
+   */
+  const [checkRun, setCheckRun] = useState<{ progressKey: string; runKey: string } | null>(null);
+  const beginCheckRun = () =>
+    setCheckRun((run) => run ?? { progressKey, runKey: checkRunKey(progressKey, openedAt.getTime()) });
+  useEffect(() => {
+    if (!checkRun) return;
+    const { runKey } = checkRun;
+    return () => clearCheckAttempts(runKey);
+  }, [checkRun]);
 
   const [phase, setPhase] = useState<"ringing" | "checks" | "recital">("ringing");
   /** The verse fixed when the checks or recital begin, so a record that loads later can't swap it mid-recital. */
@@ -231,6 +245,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     launchStarted.current = true;
     setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
+    if (checks.length) beginCheckRun();
     setPhase(checks.length ? "checks" : "recital");
   }, [verse, fromAlarmKit, checks.length, retiredFollowUp, params, ring, listed]);
 
@@ -304,7 +319,8 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
       stopAlarm,
       navigateHome: () => router.replace("/(tabs)"),
     });
-    await AsyncStorage.removeItem(progressKey).catch(() => {});
+    await AsyncStorage.removeItem(checkRun?.progressKey ?? progressKey).catch(() => {});
+    if (checkRun) clearCheckAttempts(checkRun.runKey);
   };
 
   // ── Actions ────────────────────────────────────────────────────────────────
@@ -335,6 +351,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     // The ring's occurrence and snooze count, captured before native forgets the ring.
     setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
+    if (plan.nextPhase === "checks") beginCheckRun();
     setPhase(plan.nextPhase);
   };
 
@@ -397,13 +414,14 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     </View>
   );
 
-  if (phase === "checks" && alarm) {
+  if (phase === "checks" && alarm && checkRun) {
     return withSecondRingStop(
       <WakeUpCheckFlow
-        key={progressKey}
+        key={checkRun.runKey}
         checks={checks}
         difficulty={alarm.mathDifficulty ?? 2}
-        progressKey={progressKey}
+        progressKey={checkRun.progressKey}
+        runKey={checkRun.runKey}
         onComplete={() => setPhase("recital")}
         onReturnToRinging={handleReturnToRinging}
         onStop={() => void stopAndLeave()}
