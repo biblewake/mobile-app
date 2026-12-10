@@ -536,6 +536,15 @@
       "paraphraseLabel": "Paraphrase of {{ref}}"
     }
   },
+  "review": {
+    "loading": "Getting your reviews ready",
+    "noneTitle": "Nothing to review today",
+    "noneBody": "Verses come back for review just before you're likely to forget them. Check back tomorrow.",
+    "cardTitle": "Time to review",
+    "cardBody_one": "{{count}} verse is ready for a quick review.",
+    "cardBody_other": "{{count}} verses are ready for a quick review.",
+    "start": "Review now"
+  },
   "results": {
     "title": {
       "lesson": "Lesson complete",

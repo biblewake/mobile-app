@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Screen, Sheet, Text, useTheme } from "@/components/ui";
+import { Button, Card, Screen, Sheet, Text, useTheme } from "@/components/ui";
 import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
 import { pathNodes, unitComplete, type PathNode } from "@/lib/learn/path";
 import { hrefForScreen } from "@/features/shell/deepLinks";
@@ -12,6 +12,7 @@ import { hrefForScreen } from "@/features/shell/deepLinks";
 import { localized, orderedPassages, passageText, RELEASE_EDITION, usePassageRef } from "./content";
 import { NODE_SIZE, PathNodeButton } from "./PathNode";
 import { useLearnProgress } from "./progress";
+import { useDueReviews } from "./review/useDueReviews";
 
 /** How far the path swings left and right of the centre line, in points. */
 const SWING = 72;
@@ -38,6 +39,7 @@ export function UnitPath({ bundle }: { bundle: ContentBundle }) {
   const complete = unitComplete(nodes);
   const [selected, setSelected] = useState<Selected>(null);
   const count = passages.length;
+  const reviews = useDueReviews(bundle);
 
   const startLesson = (passage: Passage) => {
     setSelected(null);
@@ -108,6 +110,23 @@ export function UnitPath({ bundle }: { bundle: ContentBundle }) {
         title={localized(bundle.unit.title, i18n.language)}
         pathway={localized(bundle.pathway.title, i18n.language)}
       />
+
+      {reviews.loaded && reviews.due.length > 0 ? (
+        <Card tone="bg.info" testID="learn-review-card">
+          <View style={{ gap: theme.space[3] }}>
+            <Text variant="headline">{t("review.cardTitle")}</Text>
+            <Text variant="body" color="text.secondary">
+              {t("review.cardBody", { count: reviews.due.length })}
+            </Text>
+            <Button
+              testID="learn-start-review"
+              icon="refresh"
+              label={t("review.start")}
+              onPress={() => router.push(hrefForScreen("activity.review", {}) as Href)}
+            />
+          </View>
+        </Card>
+      ) : null}
 
       <View style={[styles.path, { gap: theme.space[5] }]}>
         {nodes.map((node, index) => {

@@ -21,6 +21,7 @@ export default function FirstLessonStep() {
     <LessonFlow
       bundle={bundle}
       passage={passage}
+      brief
       onClose={() => {
         if (router.canGoBack()) router.back();
         else next({ skipped: true });

@@ -331,7 +331,12 @@ export type TranscriptionFailure =
   | "empty_transcript";
 
 /** Failures worth one more spoken try: the network blinked or the user said nothing. */
-const RETRY_SPEECH: ReadonlySet<TranscriptionFailure> = new Set(["timeout", "network", "server", "bad_audio", "empty_transcript"]);
+const RETRY_SPEECH: ReadonlySet<TranscriptionFailure> = new Set(["timeout", "server", "bad_audio", "empty_transcript"]);
+/**
+ * Failures that mean the device is offline: the request never reached the server. The app has no
+ * network-state module (a native change), so a failed request is how it learns it is offline.
+ */
+const OFFLINE: ReadonlySet<TranscriptionFailure> = new Set(["offline", "network"]);
 /** Failures that mean the network path is out: no point asking for speech again. */
 const NETWORK_DOWN: ReadonlySet<TranscriptionFailure> = new Set(["offline", "timeout", "network", "server", "session", "unauthorized", "not_found", "invalid_response"]);
 /** At most this many spoken tries before typed recall is offered first. */
@@ -366,14 +371,15 @@ export interface RecitalInputPlan {
  */
 export function planRecitalInput(state: RecitalInputState): RecitalInputPlan {
   const last = state.failures[state.failures.length - 1];
-  const networkDown = !state.online || (last !== undefined && NETWORK_DOWN.has(last) && !RETRY_SPEECH.has(last));
+  const offline = !state.online || (last !== undefined && OFFLINE.has(last));
+  const networkDown = offline || (last !== undefined && NETWORK_DOWN.has(last) && !RETRY_SPEECH.has(last));
   const speechTries = state.failures.length;
-  const canSpeak = state.online && state.microphone !== "denied" && !networkDown;
+  const canSpeak = !offline && state.microphone !== "denied" && !networkDown;
   const speechAvailable = canSpeak && speechTries < MAX_SPEECH_TRIES;
 
   if (state.prefersTyping) return { method: "typed", scoredOffline: false, reason: "prefers_typing", speechAvailable };
   if (state.microphone === "denied") return { method: "typed", scoredOffline: false, reason: "no_microphone", speechAvailable: false };
-  if (!state.online) return { method: "typed", scoredOffline: true, reason: "offline", speechAvailable: false };
+  if (offline) return { method: "typed", scoredOffline: true, reason: "offline", speechAvailable: false };
   if (networkDown) return { method: "typed", scoredOffline: true, reason: "transcription_unavailable", speechAvailable: false };
   if (last !== undefined && speechTries < MAX_SPEECH_TRIES && RETRY_SPEECH.has(last)) {
     return { method: "speech", scoredOffline: false, reason: "retry_speech", speechAvailable: true };

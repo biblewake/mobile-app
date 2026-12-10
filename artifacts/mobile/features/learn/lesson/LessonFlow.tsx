@@ -15,8 +15,8 @@ import { ChunksStep, ReadStep } from "./ReadSteps";
 import { RecitalStep } from "./RecitalStep";
 import type { StepProps } from "./types";
 
-/** Renders one exercise with the screen that fits its kind. Keyed by exercise id, so state resets. */
-function ExerciseStep(props: StepProps) {
+/** Renders one exercise with the screen that fits its kind. Key it by exercise id, so state resets. */
+export function ExerciseStep(props: StepProps) {
   const { exercise } = props;
   switch (exercise.kind) {
     case "read_aloud":
@@ -44,11 +44,14 @@ function ExerciseStep(props: StepProps) {
 export function LessonFlow({
   bundle,
   passage,
+  brief = false,
   onClose,
   onFinished,
 }: {
   bundle: ContentBundle;
   passage: Passage;
+  /** A brief lesson, one step per stage (onboarding's first lesson). */
+  brief?: boolean;
   onClose: () => void;
   onFinished: () => void;
 }) {
@@ -57,7 +60,7 @@ export function LessonFlow({
   const [sessionId] = useState(newActivitySessionId);
   const [startedAtMs] = useState(() => Date.now());
   const material = useMemo(() => passageMaterial(bundle, passage.slug, RELEASE_EDITION), [bundle, passage.slug]);
-  const [session, setSession] = useState(() => startSession("lesson", buildLesson(bundle, passage.slug, { edition: RELEASE_EDITION, seed: sessionId })));
+  const [session, setSession] = useState(() => startSession("lesson", buildLesson(bundle, passage.slug, { edition: RELEASE_EDITION, seed: sessionId, brief })));
   const finishing = useRef(false);
   const reference = t("bible.withEdition", {
     ref: refOf(passage.ref),
@@ -80,9 +83,7 @@ export function LessonFlow({
       kind: "lesson",
       passages: [{ passagePath: passage.path, ref: passage.ref }],
       durationMs: completedMs - startedAtMs,
-      outcomes: [
-{ activitySessionId: sessionId, outcome: pendingOutcome(sessionId, "lesson", body.completedAtUtc) },
-      ],
+      outcomes: [{ activitySessionId: sessionId, outcome: pendingOutcome(sessionId, "lesson", body.completedAtUtc) }],
     });
     void settle("lesson", body)
       .then((outcome) => setActivityOutcome(sessionId, outcome))

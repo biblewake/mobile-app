@@ -21,6 +21,10 @@ import { RELEASE_EDITION } from "./content";
 const MAX_PAGES = 40;
 
 let history: LearningHistoryEntry[] = [];
+/** Whose history `history` is; a different (or no) user starts from empty. */
+let historyUser: string | null = null;
+/** True once the first refresh finished (history read, or known to be unreadable now). */
+let loaded = false;
 let view: LearnProgressView = buildProgressView([], [], RELEASE_EDITION);
 let version = 0;
 let refreshing: Promise<void> | null = null;
@@ -33,10 +37,18 @@ function publish(next: LearnProgressView) {
   for (const l of listeners) l();
 }
 
-/** All pages of the signed-in user's history, or null when it can't be read now. */
+/**
+ * All pages of the signed-in user's history, or null when it can't be read now. Signed out, the
+ * history is empty: the last user's progress never shows for someone else.
+ */
 async function fetchHistory(): Promise<LearningHistoryEntry[] | null> {
   if (!isSupabaseConfigured) return null;
   const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id ?? null;
+  if (userId !== historyUser) {
+    historyUser = userId;
+    history = [];
+  }
   if (!data.session) return null;
   const entries: LearningHistoryEntry[] = [];
   let after: string | null = null;
@@ -59,6 +71,7 @@ export function refreshLearnProgress(): Promise<void> {
     try {
       const [fetched, pending] = await Promise.all([fetchHistory().catch(() => null), pendingRequests().catch(() => [])]);
       if (fetched) history = fetched;
+      loaded = true;
       publish(buildProgressView(history, pending, RELEASE_EDITION));
     } finally {
       refreshing = null;
@@ -75,6 +88,10 @@ function ensureStarted() {
     // A settled lesson, review or recital changes the history; a queue change changes `finished`.
     if (event.type === "settled" || event.type === "pending") void refreshLearnProgress();
   });
+  // Sign-in, sign-out or another account: read that user's history.
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void refreshLearnProgress();
+  });
 }
 
 const subscribe = (listener: () => void) => {
@@ -89,6 +106,12 @@ export function useLearnProgressView(): LearnProgressView {
   useEffect(ensureStarted, []);
   useSyncExternalStore(subscribe, () => version, () => version);
   return view;
+}
+
+/** False until the first history read finished; screens that decide from progress wait for it. */
+export function useLearnProgressLoaded(): boolean {
+  useLearnProgressView();
+  return loaded;
 }
 
 /** Slugs of the finished passages in the unit at `unitPath` ("rooted-in-the-word/unit-01"). */
