@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Animated,
   Alert,
@@ -16,12 +17,18 @@ import { Haptics } from "@/lib/haptics";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
+import { planRecitalInput, type TranscriptionFailure } from "@/lib/learn/recital";
 
 interface ReciteFromMemoryProps {
   reference: string;
   text?: string;
   verseMode?: "memory" | "declare";
   onTranscript: (text: string) => void;
+  /**
+   * Type the verse instead (accessibility, or the offline fallback, BW-G2-08). `scoredOffline` is
+   * true when typing is the fallback because transcription couldn't run.
+   */
+  onTypeInstead?: (scoredOffline: boolean) => void;
   onBeforeRecording?: () => void | Promise<void>;
 }
 
@@ -30,11 +37,21 @@ export default function ReciteFromMemory({
   text = "",
   verseMode = "memory",
   onTranscript,
+  onTypeInstead,
   onBeforeRecording,
 }: ReciteFromMemoryProps) {
+  const { t } = useTranslation();
+  const [failures, setFailures] = useState<TranscriptionFailure[]>([]);
   const insets = useSafeAreaInsets();
   const [permission] = useCameraPermissions();
-  const { state, error, hasCapturedAudio, needsSettings, start, stop } = useVoiceRecorder({ beforeStart: onBeforeRecording });
+  const { state, error, hasCapturedAudio, needsSettings, start, stop } = useVoiceRecorder({
+    beforeStart: onBeforeRecording,
+    onFailure: (kind) => setFailures((f) => [...f, kind]),
+  });
+  // The offline fallback (lib/learn/recital.ts): offline, transcription down or two failed tries
+  // means typing comes first; scoring is the same either way.
+  const plan = planRecitalInput({ online: true, microphone: needsSettings ? "denied" : "undetermined", prefersTyping: false, failures });
+  const typingFirst = plan.method === "typed";
   const dotOpacity = useRef(new Animated.Value(1)).current;
   const dotAnim = useRef<Animated.CompositeAnimation | null>(null);
   const submittingRef = useRef(false);
@@ -172,6 +189,14 @@ export default function ReciteFromMemory({
         <Pressable style={[styles.doneBtn, styles.doneBtnDisabled]}>
           <Text style={styles.doneBtnText}>Processing…</Text>
         </Pressable>
+      ) : state === "error" && typingFirst && onTypeInstead ? (
+        <Pressable
+          style={styles.startRecordBtn}
+          onPress={() => onTypeInstead(plan.scoredOffline)}
+          testID="type-verse-fallback"
+        >
+          <Text style={styles.startRecordBtnText}>{t("alarmRecital.typeInstead")}</Text>
+        </Pressable>
       ) : state === "error" ? (
         <Pressable
           style={styles.startRecordBtn}
@@ -192,11 +217,33 @@ export default function ReciteFromMemory({
           <Text style={styles.doneBtnText}>Done</Text>
         </Pressable>
       )}
+      {onTypeInstead && !(state === "error" && typingFirst) ? (
+        <Pressable
+          onPress={() => onTypeInstead(false)}
+          accessibilityRole="button"
+          testID="type-verse-instead"
+          style={styles.typeInsteadLink}
+        >
+          <Text style={styles.typeInsteadText}>{t("alarmRecital.cantSpeak")}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  typeInsteadLink: {
+    alignSelf: "center",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  typeInsteadText: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+    color: "#3C3C43",
+    textDecorationLine: "underline",
+  },
   screen: {
     flex: 1,
     backgroundColor: "#FFFFFF",

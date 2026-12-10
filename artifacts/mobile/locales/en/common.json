@@ -571,6 +571,13 @@
     "continue": "Continue",
     "notFound": "This confession isn't available."
   },
+  "alarmRecital": {
+    "cantSpeak": "I can't speak now, let me type it",
+    "typeInstead": "Type it instead",
+    "typePrompt": "Type the verse from memory.",
+    "typeLabel": "Your verse",
+    "check": "Check"
+  },
   "results": {
     "title": {
       "lesson": "Lesson complete",

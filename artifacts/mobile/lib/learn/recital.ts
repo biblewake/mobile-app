@@ -1,7 +1,7 @@
 /**
  * Recital scoring (BW-G2-05): word-order-aware, tolerant of transcription noise, per-mode pass
- * rules, and the offline fallback plan. Replaces the legacy bag-of-words matcher with its single
- * 0.70 threshold (utils/verseMatch.ts).
+ * rules, and the offline fallback plan. Replaced the legacy bag-of-words matcher with its single
+ * 0.70 threshold (utils/verseMatch.ts, removed in BW-G2-08).
  *
  * How a score is made:
  * 1. Both texts are tokenized with the edition's scoring rules (normalize.ts): normalization,

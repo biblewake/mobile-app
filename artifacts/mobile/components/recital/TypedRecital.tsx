@@ -1,0 +1,85 @@
+import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+interface TypedRecitalProps {
+  reference: string;
+  text?: string;
+  verseMode?: "memory" | "declare";
+  onSubmit: (typed: string) => void;
+}
+
+/**
+ * Type the verse (BW-G2-08): the accessible alternative to speaking, and the offline fallback when
+ * transcription can't run. Scored on the device by the same scorer as speech. What's typed stays on
+ * the device: only the score is ever sent.
+ */
+export default function TypedRecital({ reference, text = "", verseMode = "memory", onSubmit }: TypedRecitalProps) {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const [typed, setTyped] = useState("");
+  const isDeclare = verseMode === "declare";
+  const ready = typed.trim().length > 0;
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
+      <Text style={styles.reference} accessibilityRole="header">
+        {reference}
+      </Text>
+      {isDeclare ? (
+        <ScrollView style={styles.verseArea}>
+          <Text style={styles.verseText}>{text}</Text>
+        </ScrollView>
+      ) : (
+        <Text style={styles.prompt}>{t("alarmRecital.typePrompt")}</Text>
+      )}
+      <TextInput
+        testID="typed-verse-input"
+        accessibilityLabel={t("alarmRecital.typeLabel")}
+        style={styles.input}
+        value={typed}
+        onChangeText={setTyped}
+        multiline
+        autoCapitalize="sentences"
+        autoCorrect={false}
+        placeholder={t("alarmRecital.typeLabel")}
+        placeholderTextColor="#8E8E93"
+      />
+      <Pressable
+        testID="typed-verse-submit"
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !ready }}
+        disabled={!ready}
+        onPress={() => onSubmit(typed)}
+        style={[styles.doneBtn, !ready && styles.doneBtnDisabled]}
+      >
+        <Text style={styles.doneBtnText}>{t("alarmRecital.check")}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: "#FFFFFF", paddingHorizontal: 24, gap: 16 },
+  reference: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#1C1C1E", textAlign: "center" },
+  prompt: { fontSize: 16, fontFamily: "Inter_400Regular", color: "#3C3C43", textAlign: "center" },
+  verseArea: { maxHeight: 220 },
+  verseText: { fontSize: 20, lineHeight: 30, fontFamily: "Inter_500Medium", color: "#1C1C1E" },
+  input: {
+    flex: 1,
+    minHeight: 160,
+    borderWidth: 1,
+    borderColor: "#D1D1D6",
+    borderRadius: 16,
+    padding: 16,
+    fontSize: 18,
+    lineHeight: 26,
+    fontFamily: "Inter_400Regular",
+    color: "#1C1C1E",
+    textAlignVertical: "top",
+  },
+  doneBtn: { backgroundColor: "#1C1C1E", borderRadius: 30, paddingVertical: 18, alignItems: "center", minHeight: 56 },
+  doneBtnDisabled: { opacity: 0.4 },
+  doneBtnText: { color: "#FFFFFF", fontSize: 17, fontFamily: "Inter_700Bold" },
+});
