@@ -9,8 +9,12 @@ output, the Kotlin math on a JVM). This list covers what only a phone can show.
 
 ## Before you start
 
-- **Build:** install the dev build that has the native alarm engine (A0 announces it). Check
-  the build in **Settings → About** of the phone's app info, or ask A0 for the build id.
+- **Build:** install the dev build that has the native alarm engine (A0 announces it). Android
+  is built on the PC ([ANDROID_LOCAL_BUILD.md](ANDROID_LOCAL_BUILD.md), D-025); the iPhone build
+  comes from EAS ([DEV_BUILDS.md](DEV_BUILDS.md)).
+- **Android, first install of a PC build:** it needs Bible Wake uninstalled first (different
+  signing key), which deletes alarms made on the earlier build. Row 4.6 (migration of the old
+  alarm store) can only be checked when a build installs over one with the same key.
 - **Start the app:** run `npx --yes pnpm@10 start` in `artifacts/mobile`, and open the dev build.
   The app shows `Supabase: NEW` in the terminal banner.
 - **Allow everything once:** notifications, alarms & reminders (Android), Alarms (iPhone).
@@ -61,7 +65,7 @@ Write the result in the last column: ✅ pass, ❌ fail (with what happened), or
 | 4.3 | Android | Set an alarm for 2 minutes from now. Turn the phone off before it rings. Turn it on 5 minutes after the alarm time. | It rings right after boot (late, within the 10-minute grace). | |
 | 4.4 | Android | Same, but turn it on 15 minutes after the alarm time. | It does not ring (missed). The next occurrence is still planned. | |
 | 4.5 | Android | Install a newer dev build over this one (A0's next build). Don't open the app. | Existing alarms still ring. | |
-| 4.6 | Android | First install of this build over the previous one: alarms created on the old build. | They still ring without opening the app (the old store is migrated on update). | |
+| 4.6 | Android | Only where a pre-engine build with the **same signing key** is on the phone (not the founder's phone: its first PC build needs an uninstall). Install this build over it, with alarms created on the old build. | They still ring without opening the app (the old store is migrated on update). Otherwise mark – . | |
 
 ## 5. Clock, time zone and DST (contract §6)
 

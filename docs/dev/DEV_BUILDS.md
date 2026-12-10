@@ -78,6 +78,10 @@ Check that `artifacts/mobile/.env.local` exists and that
 
 ## Android phone
 
+> **Since D-025 (2026-12-09), Android dev builds are made on the development PC, not on EAS.**
+> Follow [ANDROID_LOCAL_BUILD.md](ANDROID_LOCAL_BUILD.md). The EAS steps below are kept for
+> reference only.
+
 1. Start the build (about 15–25 minutes on EAS):
 
    ```powershell
