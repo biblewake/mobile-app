@@ -18,6 +18,8 @@ function loadScheduler(filename, adapters) {
     module, exports: module.exports, console,
     require: (name) => {
       if (name in adapters) return adapters[name];
+      // Strings come from i18n keys (D-009, QA-06): the stand-in returns the key itself.
+      if (name === "i18next") return { t: (key) => key };
       throw new Error(`Unexpected dependency: ${name}`);
     },
   }, { filename });
@@ -125,6 +127,10 @@ test("iOS schedules only main alarms and removes queued follow-ups without cance
   await scheduler.scheduleAlarmKit(alarm);
   assert.equal(scheduled.length, 1);
   assert.equal(scheduled[0].id, "morning");
+  // The system alarm screen's title and buttons are localized (QA-06), never hard-coded English.
+  assert.equal(scheduled[0].title, "alarm.notification.title");
+  assert.equal(scheduled[0].stopButtonLabel, "alarm.notification.action.stop");
+  assert.equal(scheduled[0].snoozeButtonLabel, "alarm.notification.action.snooze");
   assert.deepEqual([...scheduled[0].weekdays], [2, 4]);
   scheduled.length = 0;
   await scheduler.scheduleAlarmKit({ ...alarm, scheduleType: "one-time" });
