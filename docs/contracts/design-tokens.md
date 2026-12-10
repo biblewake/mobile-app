@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.2.0 |
+| **Version** | 1.3.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -91,6 +91,21 @@ The ringing screen is dark in every theme and uses its own roles (`alarmColors`)
 
 White text on `alarm.horizon` is about 1.8:1, so controls are solid pills: whatever the
 gradient is doing, the Stop label sits on `alarm.control`.
+
+### 3.2a Scene tints (art only)
+
+`sceneTints` re-lights the companion scene by time of day (DESIGN_DIRECTION §4.1). It is
+an overlay that A4's scene draws over its plates: never a UI colour, never under text, so it
+has no colour role and no contrast pair. Provisional (Q4).
+
+| Time | Colour | Opacity |
+|---|---|---|
+| `morning` | `#F2B880` dawn peach | 0.18 |
+| `day` | none | 0 |
+| `evening` | `#D98A5F` dusk amber | 0.22 |
+| `night` | `#1E2A44` night (as `alarm.night`) | 0.45 |
+
+Which time of day applies, and its boundaries, is the scene's decision (A4, BW-G2-06).
 
 ### 3.3 Type
 
@@ -230,6 +245,7 @@ The `press.lip` "15% darker" rule became a fixed colour, `fill.brandLip`.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3.0 | 2026-12-09 | Adds `sceneTints` (`morning`, `day`, `evening`, `night`; colour and opacity): time-of-day light for A4's companion scene (BW-G2-06). Art only, outside the colour roles and contrast pairs; provisional (Q4). No existing value changes. |
 | 1.2.0 | 2026-12-09 | Values only, no role changes: the v2 *Beyond the Horizon* palette from DESIGN_DIRECTION.md §6.1 (sea ink and grey text, sea link, olive brand and success, Bible Wake orange streak `#FF6B00` and its text form `#A34700`, dawn-gold milestone, dove-plumage companion). Elevation shadows use the new `text.primary` ink. The dark theme and the alarm colours are unchanged. The new values stay provisional until the founder signs off the palette (D-017). |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no value changes: `fill.lamb` → `fill.companion`, `motion.spring.lamb` → `motion.spring.companion`, `reducedMotion.lamb` → `reducedMotion.companion`. The palette, including the `brand.pasture` source names in §3, stays until the founder approves the dove art and the Beyond the Horizon direction (BW-G1-08). |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-03). |
