@@ -153,5 +153,6 @@ With the phone on USB, this shows the alarm engine's warnings while you test
 |---|---|
 | `JAVA_HOME is not set` or `SDK location not found` | Run the `$env:JAVA_HOME = …` line in step 1 again, in the same window. |
 | The build fails after pulling new code | Run step 1's install, then prebuild again with `--clean` (step 2). |
+| `ninja: error: manifest 'build.ninja' still dirty` or CMake says a path `cannot be safely placed` | The folder path is too long for the native (C++) libraries: CMake allows 250 characters. Build from `C:\dev\biblewake`, not from a deeper copy such as a `.claude\worktrees\…` folder. Then delete `android` and run step 2 again. |
 | `adb devices` lists nothing, or `unauthorized` | Unplug and replug; accept the USB debugging prompt on the phone; try another cable. |
 | The app opens but shows a red error | Metro isn't running or isn't reachable: step 5. |
