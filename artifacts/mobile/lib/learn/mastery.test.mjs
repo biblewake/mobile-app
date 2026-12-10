@@ -40,9 +40,11 @@ export function requestFor(step, sessionId) {
 }
 
 test("the SQL test runs exactly these cases", () => {
-  const m = SQL_TEST.match(/\$cases\$\n([\s\S]*?)\n\$cases\$/);
+  // Windows checkouts may turn LF into CRLF in either file: compare with LF line endings.
+  const lf = (text) => text.replace(/\r\n/g, "\n");
+  const m = lf(SQL_TEST).match(/\$cases\$\n([\s\S]*?)\n\$cases\$/);
   assert.ok(m, "the SQL test has a $cases$ block");
-  assert.equal(m[1].replace(/\r\n/g, "\n"), CASES_TEXT.replace(/\r\n/g, "\n").trimEnd());
+  assert.equal(m[1], lf(CASES_TEXT).trimEnd());
 });
 
 test("the migration uses the same thresholds as MASTERY_RULES", () => {

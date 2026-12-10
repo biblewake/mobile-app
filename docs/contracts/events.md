@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.2.0 |
+| Version | 1.3.0 |
 | Status | draft |
 | Owner | A1 Backend (server events, schema); A7 Analytics (pipeline and dashboards, G2) |
 | Ticket | BW-G1-02 |
@@ -92,7 +92,7 @@ activity is settled, so analytics agree with XP, streaks and Insights and never 
 | `alarm_stopped` | A3 | `occurrence_kind`, `stop_reason` (the native alarm contract's `StopReason`), `snooze_count`, `seconds_ringing`, `offline` | Alarm reliability: safe stop works (rule 2) |
 | `permission_result` | A3 | `permission`, `result`, `context` | Permission funnel |
 | `paywall_viewed` | A7 | `placement` | Dormant while everything is free (D-011) |
-| `content_bundle_rejected` | A5 | `unit_path`, `content_version`, `reason` | Content cache health |
+| `content_bundle_rejected` | A2 | `unit_path`, `content_version`, `edition`, `passage_path`, `reason` (`schema` / `validation` / `unit_mismatch` / `download`) | Content cache health: the content schema contract's `content_invalid` diagnostic. Identifiers only, never content text |
 
 How the sound stopped (`alarm_stopped.stop_reason`) is separate from the Scripture outcome (`alarm_recital_settled.outcome`): the alarm stops first and the recital is rewarded, not enforced (D-003). The native `missed` event becomes outcome `missed`. A stop by slide, native UI or notification action with no recital becomes `stopped_without_recital`. A passed or declared recital becomes `recited_passed` or `declared`.
 
@@ -209,6 +209,7 @@ revoke all on public.analytics_outbox from anon, authenticated;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.3.0 | 2026-12-10 | Additive (BW-G2-08): `content_bundle_rejected` gains `edition`, `passage_path` (the first failing passage, or null) and the `unit_mismatch` reason; it is the content schema's `content_invalid` diagnostic, now sent by A2's content store. Owner A5 → A2. `schema_version` stays 1.1.0. |
 | 1.2.0 | 2026-12-08 | Additive, for flights (BW-G1-07): `region`, `narrative_version` and `template_id` on `adventure_started` / `adventure_claimed`, plus `flight_class` and `minutes_after_return`; the new server event `story_milestone_reached` (the milestone funnel); `template_id` added to the allowed identifiers. `schema_version` 1.1.0. |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no change to any event or property sent: the forbidden property `lamb_name` is now `companion_name`, and references point to the companion contract. `schema_version` stays `1.0.0`. |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-02). |

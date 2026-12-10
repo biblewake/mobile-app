@@ -12,7 +12,7 @@ any change goes through A0 with a version bump.
 | [Content schema](content-schema.md) | A1 Backend | 1.0.1 | draft (#12, #19, #24) |
 | [Reward settlement](reward-settlement.md) | A1 Backend | 1.5.0 | draft (#17, #19, #24, #28, #50, #53, G2-05 bonuses) |
 | [Streak rules](streak-rules.md) | A1 Backend | 1.0.1 | draft (#17, #24) |
-| [Event dictionary](events.md) | A1 Backend / A7 | 1.2.0 | draft (#18, #19, #24, #28) |
+| [Event dictionary](events.md) | A1 Backend / A7 | 1.3.0 | draft (#18, #19, #24, #28, #59) |
 | [i18n lint rule](../product/I18N.md#the-lint-rule) | A5 Frontend | — | in force (#16) |
 | [Flight and story](flight.md) (with the asset registry) | A4 Companion + A1 | 1.1.1 | draft (#28, #29) |
 | [Companion / Rive](companion-rive.md) (dove, D-017; was the lamb contract) | A4 Companion | 2.0.2 | draft (#10, #11, #14, #24, #29) |

@@ -1,28 +1,53 @@
 /**
- * The content the Learn tab shows (BW-G2-07). Release 1 ships the reviewed
- * Unit 1 bundle with the app, so the path works offline from the first open.
- * When BW-G2-08 loads content from the content tables, it replaces these
- * functions and the screens stay the same.
+ * The content the Learn tab and the lesson, review and confession flows read (BW-G2-08).
+ *
+ * Bundles come from the content store (features/learn/contentStore.ts): the reviewed Unit 1
+ * bundle shipped with the app, replaced by the cached or freshly downloaded version from the
+ * content tables when one validates. Learning works offline from the first open.
+ *
+ * `currentBundle()` and `findBundle()` read the store as it is now; components that should
+ * update when a download lands use `useCurrentBundle()` / `useBundle()`, which also start the
+ * first load.
  */
+import { useEffect, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
 import type { PassageRef } from "@/lib/contracts/ids";
 import { passageRefMessage } from "@/lib/learn/path";
-import unit01 from "@/fixtures/content/unit-01-gods-love.json";
+
+import { contentStore } from "./contentStore";
 
 /** The edition shown in Release 1 (D-008). */
 export const RELEASE_EDITION = "engwebp";
 
-const BUNDLES: readonly ContentBundle[] = [unit01 as unknown as ContentBundle];
-
 /** The unit the Learn tab opens on: the first one, until progress across units exists. */
 export function currentBundle(): ContentBundle {
-  return BUNDLES[0];
+  return contentStore.list()[0];
 }
 
 export function findBundle(pathway: string, unit: string): ContentBundle | undefined {
-  return BUNDLES.find((b) => b.pathway.slug === pathway && b.unit.slug === unit);
+  return contentStore.get(`${pathway}/${unit}`);
+}
+
+/** Re-renders when the store changes, and starts the first load (cache, then download). */
+function useContentVersion(): number {
+  useEffect(() => {
+    void contentStore.ensureLoaded();
+  }, []);
+  return useSyncExternalStore(contentStore.subscribe, contentStore.version, contentStore.version);
+}
+
+/** `currentBundle()`, kept current as content loads. */
+export function useCurrentBundle(): ContentBundle {
+  useContentVersion();
+  return currentBundle();
+}
+
+/** `findBundle()`, kept current as content loads. */
+export function useBundle(pathway: string, unit: string): ContentBundle | undefined {
+  useContentVersion();
+  return findBundle(pathway, unit);
 }
 
 /** Passages in teaching order. */
