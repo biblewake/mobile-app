@@ -36,7 +36,7 @@ export default function NameCompanionStep() {
       setShowError(true);
       return;
     }
-    updateOnboardingDraft({ companionName: check.name });
+    updateOnboardingDraft({ companionName: check.name, companionNameChosenAtUtc: new Date().toISOString() });
     next();
   };
 

@@ -231,7 +231,8 @@
     "welcome": {
       "title": "Bible Wake",
       "body": "A morning journey with a dove, beyond the horizon. Inspired by Noah's Ark.",
-      "start": "Get started"
+      "start": "Get started",
+      "haveAccount": "I already have an account"
     },
     "pillars": {
       "title": "What would you like help with?",
@@ -281,6 +282,63 @@
       "subtitle": "Optional. Your dove's story uses it now and then.",
       "placeholder": "Your first name",
       "label": "Your name"
+    },
+    "firstLesson": {
+      "title": "Your first passage"
+    },
+    "firstConfession": {
+      "title": "Your first confession",
+      "subtitle": "Say it aloud or read it quietly. Both count.",
+      "declare": "I believe it"
+    },
+    "results": {
+      "title": "A good start",
+      "body": "You met {{name}}, read your first passage and spoke your first confession.",
+      "lesson": "First passage",
+      "confession": "First confession"
+    },
+    "introFlight": {
+      "title": "{{name}} is ready to fly",
+      "body": "Your Scripture practice gives {{name}} the strength to fly. The first flight is a short one.",
+      "fly": "Let {{name}} fly",
+      "flying": "{{name}} is out over the water",
+      "back": "{{name}} is back with something",
+      "keepsakeTitle": "A small feather",
+      "keepsakeBody": "Found on the first flight. Added to Keepsakes."
+    },
+    "alarm": {
+      "title": "Set a morning alarm",
+      "subtitle": "Wake up to Scripture. You can change it any time.",
+      "time": "Alarm time",
+      "hourEarlier": "One hour earlier",
+      "hourLater": "One hour later",
+      "minuteEarlier": "Five minutes earlier",
+      "minuteLater": "Five minutes later",
+      "days": "Repeat on",
+      "set": "Set alarm",
+      "notNow": "Not now"
+    },
+    "alarmPermission": {
+      "title": "Let your alarm ring",
+      "body": "So your alarm rings on time, even with your phone locked, Bible Wake needs permission to show alarms.",
+      "allow": "Allow alarms",
+      "notNow": "Not now"
+    },
+    "notifications": {
+      "title": "Hear when {{name}} is back",
+      "previewApp": "Bible Wake",
+      "preview": "{{name}} is back with a discovery",
+      "allow": "Turn on notifications",
+      "later": "Maybe later",
+      "finishing": "Finishing your setup",
+      "failedTitle": "Let's try that again",
+      "failedBody": "Check your connection and alarm permissions, then try again."
+    },
+    "yourDove": "your dove"
+  },
+  "content": {
+    "confession": {
+      "paraphraseLabel": "Paraphrase of {{ref}}"
     }
   }
 }

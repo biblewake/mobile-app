@@ -7,6 +7,8 @@ import { Pressable, View } from "react-native";
 import { Button, ProgressBar, Screen, Text, useTheme } from "@/components/ui";
 import { ONBOARDING_STEPS, screenById, type ScreenId } from "@/lib/contracts/navigation";
 
+import { useOnboardingDraft } from "./draft";
+
 type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 /** The route path of an onboarding step. */
@@ -14,17 +16,26 @@ export function stepPath(step: OnboardingStep): Href {
   return screenById(step).path as Href;
 }
 
-/** The step after `step` in the v2 order, or null after the last one. */
-export function nextStep(step: OnboardingStep): OnboardingStep | null {
-  const i = ONBOARDING_STEPS.indexOf(step);
-  return i >= 0 && i < ONBOARDING_STEPS.length - 1 ? ONBOARDING_STEPS[i + 1] : null;
+/** Returning users of the current app: meet, name, intro flight, then Home (navigation contract §3.2). */
+export const RETURNING_STEPS: readonly OnboardingStep[] = [
+  "onboarding.meetCompanion",
+  "onboarding.nameCompanion",
+  "onboarding.introFlight",
+];
+
+/** The step after `step` in the v2 order (or the short version), or null after the last one. */
+export function nextStep(step: OnboardingStep, returning = false): OnboardingStep | null {
+  const order = returning ? RETURNING_STEPS : ONBOARDING_STEPS;
+  const i = order.indexOf(step);
+  return i >= 0 && i < order.length - 1 ? order[i + 1] : null;
 }
 
 /** Pushes the step after `step`. */
 export function useGoNext(step: OnboardingStep) {
   const router = useRouter();
+  const { returning } = useOnboardingDraft();
   return () => {
-    const next = nextStep(step);
+    const next = nextStep(step, returning);
     if (next) router.push(stepPath(next));
   };
 }
@@ -51,8 +62,10 @@ export function StepFrame({ step, title, subtitle, children, primary, secondary,
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
-  const index = ONBOARDING_STEPS.indexOf(step);
-  const count = ONBOARDING_STEPS.length;
+  const { returning } = useOnboardingDraft();
+  const order = returning ? RETURNING_STEPS : ONBOARDING_STEPS;
+  const index = Math.max(0, order.indexOf(step));
+  const count = order.length;
 
   const footer =
     primary || secondary ? (

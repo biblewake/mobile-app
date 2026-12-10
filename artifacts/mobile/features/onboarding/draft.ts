@@ -10,15 +10,37 @@ import { useSyncExternalStore } from "react";
 export type Pillar = "wake" | "memorize" | "confess";
 export const PILLARS: readonly Pillar[] = ["wake", "memorize", "confess"];
 
+/** The morning alarm offered in onboarding, in the alarm store's 12-hour form. */
+export interface AlarmDraft {
+  hour: number;
+  minute: number;
+  isPM: boolean;
+  /** Sunday first, as the alarm store keeps them. */
+  days: boolean[];
+}
+
+export const DEFAULT_ALARM: AlarmDraft = {
+  hour: 6,
+  minute: 30,
+  isPM: false,
+  days: [false, true, true, true, true, true, false],
+};
+
 export interface OnboardingDraft {
   pillars: Pillar[];
   companionName: string | null;
+  /** Device clock when the name was chosen (set_companion_name's chosenAtUtc). */
+  companionNameChosenAtUtc: string | null;
   /** Optional; null when skipped. */
   userName: string | null;
+  /** The alarm to create at the finish; null when the user chose "Not now". */
+  alarm: AlarmDraft | null;
+  /** Signed in with an existing account: the short version, and alarms are never reset. */
+  returning: boolean;
 }
 
 const KEY = "@bible_wake_onboarding_v2";
-const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, userName: null };
+const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: DEFAULT_ALARM, returning: false };
 
 let draft: OnboardingDraft = EMPTY;
 let loaded = false;
@@ -39,13 +61,35 @@ export async function loadOnboardingDraft(): Promise<OnboardingDraft> {
       draft = {
         pillars: Array.isArray(parsed.pillars) ? parsed.pillars.filter((p): p is Pillar => PILLARS.includes(p as Pillar)) : EMPTY.pillars,
         companionName: typeof parsed.companionName === "string" ? parsed.companionName : null,
+        companionNameChosenAtUtc: typeof parsed.companionNameChosenAtUtc === "string" ? parsed.companionNameChosenAtUtc : null,
         userName: typeof parsed.userName === "string" ? parsed.userName : null,
+        alarm: validAlarm(parsed.alarm),
+        returning: parsed.returning === true,
       };
       emit();
     }
   } catch {
     draft = EMPTY;
   }
+  return draft;
+}
+
+function validAlarm(value: unknown): AlarmDraft | null {
+  if (value === null) return null;
+  const a = value as Partial<AlarmDraft> | undefined;
+  if (
+    a &&
+    Number.isInteger(a.hour) && a.hour! >= 1 && a.hour! <= 12 &&
+    Number.isInteger(a.minute) && a.minute! >= 0 && a.minute! <= 59 &&
+    typeof a.isPM === "boolean" &&
+    Array.isArray(a.days) && a.days.length === 7
+  ) {
+    return { hour: a.hour!, minute: a.minute!, isPM: a.isPM, days: a.days.map(Boolean) };
+  }
+  return DEFAULT_ALARM;
+}
+
+export function getOnboardingDraft(): OnboardingDraft {
   return draft;
 }
 
