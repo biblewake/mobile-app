@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.4.0 |
+| **Version** | 1.4.1 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -289,7 +289,7 @@ And by review in G2:
 ## 6. Out of scope
 
 - Screen design and components (G2, following DESIGN_DIRECTION.md).
-- The access logic that produces `AccessState` (A7's access switch; today `lib/accessGate.ts`).
+- The access logic that produces `AccessState`: A7's access switch, [`lib/access.ts`](../../artifacts/mobile/lib/access.ts) (BW-G2-09; everything free, D-011), mapped by `accessStateFor` in `lib/rootGate.ts`.
 - Native alarm scheduling, the ring state and the offline cache (A3, BW-G1-05).
 - The adventure and confession ID formats (A4 and A1).
 - Universal links and web URLs.
@@ -319,6 +319,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 1.4.1 | 2026-12-10 | Text only: §6 names the access switch (`lib/access.ts`, BW-G2-09) as what produces `AccessState`, replacing `lib/accessGate.ts`. No interface change. |
 | 1.4.0 | 2026-12-09 | Adds `journey` (`/journey`, file `journey/index.tsx`): the Journey as a pathway (D-020), a full-screen push from Home, linkable. No other change. |
 | 1.3.0 | 2026-12-09 | `adventure.return` takes no param (flight contract question 6): `/adventure`, file `(activity)/adventure.tsx`. Run ids are runtime UUIDs and stay out of URLs; the return screen reads the current `ready` run from the flight store. A link to `/adventure/<slug>` from 1.2.0 is now an unknown path and opens Home. |
 | 1.2.0 | 2026-12-08 | Onboarding follows design direction v2 §4.2 (BW-G1-07): `ONBOARDING_STEPS` in order, with meet and name the companion first, and the alarm and its permission offered after the first discovery. New gate steps `firstLesson`, `firstConfession`, `results` and `introFlight` reuse the activity screens' components. `starterPlan` is removed (not in v2). |
