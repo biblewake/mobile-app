@@ -51,7 +51,8 @@ export type SettleOutcome =
   | PendingSettlement;
 
 export type QueueEvent =
-  | { type: "settled"; response: SettledResponse; firstDelivery: boolean }
+  /** `activityType` is the settled request's (added for the companion's reaction, QA-12). */
+  | { type: "settled"; response: SettledResponse; firstDelivery: boolean; activityType: ActivityType }
   | { type: "rejected"; response: RejectedResponse }
   | { type: "pending"; pending: PendingSettlement[] };
 
@@ -188,7 +189,7 @@ export function createSettlementQueue(options: QueueOptions) {
       await persist();
       const outcome: SettleOutcome = { status: "settled", response, firstDelivery };
       rememberFinal(sessionId, outcome);
-      emit({ type: "settled", response, firstDelivery });
+      emit({ type: "settled", response, firstDelivery, activityType: request.activityType as ActivityType });
       emit({ type: "pending", pending: pending() });
       return outcome;
     }
