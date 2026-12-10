@@ -20,7 +20,7 @@ import type {
 
 export type { AlarmId, AlarmOccurrenceId, AlarmOccurrenceKind, ScheduledForUtc };
 
-export const NATIVE_ALARM_CONTRACT_VERSION = "1.0.0";
+export const NATIVE_ALARM_CONTRACT_VERSION = "1.0.1";
 export const NATIVE_ALARM_CONTRACT_STATUS = "draft" as "draft" | "frozen";
 
 // ── Identifiers ─────────────────────────────────────────────────────────────
@@ -346,15 +346,17 @@ export const MISSED_RING_GRACE_MINUTES = 10;
 export const DEFAULT_SOUND_ID = "bright_chirps";
 
 /**
- * Deep link native uses to open the ringing screen. Route shape is owned by
- * the navigation contract (BW-G1-03). Per ids.md the payload carries the
+ * Deep link native uses to open the ringing screen:
+ * biblewake://alarm/ringing?alarmId=…&occurrenceId=…&scheduledForUtc=…&kind=…
+ * It is what buildDeepLink("alarm.ringing", …) produces in the navigation
+ * contract (BW-G1-03), which owns the route. Per ids.md the payload carries the
  * occurrence id plus alarmId and scheduledForUtc, so the screen works before
  * any database read; the screen still renders from getRinging().
  */
 export const RINGING_DEEP_LINK = {
   scheme: "biblewake",
-  route: "alarm-ringing",
-  params: ["occurrenceId", "alarmId", "scheduledForUtc"],
+  route: "alarm/ringing",
+  params: ["alarmId", "occurrenceId", "scheduledForUtc", "kind"],
 } as const;
 
 /** Screens that may never replace or cover the ringing screen. */

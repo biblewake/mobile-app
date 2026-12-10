@@ -90,3 +90,25 @@ jobs:
 
       - name: Streak parity with computeStreak
         run: node artifacts/mobile/supabase/tests/streak-parity.mjs --psql
+
+  android-alarm-math:
+    name: Android alarm math (Kotlin)
+    # The native alarm's ids and DST math (artifacts/mobile/plugins/kotlin/alarm/AlarmMath.kt),
+    # compiled and run on the JVM against the ids.ts test vectors and the JS planner's cases
+    # (BW-G2-02). kotlinc and java come with the ubuntu-latest image.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Kotlin version
+        run: kotlinc -version
+
+      - name: AlarmMath against the test vectors and planning cases
+        working-directory: artifacts/mobile
+        run: node scripts/test-alarm-kotlin.mjs
