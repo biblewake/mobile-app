@@ -101,5 +101,68 @@ export function ringingRouteParams(ringing: RingingState): Record<string, string
   return params;
 }
 
+/** The verse a recital uses, and where it came from. */
+export interface RecitalVerse {
+  alarmId: string;
+  reference: string;
+  text: string;
+  /** "record": the app's alarm (legacy verse and its wake-up checks). "cache": native offline cache (§4.8). */
+  source: "record" | "cache";
+}
+
+/**
+ * The verse for "Say today's verse" (contract §4.8). The app's alarm record comes first (it holds
+ * the verse the user chose and its wake-up checks). With no record (an offline cold start), the
+ * native offline cache's seeded passage is used, so the recital still runs; there are no checks
+ * then, because their settings live only in the record. Null when neither exists: Stop only.
+ *
+ * The cache is used only once the alarms have finished loading (`recordsLoaded`) and there is
+ * still no record. While they load, the answer is null (Stop only, no recital yet): otherwise an
+ * early slide would skip the user's wake-up checks, and the recital's verse could change under
+ * it when the record arrives.
+ */
+export function recitalVerse(
+  record: { id: string; verseRef?: string; verseText?: string } | null | undefined,
+  ringing: RingingState | null,
+  cachedReference: string | null,
+  recordsLoaded: boolean,
+): RecitalVerse | null {
+  if (record) return { alarmId: record.id, reference: record.verseRef ?? "", text: record.verseText ?? "", source: "record" };
+  if (!recordsLoaded) return null;
+  const passage = ringing?.cached?.spec.passage;
+  if (passage?.text) {
+    return { alarmId: ringing?.alarmId ?? ringing?.cached?.spec.alarmId ?? "", reference: cachedReference ?? "", text: passage.text, source: "cache" };
+  }
+  return null;
+}
+
+/**
+ * Whether the checks or the recital must show a Stop for ANOTHER ring (QA-11a). The screen's own
+ * ring keeps ringing through the checks on purpose (D-024) and is already stopped for the recital,
+ * so only a different occurrence counts. Native Stop works either way; this is the in-app one.
+ */
+export function secondRingOffered(
+  phase: "ringing" | "checks" | "recital",
+  ringing: RingingState | null,
+  currentOccurrenceId: string | null,
+): boolean {
+  if (phase === "ringing" || !ringing) return false;
+  return ringing.occurrenceId !== currentOccurrenceId;
+}
+
+/**
+ * The occurrence the screen is about, when the link didn't name one: the first native read, or a
+ * ring that starts while the screen is still on its ring phase. A ring that starts during the
+ * checks or the recital is another alarm (QA-11a) and is never adopted, so it keeps its own Stop.
+ */
+export function adoptOccurrenceId(
+  current: string | null,
+  phase: "ringing" | "checks" | "recital",
+  ringing: RingingState | null,
+): string | null {
+  if (current || !ringing || phase !== "ringing") return current;
+  return ringing.occurrenceId;
+}
+
 /** Hold-to-stop length (DESIGN_DIRECTION §4.6: about one second, against pocket taps). */
 export const STOP_HOLD_MS = 1000;

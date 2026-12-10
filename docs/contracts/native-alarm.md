@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.1 |
+| Version | 1.0.2 |
 | Status | draft |
 | Owner | A3 Native alarm |
 | Ticket | BW-G1-05 ([backlog/G1.md](../product/backlog/G1.md)) |
@@ -255,35 +255,38 @@ conform.
 | Q6 | Must silencing wait for a device unlock on Android? | No (§4.6). The unlock is asked for before the recital, not before silencing. |
 | Q7 | Two alarms due at once | One rings; the other rings after it is silenced, within the grace window (§3). |
 
-## 10. Gaps between today's native code and this contract (G2 work, verified in G3)
+## 10. Status after G2 (built; verified on devices in G3)
 
-This is for planning only. **G1 changes no native code.**
+G1 listed the gaps between the app of the time and this contract. G2 closed them; the device
+checks are in [`docs/dev/ALARM_DEVICE_CHECKLIST.md`](../dev/ALARM_DEVICE_CHECKLIST.md).
 
-**Android** (`plugins/withBootReceiver.js`):
-- The alarm notification has no Stop or Snooze action, and the service never times out
-  (§4.4, §4.5).
-- `BootReceiver` only handles `BOOT_COMPLETED`. Missing: `LOCKED_BOOT_COMPLETED`, `TIME_SET`,
-  `TIMEZONE_CHANGED` and `MY_PACKAGE_REPLACED`. The store is in credential-protected
-  `SharedPreferences`, not device-protected storage.
-- `restore()` drops one-time alarms.
-- `schedule()` appends duplicate rows on every call.
-- Pending-intent request codes use `hashCode()`, which can collide.
-- No `list`, `getRinging` or `snooze`.
-- The deep link carries `alarmId`, not `occurrenceId`.
-- The notification title and body are hard-coded English ("Bible Wake", "Time to wake up").
+| Gap (G1) | Built in | Where |
+|---|---|---|
+| Android: no Stop or Snooze on the notification; never timed out | #38 | `plugins/kotlin/alarm/AlarmService.kt`, `AlarmReceivers.kt`; `MAX_RING_SECONDS` in `AlarmEngine.kt` |
+| Android: only `BOOT_COMPLETED`; credential-protected store | #38 | `BootReceiver` handles boot, locked boot, update, `TIME_SET`, `TIMEZONE_CHANGED`; `AlarmStore.kt` is device-protected; reconcile also runs on app start |
+| Android: one-time alarms dropped on restore; duplicate rows; `hashCode()` request codes | #38 | `AlarmEngine.reconcile`; rows keyed by occurrence id; a persisted request-code counter |
+| Android: no `list`, `getRinging`, `snooze` | #38 | `BibleWakePackage.kt` + `features/alarm/androidBridge.ts` |
+| Android: deep link without `occurrenceId`; English notification text | #38 | `RINGING_DEEP_LINK` (1.0.1); strings from `locales/` |
+| iOS: no alerting, stop or snooze state | #41 | `patches/expo-alarm-kit@0.1.11.patch`; `features/alarm/iosBridge.ts` |
+| iOS: launch payload has only the alarm id | #41 | the occurrence is derived from the cached schedule (`slotForRing`); the intents record stop and snooze taps |
+| iOS below 26: nothing scheduled, silently | #35 | engine `unavailable`; `alarm.engineUnavailable` for the Alarms tab (D-016) |
+| JS: the ringing screen depended on the JS alarm list | #44, #82 | `app/alarm/ringing.tsx` renders from `getRinging()`; Stop needs only native state |
 
-**iOS** (`expo-alarm-kit` 0.1.11 + patch, `lib/alarmKitScheduler.ts`):
-- The module exposes no alerting state, stop or snooze state, so `getRinging` and `snooze`
-  need a patch on AlarmKit's alarm updates.
-- The launch payload has only the alarm id, so the occurrence is derived from the schedule
-  (deterministic ids make this possible).
-- The App Group id is hard-coded.
-- Below iOS 26 nothing is scheduled, silently. G2 still schedules nothing there, but reports engine `unavailable` so the UI can explain (D-016).
-
-**JS** (today's app, replaced in G2):
-- `AlarmContext` loads alarms only from Supabase for signed-in users.
-- It overwrites the AsyncStorage alarm cache with `[]` after a failed offline load.
-- The ringing screen depends on that JS list.
+Known limits, by design or for later:
+- **iOS `MAX_RING_SECONDS`** is applied by the app only while it runs. With the app closed,
+  AlarmKit decides how long it rings.
+- **Android before the first unlock:** the alarm rings and the notification's Stop works, and
+  the verse is in the notification, but the app screen can't open (React Native isn't direct-boot
+  aware).
+- **The App Group id** is still passed from JS (`group.com.tinochiwara.biblewake`). The patch
+  remembers it across launches, so the intents work in a cold process.
+- **`maxRingSeconds` in `getCapabilities()`** is the engine's own single-ring limit. It is `null`
+  on Android and iOS 26+: they ring until stopped, and `MAX_RING_SECONDS` (600) ends the ring.
+  The Android module's internal `contractInfo()` reports that 600 as its own `maxRingSeconds`
+  field. It is a different value, not a disagreement.
+- **The recital and checks** use the app's alarm record for the user's verse and wake-up checks.
+  With no record (an offline cold start), the recital uses the offline cache's seeded passage and
+  there are no checks (§4.8).
 
 ## 11. Out of scope
 
@@ -303,3 +306,6 @@ This is for planning only. **G1 changes no native code.**
   `buildDeepLink("alarm.ringing", …)` produces), instead of `alarm-ringing`. Native emits it
   from the first build that has the engine (BW-G2-02). Links from older builds are mapped in
   JS by the app shell.
+- 1.0.2 (editorial, 2026-12-10): §10 is now the status after G2 (what was built, where, and the
+  known limits), and `maxRingSeconds` is explained (QA-11e). No interface change, so
+  `NATIVE_ALARM_CONTRACT_VERSION` and the engine's `contractVersion` stay `1.0.1`.
