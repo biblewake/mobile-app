@@ -32,7 +32,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { wakeUpCheckRowSettings } from "@/lib/wakeUpChecks";
 import { syncOnboardingAnswers } from "@/services/onboardingSync";
-import { mpIdentify, mpReset } from "@/lib/mixpanel";
 import { createGoogleOAuthOptions } from "@/lib/authFlow";
 import {
   freeAccessCacheKey,
@@ -613,14 +612,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Fire-and-forget: push any locally-stored onboarding answers now that
       // a session exists (e.g. user skipped auth during onboarding).
       void syncOnboardingAnswers(supabase, userId);
-      // Identify user in Mixpanel (non-fatal — errors are swallowed inside mpIdentify).
-      mpIdentify(userId, {
-        email: user.email ?? undefined,
-        name:
-          user.user_metadata?.full_name ??
-          user.user_metadata?.name ??
-          undefined,
-      });
+      // Analytics identity (users.analytics_id, never an email or name) is handled by
+      // features/analytics on the auth state change (BW-G2-09, rule 7).
     })();
 
     return () => {
@@ -845,9 +838,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       error: false,
     });
     setOnboardingComplete(false);
-    // Reset Mixpanel distinct_id so the next account's events are not merged
-    // with this user's profile (silently no-ops if Mixpanel never initialized).
-    mpReset();
+    // features/analytics drops the analytics identity on SIGNED_OUT, so the next
+    // account's events are never merged with this user's.
     await supabase.auth.signOut();
     try {
       await AsyncStorage.removeItem(ONBOARDING_COMPLETE_KEY);

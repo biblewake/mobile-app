@@ -4,14 +4,14 @@
  * which), so going back and forth never inflates the funnel. Never sends a
  * user id or a name.
  */
-import { mpTrack } from "@/lib/mixpanel";
+import { track } from "@/features/analytics";
 import { onboardingCompletedEvent, stepCompletedEvent, type OnboardingEvent, type OnboardingStepId } from "@/lib/onboarding/events";
 
 import { getOnboardingDraft, updateOnboardingDraft } from "./draft";
 
-/** The one transport line. A7 swaps it for the new event pipeline (BW-G2-09). */
+/** The one transport line: the dictionary-checked analytics client (BW-G2-09). */
 function send(event: OnboardingEvent): void {
-  mpTrack(event.name, event.properties);
+  track(event.name, event.properties);
 }
 
 /** The user moved on from `step`; `skipped` when they chose Skip, Not now or Maybe later. */

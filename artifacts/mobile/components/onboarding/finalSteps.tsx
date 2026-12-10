@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { mpTrack } from "@/lib/mixpanel";
+import { track } from "@/features/analytics";
 import {
   ActivityIndicator,
   Alert,
@@ -160,11 +160,6 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
   const lastMethodRef = useRef<"google" | "apple" | "anonymous" | null>(null);
   const hasContinuedRef = useRef(false);
 
-  // Track the screen appearing once on mount (no sign-in state required).
-  useEffect(() => {
-    mpTrack("Account Screen Viewed");
-  }, []);
-
   // AuthContext is the single owner of Supabase's auth listener. Advance once
   // when its session state resolves instead of creating a competing listener
   // here, which previously caused duplicate onboarding transitions.
@@ -179,7 +174,7 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
       return;
     }
     if (lastMethodRef.current) {
-      mpTrack("Sign Up Completed", { method: lastMethodRef.current });
+      track("sign_up_completed", { method: lastMethodRef.current });
       lastMethodRef.current = null;
     }
     onContinue();
@@ -193,7 +188,7 @@ export function AccountScreen({ onContinue }: { onContinue: () => void }) {
   useEffect(() => {
     if (!isGuest || hasContinuedRef.current) return;
     if (lastMethodRef.current === "anonymous") {
-      mpTrack("Sign Up Completed", { method: "anonymous" });
+      track("sign_up_completed", { method: "anonymous" });
       lastMethodRef.current = null;
     }
     hasContinuedRef.current = true;
@@ -541,7 +536,6 @@ function PageC({
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const pkg = isYearly ? annualPkg : weeklyPkg;
     if (!pkg) return;
-    mpTrack("Subscription Started", { plan: isYearly ? "annual" : "weekly" });
     if (__DEV__) {
       setPendingPkg(pkg);
       setConfirmVisible(true);
@@ -847,7 +841,7 @@ export function Paywall({ onComplete }: { onComplete: () => void }) {
 
   // Track paywall viewed once on mount.
   useEffect(() => {
-    mpTrack("Paywall Viewed");
+    track("paywall_viewed", { placement: "onboarding" });
   }, []);
 
   // Lock the intro-eligibility value at the first definitive (non-null) answer.
@@ -888,18 +882,8 @@ export function Paywall({ onComplete }: { onComplete: () => void }) {
       // already-owned receipt — in those cases the cache/gatekeeper will redirect
       // automatically once isSubscribed settles, so calling onComplete() here with
       // stale state would cause the redirect-to-Page-A race condition.
+      // Purchase events are dropped while everything is free (events contract, D-011).
       if (info) {
-        const isAnnual = pkg.identifier === "$rc_annual";
-        const intro = pkg.product.introPrice as
-          | { priceString?: string; periodNumberOfUnits?: number }
-          | null
-          | undefined;
-        mpTrack("Subscription Completed", {
-          plan: isAnnual ? "annual" : "weekly",
-          price: pkg.product.price,
-          currency: pkg.product.currencyCode,
-          has_trial: !!intro,
-        });
         onComplete();
       }
     } catch (err) {
