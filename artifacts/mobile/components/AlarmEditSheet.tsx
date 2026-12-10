@@ -28,8 +28,8 @@ import { Alarm, WakeUpCheckType } from "@/context/AlarmContext";
 import { useTranslation } from "react-i18next";
 import {
   alarmVerseEditionLabel,
-  currentAlarmVerseChoices,
   formatPassageRef,
+  useAlarmVerseChoices,
 } from "@/features/learn/alarmVerses";
 import { localized } from "@/features/learn/content";
 import { resolveAlarmVerse, searchAlarmVerses } from "@/lib/learn/alarmVerses";
@@ -267,12 +267,19 @@ export default function AlarmEditSheet({
 
   const { t, i18n } = useTranslation();
   // Alarm verses are the seeded WEB passages only (QA-05, rule 1, D-008).
-  const verseChoices = useMemo(() => currentAlarmVerseChoices(), []);
+  // Refreshed when the content store changes (a downloaded bundle, a new unit), not only on mount.
+  const verseChoices = useAlarmVerseChoices();
   const defaultVerse = useMemo(() => {
     const first = verseChoices[0];
     return first ? { ref: formatPassageRef(first.ref), text: first.text } : { ref: "", text: "" };
   }, [verseChoices]);
   const editionLabel = alarmVerseEditionLabel();
+  // The form resets only when the sheet opens or its alarm changes (below); it reads the latest
+  // choices through these refs, so a bundle arriving mid-edit never wipes what the user changed.
+  const verseChoicesRef = useRef(verseChoices);
+  verseChoicesRef.current = verseChoices;
+  const defaultVerseRef = useRef(defaultVerse);
+  defaultVerseRef.current = defaultVerse;
 
   const mainTranslateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
@@ -349,8 +356,8 @@ export default function AlarmEditSheet({
         setIsPM(alarm.isPM);
         setDays([...alarm.days]);
         setName(alarm.name);
-        const resolved = resolveAlarmVerse(alarm, verseChoices, formatPassageRef);
-        setVerse(resolved ? { ref: resolved.verseRef, text: resolved.verseText } : defaultVerse);
+        const resolved = resolveAlarmVerse(alarm, verseChoicesRef.current, formatPassageRef);
+        setVerse(resolved ? { ref: resolved.verseRef, text: resolved.verseText } : defaultVerseRef.current);
         setScheduleType(alarm.scheduleType ?? "scheduled");
         setSelectedWakeUpChecks(
           configuredWakeUpChecks(alarm),
@@ -367,7 +374,7 @@ export default function AlarmEditSheet({
         setIsPM(false);
         setDays([false, true, true, true, true, true, false]);
         setName("Morning Alarm");
-        setVerse(defaultVerse);
+        setVerse(defaultVerseRef.current);
         setScheduleType("scheduled");
         setSelectedWakeUpChecks([]);
         setMathDifficulty(DEFAULT_MATH_DIFFICULTY);
@@ -378,7 +385,17 @@ export default function AlarmEditSheet({
         setSelectedSoundId(undefined);
       }
     }
-  }, [alarm, visible, propAlarmType, verseChoices, defaultVerse]);
+  }, [alarm, visible, propAlarmType]);
+
+  // New bundles while the sheet is open (a download landed): keep the chosen passage, refresh its
+  // text to the new copy, and change nothing else the user has edited.
+  useEffect(() => {
+    setVerse((current) => {
+      const match = verseChoices.find((c) => formatPassageRef(c.ref) === current.ref);
+      if (!match || match.text === current.text) return current;
+      return { ref: current.ref, text: match.text };
+    });
+  }, [verseChoices]);
 
   useEffect(() => {
     if (visible) {

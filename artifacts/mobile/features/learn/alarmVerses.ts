@@ -6,6 +6,8 @@
  * its WEB passage, so native scheduling, the notification and the ringing screen only ever see
  * seeded text (rule 1, D-008).
  */
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+
 import i18n from "@/lib/i18n";
 import type { PassageRef } from "@/lib/contracts/ids";
 import { alarmVerseChoices, resolveAlarmVerse, type AlarmVerseChoice } from "@/lib/learn/alarmVerses";
@@ -29,6 +31,21 @@ export function alarmVerseEditionLabel(): string {
 /** Every passage an alarm can use, from the bundles on the device (shipped, cached or downloaded). */
 export function currentAlarmVerseChoices(): AlarmVerseChoice[] {
   return alarmVerseChoices(contentStore.list(), RELEASE_EDITION);
+}
+
+/**
+ * `currentAlarmVerseChoices()`, kept current: re-reads when the content store changes (a cached or
+ * downloaded bundle replaces the shipped one, or a new unit arrives), and starts the store's first
+ * load. For the alarm editor's picker.
+ */
+export function useAlarmVerseChoices(): AlarmVerseChoice[] {
+  useEffect(() => {
+    void contentStore.ensureLoaded();
+  }, []);
+  const version = useSyncExternalStore(contentStore.subscribe, contentStore.version, contentStore.version);
+  // `version` is the store's change counter: a new value means new bundles.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => currentAlarmVerseChoices(), [version]);
 }
 
 /**

@@ -64,9 +64,30 @@ test("search by reference or words", () => {
 });
 
 test("the NIV list and the AI verse service are gone", () => {
-  for (const path of ["../../constants/verses.ts", "../../services/verseService.ts", "../../components/VersePickerSheet.tsx", "../../../../supabase/functions/verses/index.ts"]) {
+  for (const path of [
+    "../../constants/verses.ts",
+    "../../services/verseService.ts",
+    "../../components/VersePickerSheet.tsx",
+    "../../../../supabase/functions/verses/index.ts",
+    // The old onboarding questions, with their KJV/NIV/ESV/NKJV/NLT translation choice (dead code).
+    "../../components/onboarding/content.ts",
+  ]) {
     assert.equal(fs.existsSync(new URL(path, import.meta.url)), false, path);
   }
   const workflow = fs.readFileSync(new URL("../../../../.github/workflows/deploy-edge-functions.yml", import.meta.url), "utf8");
   assert.doesNotMatch(workflow, /functions deploy verses/);
+});
+
+test("the alarm editor's choices follow the content store; a refresh never resets the form", () => {
+  const sheet = fs.readFileSync(new URL("../../components/AlarmEditSheet.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const glue = fs.readFileSync(new URL("../../features/learn/alarmVerses.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  // The choices come from a hook subscribed to the store, not a one-off read on mount.
+  assert.match(sheet, /const verseChoices = useAlarmVerseChoices\(\);/);
+  assert.doesNotMatch(sheet, /useMemo\(\(\) => currentAlarmVerseChoices\(\), \[\]\)/);
+  assert.match(glue, /useSyncExternalStore\(contentStore\.subscribe, contentStore\.version, contentStore\.version\)/);
+  // The full reset runs when the sheet opens or its alarm changes, never on new choices.
+  assert.match(sheet, /\}, \[alarm, visible, propAlarmType\]\);/);
+  assert.doesNotMatch(sheet, /\}, \[alarm, visible, propAlarmType, verseChoices/);
+  // New choices only refresh the chosen passage's text.
+  assert.match(sheet, /setVerse\(\(current\) => \{[\s\S]*?\}\);\n  \}, \[verseChoices\]\);/);
 });
