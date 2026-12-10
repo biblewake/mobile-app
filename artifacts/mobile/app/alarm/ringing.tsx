@@ -11,6 +11,8 @@
  *   every gate off this screen (useAlarmLayerScreen).
  * - D-024: wake-up checks keep the alarm ringing until they are done; the verse recital stops the
  *   sound when it begins (D-003: rewarded, never enforced).
+ * - D-027: a check that can't run falls back to math, and after 3 failed tries or 2 minutes the
+ *   checks show an in-app Stop (components/recital/WakeUpCheckFlow.tsx, lib/wakeUpCheckFallback.ts).
  * - The dove is the static sleeping still, never Rive: nothing here depends on the companion.
  *
  * Every link form opens it (lib/incomingLink.ts): the legacy `alarm-ringing` link, its path, and
@@ -309,6 +311,8 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   /** Stop without reciting: silence, a quiet "good morning", then Home. Never shamed (D-003). */
   const stopAndLeave = async () => {
     await stopAlarm();
+    // Also the checks' in-app Stop (D-027): back on the ring phase for the good-morning caption.
+    setPhase("ringing");
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setGoodMorning(true);
     setTimeout(() => void leave(), 900);
@@ -402,6 +406,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         progressKey={progressKey}
         onComplete={() => setPhase("recital")}
         onReturnToRinging={handleReturnToRinging}
+        onStop={() => void stopAndLeave()}
       />,
     );
   }

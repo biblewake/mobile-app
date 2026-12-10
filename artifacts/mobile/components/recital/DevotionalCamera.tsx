@@ -21,6 +21,7 @@ import { useColors } from "@/hooks/useColors";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import * as FileSystem from "expo-file-system/legacy";
 import { verifyDevotionalPhoto } from "@/services/devotionalService";
+import type { CheckUnavailableReason } from "@/lib/wakeUpCheckFallback";
 import type { PhotoVerification } from "@/lib/devotionalVerification";
 import { bounded } from "@/lib/devotionalTransport";
 
@@ -30,7 +31,21 @@ const removeTemporaryPhoto = async (uri: string | null) => {
   }
 };
 
-export default function DevotionalCamera({ onVerified }: { onVerified: () => void }) {
+interface DevotionalCameraProps {
+  onVerified: () => void;
+  /** The photo was checked and isn't a Bible: a failed try toward the in-app Stop (D-027). */
+  onRejected?: () => void;
+  /**
+   * The photo check can't run here (D-027): the camera is denied for good, doesn't start or
+   * can't capture, or verification is unavailable (offline, signed out, server). The wake-up
+   * check flow switches to the math check.
+   */
+  onUnavailable?: (reason: CheckUnavailableReason) => void;
+}
+
+export default function DevotionalCamera({ onVerified, onRejected, onUnavailable }: DevotionalCameraProps) {
+  const outcome = useRef({ onRejected, onUnavailable });
+  outcome.current = { onRejected, onUnavailable };
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const cameraRef = useRef<CameraView>(null);
@@ -66,6 +81,7 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
       if (!mounted.current || cameraLifecycle.current.id !== id || cameraLifecycle.current.ready) return;
       cameraLifecycle.current.failed = true;
       setCameraError("The camera didn't become ready. Tap Restart camera to try again.");
+      outcome.current.onUnavailable?.("camera-failed");
     }, 12_000);
     return () => clearTimeout(timer);
   }, [permission?.granted, capturedPhotoUri, cameraInstance, cameraReady]);
@@ -89,10 +105,15 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
     setVerification({ status: "checking", message: "Checking your Bible photo…" });
     try {
       const result = await verifyDevotionalPhoto(uri, controller.signal);
-      if (mounted.current && requestRef.current === controller) setVerification(result);
+      if (mounted.current && requestRef.current === controller) {
+        setVerification(result);
+        if (result.status === "rejected") outcome.current.onRejected?.();
+        if (result.status === "unavailable") outcome.current.onUnavailable?.("verification-unavailable");
+      }
     } catch {
       if (mounted.current && requestRef.current === controller) {
         setVerification({ status: "unavailable", message: "Photo verification couldn't start. Retry verification; if it continues, contact support." });
+        outcome.current.onUnavailable?.("verification-unavailable");
       }
     }
   };
@@ -141,6 +162,7 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
         lifecycle.failed = true;
         setCameraReady(false);
         setCameraError("Couldn't capture or prepare the photo. Tap Restart camera and try again.");
+        outcome.current.onUnavailable?.("camera-failed");
       }
     } finally {
       controller.abort();
@@ -170,6 +192,11 @@ export default function DevotionalCamera({ onVerified }: { onVerified: () => voi
   };
 
   const cameraPermissionRequired = permission && !permission.granted;
+  // Denied for good (the system won't ask again): the photo check can't run here (D-027).
+  const cameraDeniedForGood = !!permission && !permission.granted && !permission.canAskAgain && Platform.OS !== "web";
+  useEffect(() => {
+    if (cameraDeniedForGood) outcome.current.onUnavailable?.("camera-denied");
+  }, [cameraDeniedForGood]);
   const permissionAction = async () => {
     try {
       if (permission?.canAskAgain || Platform.OS === "web") {

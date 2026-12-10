@@ -26,6 +26,12 @@
       "holdHint": "Press and hold for one second to stop the alarm.",
       "goodMorning": "Good morning",
       "anotherAlarm": "Another alarm is ringing"
+    },
+    "checks": {
+      "switchedToMath": "The photo check can't run right now, so here's a math problem instead.",
+      "stopOffered": "Having trouble? You can stop the alarm here.",
+      "stop": "Stop alarm",
+      "saveError": "Couldn't save your progress. Tap to retry."
     }
   },
   "actions": {
