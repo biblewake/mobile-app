@@ -52,8 +52,17 @@ jobs:
         with:
           version: 3.5.0
 
-      - name: Deploy verses function
-        run: supabase functions deploy verses --remote="$PROJECT_REF" --yes
+      # The `verses` function generated verse text with AI. It is retired (D-008, QA-05): alarm verses
+      # come only from the seeded WEB content. Removed from the new project only; the legacy project
+      # stays untouched (D-001) until its users migrate. Safe to re-run: it skips when already gone.
+      - name: Remove the retired verses function (new project only)
+        if: ${{ (inputs.target || 'new') == 'new' }}
+        run: |
+          if supabase functions list --project-ref "$PROJECT_REF" | grep -Eq '(^|[[:space:]|])verses([[:space:]|]|$)'; then
+            supabase functions delete verses --project-ref "$PROJECT_REF"
+          else
+            echo "The verses function is already gone."
+          fi
 
       - name: Deploy transcribe function
         run: supabase functions deploy transcribe --remote="$PROJECT_REF" --yes

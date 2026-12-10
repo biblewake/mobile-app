@@ -23,6 +23,7 @@ import { AppState, type AppStateStatus, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
+import { withWebVerse } from "@/features/learn/alarmVerses";
 import {
   cancelAlarmNotifications,
   scheduleAlarmNotifications,
@@ -339,7 +340,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
             setAlarmsFetchError(true);
             return;
           }
-          setAlarms(data && data.length > 0 ? data.map(rowToAlarm) : []);
+          // Every alarm verse is a seeded WEB passage (QA-05, D-008), whatever an older version saved.
+          setAlarms(data && data.length > 0 ? data.map((row) => withWebVerse(rowToAlarm(row))) : []);
         })
         .catch((err) => {
           console.warn("[BibleWake] Failed to load alarms from Supabase (network):", err);
@@ -386,7 +388,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(LAST_WAKE_DATE_KEY),
       ])
         .then(([data, streakVal, longestVal, lastWakeDateVal]) => {
-          setAlarms(data ? (JSON.parse(data) as Alarm[]).map(normalizeAlarmChecks) : []);
+          setAlarms(data ? (JSON.parse(data) as Alarm[]).map((a) => withWebVerse(normalizeAlarmChecks(a))) : []);
           if (streakVal !== null) setStreak(parseInt(streakVal, 10));
           if (longestVal !== null) setLongestStreak(parseInt(longestVal, 10));
           if (lastWakeDateVal !== null) setLastWakeDate(lastWakeDateVal);
@@ -625,7 +627,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // ── CRUD operations ───────────────────────────────────────────────────────────
 
   const addAlarm = useCallback(
-    async (alarm: Omit<Alarm, "id">): Promise<AddAlarmResult> => {
+    async (input: Omit<Alarm, "id">): Promise<AddAlarmResult> => {
+      const alarm = withWebVerse(input);
       // ── Permission gate ──────────────────────────────────────────────────────
       // Check before persisting: a denied permission means the alarm would
       // silently never fire, which is worse than blocking the save.

@@ -660,5 +660,12 @@
       "rive": "Rive dove",
       "companion": "Companion playground"
     }
+  },
+  "alarmVerse": {
+    "library": "Passages from the {{edition}}",
+    "search": "Search passages…"
+  },
+  "settings": {
+    "bibleText": "Bible text"
   }
 }

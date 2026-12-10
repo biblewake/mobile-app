@@ -18,7 +18,6 @@ import * as Notifications from "expo-notifications";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Haptics } from "@/lib/haptics";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
 import Constants from "expo-constants";
@@ -32,13 +31,11 @@ import { useSubscription } from "@/lib/revenuecat";
 import { supabase } from "@/lib/supabase";
 import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
 import TroubleshootSheet from "@/components/TroubleshootSheet";
-import BottomSheet from "@/components/BottomSheet";
+import i18n from "@/lib/i18n";
 import { useAlarmPermission } from "@/hooks/useAlarmPermission";
 import { openAndroidAppSettings } from "@/lib/androidAlarmPermissions";
 import { isBillingActive } from "@/lib/access";
 
-const TRANSLATION_OPTIONS = ["NIV", "ESV", "KJV", "NKJV", "NLT", "CSB", "AMP"];
-const TRANSLATION_STORAGE_KEY = "@bible_wake_preferred_translation";
 
 function loadPaywallUI(): typeof RevenueCatUIType {
   if (!NativeModules.RNPaywalls) {
@@ -136,7 +133,7 @@ function openSubscriptionManagement(managementURL: string | undefined | null) {
 
 export default function SettingsScreen() {
   const colors = useColors();
-  const { signOut, profile, updateProfile, user } = useAuth();
+  const { signOut, user } = useAuth();
   const {
     customerInfo,
     isSubscribed,
@@ -151,7 +148,6 @@ export default function SettingsScreen() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
   const [troubleshootVisible, setTroubleshootVisible] = useState(false);
-  const [translationSheetVisible, setTranslationSheetVisible] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [openingUpgrade, setOpeningUpgrade] = useState(false);
   const upgradeInFlight = useRef(false);
@@ -159,9 +155,8 @@ export default function SettingsScreen() {
 
   const paddingTop = insets.top + (Platform.OS === "web" ? 67 : 16);
 
-  // Determine current translation: from profile if logged in, fallback to AsyncStorage default
-  const [localTranslation, setLocalTranslation] = useState<string | null>(null);
-  const currentTranslation = profile?.preferred_translation ?? localTranslation ?? "NIV";
+  // The one Bible text in Release 1 (D-008, QA-05): the World English Bible. No translation choice.
+  const bibleEdition = i18n.t("bible.editions.engwebp");
 
   // Read real notification permission status on mount and on app foreground
   useEffect(() => {
@@ -191,24 +186,6 @@ export default function SettingsScreen() {
     };
   }, []);
 
-  // Load local translation for guest users on mount
-  React.useEffect(() => {
-    if (!user) {
-      AsyncStorage.getItem(TRANSLATION_STORAGE_KEY)
-        .then((val) => { if (val) setLocalTranslation(val); })
-        .catch(() => {});
-    }
-  }, [user]);
-
-  const handleSelectTranslation = async (translation: string) => {
-    setTranslationSheetVisible(false);
-    if (user) {
-      await updateProfile({ preferred_translation: translation });
-    } else {
-      setLocalTranslation(translation);
-      AsyncStorage.setItem(TRANSLATION_STORAGE_KEY, translation).catch(() => {});
-    }
-  };
 
   const openAppSettings = () => Linking.openURL("app-settings:");
   const openSupport = () =>
@@ -531,16 +508,14 @@ export default function SettingsScreen() {
                 color={colors.foreground}
               />
             }
-            label="Bible Translation"
+            label={i18n.t("settings.bibleText")}
             trailing={
               <View style={styles.translationTrailing}>
                 <Text style={[styles.translationValue, { color: colors.mutedForeground }]}>
-                  {currentTranslation}
+                  {bibleEdition}
                 </Text>
-                <Ionicons name="chevron-forward" size={17} color={colors.mutedForeground} />
               </View>
             }
-            onPress={() => setTranslationSheetVisible(true)}
           />
         </View>
         {!notificationsEnabled && (
@@ -692,40 +667,6 @@ export default function SettingsScreen() {
         onClose={() => setTroubleshootVisible(false)}
       />
 
-      {/* Bible Translation Picker Sheet */}
-      <BottomSheet
-        visible={translationSheetVisible}
-        onClose={() => setTranslationSheetVisible(false)}
-        height="auto"
-        showCloseButton={false}
-      >
-        <View style={styles.translationSheet}>
-          <Text style={[styles.translationSheetTitle, { color: colors.foreground }]}>
-            Bible Translation
-          </Text>
-          {TRANSLATION_OPTIONS.map((option, idx) => (
-            <Pressable
-              key={option}
-              style={({ pressed }) => [
-                styles.translationOption,
-                {
-                  backgroundColor: pressed ? colors.secondary : "transparent",
-                  borderBottomWidth: idx < TRANSLATION_OPTIONS.length - 1 ? StyleSheet.hairlineWidth : 0,
-                  borderBottomColor: colors.border,
-                },
-              ]}
-              onPress={() => handleSelectTranslation(option)}
-            >
-              <Text style={[styles.translationOptionText, { color: colors.foreground }]}>
-                {option}
-              </Text>
-              {currentTranslation === option && (
-                <Ionicons name="checkmark" size={20} color={colors.accent} />
-              )}
-            </Pressable>
-          ))}
-        </View>
-      </BottomSheet>
     </View>
   );
 }
@@ -847,28 +788,6 @@ const styles = StyleSheet.create({
   },
   deletingText: {
     color: "#fff",
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-  },
-  translationSheet: {
-    paddingHorizontal: 20,
-    paddingTop: 4,
-    paddingBottom: 40,
-  },
-  translationSheetTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: -0.3,
-    marginBottom: 16,
-  },
-  translationOption: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 14,
-    paddingHorizontal: 4,
-  },
-  translationOptionText: {
     fontSize: 16,
     fontFamily: "Inter_500Medium",
   },

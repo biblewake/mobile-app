@@ -25,6 +25,7 @@ import {
 } from "@/lib/alarmRecital";
 import type { RecitalMethod } from "@/lib/learn/recital";
 import { newActivitySessionId, settle } from "@/features/settlement";
+import { alarmVerseEditionLabel } from "@/features/learn/alarmVerses";
 
 /** The device clock, for recital timing in event handlers (never during render). */
 const nowMs = () => Date.now();
@@ -69,7 +70,7 @@ export default function RecitalFlow({
   alarmType,
   verseReference = "",
   verseText = "",
-  verseVersion = "NIV",
+  verseVersion = alarmVerseEditionLabel(),
   verseMode,
   verseBackgroundImageId,
   isTest = false,
