@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   ActivityIndicator,
   AppState,
   AppStateStatus,
@@ -37,6 +36,7 @@ import BottomSheet from "@/components/BottomSheet";
 import { useAlarmPermission } from "@/hooks/useAlarmPermission";
 import { openAndroidAppSettings } from "@/lib/androidAlarmPermissions";
 import { isBillingActive } from "@/lib/access";
+import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
 
 const TRANSLATION_OPTIONS = ["NIV", "ESV", "KJV", "NKJV", "NLT", "CSB", "AMP"];
 const TRANSLATION_STORAGE_KEY = "@bible_wake_preferred_translation";
@@ -131,7 +131,7 @@ function openSubscriptionManagement(managementURL: string | undefined | null) {
       : "https://apps.apple.com/account/subscriptions";
   const url = managementURL ?? fallback;
   Linking.openURL(url).catch(() => {
-    Alert.alert("Unable to open", "Please manage your subscription in the App Store.");
+    alarmSafeAlert("Unable to open", "Please manage your subscription in the App Store.");
   });
 }
 
@@ -222,7 +222,7 @@ export default function SettingsScreen() {
 
   const handleSignOut = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
+    alarmSafeAlert("Sign Out", "Are you sure you want to sign out?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign Out",
@@ -242,26 +242,27 @@ export default function SettingsScreen() {
     setOpeningUpgrade(true);
     try {
       if (Platform.OS === "web" || Constants.executionEnvironment === "storeClient") {
-        Alert.alert(
+        alarmSafeAlert(
           "Subscription options",
           "Upgrade options are available in Bible Wake's native iOS and Android builds."
         );
         return;
       }
       const ui = loadPaywallUI();
-      // Never over a ringing alarm (QA-02): the native paywall can't be dismissed from JS.
-      if (getAlarmSession().flow !== "none") return;
+      // presentRemotePaywall checks for a ringing alarm at the moment of presentation (QA-02)
+      // and returns NOT_PRESENTED; that is not an error to report.
       const result = await presentRemotePaywall((offering) =>
         ui.presentPaywall({ offering, displayCloseButton: true })
       );
+      if (getAlarmSession().flow !== "none") return;
       if (result === "ERROR" || result === "NOT_PRESENTED") {
-        Alert.alert(
+        alarmSafeAlert(
           "Unable to open subscription options",
           "Check that the RevenueCat paywall is published on the default offering, then try again."
         );
       }
     } catch (error) {
-      Alert.alert(
+      alarmSafeAlert(
         "Unable to open subscription options",
         error instanceof Error ? error.message : "Please try again."
       );
@@ -272,7 +273,7 @@ export default function SettingsScreen() {
   };
 
   const handleCancelSubscription = () => {
-    Alert.alert(
+    alarmSafeAlert(
       "Cancel Subscription",
       "This will take you to manage your subscription in the App Store where you can cancel.",
       [
@@ -288,7 +289,7 @@ export default function SettingsScreen() {
 
   const handleDeleteAccount = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    Alert.alert(
+    alarmSafeAlert(
       "Delete Account",
       "Are you sure you want to delete your account?",
       [
@@ -297,7 +298,7 @@ export default function SettingsScreen() {
           text: "Delete Account",
           style: "destructive",
           onPress: () => {
-            Alert.alert(
+            alarmSafeAlert(
               "This Cannot Be Undone",
               "This will permanently delete all your data including alarms, wake history, verse stats, and streaks. This cannot be undone.",
               [
@@ -317,7 +318,7 @@ export default function SettingsScreen() {
 
   const performAccountDeletion = async () => {
     if (!user) {
-      Alert.alert("Not signed in", "You must be signed in to delete your account.");
+      alarmSafeAlert("Not signed in", "You must be signed in to delete your account.");
       return;
     }
     setDeletingAccount(true);
@@ -330,7 +331,7 @@ export default function SettingsScreen() {
       setDeletingAccount(false);
       const message =
         err instanceof Error ? err.message : "An unexpected error occurred.";
-      Alert.alert(
+      alarmSafeAlert(
         "Deletion Failed",
         `Could not delete your account: ${message}\n\nPlease contact support@trybiblewake.com.`
       );
@@ -442,7 +443,7 @@ export default function SettingsScreen() {
             onPress={() => {
               const firstActive = alarms.find((a) => a.enabled) ?? alarms[0];
               if (!firstActive) {
-                Alert.alert("No Alarms", "Add an alarm first to test it.");
+                alarmSafeAlert("No Alarms", "Add an alarm first to test it.");
                 return;
               }
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);

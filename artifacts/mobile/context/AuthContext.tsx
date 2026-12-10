@@ -22,7 +22,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Alert, AppState, AppStateStatus, Platform } from "react-native";
+import { AppState, AppStateStatus, Platform } from "react-native";
 import { Session, User } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
@@ -41,6 +41,7 @@ import {
   withFreeAccessTimeout,
 } from "@/lib/freeAccess";
 import { isBillingActive } from "@/lib/access";
+import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
 
 // Required for OAuth on native — allows the browser to close and return to the app
 WebBrowser.maybeCompleteAuthSession();
@@ -666,7 +667,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    */
   const signInWithGoogle = useCallback(async () => {
     if (!isSupabaseConfigured) {
-      Alert.alert("Sign-in unavailable", "Supabase is not configured in this build.");
+      alarmSafeAlert("Sign-in unavailable", "Supabase is not configured in this build.");
       return false;
     }
     try {
@@ -706,7 +707,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error("[BibleWake] Google sign-in error:", error);
       const message =
         error instanceof Error ? error.message : "An unexpected error occurred.";
-      Alert.alert("Sign-in failed", message);
+      alarmSafeAlert("Sign-in failed", message);
       return false;
     }
   }, []);
@@ -728,7 +729,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (Platform.OS !== "ios") return false; // Apple Sign-In is iOS-only
 
     if (!isSupabaseConfigured) {
-      Alert.alert("Sign-in unavailable", "Supabase is not configured in this build.");
+      alarmSafeAlert("Sign-in unavailable", "Supabase is not configured in this build.");
       return false;
     }
     try {
@@ -760,7 +761,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error("[BibleWake] Apple sign-in error:", error);
       const message =
         error instanceof Error ? error.message : "An unexpected error occurred.";
-      Alert.alert("Sign-in failed", message);
+      alarmSafeAlert("Sign-in failed", message);
       return false;
     }
   }, []);
@@ -780,7 +781,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) throw error;
     } catch (error) {
       console.error("[BibleWake] Anonymous sign-in error:", error);
-      Alert.alert(
+      alarmSafeAlert(
         "Sign-in failed",
         "Could not continue anonymously. Please try again."
       );

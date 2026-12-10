@@ -691,6 +691,11 @@
       "title": "Your progress shows here",
       "body": "Learn a passage, confess a promise or say your alarm verse, and your streak and progress appear here.",
       "action": "Open Learn"
+    },
+    "unavailable": {
+      "title": "Can't load your progress right now",
+      "body": "Check your connection and try again. Your progress is safe on the server.",
+      "retry": "Try again"
     }
   }
 }

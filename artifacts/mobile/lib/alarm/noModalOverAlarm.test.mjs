@@ -51,16 +51,53 @@ test("AlarmSafeModal hides its window while the alarm layer is up", () => {
   }
 });
 
-test("the native paywall is never presented while an alarm is up", () => {
+test("the native paywall is checked against the alarm at the moment it's presented", () => {
+  // The guard lives in presentRemotePaywall's present step (lib/revenuecat.tsx), after the identity
+  // sync and getOfferings awaits, so a ring that starts while they run still stops the paywall.
+  const rc = fs.readFileSync(path.join(ROOT, "lib/revenuecat.tsx"), "utf8").replace(/\r\n/g, "\n");
+  assert.match(
+    rc,
+    /present: async \(offering\) =>\s*getAlarmSession\(\)\.flow !== "none" \? \("NOT_PRESENTED" as PAYWALL_RESULT\) : present\(offering\)/,
+  );
+  // Every native presentation goes through presentRemotePaywall (no direct presentPaywall elsewhere).
   const callers = sources().filter(({ source }) => /\.presentPaywall(IfNeeded)?\(/.test(source));
   assert.ok(callers.length >= 2, "the paywall screen and Settings");
   for (const { file, source } of callers) {
     for (const call of source.matchAll(/\.presentPaywall(IfNeeded)?\(/g)) {
-      // A guard on the alarm session within the 400 characters before each presentation.
-      const before = source.slice(Math.max(0, call.index - 400), call.index);
-      assert.match(before, /getAlarmSession\(\)\.flow !== "none"/, `${file}: presentPaywall without the alarm guard`);
+      const before = source.slice(Math.max(0, call.index - 300), call.index);
+      assert.match(before, /presentRemotePaywall\(|present\.current\(/, `${file}: presentPaywall outside presentRemotePaywall`);
     }
   }
   const paywall = fs.readFileSync(path.join(ROOT, "app/paywall.tsx"), "utf8");
   assert.match(paywall, /if \(alarmUp \|\| previewOnly/);
+});
+
+test("no Modal through a namespace or require, and no third-party modal libraries", () => {
+  const offenders = [];
+  for (const { file, source } of sources()) {
+    if (file === "components/AlarmSafeModal.tsx") continue;
+    // import * as RN from "react-native" … RN.Modal; require("react-native").Modal
+    for (const m of source.matchAll(/import\s*\*\s*as\s+(\w+)\s+from\s*"react-native"/g)) {
+      if (new RegExp(`\\b${m[1]}\\.Modal\\b`).test(source)) offenders.push(`${file}: ${m[1]}.Modal`);
+    }
+    if (/require\(\s*["']react-native["']\s*\)\s*\.\s*Modal\b/.test(source)) offenders.push(`${file}: require("react-native").Modal`);
+    if (/\bReactNative\.Modal\b/.test(source)) offenders.push(`${file}: ReactNative.Modal`);
+    // Packages that open their own native window or overlay.
+    const pkg = source.match(
+      /from\s*["'](react-native-modal|react-native-modalize|react-native-actions-sheet|react-native-raw-bottom-sheet|@gorhom\/bottom-sheet|@expo\/react-native-action-sheet|react-native-paper)["']/,
+    );
+    if (pkg) offenders.push(`${file}: ${pkg[1]}`);
+  }
+  assert.deepEqual(offenders, [], "use AlarmSafeModal; a new modal library needs its own alarm guard first");
+});
+
+test("native alerts and action sheets go through alarmSafeAlert", () => {
+  // Allowed: the helper itself, and the recital after Stop, which is the alarm flow's own screen.
+  const allowed = new Set(["features/shell/alarmSafeAlert.ts", "components/recital/ReciteFromMemory.tsx"]);
+  const offenders = sources()
+    .filter(({ file, source }) => !allowed.has(file) && /\bAlert\.(alert|prompt)\(|\bActionSheetIOS\./.test(source))
+    .map(({ file }) => file);
+  assert.deepEqual(offenders, [], "use alarmSafeAlert from @/features/shell/alarmSafeAlert");
+  const helper = fs.readFileSync(path.join(ROOT, "features/shell/alarmSafeAlert.ts"), "utf8");
+  assert.match(helper, /if \(getAlarmSession\(\)\.flow === "ringing"\) \{/);
 });

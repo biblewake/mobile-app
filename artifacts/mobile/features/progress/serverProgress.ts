@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { subscribeSettlement } from "@/features/settlement";
 import { STREAK_FUNCTIONS, type StreakState } from "@/lib/contracts/streak-rules";
+import { initialProgressState, nextProgressState, type ProgressState, type ProgressStatus } from "@/lib/progress/serverState";
 import { activeDayIndices, weekDates } from "@/lib/progress/week";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
@@ -87,29 +88,27 @@ export async function fetchAlarmInsights(): Promise<AlarmInsights | null> {
 }
 
 /**
- * The server's streak, week row and Insights for Me → Progress. Loads on focus
- * and again when a settlement lands. Keeps the last good values if a refresh
- * fails offline.
+ * The server's streak, week row and Insights for Me → Progress. Loads on focus,
+ * when a settlement lands, and when the signed-in user changes. A failed
+ * refresh keeps the last good values for the same user only; sign-out or an
+ * account switch clears them (lib/progress/serverState.ts). `status` tells
+ * "signed in but offline on first load" (offer `retry`) from "signed out".
  */
-export function useServerProgress(): ServerProgress & { loaded: boolean } {
-  const [state, setState] = useState<ServerProgress>({ streak: null, weekActiveDays: null, insights: null });
-  const [loaded, setLoaded] = useState(false);
+export function useServerProgress(): ServerProgress & { loaded: boolean; status: ProgressStatus; retry: () => void } {
+  const [state, setState] = useState<ProgressState<StreakState, number[], AlarmInsights>>(initialProgressState);
 
   const load = useCallback(() => {
     let active = true;
-    Promise.all([fetchStreak(), fetchWeekActiveDays(), fetchAlarmInsights()])
-      .then(([streak, weekActiveDays, insights]) => {
-        if (!active) return;
-        setState((prev) => ({
-          streak: streak ?? prev.streak,
-          weekActiveDays: weekActiveDays ?? prev.weekActiveDays,
-          insights: insights ?? prev.insights,
-        }));
-        setLoaded(true);
-      })
-      .catch(() => {
-        if (active) setLoaded(true);
-      });
+    (async () => {
+      const { data } = isSupabaseConfigured ? await supabase.auth.getSession() : { data: { session: null } };
+      const userId = data.session?.user.id ?? null;
+      const [streak, weekActiveDays, insights] = userId
+        ? await Promise.all([fetchStreak(), fetchWeekActiveDays(), fetchAlarmInsights()])
+        : [null, null, null];
+      if (active) setState((prev) => nextProgressState(prev, userId, { streak, weekActiveDays, insights }));
+    })().catch(() => {
+      if (active) setState((prev) => (prev.status === "loading" ? { ...prev, status: "unavailable" } : prev));
+    });
     return () => {
       active = false;
     };
@@ -125,5 +124,16 @@ export function useServerProgress(): ServerProgress & { loaded: boolean } {
     [load],
   );
 
-  return { ...state, loaded };
+  // Sign-out or an account switch: never show the previous person's numbers.
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") setState((prev) => nextProgressState(prev, null, { streak: null, weekActiveDays: null, insights: null }));
+      else if (event === "SIGNED_IN" || event === "USER_UPDATED") load();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [load]);
+
+  const { streak, weekActiveDays, insights, status } = state;
+  return { streak, weekActiveDays, insights, status, loaded: status !== "loading", retry: () => void load() };
 }

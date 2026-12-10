@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Dimensions,
   Easing,
@@ -51,6 +50,7 @@ import {
   type MathChallengeProblem,
   type MathDifficulty,
 } from "@/lib/mathChallenge";
+import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -1759,7 +1759,7 @@ export default function AlarmEditSheet({
                   </Text>
                   <Pressable
                     onPress={() =>
-                      Alert.alert(
+                      alarmSafeAlert(
                         "Wake-up check",
                         "A wake-up check is an optional challenge you complete before the required Bible Verse recital. You can select more than one.",
                       )
@@ -2009,7 +2009,7 @@ export default function AlarmEditSheet({
                 ]}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
-                  Alert.alert(
+                  alarmSafeAlert(
                     "Delete Alarm",
                     "Are you sure you want to delete this alarm? This cannot be undone.",
                     [
