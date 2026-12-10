@@ -36,7 +36,13 @@ export function currentAlarmVerseChoices(): AlarmVerseChoice[] {
  * without content to resolve against keep what they have; there is always the shipped Unit 1.
  */
 export function withWebVerse<T extends { verseRef: string; verseText: string }>(alarm: T): T {
-  const resolved = resolveAlarmVerse(alarm, currentAlarmVerseChoices(), formatPassageRef);
+  // Never throws: a failure here must not empty the saved alarms (AlarmContext's load catch).
+  let resolved: ReturnType<typeof resolveAlarmVerse>;
+  try {
+    resolved = resolveAlarmVerse(alarm, currentAlarmVerseChoices(), formatPassageRef);
+  } catch {
+    return alarm;
+  }
   if (!resolved) return alarm;
   if (resolved.verseRef === alarm.verseRef && resolved.verseText === alarm.verseText) return alarm;
   return { ...alarm, verseRef: resolved.verseRef, verseText: resolved.verseText };
