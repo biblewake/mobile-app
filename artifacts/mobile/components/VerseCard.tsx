@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Sharing from "expo-sharing";
 import { Haptics } from "@/lib/haptics";
 import { captureRef } from "react-native-view-shot";
+import { alarmVerseEditionLabel } from "@/features/learn/alarmVerses";
 
 const GRADIENTS: [string, string][] = [
   ["#1a1a2e", "#16213e"],
@@ -46,7 +47,7 @@ interface VerseCardProps {
 export default function VerseCard({
   reference,
   text,
-  version = "NIV",
+  version = alarmVerseEditionLabel(),
   showShare = true,
   onContinue,
   isFinalStep = false,

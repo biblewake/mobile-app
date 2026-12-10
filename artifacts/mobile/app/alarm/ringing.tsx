@@ -38,6 +38,7 @@ import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { nativeAlarm, occurrenceIdFor } from "@/features/alarm";
 import { trackAlarmRingShown } from "@/features/analytics";
+import { alarmVerseEditionLabel } from "@/features/learn/alarmVerses";
 import { COMPANION_STILLS } from "@/features/companion/assets";
 import { markAlarmStopped, useAlarmLayerScreen } from "@/features/shell/alarmSession";
 import {
@@ -143,16 +144,8 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const reducedMotion = useReducedMotionSetting();
 
   const { alarms, isLoaded: alarmsLoaded, markOneTimeAlarmConsumed } = useAlarms();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const now = useClock();
-  // Guests (no profile) keep the translation they picked in Settings, as before.
-  const [guestTranslation, setGuestTranslation] = useState("NIV");
-  useEffect(() => {
-    if (user || profile) return;
-    AsyncStorage.getItem("@bible_wake_preferred_translation")
-      .then((value) => value && setGuestTranslation(value))
-      .catch(() => {});
-  }, [user, profile]);
 
   // ── Native state ───────────────────────────────────────────────────────────
   /** undefined while the first read is in flight; null when nothing rings natively. */
@@ -420,7 +413,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         alarmType={recital.source === "cache" ? "verse" : alarmType}
         verseReference={recital.reference}
         verseText={recital.text}
-        verseVersion={recital.source === "cache" ? "WEB" : (profile?.preferred_translation ?? guestTranslation)}
+        verseVersion={alarmVerseEditionLabel()}
         isTest={isTest}
         completedWakeUpChecks={checks}
         occurrence={occurrence}

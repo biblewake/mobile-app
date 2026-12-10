@@ -19,10 +19,6 @@ const onboardingChartsSource = readFileSync(
   new URL("../components/onboarding/charts.tsx", import.meta.url),
   "utf8",
 );
-const onboardingAlarmSetupSource = readFileSync(
-  new URL("../components/onboarding/alarmSetup.tsx", import.meta.url),
-  "utf8",
-);
 const setTimeSheetSource = readFileSync(
   new URL("../components/SetTimeSheet.tsx", import.meta.url),
   "utf8",
@@ -119,13 +115,10 @@ test("requested onboarding animation haptics remain iOS-only", () => {
   }
 });
 
-test("onboarding and app time-picker wheel haptics remain iOS-only", () => {
+// The legacy onboarding alarm step (components/onboarding/alarmSetup.tsx) was dead code with the
+// old NIV verse list, removed for QA-05; onboarding v2 has no wheel picker of its own.
+test("app time-picker wheel haptics remain iOS-only", () => {
   for (const source of [
-    sourceBetween(
-      onboardingAlarmSetupSource,
-      "function WheelColumn(",
-      "Step 19: Time picker",
-    ),
     sourceBetween(
       setTimeSheetSource,
       "function WheelColumn(",
