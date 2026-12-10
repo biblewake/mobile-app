@@ -21,7 +21,16 @@ import { AlarmPermissionBanner, useAlarmPermissionIssue } from "./AlarmPermissio
 import { formatAlarmTime } from "./nextAlarm";
 import { useChosenPillars } from "./pillars";
 
-export function NextStepCard({ name, scriptureDoneToday }: { name: string; scriptureDoneToday: boolean | null }) {
+export function NextStepCard({
+  name,
+  scriptureDoneToday,
+  confessedToday,
+}: {
+  name: string;
+  scriptureDoneToday: boolean | null;
+  /** `HomeState.today.confess`, or null before the server state loads. */
+  confessedToday: boolean | null;
+}) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -34,13 +43,21 @@ export function NextStepCard({ name, scriptureDoneToday }: { name: string; scrip
   const bundle = currentBundle();
   const done = useLearnProgress(bundle.unit.path);
   const passage = useMemo(() => orderedPassages(bundle).find((p) => !done.has(p.slug)) ?? orderedPassages(bundle)[0], [bundle, done]);
+  // The verse to confess: the furthest one the user has learned (once today's lesson is done the
+  // path moves on, so "the next passage" would be tomorrow's), else today's passage.
+  const confessPassage = useMemo(
+    () => [...orderedPassages(bundle)].reverse().find((p) => done.has(p.slug)) ?? passage,
+    [bundle, done, passage],
+  );
   const nextAlarm = getNextAlarm();
 
   const step: NextStep = chooseNextStep({
     alarmPermissionIssue: permissionIssue,
     wantsWake: pillars === null || pillars.includes("wake"),
+    wantsConfess: pillars === null || pillars.includes("confess"),
     hasAlarm: alarms.length > 0,
     scriptureDoneToday,
+    confessedToday,
     flight: flight.chip?.kind ?? null,
     localHour: new Date().getHours(),
   });
@@ -48,7 +65,7 @@ export function NextStepCard({ name, scriptureDoneToday }: { name: string; scrip
   if (step.kind === "fixAlarmPermission") return <AlarmPermissionBanner />;
 
   const go = (href: string) => router.push(href as Href);
-  const content: { eyebrow: string; title: string; body: string; action: string; icon: "alarm" | "book" | "paper-plane" | "gift" | "moon" | "map"; onPress: () => void; loading?: boolean } =
+  const content: { eyebrow: string; title: string; body: string; action: string; icon: "alarm" | "book" | "chatbubble-ellipses" | "paper-plane" | "gift" | "moon" | "map"; onPress: () => void; loading?: boolean } =
     step.kind === "setAlarm"
       ? {
           eyebrow: t("home.nextStep.eyebrow.wake"),
@@ -67,6 +84,15 @@ export function NextStepCard({ name, scriptureDoneToday }: { name: string; scrip
             icon: "book",
             onPress: () => go(hrefForScreen("activity.lesson", { pathway: bundle.pathway.slug, unit: bundle.unit.slug, passage: passage.slug })),
           }
+        : step.kind === "confessToday"
+          ? {
+              eyebrow: t("home.nextStep.eyebrow.confess"),
+              title: t("home.nextStep.confessToday.title", { ref: refOf(confessPassage.ref) }),
+              body: t("home.nextStep.confessToday.body"),
+              action: t("home.nextStep.confessToday.action"),
+              icon: "chatbubble-ellipses",
+              onPress: () => go(hrefForScreen("activity.confession", { confession: confessPassage.slug })),
+            }
         : step.kind === "flightBack"
           ? {
               eyebrow: t("home.nextStep.eyebrow.dove"),

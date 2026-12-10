@@ -7,8 +7,10 @@ import { EVENING_START_HOUR, chooseNextStep, scriptureDoneToday } from "./nextSt
 const base = {
   alarmPermissionIssue: false,
   wantsWake: true,
+  wantsConfess: true,
   hasAlarm: true,
   scriptureDoneToday: true,
+  confessedToday: true,
   flight: null,
   localHour: 10,
 };
@@ -52,4 +54,33 @@ test("scriptureDoneToday reads the server streak", () => {
   assert.equal(scriptureDoneToday({ lastActiveLocalDate: null, asOfLocalDate: "2026-12-09" }), false);
   assert.equal(scriptureDoneToday({ lastActiveLocalDate: "2026-12-08", asOfLocalDate: "2026-12-09" }), false);
   assert.equal(scriptureDoneToday({ lastActiveLocalDate: "2026-12-09", asOfLocalDate: "2026-12-09" }), true);
+});
+
+test("Confess users who haven't confessed: today's confession, after today's passage", () => {
+  assert.equal(kind({ confessedToday: false }), "confessToday");
+  // Today's passage still comes first when no Scripture is done yet.
+  assert.equal(kind({ scriptureDoneToday: false, confessedToday: false }), "todayPassage");
+  assert.equal(kind({ scriptureDoneToday: null, confessedToday: false }), "todayPassage");
+});
+
+test("the confession comes before the dove and the evening check", () => {
+  assert.equal(kind({ confessedToday: false, flight: "back" }), "confessToday");
+  assert.equal(kind({ confessedToday: false, flight: "ready" }), "confessToday");
+  assert.equal(kind({ confessedToday: false, localHour: 21 }), "confessToday");
+});
+
+test("safety and alarm setup still come before the confession", () => {
+  assert.equal(kind({ confessedToday: false, alarmPermissionIssue: true }), "fixAlarmPermission");
+  assert.equal(kind({ confessedToday: false, hasAlarm: false }), "setAlarm");
+});
+
+test("no confession step for users who didn't choose Confess, or once confessed", () => {
+  assert.equal(kind({ confessedToday: false, wantsConfess: false }), "keepGoing");
+  assert.equal(kind({ confessedToday: true }), "keepGoing");
+  assert.equal(kind({ confessedToday: true, flight: "ready" }), "flightReady");
+});
+
+test("an unknown confession state never suggests one", () => {
+  assert.equal(kind({ confessedToday: null }), "keepGoing");
+  assert.equal(kind({ confessedToday: null, flight: "back" }), "flightBack");
 });
