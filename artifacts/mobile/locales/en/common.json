@@ -248,11 +248,63 @@
   },
   "lesson": {
     "close": "Close lesson",
-    "placeholder": {
-      "title": "Lessons are on their way",
-      "body": "Soon you'll learn this passage a few words at a time, with word tiles and gentle practice.",
-      "done": "Back to the path"
-    }
+    "check": "Check",
+    "continue": "Continue",
+    "gotIt": "Got it",
+    "prompt": {
+      "read": "Read the passage",
+      "readBody": "Read it aloud if you can. Take your time with each phrase.",
+      "chunks": "Learn it a phrase at a time",
+      "arrange": "Put the phrases in order",
+      "missing": "Choose the missing words",
+      "missingTyped": "Type the missing words",
+      "firstLetters": "Recite it with the first letters as your guide",
+      "recall": "Now from memory",
+      "review": "Recite it from memory"
+    },
+    "readDone": "I've read it",
+    "nextPhrase": "Next phrase",
+    "explanations": "Words to know",
+    "context": "Background",
+    "arrangeAnswer": "Your order",
+    "arrangeEmpty": "Tap the phrases in order.",
+    "tileLabel": "Phrase: {{text}}",
+    "blankLabel": "Missing word {{number}}",
+    "blankEmpty": "Missing word {{number}}, empty",
+    "blankFilled": "Missing word {{number}}: {{word}}",
+    "chooseFor": "Choose a word for blank {{number}}",
+    "feedback": {
+      "correct": "That's it!",
+      "passedWithSlips": "Well done, nearly word for word",
+      "miss": "Not quite, here it is",
+      "nearMiss": "Some words came from another translation. This edition says:",
+      "practiseWords": "Words to practise: {{words}}"
+    },
+    "hint": {
+      "peek": "Peek at the verse",
+      "peekUsed": "Peeked {{count}} time",
+      "peekUsed_other": "Peeked {{count}} times"
+    },
+    "recital": {
+      "typeLabel": "Your recital",
+      "typeHint": "Type the passage as you remember it.",
+      "speak": "Tap to speak",
+      "stop": "Tap when you're done",
+      "transcribing": "Listening back…",
+      "cantSpeak": "I can't speak now",
+      "speakInstead": "Speak instead",
+      "heardNothing": "We didn't hear any words. Try once more.",
+      "reason": {
+        "offline": "You're offline, so type it instead. It counts the same.",
+        "transcription_unavailable": "We couldn't listen right now. Type it instead; it counts the same.",
+        "no_microphone": "The microphone is off for Bible Wake. You can type instead.",
+        "too_many_tries": "Let's type this one. It counts the same.",
+        "retry_speech": "We didn't catch that. Try once more?"
+      }
+    },
+    "notFound": "This passage isn't available.",
+    "backToLearn": "Back to Learn",
+    "saving": "Saving…"
   },
   "companion": {
     "name": {
@@ -483,6 +535,50 @@
     "confession": {
       "paraphraseLabel": "Paraphrase of {{ref}}"
     }
+  },
+  "review": {
+    "loading": "Getting your reviews ready",
+    "noneTitle": "Nothing to review today",
+    "noneBody": "Verses come back for review just before you're likely to forget them. Check back tomorrow.",
+    "cardTitle": "Time to review",
+    "cardBody_one": "{{count}} verse is ready for a quick review.",
+    "cardBody_other": "{{count}} verses are ready for a quick review.",
+    "start": "Review now"
+  },
+  "results": {
+    "title": {
+      "lesson": "Lesson complete",
+      "review": "Review complete"
+    },
+    "body": "{{ref}}",
+    "xp": "XP earned",
+    "xpValue": "+{{xp}}",
+    "syncing": "Saved, syncing",
+    "notRewarded": "Recorded",
+    "notRewardedBody": {
+      "daily_cap_reached": "Today's reward for this was already earned. Your progress still counts.",
+      "not_scheduled_review": "This review wasn't due yet. Your progress still counts.",
+      "not_completed": "Finish the whole lesson to earn its reward."
+    },
+    "time": "Time",
+    "timeValue": "{{minutes}} min {{seconds}} s",
+    "timeSeconds": "{{seconds}} s",
+    "verse": "This verse",
+    "status": {
+      "new": "New",
+      "learning": "Learning",
+      "practicing": "Practising",
+      "memorized": "Memorized",
+      "retained": "Retained"
+    },
+    "milestone": {
+      "verse_mastered": "Verse memorized!",
+      "retention_confirmed": "Still remembered after two weeks!"
+    },
+    "readiness": "Readiness",
+    "readinessValue": "{{energy}} / {{cap}}",
+    "continue": "Continue",
+    "nothing": "There's nothing to show yet."
   },
   "journey": {
     "title": "Journey",

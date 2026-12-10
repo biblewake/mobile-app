@@ -159,6 +159,16 @@ export async function pendingSettlements() {
   return queue.pending();
 }
 
+/**
+ * The bodies still waiting to settle, as built when each activity finished. For the device's own
+ * view of what the user did (a lesson finished offline unlocks the next passage); never for XP,
+ * streaks or mastery, which only settlement decides.
+ */
+export async function pendingRequests(): Promise<SettlementRequest[]> {
+  await queue.load();
+  return queue.entries().map((e) => e.request);
+}
+
 /** Home's server state (balances, streak, the active flight, story, server clock). Null when signed out or offline. */
 export async function fetchHomeState(): Promise<HomeState | null> {
   const { data } = await supabase.auth.getSession();

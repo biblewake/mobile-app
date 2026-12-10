@@ -227,3 +227,13 @@ test("lesson summary: only hint-free recall counts as unaided", () => {
     completed: true, recallScore: 1, passed: true, hintsUsed: 0,
   });
 });
+
+test("a brief lesson keeps one step per stage and still ends in unaided recall", () => {
+  for (const slug of SLUGS) {
+    const plan = buildLesson(bundle, slug, { edition: EDITION, seed: SEED, brief: true });
+    assert.deepEqual(plan.exercises.map((e) => e.kind), ["read_aloud", "arrange_phrases", "missing_words", "recall"]);
+    assert.deepEqual(plan.exercises.map((e) => e.stage), ["discover", "reconstruct", "reconstruct", "recall"]);
+    assert.equal(plan.exercises.at(-1).mode, "lesson_recall");
+    assert.equal(plan.exercises[2].level, 1);
+  }
+});

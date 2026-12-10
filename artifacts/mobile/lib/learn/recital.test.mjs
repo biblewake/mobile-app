@@ -269,7 +269,14 @@ test("fallback: offline goes straight to typed recall, scored offline", () => {
   });
 });
 
-test("fallback: a network blip gets one more spoken try, then typed (scored offline)", () => {
+test("fallback: a request that never reached the server means offline: typed now, scored offline", () => {
+  assert.deepEqual(planRecitalInput({ ...online, failures: ["network"] }), {
+    method: "typed", scoredOffline: true, reason: "offline", speechAvailable: false,
+  });
+  assert.equal(planRecitalInput({ ...online, failures: ["timeout", "network"] }).reason, "offline");
+});
+
+test("fallback: a slow or failing server gets one more spoken try, then typed (scored offline)", () => {
   const once = planRecitalInput({ ...online, failures: ["timeout"] });
   assert.equal(once.method, "speech");
   assert.equal(once.reason, "retry_speech");

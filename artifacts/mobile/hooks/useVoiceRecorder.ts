@@ -18,7 +18,7 @@ const RECORDING_OPTIONS = {
   isMeteringEnabled: true,
 };
 
-type TranscriptionFailureKind =
+export type TranscriptionFailureKind =
   | "session"
   | "unauthorized"
   | "not_found"
@@ -67,12 +67,21 @@ export interface UseVoiceRecorderReturn {
   error: string | null;
   hasCapturedAudio: boolean;
   needsSettings: boolean;
+  /** Why the last transcription failed, for the offline fallback plan (lib/learn/recital.ts); null otherwise. */
+  failure: TranscriptionFailureKind | null;
   start: () => Promise<RecordingStartResult>;
   stop: () => Promise<string | null>;
   reset: () => void;
 }
 
-export function useVoiceRecorder({ beforeStart }: { beforeStart?: () => void | Promise<void> } = {}): UseVoiceRecorderReturn {
+export function useVoiceRecorder({
+  beforeStart,
+  onFailure,
+}: {
+  beforeStart?: () => void | Promise<void>;
+  /** Called once per failed transcription with its kind (for the offline fallback plan). */
+  onFailure?: (kind: TranscriptionFailureKind) => void;
+} = {}): UseVoiceRecorderReturn {
   const recorder = useAudioRecorder(RECORDING_OPTIONS);
   const [state, setState] = useState<VoiceRecorderState>("idle");
   const [metering, setMetering] = useState(0);
@@ -80,9 +89,12 @@ export function useVoiceRecorder({ beforeStart }: { beforeStart?: () => void | P
 
   const [hasCapturedAudio, setHasCapturedAudio] = useState(false);
   const [needsSettings, setNeedsSettings] = useState(false);
+  const [failure, setFailure] = useState<TranscriptionFailureKind | null>(null);
   const uriRef = useRef<string | null>(null);
   const beforeStartRef = useRef(beforeStart);
   beforeStartRef.current = beforeStart;
+  const onFailureRef = useRef(onFailure);
+  onFailureRef.current = onFailure;
   const generation = useRef(0);
   const mounted = useRef(false);
   const startingRef = useRef<Promise<RecordingStartResult> | null>(null);
@@ -118,6 +130,7 @@ export function useVoiceRecorder({ beforeStart }: { beforeStart?: () => void | P
     try { void recorder.stop().catch(() => {}); } catch (_) {}
     setMetering(0);
     setError(null);
+    setFailure(null);
     setState("idle");
     uriRef.current = null;
     setHasCapturedAudio(false);
@@ -206,6 +219,7 @@ export function useVoiceRecorder({ beforeStart }: { beforeStart?: () => void | P
       clearMeteringTimer();
       setMetering(0);
       setError(null);
+      setFailure(null);
       setState("transcribing");
       if (!uriRef.current) {
         if (!recordingRef.current) {
@@ -334,6 +348,8 @@ export function useVoiceRecorder({ beforeStart }: { beforeStart?: () => void | P
           detail: safeRecordingError(error),
         });
         setError(transcriptionFailureMessage(failure));
+        setFailure(failure.kind);
+        onFailureRef.current?.(failure.kind);
         setState("error");
         return null;
       } finally {
@@ -346,5 +362,5 @@ export function useVoiceRecorder({ beforeStart }: { beforeStart?: () => void | P
     return operation;
   }, [recorder]);
 
-  return { state, metering, error, hasCapturedAudio, needsSettings, start, stop, reset };
+  return { state, metering, error, hasCapturedAudio, needsSettings, failure, start, stop, reset };
 }

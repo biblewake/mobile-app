@@ -367,11 +367,18 @@ export interface LessonOptions {
   seed: string;
   /** Typed blanks instead of choices in the harder missing-words step (accessibility, D-009 input alternatives). */
   prefersTyping?: boolean;
+  /**
+   * A brief lesson (onboarding's first lesson, playbook "a brief foundational exercise"): read,
+   * arrange, one easy missing-words step, then the unaided recall. Still a whole lesson: every
+   * stage once, and it settles the same way.
+   */
+  brief?: boolean;
 }
 
 /**
  * A first lesson on a passage: discover -> learn -> reconstruct -> recall, ending in one unaided
- * recall. Harder passages (difficulty 4-5) get a second, harder missing-words step.
+ * recall. Harder passages (difficulty 4-5) get a second, harder missing-words step. `brief`
+ * keeps one step per stage.
  */
 export function buildLesson(bundle: ContentBundle, passageSlug: string, opts: LessonOptions): LessonPlan {
   const m = passageMaterial(bundle, passageSlug, opts.edition);
@@ -379,6 +386,12 @@ export function buildLesson(bundle: ContentBundle, passageSlug: string, opts: Le
   const exercises: Exercise[] = [];
   const add = (make: (position: number) => Exercise) => exercises.push(make(exercises.length + 1));
   add((p) => readAloud(m, p));
+  if (opts.brief) {
+    add((p) => arrangePhrases(m, p, opts.seed));
+    add((p) => missingWords(m, p, opts.seed, 1, "choice", words));
+    add((p) => recall(m, p, "lesson_recall"));
+    return { passagePath: m.passagePath, contentVersionRef: m.contentVersionRef, edition: opts.edition, seed: opts.seed, exercises };
+  }
   add((p) => chunkReveal(m, p));
   add((p) => arrangePhrases(m, p, opts.seed));
   add((p) => missingWords(m, p, opts.seed, 1, "choice", words));
