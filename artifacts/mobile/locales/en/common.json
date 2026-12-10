@@ -215,6 +215,13 @@
     }
   },
   "companion": {
+    "name": {
+      "error": {
+        "empty": "Give your dove a name.",
+        "tooLong": "That name is a little long. Try a shorter one.",
+        "invalidCharacter": "Use letters, numbers, spaces or emoji."
+      }
+    },
     "defaultName": "Dove",
     "caption": {
       "resting": "{{name}} is watching the water",
@@ -295,6 +302,135 @@
         "title": "Sunlight on the water",
         "story": "{{name}} skimmed low where the sun made the water sparkle."
       }
+    }
+  },
+  "onboarding": {
+    "back": "Back",
+    "progress": "Step {{step}} of {{count}}",
+    "continue": "Continue",
+    "skip": "Skip",
+    "welcome": {
+      "title": "Bible Wake",
+      "body": "A morning journey with a dove, beyond the horizon. Inspired by Noah's Ark.",
+      "start": "Get started",
+      "haveAccount": "I already have an account"
+    },
+    "pillars": {
+      "title": "What would you like help with?",
+      "subtitle": "Choose as many as you like. You can change this later.",
+      "wake": {
+        "title": "Wake",
+        "body": "Start the day with Scripture when your alarm rings."
+      },
+      "memorize": {
+        "title": "Memorize",
+        "body": "Hide God's word in your heart, a few words at a time."
+      },
+      "confess": {
+        "title": "Confess",
+        "body": "Speak His promises over your life each day."
+      }
+    },
+    "meetCompanion": {
+      "title": "Meet your dove",
+      "caption": "A young dove hops up onto the rail and looks your way.",
+      "continue": "Say hello"
+    },
+    "nameCompanion": {
+      "title": "Name your dove",
+      "placeholder": "Your dove's name",
+      "label": "Dove's name",
+      "shuffle": "Shuffle",
+      "shuffleHint": "Suggests a name",
+      "changeLater": "You can change this later.",
+      "suggestions": [
+        "Pip",
+        "Olive",
+        "Sky",
+        "Dawn",
+        "Pebble",
+        "Willow",
+        "Hope",
+        "Breeze",
+        "Juniper",
+        "Sunny",
+        "Cove",
+        "Maple"
+      ]
+    },
+    "yourName": {
+      "title": "What should we call you?",
+      "subtitle": "Optional. Your dove's story uses it now and then.",
+      "placeholder": "Your first name",
+      "label": "Your name"
+    },
+    "firstLesson": {
+      "title": "Your first passage"
+    },
+    "firstConfession": {
+      "title": "Your first confession",
+      "subtitle": "Say it aloud or read it quietly. Both count.",
+      "declare": "I believe it"
+    },
+    "results": {
+      "title": "A good start",
+      "body": "You met {{name}}, read your first passage and spoke your first confession.",
+      "lesson": "First passage",
+      "confession": "First confession"
+    },
+    "alarm": {
+      "title": "Set a morning alarm",
+      "subtitle": "Wake up to Scripture. You can change it any time.",
+      "time": "Alarm time",
+      "hour": "Hour",
+      "minutes": "Minutes",
+      "hourEarlier": "One hour earlier",
+      "hourLater": "One hour later",
+      "minuteEarlier": "Five minutes earlier",
+      "minuteLater": "Five minutes later",
+      "days": "Repeat on",
+      "set": "Set alarm",
+      "notNow": "Not now",
+      "weekdays": {
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+      }
+    },
+    "alarmPermission": {
+      "title": "Let your alarm ring",
+      "body": "So your alarm rings on time, even with your phone locked, Bible Wake needs permission to show alarms.",
+      "allow": "Allow alarms",
+      "notNow": "Not now"
+    },
+    "notifications": {
+      "title": "Hear when {{name}} is back",
+      "previewApp": "Bible Wake",
+      "preview": "{{name}} is back with a discovery",
+      "allow": "Turn on notifications",
+      "later": "Maybe later",
+      "finishing": "Finishing your setup",
+      "failedTitle": "Let's try that again",
+      "failedBody": "Check your connection and alarm permissions, then try again."
+    },
+    "yourDove": "your dove",
+    "retry": "Try again",
+    "signIn": {
+      "title": "Welcome back",
+      "body": "Sign in to pick up where you left off. Your alarms stay as they are.",
+      "apple": "Continue with Apple",
+      "google": "Continue with Google",
+      "failed": "We couldn't sign you in. Please try again.",
+      "close": "Close"
+    }
+  },
+  "content": {
+    "confession": {
+      "paraphraseLabel": "Paraphrase of {{ref}}"
     }
   }
 }
