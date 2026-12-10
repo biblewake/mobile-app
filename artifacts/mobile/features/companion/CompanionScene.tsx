@@ -11,7 +11,7 @@
  */
 import { useFocusEffect } from "expo-router";
 import { Image } from "expo-image";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 
@@ -31,6 +31,14 @@ export interface CompanionSceneProps {
   height?: number;
   /** The companion's name for captions and labels; null shows the default ("your dove"). */
   name?: string | null;
+  /**
+   * "home" (default): loads the server's Home state on focus and shows the caption
+   * and the flight chip. "onboarding": the scene and the dove only; the step owns
+   * its text and buttons and sends its own events.
+   */
+  variant?: "home" | "onboarding";
+  /** Called once the dove is on screen, ready to play events (onboarding sends its first one then). */
+  onReady?: () => void;
   testID?: string;
 }
 
@@ -39,7 +47,8 @@ const DOVE_WIDTH_SHARE = 0.36;
 /** The dove's feet sit at 870/1024 of its square (companion art, §8.7). */
 const DOVE_FEET = 870 / 1024;
 
-export function CompanionScene({ height = 300, name = null, testID }: CompanionSceneProps) {
+export function CompanionScene({ height = 300, name = null, variant = "home", onReady, testID }: CompanionSceneProps) {
+  const isHome = variant === "home";
   const theme = useTheme();
   const { t } = useTranslation();
   const values = useCompanionValues();
@@ -50,32 +59,49 @@ export function CompanionScene({ height = 300, name = null, testID }: CompanionS
   // Home on screen: load the server's Home state, tell the dove what it's doing.
   useFocusEffect(
     useCallback(() => {
-      void refreshHomeState();
-    }, []),
+      if (isHome) void refreshHomeState();
+    }, [isHome]),
   );
 
   // Re-light the scene when a time-of-day band starts while Home is on screen.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
-      timer = setTimeout(() => {
-        sendCompanionEvent("time_of_day_changed", { timeOfDay: timeOfDayForHour(new Date().getHours()) });
-        schedule();
-      }, msUntilNextBand(new Date()) + 1000);
+      timer = setTimeout(
+        () => {
+          sendCompanionEvent("time_of_day_changed", {
+            timeOfDay: timeOfDayForHour(new Date().getHours()),
+          });
+          schedule();
+        },
+        msUntilNextBand(new Date()) + 1000,
+      );
     };
     schedule();
     return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    sendCompanionEvent("reduced_motion_changed", { reducedMotion: theme.reducedMotion });
+    sendCompanionEvent("reduced_motion_changed", {
+      reducedMotion: theme.reducedMotion,
+    });
   }, [theme.reducedMotion]);
 
   // The flight came back (or a new chip state) while Home is on screen: land, or update the pose.
   const chipKind = chip?.kind;
   useEffect(() => {
-    if (chipKind) void syncHomeCompanion();
-  }, [chipKind]);
+    if (isHome && chipKind) void syncHomeCompanion();
+  }, [isHome, chipKind]);
+
+  // The dove mounts after the first layout; its listener is registered before this effect runs.
+  const laidOut = width > 0;
+  const readyRef = useRef(onReady);
+  useEffect(() => {
+    readyRef.current = onReady;
+  });
+  useEffect(() => {
+    if (laidOut) readyRef.current?.();
+  }, [laidOut]);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -133,7 +159,10 @@ export function CompanionScene({ height = 300, name = null, testID }: CompanionS
             contentFit="contain"
           />
           {tint.opacity > 0 ? (
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tint.color, opacity: tint.opacity }]} />
+            <View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { backgroundColor: tint.color, opacity: tint.opacity }]}
+            />
           ) : null}
           <CompanionView
             testID="companion-dove"
@@ -147,24 +176,28 @@ export function CompanionScene({ height = 300, name = null, testID }: CompanionS
           />
         </>
       ) : null}
-      <View style={[styles.caption, { padding: theme.space[3] }]} pointerEvents="none">
-        <View
-          style={{
-            backgroundColor: theme.colors["bg.surface"],
-            borderRadius: theme.radius.pill,
-            paddingHorizontal: theme.space[3],
-            paddingVertical: theme.space[1],
-            alignSelf: "flex-start",
-          }}
-        >
-          <Text variant="callout" numberOfLines={2}>
-            {caption}
-          </Text>
-        </View>
-      </View>
-      <View style={[styles.chip, { padding: theme.space[3] }]}>
-        <FlightChip name={displayName} />
-      </View>
+      {isHome ? (
+        <>
+          <View style={[styles.caption, { padding: theme.space[3] }]} pointerEvents="none">
+            <View
+              style={{
+                backgroundColor: theme.colors["bg.surface"],
+                borderRadius: theme.radius.pill,
+                paddingHorizontal: theme.space[3],
+                paddingVertical: theme.space[1],
+                alignSelf: "flex-start",
+              }}
+            >
+              <Text variant="callout" numberOfLines={2}>
+                {caption}
+              </Text>
+            </View>
+          </View>
+          <View style={[styles.chip, { padding: theme.space[3] }]}>
+            <FlightChip name={displayName} />
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }

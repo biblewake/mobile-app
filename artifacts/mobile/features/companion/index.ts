@@ -4,9 +4,13 @@
  * - `CompanionView`: the dove alone, for other screens
  * - `useFlight`: the flight chip state and start/claim, for Home's Next Step card
  * - `useCompanionEvents`: send the contract's app events from any screen
+ * - `MeetCompanionStep`, `IntroFlightStep`: the onboarding steps A5's routes render
+ * - `registerCompanionRenderer`: where the Rive dove plugs in (see ./renderer)
  */
 export { CompanionScene, type CompanionSceneProps } from "./CompanionScene";
 export { CompanionView, type CompanionViewProps } from "./CompanionView";
 export { useCompanionEvents, useCompanionValues, useFlight, type UseFlightResult } from "./hooks";
 export { setQuietCelebrations } from "./companionStore";
 export { setCompanionSources, type LoadHomeState, type SettleAdventureStep } from "./sources";
+export { IntroFlightStep, MeetCompanionStep, type IntroFlightStepProps, type MeetCompanionStepProps } from "./OnboardingSteps";
+export { registerCompanionRenderer, type CompanionRendererProps } from "./renderer";

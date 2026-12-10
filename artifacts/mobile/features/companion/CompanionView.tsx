@@ -2,15 +2,18 @@
  * The companion (companion contract §9 step 4). Screens never touch Rive: they
  * send app events (useCompanionEvents), and this view shows the result.
  *
- * This version draws the founder-approved stills (assets/rive/fallback) with a
- * light Animated layer, so every reaction still reads: a hop, a tilt, the
- * take-off and the landing. It is what every build shows until the Rive
- * runtime (#39) is in the dev build; the Rive renderer then mounts in the
- * `rive` slot and the stills become its fallback, with no change to callers.
+ * Two renderers, one contract:
+ * - the Rive dove (dove.riv), registered with registerCompanionRenderer() and
+ *   loaded lazily inside an error boundary, because @rive-app/react-native
+ *   creates native objects at import (see ./renderer);
+ * - the founder-approved stills (assets/rive/fallback) with a light Animated
+ *   layer, so every reaction still reads: a hop, a tilt, the take-off and the
+ *   landing. They show while Rive loads, on web, in builds without the native
+ *   module, and after any Rive error.
  * With reduced motion, moves become short fades (contract §3.6 rule 5).
  */
 import { Image } from "expo-image";
-import React, { useEffect, useRef, useState } from "react";
+import React, { Component, Suspense, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Animated, Easing, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 
@@ -20,8 +23,15 @@ import type { CompanionInputTrigger, CompanionPersistentState } from "@/lib/cont
 import { COMPANION_STILLS } from "./assets";
 import { companionStore, sendCompanionEvent } from "./companionStore";
 import { useCompanionValues } from "./hooks";
+import { markCompanionRendererFailed, useCompanionRenderer } from "./renderer";
 
-type Move = { kind: "hop"; times: number } | { kind: "tilt" } | { kind: "rise" } | { kind: "stretch" } | { kind: "leave" } | { kind: "land" };
+type Move =
+  | { kind: "hop"; times: number }
+  | { kind: "tilt" }
+  | { kind: "rise" }
+  | { kind: "stretch" }
+  | { kind: "leave" }
+  | { kind: "land" };
 
 const MOVES: Readonly<Record<CompanionInputTrigger, Move>> = {
   cheer: { kind: "hop", times: 1 },
@@ -45,8 +55,12 @@ export interface CompanionViewProps {
   testID?: string;
 }
 
-export function CompanionView({ size, style, name, testID }: CompanionViewProps) {
-  const { t } = useTranslation();
+/**
+ * The stills with a light Animated layer: what every build draws until the Rive
+ * renderer is registered and loaded, and whenever it fails. It plays each
+ * command and reports the output triggers, as the Rive file does.
+ */
+function CompanionStill({ size }: { size: number }) {
   const values = useCompanionValues();
   const target = companionPersistentState(values);
   // What is drawn: during a take-off the dove keeps its pose until it has left.
@@ -94,7 +108,12 @@ export function CompanionView({ size, style, name, testID }: CompanionViewProps)
         anim.start(finish(after));
       };
       const timing = (v: Animated.Value, toValue: number, duration: number, easing = Easing.out(Easing.quad)) =>
-        Animated.timing(v, { toValue, duration, easing, useNativeDriver: true });
+        Animated.timing(v, {
+          toValue,
+          duration,
+          easing,
+          useNativeDriver: true,
+        });
 
       if (move.kind === "leave") {
         leaving.current = true;
@@ -147,7 +166,12 @@ export function CompanionView({ size, style, name, testID }: CompanionViewProps)
           const hop = () =>
             Animated.sequence([
               timing(y, -size * 0.08, 160),
-              Animated.spring(y, { toValue: 0, friction: 4, tension: 120, useNativeDriver: true }),
+              Animated.spring(y, {
+                toValue: 0,
+                friction: 4,
+                tension: 120,
+                useNativeDriver: true,
+              }),
             ]);
           run(Animated.sequence(Array.from({ length: move.times }, hop)));
           break;
@@ -178,27 +202,73 @@ export function CompanionView({ size, style, name, testID }: CompanionViewProps)
   }, [shown, opacity]);
 
   const still = shown === "away" ? null : COMPANION_STILLS[shown];
-  const turn = rotate.interpolate({ inputRange: [-1, 1], outputRange: ["-8deg", "8deg"] });
+  const turn = rotate.interpolate({
+    inputRange: [-1, 1],
+    outputRange: ["-8deg", "8deg"],
+  });
+
+  return (
+    <Animated.View
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          opacity,
+          transform: [{ translateX: x }, { translateY: y }, { scale }, { rotate: turn }],
+        },
+      ]}
+    >
+      {still !== null ? <Image source={still} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}
+    </Animated.View>
+  );
+}
+
+/** Shows `fallback` when the renderer throws (no native module, a bad file), and reports it once. */
+class RendererBoundary extends Component<
+  { fallback: ReactNode; onError: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+export function CompanionView({ size, style, name, testID }: CompanionViewProps) {
+  const { t } = useTranslation();
+  const values = useCompanionValues();
+  const away = companionPersistentState(values) === "away";
+  const Renderer = useCompanionRenderer();
+  const still = <CompanionStill size={size} />;
 
   return (
     <Pressable
       testID={testID}
       onPress={() => sendCompanionEvent("companion_tapped", undefined)}
-      disabled={shown === "away"}
+      disabled={away}
       accessibilityRole="button"
-      accessibilityLabel={t("companion.a11y.dove", { name: name || t("companion.defaultName") })}
+      accessibilityLabel={t("companion.a11y.dove", {
+        name: name || t("companion.defaultName"),
+      })}
       accessibilityHint={t("companion.a11y.tapHint")}
-      accessibilityElementsHidden={shown === "away"}
+      accessibilityElementsHidden={away}
       style={[{ width: size, height: size }, style]}
     >
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          { opacity, transform: [{ translateX: x }, { translateY: y }, { scale }, { rotate: turn }] },
-        ]}
-      >
-        {still !== null ? <Image source={still} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}
-      </Animated.View>
+      {Renderer ? (
+        <RendererBoundary fallback={still} onError={markCompanionRendererFailed}>
+          <Suspense fallback={still}>
+            {/* The lazy component comes from the registry (module state), not from this render. */}
+            {createElement(Renderer, { size })}
+          </Suspense>
+        </RendererBoundary>
+      ) : (
+        still
+      )}
     </Pressable>
   );
 }

@@ -247,6 +247,17 @@
     "a11y": {
       "dove": "{{name}}, your dove",
       "tapHint": "Your dove looks around"
+    },
+    "intro": {
+      "title": "First flight",
+      "lead": "{{name}} is ready to stretch those wings.",
+      "fly": "Let {{name}} fly",
+      "away": "{{name}} circles out over the water…",
+      "landing": "Here comes {{name}}!",
+      "keepsakeTitle": "{{name}} brought back a feather",
+      "keepsakeBody": "A small white feather from the sky above the Ark.",
+      "added": "Added to Keepsakes",
+      "done": "Done"
     }
   }
 }

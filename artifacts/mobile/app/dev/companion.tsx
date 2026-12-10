@@ -6,11 +6,18 @@
  * not product copy, so they are not i18n keys. No sound.
  */
 import { Redirect } from "expo-router";
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { Button, Card, Screen, Text, useTheme } from "@/components/ui";
-import { CompanionScene, setCompanionSources, useCompanionEvents, useFlight } from "@/features/companion";
+import {
+  CompanionScene,
+  IntroFlightStep,
+  MeetCompanionStep,
+  setCompanionSources,
+  useCompanionEvents,
+  useFlight,
+} from "@/features/companion";
 import { resetCompanionStore, refreshHomeState } from "@/features/companion/companionStore";
 import { createDevFlightFake } from "@/features/companion/devFlightFake";
 import { newActivitySessionId } from "@/features/companion/sources";
@@ -26,6 +33,8 @@ function Playground() {
   const fake = useMemo(() => createDevFlightFake({ standardMinutes: 1 }), []);
   const { send } = useCompanionEvents();
   const flight = useFlight();
+  const [mode, setMode] = useState<"home" | "meet" | "intro">("home");
+  const [arrived, setArrived] = useState(false);
 
   useEffect(() => {
     resetCompanionStore();
@@ -40,9 +49,44 @@ function Playground() {
   );
   const settled = (milestone: boolean) => ({ activitySessionId: newActivitySessionId() as ActivitySessionId, milestone });
 
+  if (mode === "intro") {
+    return (
+      <IntroFlightStep
+        name="Pip"
+        onDone={() => {
+          setMode("home");
+          void refreshHomeState();
+        }}
+      />
+    );
+  }
+  if (mode === "meet") {
+    return (
+      <Screen
+        title="Meet (onboarding)"
+        footer={<Button label={arrived ? "Continue" : "Arriving…"} disabled={!arrived} onPress={() => setMode("home")} />}
+      >
+        <MeetCompanionStep onDone={() => setArrived(true)} testID="meet-scene" />
+      </Screen>
+    );
+  }
+
   return (
     <Screen title="Companion">
       <CompanionScene testID="home-scene" height={300} name="Pip" />
+
+      <Card>
+        <View style={{ gap: theme.space[2] }}>
+          <Text variant="headline">Onboarding steps</Text>
+          <View style={row}>
+            {btn("Meet step", () => {
+              setArrived(false);
+              setMode("meet");
+            })}
+            {btn("Intro flight step", () => setMode("intro"))}
+          </View>
+        </View>
+      </Card>
 
       <Card>
         <View style={{ gap: theme.space[2] }}>

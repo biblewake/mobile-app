@@ -37,6 +37,7 @@ import {
   type FlightChip,
   type HomeSnapshot,
 } from "@/lib/flight/homeFlight";
+import { introCelebrates, introClaimDelayMs } from "@/lib/flight/introFlight";
 
 import { loadHomeState, newActivitySessionId, settleAdventureStep } from "./sources";
 
@@ -49,6 +50,7 @@ interface CompanionStoreState {
 }
 
 const LANDED_KEY = "companion.landedRunIds";
+const HOME_DAY_KEY = "companion.lastHomeLocalDate";
 
 let state: CompanionStoreState = {
   machine: initialCompanionState({ timeOfDay: timeOfDayForHour(new Date().getHours()) }),
@@ -104,6 +106,11 @@ export function sendCompanionEvent<E extends CompanionAppEvent>(event: E, payloa
  */
 export function waitForCompanionOutput(output: CompanionOutputTrigger): Promise<"fired" | "timeout"> {
   return new Promise((resolve) => {
+    // No dove on screen to play it: nothing to wait for (onboarding never stalls).
+    if (!companionStore.hasViews()) {
+      setTimeout(() => resolve("timeout"), 0);
+      return;
+    }
     const timer = setTimeout(() => {
       outputListeners.delete(listener);
       resolve("timeout");
@@ -172,6 +179,20 @@ export async function syncHomeCompanion(): Promise<void> {
   }
   const activity = chip ? companionActivityForChip(chip) : "resting";
   sendCompanionEvent("home_shown", { activity, timeOfDay });
+  await greetIfFirstHomeToday();
+}
+
+/** The first Home of a new local date: the dove greets (first_home_today, once a day). */
+async function greetIfFirstHomeToday(): Promise<void> {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  try {
+    if ((await AsyncStorage.getItem(HOME_DAY_KEY)) === today) return;
+    await AsyncStorage.setItem(HOME_DAY_KEY, today);
+  } catch {
+    return;
+  }
+  sendCompanionEvent("first_home_today", undefined);
 }
 
 export async function refreshHomeState(): Promise<void> {
@@ -231,6 +252,58 @@ export async function claimFlight(): Promise<FlightStepResult> {
   const run = state.snapshot?.home.activeRun;
   if (!run) return { ok: false, outcome: null };
   return adventureStep("claim", run.kind, run.adventureRunId);
+}
+
+// ── The intro flight (onboarding) ───────────────────────────────────────────
+
+/**
+ * The intro flight's start and claim, in the background (flight contract §7): the
+ * screen plays its beats from the fixture without waiting. Resolves with the claim's
+ * session id when the claim settled with `intro_claimed` (first delivery): the screen
+ * then plays the celebration at the keepsake (rule 6: never before settlement).
+ * Offline, the start stays queued and settles later; the claim then happens from
+ * Home's `back` chip and the return screen. Never throws.
+ */
+export async function settleIntroFlightInBackground(): Promise<{ celebrate: ActivitySessionId | null }> {
+  const none = { celebrate: null };
+  try {
+    const now = () => new Date().toISOString();
+    const adventureRunId = newActivitySessionId();
+    const startedAtUtc = now();
+    const start = await settleAdventureStep({
+      activitySessionId: newActivitySessionId() as ActivitySessionId,
+      startedAtUtc,
+      completedAtUtc: startedAtUtc,
+      adventureRunId,
+      step: "start",
+      adventureKind: "intro",
+      regionKey: null,
+      choiceId: null,
+    });
+    if (start.status !== "settled") return none;
+    await new Promise((r) => setTimeout(r, introClaimDelayMs(start.response)));
+    const claimId = newActivitySessionId() as ActivitySessionId;
+    const claimedAtUtc = now();
+    const claim = await settleAdventureStep({
+      activitySessionId: claimId,
+      startedAtUtc: claimedAtUtc,
+      completedAtUtc: claimedAtUtc,
+      adventureRunId,
+      step: "claim",
+      adventureKind: "intro",
+      regionKey: null,
+      choiceId: null,
+    });
+    if (claim.status !== "settled") return none;
+    const { snapshot } = state;
+    if (snapshot) {
+      setState({ snapshot: { home: homeAfterSettledStep(snapshot.home, claim.response), receivedAtDeviceMs: Date.now() } });
+    }
+    return { celebrate: introCelebrates(claim) ? claimId : null };
+  } catch {
+    // Settlement errors are the queue's to retry; the intro screen never shows them.
+    return none;
+  }
 }
 
 /** Tests and the dev screen: start from a clean slate. */
