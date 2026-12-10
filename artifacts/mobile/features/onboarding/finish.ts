@@ -28,7 +28,7 @@ import { canStartOnboardingCompletion, onboardingCompletionStatusAfterAttempt } 
 
 import { saveChosenPillars } from "@/features/home/pillars";
 
-import { trackOnboardingCompleted } from "./analytics";
+import { trackAnonymousSignUp, trackOnboardingCompleted } from "./analytics";
 import { clearOnboardingDraft, getOnboardingDraft } from "./draft";
 
 const SIGN_IN_WAIT_MS = 15_000;
@@ -112,6 +112,8 @@ export function useFinishOnboarding() {
   // Step 2 onwards, once there is an identity to finish for.
   useEffect(() => {
     if (status === "signingIn" && hasIdentity) {
+      // signInAnonymously ran only because there was no user and no guest: a new account.
+      trackAnonymousSignUp();
       setStatus("running");
       void complete();
     }
