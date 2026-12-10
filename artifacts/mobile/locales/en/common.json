@@ -42,7 +42,8 @@
       "companion": "Your dove",
       "settings": "Settings",
       "alarmHelp": "Alarm help"
-    }
+    },
+    "journey": "Journey"
   },
   "gate": {
     "loading": "Loading",
@@ -337,6 +338,17 @@
         "title": "Sunlight on the water",
         "story": "{{name}} skimmed low where the sun made the water sparkle."
       }
+    },
+    "region": {
+      "ark": {
+        "title": "The Ark"
+      },
+      "firstShore": {
+        "title": "The First Shore"
+      },
+      "oliveGrove": {
+        "title": "The Olive Grove"
+      }
     }
   },
   "onboarding": {
@@ -467,5 +479,27 @@
     "confession": {
       "paraphraseLabel": "Paraphrase of {{ref}}"
     }
+  },
+  "journey": {
+    "title": "Journey",
+    "open": "Open the Journey",
+    "back": "Back",
+    "here": "{{name}} is here",
+    "visited": "Visited",
+    "locked": "Not reached yet",
+    "horizon": "Beyond the horizon",
+    "unlock": {
+      "intro_claimed": "Reached after the first flight.",
+      "olive_leaf_found": "Reached after the olive leaf.",
+      "land_discovered": "Reached once land is in view.",
+      "nest_established": "Reached once the nest is built."
+    },
+    "ark": {
+      "body": "Home for now. {{name}} flies from the Ark's rail each day you practise Scripture, and comes back with something.",
+      "flights_one": "{{count}} flight from the Ark so far.",
+      "flights_other": "{{count}} flights from the Ark so far.",
+      "toHome": "Back to the Ark"
+    },
+    "lockedBody": "The waters are still settling. This part of the journey opens as the story goes on."
   }
 }

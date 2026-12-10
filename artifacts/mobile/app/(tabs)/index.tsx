@@ -14,7 +14,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { View, useWindowDimensions } from "react-native";
 
-import { Button, Card, Screen, Text, useTheme } from "@/components/ui";
+import { Button, Card, Pill, Screen, Text, useTheme } from "@/components/ui";
 import { useAlarms } from "@/context/AlarmContext";
 import { CompanionScene, useCompanionName } from "@/features/companion";
 import { NextStepCard } from "@/features/home/NextStepCard";
@@ -40,6 +40,18 @@ export default function HomeScreen() {
   return (
     <Screen inTabs testID="home-screen">
       <CompanionScene testID="home-scene" height={homeSceneHeight(height)} name={companionName} />
+
+      {/* The Journey opens from Home (DESIGN_DIRECTION §3): a push, not a tab. */}
+      <View style={{ alignItems: "flex-end", marginTop: -theme.space[2] }}>
+        <Pill
+          testID="home-open-journey"
+          icon="map"
+          tone="brand"
+          label={t("journey.title")}
+          accessibilityLabel={t("journey.open")}
+          onPress={() => router.push(hrefForScreen("journey", {}) as Href)}
+        />
+      </View>
 
       <NextStepCard name={name} scriptureDoneToday={null} />
 

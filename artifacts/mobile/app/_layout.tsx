@@ -365,6 +365,7 @@ function RootLayoutNav() {
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="journey/index" options={{ headerShown: false }} />
         <Stack.Screen
           name="(activity)"
           options={{ headerShown: false, presentation: "fullScreenModal" }}

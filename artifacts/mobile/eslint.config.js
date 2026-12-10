@@ -21,6 +21,7 @@ const REBUILD_FILES = [
   "app/(tabs)/learn/**",
   "app/(tabs)/alarms/**",
   "app/(tabs)/me/**",
+  "app/journey/**",
   "app/onboarding/**",
   "features/**",
   "components/ui/**",
