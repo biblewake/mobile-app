@@ -13,7 +13,7 @@ import { useFocusEffect } from "expo-router";
 import { Image } from "expo-image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 
 import { Text, useTheme } from "@/components/ui";
 import { companionPersistentState, msUntilNextBand, timeOfDayForHour } from "@/lib/companion/companionMachine";
@@ -53,7 +53,13 @@ export function CompanionScene({ height = 300, name = null, variant = "home", on
   const { t } = useTranslation();
   const values = useCompanionValues();
   const { chip } = useFlight();
-  const [width, setWidth] = useState(0);
+  // The slot's measured width. Until a layout arrives (and on web it may never
+  // arrive for a tab that mounts hidden), draw at the width the slot will have:
+  // the window less the screen padding on both sides. The scene never waits on
+  // a layout event to show the Ark and the dove.
+  const [measuredWidth, setWidth] = useState(0);
+  const { width: windowWidth } = useWindowDimensions();
+  const width = measuredWidth > 0 ? measuredWidth : Math.max(0, windowWidth - 2 * theme.layout.screenPadding);
   const displayName = name || t("companion.defaultName");
 
   // Home on screen: load the server's Home state, tell the dove what it's doing.
@@ -93,7 +99,7 @@ export function CompanionScene({ height = 300, name = null, variant = "home", on
     if (isHome && chipKind) void syncHomeCompanion();
   }, [isHome, chipKind]);
 
-  // The dove mounts after the first layout; its listener is registered before this effect runs.
+  // The dove is on screen from the first frame; its listener is registered before this effect runs.
   const laidOut = width > 0;
   const readyRef = useRef(onReady);
   useEffect(() => {

@@ -35,7 +35,7 @@ import {
 } from "@/lib/backgroundAlarmCheck";
 import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFollowUps } from "@/lib/alarmKitScheduler";
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
-import { initMixpanel } from "@/lib/mixpanel";
+import { useAnalytics } from "@/features/analytics";
 import { resolveAppAccess } from "@/lib/access";
 import { isFreeTrialActive } from "@/lib/accessGate";
 import { resolveRootLayer } from "@/lib/contracts/navigation";
@@ -253,6 +253,12 @@ function RootLayoutNav() {
   // so it can't delay or cover the ringing screen.
   useSettlementSync();
 
+  // ── Analytics (BW-G2-09) ───────────────────────────────────────────────────
+  // Dictionary-checked client events: app_opened, alarm_stopped from the native
+  // module's events, and the device queue. track() never waits, so this can't
+  // delay or cover the ringing screen either.
+  useAnalytics();
+
   // ── iOS: foreground handler — reschedule alarms + check AlarmKit payload ──
   // Combined into one AppState listener to handle both cold launch and warm
   // foreground events (e.g. user taps Dismiss/Snooze from the system alarm UI
@@ -418,9 +424,6 @@ function RootLayout() {
   // ensures the React/Hermes runtime is fully up before any native calls fire.
   useEffect(() => {
     if (Platform.OS === "web") return;
-
-    // Initialize Mixpanel analytics (silent — no-ops on failure).
-    initMixpanel().catch(() => {});
 
     // Clear any stale AlarmKit "denied" flag written by the buggy configure()-before-auth path.
     clearStaleAlarmKitDenied().catch(() => {});
