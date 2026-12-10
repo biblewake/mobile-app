@@ -395,10 +395,17 @@ export function createIosBridge(ak: Required<AlarmKitNative>, deps: IosBridgeDep
     async schedule(spec): Promise<ScheduleResult> {
       if (!ensureConfigured()) return { status: "rejected", reason: "engine-unavailable" };
       if (permission() !== "granted") return { status: "rejected", reason: "permission-denied" };
+      const previous = entryFor(spec.alarmId);
+      const occurrences = nextOccurrences(spec, now(), deps.timeZone());
+      // The same definition AlarmKit already holds: leave it alone, so a
+      // re-schedule on app foreground never cancels an alert or a snooze.
+      const unchanged = previous !== null && JSON.stringify(previous.spec) === JSON.stringify(spec);
+      if (unchanged && spec.enabled && alarmStates().some((s) => s.id === spec.alarmId)) {
+        return { status: "scheduled", occurrences };
+      }
       write(KEY.cache + spec.alarmId, { schemaVersion: 1, spec, writtenAtUtc: new Date(now()).toISOString() });
       await ak.cancelAlarm(spec.alarmId).catch(() => false);
       if (!spec.enabled) return { status: "disabled" };
-      const occurrences = nextOccurrences(spec, now(), deps.timeZone());
       if (occurrences.length === 0) return { status: "rejected", reason: "invalid-spec" };
       if (!(await armAlarmKit(spec))) return { status: "rejected", reason: "permission-denied" };
       write(KEY.zone, deps.timeZone());

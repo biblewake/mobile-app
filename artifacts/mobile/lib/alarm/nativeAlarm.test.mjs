@@ -427,6 +427,20 @@ test("ios: snooze keeps the occurrence id, re-rings the same occurrence and resp
   assert.equal((await module.stop({ reason: "slide" })).wasRinging, true);
 });
 
+test("ios: re-scheduling an unchanged alarm (app foreground) never cancels a snooze or an alert", async () => {
+  const { module, sim } = await iosRinging();
+  await module.snooze({});
+  let cancels = 0;
+  const original = sim.alarms.delete.bind(sim.alarms);
+  sim.alarms.delete = (id) => (cancels++, original(id));
+  assert.equal((await module.schedule(spec())).status, "scheduled");
+  assert.equal(cancels, 0);
+  assert.equal(sim.alarms.get(ALARM).state, "countdown", "still snoozed");
+  // A changed definition does replace it.
+  assert.equal((await module.schedule(spec({ schedule: { kind: "weekly", weekdays: [6], localTime: "08:00" } }))).status, "scheduled");
+  assert.equal(cancels, 1);
+});
+
 test("ios: snooze can be turned off per alarm", async () => {
   const { module, sim } = await iosRinging({ snooze: { allowed: false, minutes: 9, maxCount: 3 } });
   assert.equal(sim.alarms.get(ALARM).options.snoozeEnabled, false);

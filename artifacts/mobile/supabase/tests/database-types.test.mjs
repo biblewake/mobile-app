@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { COMPANION_FUNCTIONS, HOME_FUNCTIONS, SETTLEMENT_FUNCTIONS } from "../../lib/contracts/reward-settlement.ts";
+import { COMPANION_FUNCTIONS, HOME_FUNCTIONS, LEARNING_FUNCTIONS, SETTLEMENT_FUNCTIONS } from "../../lib/contracts/reward-settlement.ts";
 import { STREAK_FUNCTIONS } from "../../lib/contracts/streak-rules.ts";
 
 const TYPES = readFileSync(new URL("../../lib/database.types.ts", import.meta.url), "utf8");
@@ -27,6 +27,7 @@ test("every contract RPC is in the generated types", () => {
     ...Object.values(COMPANION_FUNCTIONS),
     ...Object.values(STREAK_FUNCTIONS),
     ...Object.values(HOME_FUNCTIONS),
+    ...Object.values(LEARNING_FUNCTIONS),
   ];
   for (const rpc of rpcs) assert.ok(functions.includes(rpc), rpc);
 });
