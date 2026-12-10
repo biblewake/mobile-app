@@ -640,5 +640,13 @@
       "toHome": "Back to the Ark"
     },
     "lockedBody": "The waters are still settling. This part of the journey opens as the story goes on."
+  },
+  "dev": {
+    "links": {
+      "title": "Developer",
+      "uiKit": "UI kit",
+      "rive": "Rive dove",
+      "companion": "Companion playground"
+    }
   }
 }
