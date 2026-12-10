@@ -108,8 +108,9 @@ test("stop first: nothing on the stop path depends on the recital, and the recit
   // A verse recital stops the sound when it begins, after the slide or after the wake-up checks (D-024).
   const ringing = read("../app/alarm/ringing.tsx");
   assert.match(ringing, /if \(phase === "recital" && alarmType === "verse"\) void stopAlarm\(\);/);
-  // The flow settles scores only: the transcript never reaches history or settlement (rule 7).
+  // The flow settles scores only, and writes no legacy history, stats or streak
+  // (rule 7; QA-03: settlement is the only writer). No transcript leaves it.
   const flow = read("../components/recital/RecitalFlow.tsx");
-  assert.match(flow, /recitalTranscript: null/);
+  assert.doesNotMatch(flow, /recordWakeEvent|wake_history|verse_stats|from\("streaks"\)|incrementStreak|recitalTranscript/);
   assert.doesNotMatch(flow, /0\.70?\b/);
 });
