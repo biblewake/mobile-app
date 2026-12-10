@@ -21,7 +21,14 @@ import { hrefForScreen } from "@/features/shell/deepLinks";
 import storyFixture from "@/fixtures/story/release-1-ark.json";
 import type { FlightRun } from "@/lib/contracts/flight";
 import type { PassageRef } from "@/lib/contracts/ids";
-import { claimView, nextReturnBeat, returnStoryFor, type ClaimView, type ReturnBeat, type StoryContent } from "@/lib/flight/returnStory";
+import {
+  claimView,
+  nextReturnBeat,
+  returnStoryFor,
+  type ClaimView,
+  type ReturnBeat,
+  type StoryContent,
+} from "@/lib/flight/returnStory";
 
 import { claimFlight, companionStore, refreshHomeState, sendCompanionEvent } from "./companionStore";
 import { CompanionScene } from "./CompanionScene";
@@ -40,6 +47,8 @@ export function FlightReturnScreen({ name = null }: FlightReturnScreenProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const refOf = usePassageRef();
+  /** Story and keepsake keys come from the content fixture at runtime (checked by its tests). */
+  const tStory = (key: string, values?: { name: string }) => t(key as never, values as never) as unknown as string;
   const { height: windowHeight } = useWindowDimensions();
   const displayName = name || t("companion.defaultName");
   const [run, setRun] = useState<FlightRun | null>(() => companionStore.getState().snapshot?.home.activeRun ?? null);
@@ -145,18 +154,18 @@ export function FlightReturnScreen({ name = null }: FlightReturnScreenProps) {
       {beat === "landing" ? (
         <View style={{ gap: theme.space[2] }} accessibilityLiveRegion="polite">
           <Text variant="title.2" align="center">
-            {t(story.titleKey, { name: displayName })}
+            {tStory(story.titleKey, { name: displayName })}
           </Text>
           <Text variant="body" align="center">
-            {t(story.storyKey, { name: displayName })}
+            {tStory(story.storyKey, { name: displayName })}
           </Text>
         </View>
       ) : (
         <View style={{ gap: theme.space[3] }}>
           <KeepsakeCard
             testID="return-keepsake"
-            title={story.keepsake ? t(story.keepsake.nameKey) : t(story.titleKey, { name: displayName })}
-            body={t(story.storyKey, { name: displayName })}
+            title={story.keepsake ? tStory(story.keepsake.nameKey) : tStory(story.titleKey, { name: displayName })}
+            body={tStory(story.storyKey, { name: displayName })}
             iconAssetId={story.keepsake?.iconAssetId ?? null}
             added={view === "show"}
           />
@@ -173,12 +182,15 @@ export function FlightReturnScreen({ name = null }: FlightReturnScreenProps) {
                   {t("companion.return.fromScripture")}
                 </Text>
                 <Text variant="scripture.ref">
-                  {`${refOf({
-                    book: link.ref.book as PassageRef["book"],
-                    chapter: link.ref.chapter,
-                    verse: link.ref.verseStart,
-                    ...(link.ref.verseEnd !== link.ref.verseStart ? { endVerse: link.ref.verseEnd } : {}),
-                  })} (WEB)`}
+                  {t("bible.withEdition", {
+                    edition: t("bible.editionShort.engwebp"),
+                    ref: refOf({
+                      book: link.ref.book as PassageRef["book"],
+                      chapter: link.ref.chapter,
+                      verse: link.ref.verseStart,
+                      ...(link.ref.verseEnd !== link.ref.verseStart ? { endVerse: link.ref.verseEnd } : {}),
+                    }),
+                  })}
                 </Text>
               </View>
             </Card>

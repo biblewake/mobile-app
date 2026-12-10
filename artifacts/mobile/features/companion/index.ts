@@ -5,6 +5,7 @@
  * - `useFlight`: the flight chip state and start/claim, for Home's Next Step card
  * - `useCompanionEvents`: send the contract's app events from any screen
  * - `MeetCompanionStep`, `IntroFlightStep`: the onboarding steps A5's routes render
+ * - `FlightReturnScreen`: the flight return (`adventure.return`); `KeepsakeCard`
  * - `registerCompanionRenderer`: where the Rive dove plugs in (see ./renderer)
  */
 import { registerCompanionRenderer } from "./renderer";
@@ -16,6 +17,8 @@ export { setQuietCelebrations } from "./companionStore";
 export { setCompanionSources, type LoadHomeState, type SettleAdventureStep } from "./sources";
 export { IntroFlightStep, MeetCompanionStep, type IntroFlightStepProps, type MeetCompanionStepProps } from "./OnboardingSteps";
 export { registerCompanionRenderer, type CompanionRendererProps } from "./renderer";
+export { FlightReturnScreen, type FlightReturnScreenProps } from "./FlightReturnScreen";
+export { KeepsakeCard, type KeepsakeCardProps } from "./KeepsakeCard";
 
 // The Rive dove (needs the native runtime, #39): loaded lazily, stills on web and on any error.
 registerCompanionRenderer(() => import("./RiveCompanion"));

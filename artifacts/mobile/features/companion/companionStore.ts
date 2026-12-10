@@ -206,7 +206,7 @@ export async function refreshHomeState(): Promise<void> {
  * later (offline): nothing moves until the server answers (rule 6).
  */
 export type FlightStepResult =
-  | { ok: true; response: SettledResponse }
+  | { ok: true; response: SettledResponse; firstDelivery: boolean }
   | { ok: false; outcome: SettleOutcome | null };
 
 async function adventureStep(step: "start" | "claim", kind: FlightKind, adventureRunId: string): Promise<FlightStepResult> {
@@ -229,7 +229,7 @@ async function adventureStep(step: "start" | "claim", kind: FlightKind, adventur
     setState({
       snapshot: { home: homeAfterSettledStep(snapshot.home, outcome.response), receivedAtDeviceMs: Date.now() },
     });
-    return { ok: true, response: outcome.response };
+    return { ok: true, response: outcome.response, firstDelivery: outcome.firstDelivery };
   } finally {
     setState({ flightPending: false });
   }
