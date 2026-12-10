@@ -3,6 +3,9 @@
 -- One transaction: BEGIN … ROLLBACK (it creates a throwaway auth user; test data never
 -- commits). The last SELECT before the ROLLBACK returns {"all_checks_passed": true}.
 
+-- Recall scores here stay below 0.9, so these runs earn no mastery bonus (migration 021);
+-- 021_mastery_bonuses.test.sql covers the bonuses.
+
 begin;
 
 create temp table _r (label text primary key, res jsonb not null);
@@ -43,8 +46,8 @@ language sql
 as $$
   select pg_temp.base(kind, sid, at_utc) || jsonb_build_object('passagePath', 'rooted-in-the-word/unit-01/1jn-4-19',
     'contentVersionRef', 'rooted-in-the-word/unit-01@1', 'edition', 'engwebp', 'completed', true, 'exercisesCompleted', 6,
-    'exercisesTotal', 6, 'hintsUsed', 0, 'unaidedRecallScore', 0.9, 'locale', 'en', 'mode', 'read',
-    'wasScheduled', true, 'passed', true, 'recallScore', 0.9);
+    'exercisesTotal', 6, 'hintsUsed', 0, 'unaidedRecallScore', 0.88, 'locale', 'en', 'mode', 'read',
+    'wasScheduled', true, 'passed', true, 'recallScore', 0.88);
 $$;
 
 create function pg_temp.flight(step text, kind text, sid uuid, run uuid, at_utc text)

@@ -4,6 +4,9 @@
 -- throwaway auth users: test data never commits. Send the file whole; the last SELECT before
 -- the ROLLBACK returns {"all_checks_passed": true}.
 
+-- Recall scores here stay below 0.9, so these runs earn no mastery bonus (migration 021);
+-- 021_mastery_bonuses.test.sql covers the bonuses.
+
 begin;
 
 create temp table _r (label text primary key, res jsonb not null);
@@ -46,7 +49,7 @@ language sql
 as $$
   select pg_temp.base(kind, sid, at_utc) || jsonb_build_object(
     'passagePath', passage, 'contentVersionRef', 'rooted-in-the-word/unit-01@1', 'edition', 'engwebp',
-    'completed', true, 'exercisesCompleted', 6, 'exercisesTotal', 6, 'hintsUsed', 0, 'unaidedRecallScore', 0.9,
+    'completed', true, 'exercisesCompleted', 6, 'exercisesTotal', 6, 'hintsUsed', 0, 'unaidedRecallScore', 0.88,
     'locale', 'en', 'mode', 'read');
 $$;
 
@@ -104,7 +107,7 @@ select pg_temp.call('settle_confession', 'ffffffff-0000-4000-8000-000000000001',
   pg_temp.lesson('confession', 'ffffffff-1111-4000-8000-000000000004', '2026-12-02T15:01:00Z'), 'earn.confession');
 select pg_temp.call('settle_review', 'ffffffff-0000-4000-8000-000000000001', '2026-12-02T15:02:00Z',
   pg_temp.lesson('review', 'ffffffff-1111-4000-8000-000000000005', '2026-12-02T15:02:00Z')
-  || '{"wasScheduled": true, "passed": true, "recallScore": 0.9}', 'earn.review');
+  || '{"wasScheduled": true, "passed": true, "recallScore": 0.88}', 'earn.review');
 select pg_temp.call('get_home_state', 'ffffffff-0000-4000-8000-000000000001', '2026-12-02T15:59:00Z', null, 'home.full_bar');
 select pg_temp.call('settle_adventure_step', 'ffffffff-0000-4000-8000-000000000001', '2026-12-02T16:00:00Z',
   pg_temp.flight('start', 'standard', 'ffffffff-2222-4000-8000-000000000003', 'ffffffff-3333-4000-8000-000000000002',

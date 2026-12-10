@@ -7,6 +7,9 @@
 -- That SELECT reports the number of recorded calls; any failure raises "FAIL: …". Each call
 -- pins the server clock with bible_wake.test_now (private.server_now()).
 
+-- Recall scores here stay below 0.9, so these runs earn no mastery bonus (migration 021);
+-- 021_mastery_bonuses.test.sql covers the bonuses.
+
 begin;
 
 create temp table _r (label text primary key, res jsonb not null);
@@ -61,7 +64,7 @@ as $$
     'scripture', jsonb_build_object('passagePath', 'rooted-in-the-word/unit-01/jhn-3-16',
       'contentVersionRef', 'rooted-in-the-word/unit-01@1',
       'ref', jsonb_build_object('book', 'JHN', 'chapter', 3, 'verse', 16), 'edition', 'engwebp'),
-    'evidence', jsonb_build_object('method', 'speech', 'score', 0.93, 'passMark', 0.8,
+    'evidence', jsonb_build_object('method', 'speech', 'score', 0.88, 'passMark', 0.8,
       'scoredOffline', false, 'attempts', 1, 'hintsUsed', 0));
 $$;
 
@@ -72,7 +75,7 @@ as $$
   select pg_temp.base('lesson', sid, completed, sent, tz) || jsonb_build_object(
     'passagePath', 'rooted-in-the-word/unit-01/1jn-4-19', 'contentVersionRef', 'rooted-in-the-word/unit-01@1',
     'edition', 'engwebp', 'completed', true, 'exercisesCompleted', 6, 'exercisesTotal', 6,
-    'hintsUsed', 0, 'unaidedRecallScore', 0.9);
+    'hintsUsed', 0, 'unaidedRecallScore', 0.88);
 $$;
 
 create function pg_temp.check(ok boolean, what text)
@@ -210,7 +213,7 @@ select pg_temp.call('settle_lesson', 'aaaaaaaa-0000-4000-8000-000000000006', '20
 select pg_temp.call('settle_review', 'aaaaaaaa-0000-4000-8000-000000000006', '2026-12-10T15:00:00Z',
   pg_temp.base('review', '66666666-0000-4000-8000-000000000008', '2026-12-10T15:00:00Z', '2026-12-10T15:00:00Z', 'America/Chicago')
   || '{"passagePath": "rooted-in-the-word/unit-01/rom-5-8", "contentVersionRef": "rooted-in-the-word/unit-01@1", "edition": "engwebp",
-       "wasScheduled": false, "completed": true, "recallScore": 0.9, "passed": true, "hintsUsed": 0}', 'x.unscheduled_review');
+       "wasScheduled": false, "completed": true, "recallScore": 0.88, "passed": true, "hintsUsed": 0}', 'x.unscheduled_review');
 select pg_temp.call('settle_confession', 'aaaaaaaa-0000-4000-8000-000000000006', '2026-12-10T15:00:00Z',
   pg_temp.base('confession', '66666666-0000-4000-8000-000000000009', '2026-12-10T15:00:00Z', '2026-12-10T15:00:00Z', 'America/Chicago')
   || '{"passagePath": "rooted-in-the-word/unit-01/rom-5-8", "contentVersionRef": "rooted-in-the-word/unit-01@1", "locale": "en",

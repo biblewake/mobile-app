@@ -6,6 +6,9 @@
 -- the last SELECT before the ROLLBACK returns {"all_checks_passed": true, ...}, and any
 -- failure raises "FAIL: …".
 
+-- Recall scores here stay below 0.9, so these runs earn no mastery bonus (migration 021);
+-- 021_mastery_bonuses.test.sql covers the bonuses.
+
 begin;
 
 create temp table _r (label text primary key, res jsonb not null);
@@ -58,7 +61,7 @@ as $$
   select pg_temp.base(kind, at_utc) || jsonb_build_object(
     'passagePath', 'rooted-in-the-word/unit-01/1jn-4-19', 'contentVersionRef', 'rooted-in-the-word/unit-01@1',
     'edition', 'engwebp', 'completed', true, 'exercisesCompleted', 6, 'exercisesTotal', 6, 'hintsUsed', 0,
-    'unaidedRecallScore', 0.9, 'locale', 'en', 'mode', 'read');
+    'unaidedRecallScore', 0.88, 'locale', 'en', 'mode', 'read');
 $$;
 
 -- Earns a full readiness bar on one local day: a lesson (+20), a confession (+20) and a
