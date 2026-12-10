@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.6.0 |
+| Version | 1.7.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
@@ -106,6 +106,7 @@ claimed by this step); a `not_eligible` rejection carries `notEligibleReason`; `
 **Added in 1.3.0 (additive):**
 - Every settled response carries `serverNowUtc`, the server clock when the response was built. A replay gets the current time, while `settledAtUtc` stays the first settlement's.
 - The read-only `get_home_state()` RPC returns `HomeState`: balances, streak, the unclaimed flight (if any) with its state by the server clock, story progress (claimed milestones, unlocked regions, completed standard flights) and `serverNowUtc`.
+- **1.7.0:** `HomeState.today` is `{ localDate, wake, memorize, confess }`: whether the user has a settled activity on today's local date (`localDate` = `streak.asOfLocalDate`) that counted toward the streak (streak contract, "counts"). `wake` is an alarm recital, `memorize` a lesson or review, `confess` a confession. It reads settlement's stored decision (rewarded, or not rewarded only for `daily_cap_reached`, `already_rewarded_occurrence` or `not_scheduled_review`) and never re-derives the rules, so a lit goal ring always agrees with the streak. Home's daily goal rings read it; the client never computes "done today" itself.
 - **1.4.0:** `HomeState.nextStart` is the server's own dry run of the flight start rules (flight contract §5.3) for the next flight: `{ ok: true, kind }` (the intro until it is claimed, then standard) or `{ ok: false, reason }` with the first rule that failed. The client shows it and never re-implements the rules.
 - **1.5.0:** `RecitalEvidence` may carry `scoringVersion`, the scoring engine version that produced `score` (`SCORING_VERSION`, BW-G2-05). Optional; the server stores it with the request and doesn't validate evidence keys, so older bodies are unchanged. The `verse_mastered` and `retention_confirmed` bonuses are now awarded by settlement (migration 021, rules below).
 - The client uses `serverNowUtc` with the flight's `returnsAtUtc` to tell "in flight" from "back" without trusting the device clock (flight contract §5.2). It can estimate the offset once per response: `serverNowUtc − device now`.
@@ -537,6 +538,7 @@ $$;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.7.0 | 2026-12-10 | Additive (BW-G2-07): `HomeState.today` (`localDate`, `wake`, `memorize`, `confess`), today's Scripture pillars by the streak's own qualifying decision, for Home's goal rings. Implemented in migration 023 (`private.settlement_qualifies`). Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.6.0 | 2026-12-10 | Additive (BW-G2-08): the read-only `get_learning_history()` RPC (`LEARNING_FUNCTIONS`, `LearningHistoryRequest` / `LearningHistoryPage` / `LearningHistoryEntry`), the source of per-passage progress. Implemented in migration 022. Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.5.0 | 2026-12-10 | Additive (BW-G2-05): optional `RecitalEvidence.scoringVersion`. Settlement awards the `verse_mastered` and `retention_confirmed` bonuses and milestones by A2's mastery rules (§ "Mastery and retention bonuses"), with the `verse_mastered` / `verse_retention_confirmed` events. Implemented in migration 021. `SETTLEMENT_SCHEMA_VERSION` (1.1.0) is unchanged. |
 | 1.4.0 | 2026-12-10 | Additive (BW-G2-06): `HomeState.nextStart`, the server's dry run of the flight start rules. Implemented in migration 020. Wording only: the draft companion-name SQL writes its invisible and bidi characters as `\uXXXX` escapes. |
