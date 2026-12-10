@@ -30,6 +30,13 @@ export function nextStep(step: OnboardingStep, returning = false): OnboardingSte
   return i >= 0 && i < order.length - 1 ? order[i + 1] : null;
 }
 
+/** Remembers the step so a relaunch resumes here (app/onboarding/index.tsx). StepFrame calls it; full-screen steps call it themselves. */
+export function useRememberStep(step: OnboardingStep) {
+  useEffect(() => {
+    if (getOnboardingDraft().lastStep !== step) updateOnboardingDraft({ lastStep: step });
+  }, [step]);
+}
+
 /** Pushes the step after `step`. */
 export function useGoNext(step: OnboardingStep) {
   const router = useRouter();
@@ -67,10 +74,7 @@ export function StepFrame({ step, title, subtitle, children, primary, secondary,
   const index = Math.max(0, order.indexOf(step));
   const count = order.length;
 
-  // Remember the step so a relaunch resumes here (app/onboarding/index.tsx).
-  useEffect(() => {
-    if (getOnboardingDraft().lastStep !== step) updateOnboardingDraft({ lastStep: step });
-  }, [step]);
+  useRememberStep(step);
 
   const footer =
     primary || secondary ? (

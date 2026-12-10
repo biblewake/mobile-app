@@ -342,16 +342,6 @@
       "lesson": "First passage",
       "confession": "First confession"
     },
-    "introFlight": {
-      "title": "{{name}} is ready to fly",
-      "body": "Your Scripture practice gives {{name}} the strength to fly. The first flight is a short one.",
-      "fly": "Let {{name}} fly",
-      "flying": "{{name}} is out over the water",
-      "back": "{{name}} is back with something",
-      "keepsakeTitle": "A small feather",
-      "keepsakeBody": "Found on the first flight. Added to Keepsakes.",
-      "toHome": "Go to the Ark"
-    },
     "alarm": {
       "title": "Set a morning alarm",
       "subtitle": "Wake up to Scripture. You can change it any time.",
