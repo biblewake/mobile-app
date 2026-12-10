@@ -20,7 +20,7 @@
  * must apply the same rules (`MASTERY_RULES`).
  */
 import type { PassagePath } from "../contracts/ids.ts";
-import type { AlarmRecitalRequest, LessonRequest, ReviewRequest } from "../contracts/reward-settlement.ts";
+import type { AlarmRecitalRequest, LearningHistoryEntry, LessonRequest, ReviewRequest } from "../contracts/reward-settlement.ts";
 import { bandFor, type ScoreBand } from "./recital.ts";
 
 /** Days between reviews after each successful step: 1, 3, 7, 14, 30, then longer. */
@@ -416,7 +416,7 @@ export interface PassageAttempt {
  *   recall unless hints were used or nothing was scored; declare mode is exposure only
  */
 export function recallAttemptFromRequest(
-  request: LessonRequest | ReviewRequest | AlarmRecitalRequest,
+  request: LessonRequest | ReviewRequest | AlarmRecitalRequest | LearningHistoryEntry,
   localDate: LocalDate,
 ): PassageAttempt | null {
   const base = { activitySessionId: request.activitySessionId, localDate };
@@ -451,4 +451,21 @@ export function recallAttemptFromRequest(
       hintsUsed: evidence.hintsUsed,
     },
   };
+}
+
+/**
+ * Per-passage progress (keyed by `progressKey(passagePath, edition)`) rebuilt from the server's
+ * learning history (`get_learning_history`, settlement 1.6.0), oldest first. Deterministic for the
+ * same history; replays and duplicates change nothing.
+ */
+export function rebuildProgress(entries: readonly LearningHistoryEntry[]): Map<string, PassageProgress> {
+  const progress = new Map<string, PassageProgress>();
+  for (const entry of entries) {
+    const mapped = recallAttemptFromRequest(entry, entry.localDate);
+    if (!mapped) continue;
+    const key = progressKey(mapped.passagePath, mapped.attempt.edition);
+    const before = progress.get(key) ?? emptyProgress(mapped.passagePath, mapped.attempt.edition);
+    progress.set(key, applyAttempt(before, mapped.attempt).progress);
+  }
+  return progress;
 }

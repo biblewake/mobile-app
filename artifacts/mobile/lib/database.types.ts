@@ -1459,6 +1459,7 @@ export type Database = {
       delete_user: { Args: Record<PropertyKey, never>; Returns: undefined }
       get_companion: { Args: Record<PropertyKey, never>; Returns: Json }
       get_home_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_learning_history: { Args: { request?: Json }; Returns: Json }
       get_streak: { Args: Record<PropertyKey, never>; Returns: Json }
       set_companion_name: { Args: { request: Json }; Returns: Json }
       set_time_zone: { Args: { request: Json }; Returns: Json }
