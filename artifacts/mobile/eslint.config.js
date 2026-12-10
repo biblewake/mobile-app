@@ -32,7 +32,6 @@ const LEGACY_IN_REBUILD_FOLDERS = [
   // layout (BW-G2-03) until BW-G2-07 replaces them.
   "app/(tabs)/alarms/index.tsx",
   "app/(tabs)/me/settings/index.tsx",
-  "app/(tabs)/me/progress.tsx",
 ];
 
 module.exports = defineConfig([

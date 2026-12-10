@@ -8,6 +8,7 @@
       "title": "Time to wake up",
       "body": "Your verse is waiting. Tap to open Bible Wake.",
       "channel": "Alarms",
+      "channelDescription": "Bible Wake morning alarms",
       "action": {
         "stop": "Stop",
         "snooze": "Snooze"
@@ -660,6 +661,37 @@
       "uiKit": "UI kit",
       "rive": "Rive dove",
       "companion": "Companion playground"
+    }
+  },
+  "progress": {
+    "streak": {
+      "title": "Scripture streak",
+      "current_one": "{{count}} day",
+      "current_other": "{{count}} days",
+      "longest": "Longest",
+      "totalDays": "Scripture days",
+      "thisWeek": "This week",
+      "dayActive": "{{day}}: Scripture done",
+      "dayInactive": "{{day}}"
+    },
+    "alarms": {
+      "title": "Morning alarms",
+      "rung": "Alarms rung",
+      "recited": "Recitals passed",
+      "rate": "Recital success",
+      "noAttempts": "No recitals yet"
+    },
+    "passages": {
+      "title": "Your passages",
+      "learnedOf": "{{count}} of {{total}} learned",
+      "mastered": "Mastered",
+      "learning": "Learning",
+      "notStarted": "Not started"
+    },
+    "empty": {
+      "title": "Your progress shows here",
+      "body": "Learn a passage, confess a promise or say your alarm verse, and your streak and progress appear here.",
+      "action": "Open Learn"
     }
   }
 }

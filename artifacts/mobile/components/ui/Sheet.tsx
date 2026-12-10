@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Animated, Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Dimensions, Pressable, StyleSheet, View } from "react-native";
+
+import { AlarmSafeModal } from "../AlarmSafeModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ARRIVE_SPRING, EASE_EXIT, NATIVE_DRIVER } from "./motion";
@@ -60,7 +62,7 @@ export function Sheet({ visible, onClose, title, closeLabel, children, testID }:
     : progress.interpolate({ inputRange: [0, 1], outputRange: [offscreen * 0.6, 0], extrapolateRight: "extend" });
 
   return (
-    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <AlarmSafeModal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.root} testID={testID}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: progress }]}>
           <Pressable
@@ -97,7 +99,7 @@ export function Sheet({ visible, onClose, title, closeLabel, children, testID }:
           {children}
         </Animated.View>
       </View>
-    </Modal>
+    </AlarmSafeModal>
   );
 }
 
