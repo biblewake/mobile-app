@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import { LINK_ID_PATTERNS, resolveRootLayer } from "./contracts/navigation.ts";
-import { DEV_SCREENS, LEGACY_RINGING_PATH, devScreenPath, legacyRingingLink, planIncomingLink } from "./incomingLink.ts";
+import { DEV_SCREENS, RINGING_PATH, devScreenPath, legacyRingingLink, planIncomingLink } from "./incomingLink.ts";
 import { planRootGate } from "./rootGate.ts";
 
 const GATES = [
@@ -71,7 +71,7 @@ function engineUrl({ alarmId = "", occurrenceId, scheduledForUtc = "", kind }) {
 
 function assertAlarmOnTop(plan, label) {
   assert.equal(plan.kind, "alarm", `${label}: must start the alarm session`);
-  assert.ok(plan.href.startsWith(`${LEGACY_RINGING_PATH}?`), `${label}: must open the ringing screen, got ${plan.href}`);
+  assert.ok(plan.href.startsWith(`${RINGING_PATH}?`), `${label}: must open the ringing screen, got ${plan.href}`);
   // With the session started, the alarm layer outranks every access state.
   for (const access of ACCESS) {
     for (const currentRoute of ["(tabs)", "onboarding", "paywall", "alarm-ringing", undefined]) {
@@ -135,7 +135,7 @@ test("the exact Kotlin AlarmService URL reaches the ringing screen with every pa
         assertAlarmOnTop(plan, url);
         assert.deepEqual(plan.params, { alarmId, type, nativeOccurrence: "true" });
         // The query goes to the screen unchanged.
-        assert.equal(plan.href, `${LEGACY_RINGING_PATH}?${url.split("?")[1]}`);
+        assert.equal(plan.href, `${RINGING_PATH}?${url.split("?")[1]}`);
       }
     }
   }

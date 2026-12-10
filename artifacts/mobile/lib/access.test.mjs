@@ -232,7 +232,9 @@ test("the alarm stop path imports nothing from access or billing", () => {
 });
 
 test("the ringing screens never call the access switch or billing themselves", () => {
-  for (const screen of ["app/alarm-ringing.tsx", "app/alarm/ringing.tsx"]) {
+  // The legacy app/alarm-ringing.tsx was retired for app/alarm/ringing.tsx (BW-G3-02).
+  assert.equal(fs.existsSync(path.join(ROOT, "app/alarm-ringing.tsx")), false);
+  for (const screen of ["app/alarm/ringing.tsx"]) {
     const source = fs.readFileSync(path.join(ROOT, screen), "utf8");
     assert.doesNotMatch(
       source,

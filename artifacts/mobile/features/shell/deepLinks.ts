@@ -14,7 +14,7 @@ import { devScreenPath, planIncomingLink } from "@/lib/incomingLink";
 
 import { beginAlarmRinging } from "./alarmSession";
 
-export { LEGACY_RINGING_PATH, hrefForScreen } from "@/lib/incomingLink";
+export { RINGING_PATH, hrefForScreen } from "@/lib/incomingLink";
 
 /** Until the root layout reports, links wait as if a gate were up (a cold start is still loading). */
 let rootDecision: RootLayerDecision = { layer: "gate", gate: "loading" };

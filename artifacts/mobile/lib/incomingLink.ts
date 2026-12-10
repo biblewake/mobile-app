@@ -12,7 +12,7 @@
  *    before `parseDeepLink`, and passed through with every param unchanged.
  * 2. The contract form (`alarm.ringing`), used by A3's native module:
  *    `biblewake://alarm/ringing?alarmId=…&occurrenceId=…&scheduledForUtc=…&kind=…`
- * Both open the legacy ringing screen until A3's new screen replaces it.
+ * Both open the ringing screen, `app/alarm/ringing.tsx` (BW-G3-02).
  */
 import {
   URL_SCHEME,
@@ -23,8 +23,8 @@ import {
   type ScreenId,
 } from "./contracts/navigation.ts";
 
-/** The legacy ringing route (`app/alarm-ringing.tsx`), until A3's `app/alarm/ringing.tsx` takes over. */
-export const LEGACY_RINGING_PATH = "/alarm-ringing";
+/** The ringing screen (`app/alarm/ringing.tsx`, BW-G3-02). It reads every param form below. */
+export const RINGING_PATH = "/alarm/ringing";
 
 export type IncomingLinkPlan =
   /** An alarm is ringing: start the alarm session with `params` and open `href` now, above any gate. */
@@ -83,13 +83,13 @@ export function legacyRingingLink(url: string): { href: string; params: Record<s
   const { segments, rawQuery } = splitUrl(url);
   if (segments.length !== 1 || segments[0] !== "alarm-ringing") return null;
   return {
-    href: rawQuery ? `${LEGACY_RINGING_PATH}?${rawQuery}` : LEGACY_RINGING_PATH,
+    href: rawQuery ? `${RINGING_PATH}?${rawQuery}` : RINGING_PATH,
     params: queryParams(rawQuery),
   };
 }
 
 /**
- * The legacy ringing screen's params for a contract `alarm.ringing` link.
+ * The ringing screen's params for a contract `alarm.ringing` link (the legacy names it also reads).
  * A contract ringing link comes from the native alarm, so it is a native
  * occurrence unless it is a test ring. The contract ids travel along.
  */
@@ -111,7 +111,7 @@ function toQuery(params: Readonly<Record<string, string>>): string {
 /** The in-app href for a contract screen: its path with params filled in, the rest as a query. */
 export function hrefForScreen(screen: ScreenId, params: Readonly<Record<string, string>>): string {
   if (screen === "alarm.ringing") {
-    return `${LEGACY_RINGING_PATH}?${toQuery(legacyParamsForContractRinging(params))}`;
+    return `${RINGING_PATH}?${toQuery(legacyParamsForContractRinging(params))}`;
   }
   let path = screenById(screen).path;
   const query: Record<string, string> = {};
@@ -152,7 +152,7 @@ export function planIncomingLink(url: string, root: RootLayerDecision): Incoming
   // 2. The contract alarm link.
   if (parsed.screen === "alarm.ringing") {
     const params = legacyParamsForContractRinging(parsed.params);
-    return { kind: "alarm", href: `${LEGACY_RINGING_PATH}?${toQuery(params)}`, params };
+    return { kind: "alarm", href: `${RINGING_PATH}?${toQuery(params)}`, params };
   }
 
   // 3. Everything else opens now, or after the gate or the alarm.

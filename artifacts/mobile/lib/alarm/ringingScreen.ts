@@ -1,0 +1,105 @@
+/**
+ * Pure decisions for the ringing screen (`app/alarm/ringing.tsx`, BW-G3-02),
+ * so they run in the Node tests. Nothing here is on the stop path: stopping
+ * is `nativeAlarm.stop()`, which needs none of it (native alarm contract §4.1).
+ *
+ * The screen renders from native state (`nativeAlarm.getRinging()`, contract
+ * §4.8) and uses the route only as a hint: every link form reaches it
+ * (lib/incomingLink.ts), legacy and contract, and a ring with no link at all
+ * (iOS AlarmKit, an open app) carries no params.
+ */
+import type { RingingState, ScheduledOccurrence } from "../contracts/alarm.ts";
+import type { RingParams } from "../alarmRecital.ts";
+
+/** The route params any link form can bring (legacy `alarm-ringing` and contract `alarm/ringing`). */
+export interface RingRouteParams {
+  alarmId?: string;
+  occurrenceId?: string;
+  scheduledForUtc?: string;
+  kind?: string;
+  isTest?: string;
+  fromAlarmKit?: string;
+  nativeOccurrence?: string;
+  type?: string;
+  snoozeCount?: string;
+}
+
+/** Only string params; expo-router can hand arrays for repeated keys. */
+export function cleanRingParams(raw: Readonly<Record<string, unknown>>): RingRouteParams {
+  const out: Record<string, string> = {};
+  for (const key of ["alarmId", "occurrenceId", "scheduledForUtc", "kind", "isTest", "fromAlarmKit", "nativeOccurrence", "type", "snoozeCount"]) {
+    const value = raw[key];
+    if (typeof value === "string" && value !== "") out[key] = value;
+  }
+  return out;
+}
+
+/** Whether this is a test ring (never rewarded): the native state wins over the link. */
+export function isTestRing(params: RingRouteParams, ringing: RingingState | null): boolean {
+  if (ringing) return ringing.kind === "test";
+  return params.isTest === "true" || params.kind === "test";
+}
+
+/** The alarm whose verse and checks the screen uses: native first, then the link. */
+export function ringAlarmId(params: RingRouteParams, ringing: RingingState | null): string | null {
+  return ringing?.alarmId ?? params.alarmId ?? null;
+}
+
+/**
+ * What the recital settles against (lib/alarmRecital.ts `occurrenceFromRing`): the occurrence
+ * and snooze count from native state when it is ringing, the planned time from the link or from
+ * the native list (iOS rings carry no link). `occurrenceFromRing` still checks the id is the one
+ * the IDs contract derives, so a wrong pairing is simply not settled.
+ */
+export function ringParamsForRecital(
+  params: RingRouteParams,
+  ringing: RingingState | null,
+  listed: readonly ScheduledOccurrence[] = [],
+): RingParams {
+  const occurrenceId = ringing?.occurrenceId ?? params.occurrenceId;
+  const fromList = occurrenceId ? listed.find((o) => o.occurrenceId === occurrenceId) : undefined;
+  const snoozeCount = ringing ? ringing.snoozeCount : Number(params.snoozeCount ?? "0") || 0;
+  return {
+    alarmId: ringAlarmId(params, ringing) ?? undefined,
+    occurrenceId,
+    scheduledForUtc: params.scheduledForUtc ?? fromList?.scheduledForUtc,
+    isTest: isTestRing(params, ringing) ? "true" : undefined,
+    snoozeCount: String(Math.max(0, snoozeCount)),
+  };
+}
+
+/**
+ * Whether the Snooze pill shows: the engine snoozes, something is ringing natively, and the
+ * alarm's own policy (from the offline cache) allows another one. Native still decides
+ * (`snooze()` returns `limit-reached` or `not-allowed`); this only avoids offering a dead button.
+ */
+export function snoozeOffered(ringing: RingingState | null, engineSnoozes: boolean): boolean {
+  if (!engineSnoozes || !ringing) return false;
+  const policy = ringing.cached?.spec.snooze;
+  if (!policy) return false;
+  return policy.allowed && ringing.snoozeCount < policy.maxCount;
+}
+
+/** The main button: the recital (with any wake-up checks first, D-024), or none at all. */
+export type PrimaryAction = "recital" | "none";
+
+/**
+ * "Say today's verse" needs the alarm record (its verse and checks). After an offline cold start
+ * the record can be missing; then the screen offers Stop only (contract §4.8), and stopping still
+ * works because it needs nothing but native state.
+ */
+export function primaryAction(alarmLoaded: boolean): PrimaryAction {
+  return alarmLoaded ? "recital" : "none";
+}
+
+/** Route params for the ringing screen from native state, for a ring that came with no link. */
+export function ringingRouteParams(ringing: RingingState): Record<string, string> {
+  const params: Record<string, string> = { occurrenceId: ringing.occurrenceId, snoozeCount: String(ringing.snoozeCount) };
+  if (ringing.alarmId) params.alarmId = ringing.alarmId;
+  if (ringing.kind === "test") params.isTest = "true";
+  else params.nativeOccurrence = "true";
+  return params;
+}
+
+/** Hold-to-stop length (DESIGN_DIRECTION §4.6: about one second, against pocket taps). */
+export const STOP_HOLD_MS = 1000;

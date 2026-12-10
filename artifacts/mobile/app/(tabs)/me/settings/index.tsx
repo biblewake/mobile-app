@@ -444,7 +444,7 @@ export default function SettingsScreen() {
               }
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
               router.push({
-                pathname: "/alarm-ringing",
+                pathname: "/alarm/ringing",
                 params: {
                   alarmId: firstActive.id,
                   isTest: "true",
