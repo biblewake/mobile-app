@@ -5,13 +5,14 @@ import {
   Easing,
   Image,
   Linking,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+
+import { AlarmSafeModal } from "@/components/AlarmSafeModal";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Haptics } from "@/lib/haptics";
@@ -121,7 +122,7 @@ export default function AlarmPermissionSheet({
   const sheetHeight = 420 + insets.bottom;
 
   return (
-    <Modal
+    <AlarmSafeModal
       transparent
       visible={visible}
       animationType="none"
@@ -204,7 +205,7 @@ export default function AlarmPermissionSheet({
           </View>
         </Animated.View>
       </View>
-    </Modal>
+    </AlarmSafeModal>
   );
 }
 

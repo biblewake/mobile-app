@@ -7,7 +7,6 @@ import {
   Easing,
   FlatList,
   Linking,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -18,6 +17,8 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
 } from "react-native";
+
+import { AlarmSafeModal } from "@/components/AlarmSafeModal";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Haptics } from "@/lib/haptics";
@@ -1494,7 +1495,7 @@ export default function AlarmEditSheet({
   };
 
   return (
-    <Modal
+    <AlarmSafeModal
       transparent
       visible={modalVisible}
       animationType="none"
@@ -2072,7 +2073,7 @@ export default function AlarmEditSheet({
           </View>
         )}
       </View>
-    </Modal>
+    </AlarmSafeModal>
   );
 }
 
