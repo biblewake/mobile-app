@@ -9,7 +9,9 @@
  * - `useCompanionName`: the companion's name (get_companion, cached), null for the default
  * - `registerCompanionRenderer`: where the Rive dove plugs in (see ./renderer)
  */
-import { registerCompanionRenderer } from "./renderer";
+import { CompanionStill } from "./CompanionView";
+import { markCompanionRendererFailed, registerCompanionRenderer } from "./renderer";
+import { riveLazyLoader } from "./riveNative";
 
 export { CompanionScene, type CompanionSceneProps } from "./CompanionScene";
 export { CompanionView, type CompanionViewProps } from "./CompanionView";
@@ -23,4 +25,6 @@ export { KeepsakeCard, type KeepsakeCardProps } from "./KeepsakeCard";
 export { refreshCompanionName, setCompanionNameCache, useCompanionName } from "./companionName";
 
 // The Rive dove (needs the native runtime, #39): loaded lazily, stills on web and on any error.
-registerCompanionRenderer(() => import("./RiveCompanion"));
+// The probe runs before the import: a build without the Rive native module never evaluates
+// RiveCompanion (that would be a FATAL error), and the loader always resolves to a component.
+registerCompanionRenderer(riveLazyLoader(() => import("./RiveCompanion"), CompanionStill, markCompanionRendererFailed));

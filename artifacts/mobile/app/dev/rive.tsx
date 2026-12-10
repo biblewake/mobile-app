@@ -12,8 +12,25 @@ import { Redirect } from "expo-router";
 import React, { Component, lazy, Suspense, type ReactNode } from "react";
 
 import { Screen, Text } from "@/components/ui";
+import { riveLazyLoader, riveNativeDiagnostics } from "@/features/companion/riveNative";
 
-const RiveSpike = lazy(() => import("@/components/dev/RiveSpike"));
+function RiveUnavailable() {
+  return (
+    <Screen title="Rive spike">
+      <Text variant="callout" color="text.secondary">
+        The Rive native module isn&apos;t in this build (Expo Go or a dev build without Nitro), so the spike can&apos;t run.
+      </Text>
+      {Object.entries(riveNativeDiagnostics()).map(([k, v]) => (
+        <Text key={k} variant="footnote" color="text.secondary">
+          {`${k}: ${v}`}
+        </Text>
+      ))}
+    </Screen>
+  );
+}
+
+// Probed before the import: importing @rive-app/react-native without its native module is FATAL.
+const RiveSpike = lazy(riveLazyLoader(() => import("@/components/dev/RiveSpike"), RiveUnavailable));
 
 class NativeModuleBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
