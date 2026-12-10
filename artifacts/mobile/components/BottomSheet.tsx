@@ -3,12 +3,13 @@ import {
   Animated,
   Dimensions,
   Easing,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
   View,
 } from "react-native";
+
+import { AlarmSafeModal } from "@/components/AlarmSafeModal";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
@@ -91,7 +92,7 @@ export default function BottomSheet({
     typeof height === "number" ? height : SCREEN_HEIGHT * 0.85;
 
   return (
-    <Modal
+    <AlarmSafeModal
       transparent
       visible={modalVisible}
       animationType="none"
@@ -126,7 +127,7 @@ export default function BottomSheet({
           {children}
         </Animated.View>
       </View>
-    </Modal>
+    </AlarmSafeModal>
   );
 }
 
