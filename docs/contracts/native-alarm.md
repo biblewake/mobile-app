@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.1 |
+| Version | 1.0.2 |
 | Status | draft |
 | Owner | A3 Native alarm |
 | Ticket | BW-G1-05 ([backlog/G1.md](../product/backlog/G1.md)) |
@@ -306,5 +306,6 @@ Known limits, by design or for later:
   `buildDeepLink("alarm.ringing", …)` produces), instead of `alarm-ringing`. Native emits it
   from the first build that has the engine (BW-G2-02). Links from older builds are mapped in
   JS by the app shell.
-- 1.0.1 (editorial, 2026-12-10): §10 is now the status after G2 (what was built, where, and the
-  known limits), and `maxRingSeconds` is explained (QA-11e). No interface change.
+- 1.0.2 (editorial, 2026-12-10): §10 is now the status after G2 (what was built, where, and the
+  known limits), and `maxRingSeconds` is explained (QA-11e). No interface change, so
+  `NATIVE_ALARM_CONTRACT_VERSION` and the engine's `contractVersion` stay `1.0.1`.

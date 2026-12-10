@@ -88,7 +88,12 @@ interface AlarmContextType {
   toggleAlarm: (id: string) => Promise<AddAlarmResult>;
   markOneTimeAlarmConsumed: (id: string) => void;
   getNextAlarm: () => Alarm | null;
-  /** Whether alarms are loaded from their source (Supabase or AsyncStorage) */
+  /**
+   * Whether the alarms for the current sign-in state have finished loading from their source
+   * (Supabase or AsyncStorage), successfully or not (`alarmsFetchError`). False while auth is
+   * still resolving and while a load for an earlier user is the last one that finished, so the
+   * ringing screen can tell "no record yet" from "no record" (QA-11d).
+   */
   isLoaded: boolean;
   /**
    * iOS 26+: true when the user has denied the Alarms permission to AlarmKit.
@@ -245,11 +250,13 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // provider always agrees with AuthContext, even in the edge cases (long
   // background token refresh, notification-triggered cold launch) where a
   // second independent listener could resolve late or inconsistently.
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const userId = user?.id ?? null;
 
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [loaded, setLoaded] = useState(false);
+  /** The user (null: guest) whose load last finished; isLoaded is only true for the current one. */
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined);
   const [alarmKitDenied, setAlarmKitDenied] = useState(false);
   const [alarmKitConfigureError, setAlarmKitConfigureError] = useState(false);
   const [alarmsFetchError, setAlarmsFetchError] = useState(false);
@@ -273,6 +280,13 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // `alarmsFetchError` and leaves the previous alarms state untouched so the
   // UI can show a retry banner instead of a false-empty state.
   useEffect(() => {
+    // A load for an earlier user (or an earlier retry) that finishes late must not overwrite this one.
+    let live = true;
+    const finish = () => {
+      if (!live) return;
+      setLoaded(true);
+      setLoadedFor(userId);
+    };
     setLoaded(false);
     setAlarmsFetchError(false);
 
@@ -286,6 +300,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           .order("created_at", { ascending: true })
       )
         .then(({ data, error }) => {
+          if (!live) return;
           if (error) {
             console.warn("[BibleWake] Failed to load alarms from Supabase:", error);
             setAlarmsFetchError(true);
@@ -295,19 +310,24 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => {
           console.warn("[BibleWake] Failed to load alarms from Supabase (network):", err);
-          setAlarmsFetchError(true);
+          if (live) setAlarmsFetchError(true);
         })
-        .finally(() => setLoaded(true));
+        .finally(finish);
 
     } else {
       // Guest mode — AsyncStorage
       AsyncStorage.getItem(STORAGE_KEY)
         .then((data) => {
-          setAlarms(data ? (JSON.parse(data) as Alarm[]).map(normalizeAlarmChecks) : []);
+          if (live) setAlarms(data ? (JSON.parse(data) as Alarm[]).map(normalizeAlarmChecks) : []);
         })
-        .catch(() => setAlarms([]))
-        .finally(() => setLoaded(true));
+        .catch(() => {
+          if (live) setAlarms([]);
+        })
+        .finally(finish);
     }
+    return () => {
+      live = false;
+    };
   }, [userId, reloadNonce]);
 
   const retryLoadAlarms = useCallback(() => {
@@ -636,7 +656,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         toggleAlarm,
       markOneTimeAlarmConsumed,
         getNextAlarm,
-        isLoaded: loaded,
+        isLoaded: loaded && !authLoading && loadedFor === userId,
         alarmKitDenied,
         clearAlarmKitDenied: () => setAlarmKitDenied(false),
         alarmKitConfigureError,

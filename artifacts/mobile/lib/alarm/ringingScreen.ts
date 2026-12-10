@@ -115,13 +115,20 @@ export interface RecitalVerse {
  * the verse the user chose and its wake-up checks). With no record (an offline cold start), the
  * native offline cache's seeded passage is used, so the recital still runs; there are no checks
  * then, because their settings live only in the record. Null when neither exists: Stop only.
+ *
+ * The cache is used only once the alarms have finished loading (`recordsLoaded`) and there is
+ * still no record. While they load, the answer is null (Stop only, no recital yet): otherwise an
+ * early slide would skip the user's wake-up checks, and the recital's verse could change under
+ * it when the record arrives.
  */
 export function recitalVerse(
   record: { id: string; verseRef?: string; verseText?: string } | null | undefined,
   ringing: RingingState | null,
   cachedReference: string | null,
+  recordsLoaded: boolean,
 ): RecitalVerse | null {
   if (record) return { alarmId: record.id, reference: record.verseRef ?? "", text: record.verseText ?? "", source: "record" };
+  if (!recordsLoaded) return null;
   const passage = ringing?.cached?.spec.passage;
   if (passage?.text) {
     return { alarmId: ringing?.alarmId ?? ringing?.cached?.spec.alarmId ?? "", reference: cachedReference ?? "", text: passage.text, source: "cache" };
@@ -141,6 +148,20 @@ export function secondRingOffered(
 ): boolean {
   if (phase === "ringing" || !ringing) return false;
   return ringing.occurrenceId !== currentOccurrenceId;
+}
+
+/**
+ * The occurrence the screen is about, when the link didn't name one: the first native read, or a
+ * ring that starts while the screen is still on its ring phase. A ring that starts during the
+ * checks or the recital is another alarm (QA-11a) and is never adopted, so it keeps its own Stop.
+ */
+export function adoptOccurrenceId(
+  current: string | null,
+  phase: "ringing" | "checks" | "recital",
+  ringing: RingingState | null,
+): string | null {
+  if (current || !ringing || phase !== "ringing") return current;
+  return ringing.occurrenceId;
 }
 
 /** Hold-to-stop length (DESIGN_DIRECTION §4.6: about one second, against pocket taps). */

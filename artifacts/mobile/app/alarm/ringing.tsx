@@ -41,6 +41,7 @@ import { trackAlarmRingShown } from "@/features/analytics";
 import { COMPANION_STILLS } from "@/features/companion/assets";
 import { markAlarmStopped, useAlarmLayerScreen } from "@/features/shell/alarmSession";
 import {
+  adoptOccurrenceId,
   cleanRingParams,
   isTestRing,
   primaryAction,
@@ -50,6 +51,8 @@ import {
   secondRingOffered,
   snoozeOffered,
   STOP_HOLD_MS,
+  type RecitalVerse,
+  type RingRouteParams,
 } from "@/lib/alarm/ringingScreen";
 import { completeAlarmDismissal } from "@/lib/alarmDismissal";
 import { occurrenceFromRing, type AlarmOccurrence } from "@/lib/alarmRecital";
@@ -120,24 +123,26 @@ function RingingCrashFallback({ resetError }: ErrorFallbackProps) {
 }
 
 export default function AlarmRingingRoute() {
+  const raw = useLocalSearchParams();
+  const [params] = useState(() => cleanRingParams(raw));
+  // The alarm layer (navigation contract §3.4): while this route is up, no gate redirects or covers
+  // it. It lives here, OUTSIDE the error boundary, so a crash that swaps the screen for its
+  // fallback doesn't end the alarm session while the alarm still rings (QA-11b).
+  useAlarmLayerScreen(params as Record<string, string | undefined>);
   return (
     <ErrorBoundary FallbackComponent={RingingCrashFallback}>
-      <AlarmRingingScreen />
+      <AlarmRingingScreen params={params} />
     </ErrorBoundary>
   );
 }
 
-function AlarmRingingScreen() {
+function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotionSetting();
-  const raw = useLocalSearchParams();
-  const [params] = useState(() => cleanRingParams(raw));
-  // The alarm layer (navigation contract §3.4): while this screen is up, no gate redirects or covers it.
-  useAlarmLayerScreen(params as Record<string, string | undefined>);
 
-  const { alarms, markOneTimeAlarmConsumed } = useAlarms();
+  const { alarms, isLoaded: alarmsLoaded, markOneTimeAlarmConsumed } = useAlarms();
   const { user, profile } = useAuth();
   const now = useClock();
   // Guests (no profile) keep the translation they picked in Settings, as before.
@@ -175,19 +180,23 @@ function AlarmRingingScreen() {
   const retiredFollowUp = isRetiredAlarmEvent(params);
   const alarmType: "verse" | "normal" = alarm?.alarmType ?? "verse";
   const checks = checksForAlarm(alarm ?? {});
-  // The verse for the recital: the alarm record, else the native offline cache (§4.8, QA-11d).
+  // The verse for the recital: the alarm record, else the native offline cache (§4.8, QA-11d), but
+  // the cache only once the alarms have finished loading: until then, Stop only.
   const cachedRef = cachedReference(ring, (book) => t(`bible.books.${book}` as "bible.books.JHN"));
-  const verse = recitalVerse(alarm ?? null, ring, cachedRef);
-  // The ring this screen is about: another one during the checks or recital gets its own Stop (QA-11a).
-  const [currentOccurrenceId, setCurrentOccurrenceId] = useState<string | null>(params.occurrenceId ?? null);
-  useEffect(() => {
-    if (!currentOccurrenceId && ring) setCurrentOccurrenceId(ring.occurrenceId);
-  }, [currentOccurrenceId, ring]);
+  const verse = recitalVerse(alarm ?? null, ring, cachedRef, alarmsLoaded);
   const fromAlarmKit = params.fromAlarmKit === "true";
   const [openedAt] = useState(() => new Date());
   const progressKey = checkProgressKey(user?.id ?? "guest", params.alarmId ?? ring?.alarmId ?? "", openedAt, isTest);
 
   const [phase, setPhase] = useState<"ringing" | "checks" | "recital">("ringing");
+  /** The verse fixed when the checks or recital begin, so a record that loads later can't swap it mid-recital. */
+  const [startedVerse, setStartedVerse] = useState<RecitalVerse | null>(null);
+  const recital = startedVerse ?? verse;
+  // The ring this screen is about: another one during the checks or recital gets its own Stop (QA-11a).
+  const [currentOccurrenceId, setCurrentOccurrenceId] = useState<string | null>(params.occurrenceId ?? null);
+  useEffect(() => {
+    setCurrentOccurrenceId((current) => adoptOccurrenceId(current, phase, ring));
+  }, [phase, ring]);
   const [goodMorning, setGoodMorning] = useState(false);
   const [occurrence, setOccurrence] = useState<AlarmOccurrence | null>(null);
 
@@ -225,6 +234,7 @@ function AlarmRingingScreen() {
   useEffect(() => {
     if (retiredFollowUp || !fromAlarmKit || !verse || launchStarted.current) return;
     launchStarted.current = true;
+    setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
     setPhase(checks.length ? "checks" : "recital");
   }, [verse, fromAlarmKit, checks.length, retiredFollowUp, params, ring, listed]);
@@ -326,6 +336,7 @@ function AlarmRingingScreen() {
     if (plan.stopRingingNow) await stopAlarm();
     if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) return;
     // The ring's occurrence and snooze count, captured before native forgets the ring.
+    setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
     setPhase(plan.nextPhase);
   };
@@ -402,14 +413,14 @@ function AlarmRingingScreen() {
     );
   }
 
-  if (phase === "recital" && verse) {
+  if (phase === "recital" && recital) {
     return withSecondRingStop(
       <RecitalFlow
-        alarmId={verse.alarmId}
-        alarmType={verse.source === "cache" ? "verse" : alarmType}
-        verseReference={verse.reference}
-        verseText={verse.text}
-        verseVersion={verse.source === "cache" ? "WEB" : (profile?.preferred_translation ?? guestTranslation)}
+        alarmId={recital.alarmId}
+        alarmType={recital.source === "cache" ? "verse" : alarmType}
+        verseReference={recital.reference}
+        verseText={recital.text}
+        verseVersion={recital.source === "cache" ? "WEB" : (profile?.preferred_translation ?? guestTranslation)}
         isTest={isTest}
         completedWakeUpChecks={checks}
         occurrence={occurrence}

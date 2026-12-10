@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 import {
+  adoptOccurrenceId,
   cleanRingParams,
   isTestRing,
   primaryAction,
@@ -153,15 +154,63 @@ test("safety rules, read from the screen's source", () => {
 
 test("QA-11d: the recital uses the alarm record, else the offline cache's seeded passage, else Stop only", () => {
   const record = { id: "a1", verseRef: "Psalm 23:1", verseText: "The Lord is my shepherd" };
-  assert.deepEqual(recitalVerse(record, ringing(), "John 3:16"), { alarmId: "a1", reference: "Psalm 23:1", text: "The Lord is my shepherd", source: "record" });
+  assert.deepEqual(recitalVerse(record, ringing(), "John 3:16", true), { alarmId: "a1", reference: "Psalm 23:1", text: "The Lord is my shepherd", source: "record" });
   const cached = ringing();
   cached.cached.spec.passage = { text: "For God so loved the world…", reference: { book: "JHN", chapter: 3, verse: 16 } };
-  assert.deepEqual(recitalVerse(null, cached, "John 3:16"), { alarmId: V.alarmId, reference: "John 3:16", text: "For God so loved the world…", source: "cache" });
-  assert.equal(recitalVerse(null, ringing(), null), null, "no passage cached");
-  assert.equal(recitalVerse(undefined, null, null), null);
+  assert.deepEqual(recitalVerse(null, cached, "John 3:16", true), { alarmId: V.alarmId, reference: "John 3:16", text: "For God so loved the world…", source: "cache" });
+  assert.equal(recitalVerse(null, ringing(), null, true), null, "no passage cached");
+  assert.equal(recitalVerse(undefined, null, null, true), null);
   assert.match(screen, /planSlideToStop\(\{ alarmLoaded: !!verse, checksCount: checks\.length \}\)/);
   assert.match(screen, /const action = primaryAction\(!!verse\);/);
-  assert.match(screen, /if \(phase === "recital" && verse\) \{/);
+  assert.match(screen, /if \(phase === "recital" && recital\) \{/);
+});
+
+test("QA-11d: the cache is used only once the alarms have loaded, so an early slide can't skip the wake-up checks", () => {
+  const record = { id: "a1", verseRef: "Psalm 23:1", verseText: "The Lord is my shepherd" };
+  const cached = ringing();
+  cached.cached.spec.passage = { text: "For God so loved the world…", reference: { book: "JHN", chapter: 3, verse: 16 } };
+  // Still loading: no recital yet (Stop only), even with a cached passage.
+  assert.equal(recitalVerse(null, cached, "John 3:16", false), null);
+  assert.equal(recitalVerse(undefined, cached, "John 3:16", false), null);
+  // A record that is already there wins, loading or not.
+  assert.equal(recitalVerse(record, cached, "John 3:16", false).source, "record");
+  // The screen passes the alarms' load state, and with no verse the slide does nothing yet
+  // (planSlideToStop: alarmLoaded false → no checks skipped, Stop still on screen).
+  assert.match(screen, /const \{ alarms, isLoaded: alarmsLoaded, markOneTimeAlarmConsumed \} = useAlarms\(\);/);
+  assert.match(screen, /const verse = recitalVerse\(alarm \?\? null, ring, cachedRef, alarmsLoaded\);/);
+  // The verse is fixed when the checks or recital begin (slide and AlarmKit launch), before the
+  // phase changes, and the recital renders that fixed verse: a late record can't swap it mid-recital.
+  assert.match(screen, /const recital = startedVerse \?\? verse;/);
+  assert.equal((screen.match(/setStartedVerse\(verse\);\n\s+setOccurrence\(/g) ?? []).length, 2);
+  const flow = screen.slice(screen.indexOf('if (phase === "recital" && recital)'), screen.indexOf("// ── The ring"));
+  assert.doesNotMatch(flow, /\bverse\./, "the recital reads only the fixed verse");
+  // The AlarmKit launch waits for a verse, which now waits for the load.
+  assert.match(screen, /if \(retiredFollowUp \|\| !fromAlarmKit \|\| !verse \|\| launchStarted\.current\) return;/);
+});
+
+test("QA-11d: AlarmContext reports loaded only for the current sign-in state, and ignores late loads", () => {
+  const ctx = fs.readFileSync(new URL("../../context/AlarmContext.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(ctx, /isLoaded: loaded && !authLoading && loadedFor === userId,/);
+  assert.match(ctx, /const \{ user, isLoading: authLoading \} = useAuth\(\);/);
+  const load = ctx.slice(ctx.indexOf("let live = true;"), ctx.indexOf("}, [userId, reloadNonce]);"));
+  assert.match(load, /if \(!live\) return;\n\s+setLoaded\(true\);\n\s+setLoadedFor\(userId\);/);
+  assert.equal((load.match(/\.finally\(finish\)/g) ?? []).length, 2, "Supabase and guest loads");
+  assert.match(load, /return \(\) => \{\n\s+live = false;/);
+  assert.match(load, /\.then\(\(\{ data, error \}\) => \{\n\s+if \(!live\) return;/, "a late Supabase answer is dropped");
+  assert.equal((load.match(/if \(live\) setAlarms\(/g) ?? []).length, 2, "a late guest load is dropped");
+});
+
+test("QA-11a: with no occurrence in the link, only a ring seen on the ring phase is adopted as the screen's own", () => {
+  const other = ringing({ occurrenceId: "1b4e28ba-2fa1-41d2-883f-0016d3cca427" });
+  assert.equal(adoptOccurrenceId(V.occurrenceId, "ringing", other), V.occurrenceId, "the link's id stays");
+  assert.equal(adoptOccurrenceId(null, "ringing", ringing()), V.occurrenceId, "the first native read");
+  assert.equal(adoptOccurrenceId(null, "ringing", null), null);
+  // A null first read (AlarmKit launch after the system Stop), then a second alarm during the
+  // checks or recital: it is not adopted, so it gets the in-app Stop.
+  assert.equal(adoptOccurrenceId(null, "checks", other), null);
+  assert.equal(adoptOccurrenceId(null, "recital", other), null);
+  assert.equal(secondRingOffered("recital", other, adoptOccurrenceId(null, "recital", other)), true);
+  assert.match(screen, /setCurrentOccurrenceId\(\(current\) => adoptOccurrenceId\(current, phase, ring\)\);/);
 });
 
 test("QA-11a: another ring during the checks or recital gets an in-app Stop; the screen's own ring does not", () => {
@@ -176,7 +225,16 @@ test("QA-11a: another ring during the checks or recital gets an in-app Stop; the
 });
 
 test("QA-11b: a crash on the ringing screen keeps a Stop instead of the app-wide Restart screen", () => {
-  assert.match(screen, /<ErrorBoundary FallbackComponent=\{RingingCrashFallback\}>\s+<AlarmRingingScreen \/>/);
+  assert.match(screen, /<ErrorBoundary FallbackComponent=\{RingingCrashFallback\}>\s+<AlarmRingingScreen params=\{params\} \/>/);
+  // The alarm layer is registered by the route, OUTSIDE the boundary: when the fallback replaces
+  // the screen, the session (and its cleanup, endAlarmSession) stays until the route leaves, so no
+  // gate or hidden sheet comes back over the fallback's Stop while the alarm rings.
+  const route = screen.slice(screen.indexOf("export default function AlarmRingingRoute"), screen.indexOf("function AlarmRingingScreen"));
+  const layer = route.indexOf("useAlarmLayerScreen(params");
+  assert.ok(layer !== -1 && layer < route.indexOf("<ErrorBoundary"), "the route registers the alarm layer");
+  const inside = screen.slice(screen.indexOf("function AlarmRingingScreen"));
+  assert.doesNotMatch(inside, /useAlarmLayerScreen\(/, "nothing inside the boundary owns the alarm session");
+  assert.equal((screen.match(/useAlarmLayerScreen\(/g) ?? []).length, 1);
   const fallback = screen.slice(screen.indexOf("function RingingCrashFallback"), screen.indexOf("export default function AlarmRingingRoute"));
   assert.match(fallback, /await nativeAlarm\.stop\(\{ reason: "slide" \}\);/);
   assert.match(fallback, /testID="alarm-ringing-crash-stop"/);
