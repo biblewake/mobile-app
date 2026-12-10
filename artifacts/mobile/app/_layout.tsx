@@ -49,6 +49,7 @@ import {
 import { RINGING_PATH, reportRootDecision, takePendingLink } from "@/features/shell/deepLinks";
 import { GateView } from "@/features/shell/GateView";
 import { useSettlementSync } from "@/features/settlement";
+import { useSettlementReactions } from "@/features/companion/settlementReactions";
 
 // ── Module-level: only TaskManager.defineTask calls are safe here ─────────────
 // All other native void-method calls are deferred to useEffect in RootLayout.
@@ -252,6 +253,12 @@ function RootLayoutNav() {
   // decided first; the flush is async network work and never awaits in render,
   // so it can't delay or cover the ringing screen.
   useSettlementSync();
+
+  // ── The dove reacts to settlements (QA-12) ─────────────────────────────────
+  // A settled lesson, review, recital or confession makes the dove cheer,
+  // celebrate a milestone or grow, once per settlement. A subscription and a
+  // store update only: nothing on the alarm path waits on it.
+  useSettlementReactions();
 
   // ── Analytics (BW-G2-09) ───────────────────────────────────────────────────
   // Dictionary-checked client events: app_opened, alarm_stopped from the native
