@@ -69,7 +69,8 @@
         "today": "Today",
         "dove": "Your dove",
         "evening": "This evening",
-        "done": "Done for today"
+        "done": "Done for today",
+        "confess": "Confess"
       },
       "setAlarm": {
         "title": "Set your morning alarm",
@@ -79,6 +80,11 @@
       "todayPassage": {
         "body": "A few minutes in the Word. Read it, then learn it a few words at a time.",
         "action": "Start"
+      },
+      "confessToday": {
+        "title": "Confess {{ref}}",
+        "body": "Speak today's verse over your life. Aloud or quietly, both count.",
+        "action": "Confess"
       },
       "flightBack": {
         "title": "{{name}} is back",

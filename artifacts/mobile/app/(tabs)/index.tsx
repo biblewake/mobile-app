@@ -71,7 +71,7 @@ export default function HomeScreen() {
         />
       </View>
 
-      <NextStepCard name={name} scriptureDoneToday={scriptureDoneToday(home?.streak)} />
+      <NextStepCard name={name} scriptureDoneToday={scriptureDoneToday(home?.streak)} confessedToday={home?.today?.confess ?? null} />
 
       <GoalRings today={home?.today} />
 
