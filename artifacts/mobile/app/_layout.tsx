@@ -259,12 +259,6 @@ function RootLayoutNav() {
   // delay or cover the ringing screen either.
   useAnalytics();
 
-  // ── Native rings (BW-G3-02) ────────────────────────────────────────────────
-  // What the native alarm says is ringing starts the alarm session, so the
-  // ringing screen comes up above any gate even with no link (iOS AlarmKit, or
-  // the app already open). It never ends or replaces a session in progress.
-  useNativeRingingSession();
-
   // ── iOS: foreground handler — reschedule alarms + check AlarmKit payload ──
   // Combined into one AppState listener to handle both cold launch and warm
   // foreground events (e.g. user taps Dismiss/Snooze from the system alarm UI
@@ -423,6 +417,16 @@ function RootLayout() {
     Inter_700Bold,
   });
 
+  // ── Native rings (BW-G3-02) ────────────────────────────────────────────────
+  // What the native alarm says is ringing starts the alarm session, so the
+  // ringing screen comes up above any gate even with no link (iOS AlarmKit, or
+  // the app already open). It never ends or replaces a session in progress.
+  // Up here, before the font wait, so a cold start finds the ring at once.
+  useNativeRingingSession();
+  // While an alarm is up, nothing waits for fonts (QA-11c): the ringing screen
+  // draws at once with the system font and switches when the fonts load.
+  const alarmUp = useAlarmSession().flow !== "none";
+
   // ── Deferred native initialization ────────────────────────────────────────
   // These calls use void TurboModule methods. Under New Architecture, a void
   // TurboModule method that throws on a background GCD thread causes SIGSEGV
@@ -475,12 +479,12 @@ function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (fonts.settled) {
+    if (fonts.settled || alarmUp) {
       SplashScreen.hideAsync();
     }
-  }, [fonts.settled]);
+  }, [fonts.settled, alarmUp]);
 
-  if (!fonts.settled) return null;
+  if (!fonts.settled && !alarmUp) return null;
 
   return (
     <SafeAreaProvider>

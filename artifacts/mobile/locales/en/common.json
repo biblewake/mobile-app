@@ -23,7 +23,8 @@
       "stop": "Stop",
       "holdToStop": "Hold to stop",
       "holdHint": "Press and hold for one second to stop the alarm.",
-      "goodMorning": "Good morning"
+      "goodMorning": "Good morning",
+      "anotherAlarm": "Another alarm is ringing"
     }
   },
   "actions": {

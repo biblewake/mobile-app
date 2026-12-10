@@ -9,9 +9,11 @@ import {
   cleanRingParams,
   isTestRing,
   primaryAction,
+  recitalVerse,
   ringAlarmId,
   ringingRouteParams,
   ringParamsForRecital,
+  secondRingOffered,
   snoozeOffered,
   STOP_HOLD_MS,
 } from "./ringingScreen.ts";
@@ -145,4 +147,50 @@ test("safety rules, read from the screen's source", () => {
   // 64 pt targets, alarm colour roles only.
   assert.match(screen, /minHeight: 64/);
   assert.doesNotMatch(screen.slice(screen.indexOf("const styles")), /"#[0-9A-Fa-f]{3,6}"/, "colours come from alarmColors");
+});
+
+// ── QA-11: the alarm-path edges ──────────────────────────────────────────────
+
+test("QA-11d: the recital uses the alarm record, else the offline cache's seeded passage, else Stop only", () => {
+  const record = { id: "a1", verseRef: "Psalm 23:1", verseText: "The Lord is my shepherd" };
+  assert.deepEqual(recitalVerse(record, ringing(), "John 3:16"), { alarmId: "a1", reference: "Psalm 23:1", text: "The Lord is my shepherd", source: "record" });
+  const cached = ringing();
+  cached.cached.spec.passage = { text: "For God so loved the world…", reference: { book: "JHN", chapter: 3, verse: 16 } };
+  assert.deepEqual(recitalVerse(null, cached, "John 3:16"), { alarmId: V.alarmId, reference: "John 3:16", text: "For God so loved the world…", source: "cache" });
+  assert.equal(recitalVerse(null, ringing(), null), null, "no passage cached");
+  assert.equal(recitalVerse(undefined, null, null), null);
+  assert.match(screen, /planSlideToStop\(\{ alarmLoaded: !!verse, checksCount: checks\.length \}\)/);
+  assert.match(screen, /const action = primaryAction\(!!verse\);/);
+  assert.match(screen, /if \(phase === "recital" && verse\) \{/);
+});
+
+test("QA-11a: another ring during the checks or recital gets an in-app Stop; the screen's own ring does not", () => {
+  const other = ringing({ occurrenceId: "1b4e28ba-2fa1-41d2-883f-0016d3cca427" });
+  assert.equal(secondRingOffered("checks", ringing(), V.occurrenceId), false, "D-024: its own ring keeps ringing through the checks");
+  assert.equal(secondRingOffered("checks", other, V.occurrenceId), true);
+  assert.equal(secondRingOffered("recital", other, V.occurrenceId), true);
+  assert.equal(secondRingOffered("recital", null, V.occurrenceId), false);
+  assert.equal(secondRingOffered("ringing", other, V.occurrenceId), false, "the ring screen has its own Stop");
+  assert.equal((screen.match(/return withSecondRingStop\(/g) ?? []).length, 2, "checks and recital");
+  assert.match(screen, /onPress=\{\(\) => void nativeAlarm\.stop\(\{ occurrenceId: ring\?\.occurrenceId, reason: "slide" \}\)\}/);
+});
+
+test("QA-11b: a crash on the ringing screen keeps a Stop instead of the app-wide Restart screen", () => {
+  assert.match(screen, /<ErrorBoundary FallbackComponent=\{RingingCrashFallback\}>\s+<AlarmRingingScreen \/>/);
+  const fallback = screen.slice(screen.indexOf("function RingingCrashFallback"), screen.indexOf("export default function AlarmRingingRoute"));
+  assert.match(fallback, /await nativeAlarm\.stop\(\{ reason: "slide" \}\);/);
+  assert.match(fallback, /testID="alarm-ringing-crash-stop"/);
+  // The fallback uses nothing that the crashed screen might have broken: no record, verse, recital or Rive.
+  assert.doesNotMatch(fallback, /useAlarms|RecitalFlow|COMPANION|getRinging/);
+});
+
+test("QA-11c: while an alarm is up, the app doesn't wait for fonts, and finds a native ring before the font wait", () => {
+  const layout = fs.readFileSync(new URL("../../app/_layout.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const root = layout.slice(layout.indexOf("function RootLayout()"));
+  const hook = root.indexOf("useNativeRingingSession();");
+  const wait = root.indexOf("if (!fonts.settled && !alarmUp) return null;");
+  assert.ok(hook !== -1 && wait !== -1 && hook < wait, "the native ring check runs before the font wait");
+  assert.match(root, /const alarmUp = useAlarmSession\(\)\.flow !== "none";/);
+  assert.match(root, /if \(fonts\.settled \|\| alarmUp\) \{\s+SplashScreen\.hideAsync\(\);/);
+  assert.equal((layout.match(/useNativeRingingSession\(\);/g) ?? []).length, 1, "mounted once");
 });

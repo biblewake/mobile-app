@@ -101,5 +101,47 @@ export function ringingRouteParams(ringing: RingingState): Record<string, string
   return params;
 }
 
+/** The verse a recital uses, and where it came from. */
+export interface RecitalVerse {
+  alarmId: string;
+  reference: string;
+  text: string;
+  /** "record": the app's alarm (legacy verse and its wake-up checks). "cache": native offline cache (§4.8). */
+  source: "record" | "cache";
+}
+
+/**
+ * The verse for "Say today's verse" (contract §4.8). The app's alarm record comes first (it holds
+ * the verse the user chose and its wake-up checks). With no record (an offline cold start), the
+ * native offline cache's seeded passage is used, so the recital still runs; there are no checks
+ * then, because their settings live only in the record. Null when neither exists: Stop only.
+ */
+export function recitalVerse(
+  record: { id: string; verseRef?: string; verseText?: string } | null | undefined,
+  ringing: RingingState | null,
+  cachedReference: string | null,
+): RecitalVerse | null {
+  if (record) return { alarmId: record.id, reference: record.verseRef ?? "", text: record.verseText ?? "", source: "record" };
+  const passage = ringing?.cached?.spec.passage;
+  if (passage?.text) {
+    return { alarmId: ringing?.alarmId ?? ringing?.cached?.spec.alarmId ?? "", reference: cachedReference ?? "", text: passage.text, source: "cache" };
+  }
+  return null;
+}
+
+/**
+ * Whether the checks or the recital must show a Stop for ANOTHER ring (QA-11a). The screen's own
+ * ring keeps ringing through the checks on purpose (D-024) and is already stopped for the recital,
+ * so only a different occurrence counts. Native Stop works either way; this is the in-app one.
+ */
+export function secondRingOffered(
+  phase: "ringing" | "checks" | "recital",
+  ringing: RingingState | null,
+  currentOccurrenceId: string | null,
+): boolean {
+  if (phase === "ringing" || !ringing) return false;
+  return ringing.occurrenceId !== currentOccurrenceId;
+}
+
 /** Hold-to-stop length (DESIGN_DIRECTION §4.6: about one second, against pocket taps). */
 export const STOP_HOLD_MS = 1000;
