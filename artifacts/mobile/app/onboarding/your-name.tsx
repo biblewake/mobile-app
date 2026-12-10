@@ -23,7 +23,7 @@ export default function YourNameStep() {
   };
   const skip = () => {
     updateOnboardingDraft({ userName: null });
-    next();
+    next({ skipped: true });
   };
 
   return (

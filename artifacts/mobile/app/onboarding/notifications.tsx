@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { Card, Text, useTheme } from "@/components/ui";
+import { trackStepCompleted } from "@/features/onboarding/analytics";
 import { useFinishOnboarding } from "@/features/onboarding/finish";
 import { requestNotificationPermission } from "@/features/onboarding/permissions";
 import { StepFrame } from "@/features/onboarding/StepFrame";
@@ -26,6 +27,7 @@ export default function NotificationsStep() {
   const allow = async () => {
     if (busy) return;
     await requestNotificationPermission();
+    trackStepCompleted("onboarding.notifications");
     await finish();
   };
 
@@ -39,7 +41,18 @@ export default function NotificationsStep() {
           ? { label: t("onboarding.retry"), onPress: () => void finish(), testID: "onboarding-retry" }
           : { label: t("onboarding.notifications.allow"), onPress: () => void allow(), disabled: busy, testID: "onboarding-notifications-allow" }
       }
-      secondary={failed || busy ? undefined : { label: t("onboarding.notifications.later"), onPress: () => void finish(), testID: "onboarding-notifications-later" }}
+      secondary={
+        failed || busy
+          ? undefined
+          : {
+              label: t("onboarding.notifications.later"),
+              onPress: () => {
+                trackStepCompleted("onboarding.notifications", { skipped: true });
+                void finish();
+              },
+              testID: "onboarding-notifications-later",
+            }
+      }
     >
       <Card style={{ marginTop: theme.space[4] }}>
         <View style={{ flexDirection: "row", gap: theme.space[3], alignItems: "center" }}>

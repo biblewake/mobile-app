@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
 import { Card, Chip, Text, useTheme } from "@/components/ui";
+import { trackStepCompleted } from "@/features/onboarding/analytics";
 import { DEFAULT_ALARM, updateOnboardingDraft, useOnboardingDraft, type AlarmDraft } from "@/features/onboarding/draft";
 import { StepFrame, stepPath, useGoNext } from "@/features/onboarding/StepFrame";
 import { shiftAlarmTime, formatAlarmTime } from "@/lib/onboarding/alarmTime";
@@ -75,6 +76,7 @@ export default function AlarmStep() {
         label: t("onboarding.alarm.notNow"),
         onPress: () => {
           updateOnboardingDraft({ alarm: null });
+          trackStepCompleted("onboarding.alarm", { skipped: true });
           router.push(stepPath("onboarding.notifications"));
         },
         testID: "onboarding-alarm-not-now",

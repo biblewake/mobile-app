@@ -12,6 +12,7 @@ import { Platform, View } from "react-native";
 import { Button, Sheet, Text, useTheme } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 
+import { trackStepCompleted } from "./analytics";
 import { updateOnboardingDraft } from "./draft";
 import { stepPath } from "./StepFrame";
 
@@ -39,6 +40,7 @@ export function SignInSheet({ visible, onClose }: { visible: boolean; onClose: (
       return;
     }
     updateOnboardingDraft({ returning: true });
+    trackStepCompleted("onboarding.welcome");
     onClose();
     router.push(stepPath("onboarding.meetCompanion"));
   };

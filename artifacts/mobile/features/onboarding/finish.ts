@@ -26,6 +26,7 @@ import i18n from "@/lib/i18n";
 import { passageRefMessage } from "@/lib/learn/path";
 import { canStartOnboardingCompletion, onboardingCompletionStatusAfterAttempt } from "@/lib/accessGate";
 
+import { trackOnboardingCompleted } from "./analytics";
 import { clearOnboardingDraft, getOnboardingDraft } from "./draft";
 
 const SIGN_IN_WAIT_MS = 15_000;
@@ -88,6 +89,7 @@ export function useFinishOnboarding() {
       }
       if (draft.userName && user) void updateProfile({ display_name: draft.userName }).catch(() => {});
       await completeOnboarding();
+      trackOnboardingCompleted();
       clearOnboardingDraft();
       // The root gate now opens Home.
     } catch (e) {

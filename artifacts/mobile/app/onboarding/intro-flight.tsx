@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 
 import { Text } from "@/components/ui";
 import { IntroFlightStep as IntroFlightScene } from "@/features/companion";
+import { trackStepCompleted } from "@/features/onboarding/analytics";
 import { useOnboardingDraft } from "@/features/onboarding/draft";
 import { useFinishOnboarding } from "@/features/onboarding/finish";
 import { StepFrame, useGoNext, useRememberStep } from "@/features/onboarding/StepFrame";
@@ -26,7 +27,12 @@ export default function IntroFlightStep() {
   // always holds this render's finish and next (never a stale closure).
   const latest = useRef(() => {});
   useEffect(() => {
-    latest.current = returning ? () => void finish() : next;
+    latest.current = returning
+      ? () => {
+          trackStepCompleted("onboarding.introFlight");
+          void finish();
+        }
+      : () => next();
   });
   const onDone = useCallback(() => latest.current(), []);
 

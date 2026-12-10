@@ -39,10 +39,14 @@ export interface OnboardingDraft {
   returning: boolean;
   /** The step the user last saw, so a relaunch resumes there (a screen id from ONBOARDING_STEPS). */
   lastStep: string | null;
+  /** Steps already sent as `onboarding_step_completed` (each once). */
+  completedSteps: string[];
+  /** Steps the user chose to skip, for `onboarding_completed`'s `skipped_steps`. */
+  skippedSteps: string[];
 }
 
 const KEY = "@bible_wake_onboarding_v2";
-const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: DEFAULT_ALARM, returning: false, lastStep: null };
+const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: DEFAULT_ALARM, returning: false, lastStep: null, completedSteps: [], skippedSteps: [] };
 
 let draft: OnboardingDraft = EMPTY;
 let loaded = false;
@@ -68,6 +72,8 @@ export async function loadOnboardingDraft(): Promise<OnboardingDraft> {
         alarm: validAlarm(parsed.alarm),
         returning: parsed.returning === true,
         lastStep: typeof parsed.lastStep === "string" ? parsed.lastStep : null,
+        completedSteps: stringList(parsed.completedSteps),
+        skippedSteps: stringList(parsed.skippedSteps),
       };
       emit();
     }
@@ -75,6 +81,10 @@ export async function loadOnboardingDraft(): Promise<OnboardingDraft> {
     draft = EMPTY;
   }
   return draft;
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
 function validAlarm(value: unknown): AlarmDraft | null {

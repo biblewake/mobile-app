@@ -7,6 +7,7 @@ import { Pressable, View } from "react-native";
 import { Button, ProgressBar, Screen, Text, useTheme } from "@/components/ui";
 import { ONBOARDING_STEPS, screenById, type ScreenId } from "@/lib/contracts/navigation";
 
+import { trackStepCompleted } from "./analytics";
 import { getOnboardingDraft, updateOnboardingDraft, useOnboardingDraft } from "./draft";
 
 type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
@@ -37,11 +38,12 @@ export function useRememberStep(step: OnboardingStep) {
   }, [step]);
 }
 
-/** Pushes the step after `step`. */
+/** Pushes the step after `step`, and records the step as completed (or skipped). */
 export function useGoNext(step: OnboardingStep) {
   const router = useRouter();
   const { returning } = useOnboardingDraft();
-  return () => {
+  return (opts: { skipped?: boolean } = {}) => {
+    trackStepCompleted(step, opts);
     const next = nextStep(step, returning);
     if (next) router.push(stepPath(next));
   };

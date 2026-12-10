@@ -32,7 +32,7 @@ export default function AlarmPermissionStep() {
       step="onboarding.alarmPermission"
       title={t("onboarding.alarmPermission.title")}
       primary={{ label: t("onboarding.alarmPermission.allow"), onPress: () => void allow(), disabled: busy, testID: "onboarding-alarm-allow" }}
-      secondary={{ label: t("onboarding.alarmPermission.notNow"), onPress: next, testID: "onboarding-alarm-permission-not-now" }}
+      secondary={{ label: t("onboarding.alarmPermission.notNow"), onPress: () => next({ skipped: true }), testID: "onboarding-alarm-permission-not-now" }}
     >
       <View style={{ alignItems: "center", gap: theme.space[4], marginTop: theme.space[4] }}>
         <View
