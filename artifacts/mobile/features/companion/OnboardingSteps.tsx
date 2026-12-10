@@ -12,17 +12,17 @@
  * fixture while the start and the claim settle in the background, offline
  * included; only the milestone celebration waits for settlement (rule 6).
  */
-import { Feather } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, Easing, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 
-import { Button, Card, Screen, Text, useTheme } from "@/components/ui";
+import { Button, Screen, Text, useTheme } from "@/components/ui";
 import type { ActivitySessionId } from "@/lib/contracts/ids";
 import { introAwayMs, nextIntroBeat, type IntroBeat, type IntroEvent } from "@/lib/flight/introFlight";
 
 import { sendCompanionEvent, settleIntroFlightInBackground, waitForCompanionOutput } from "./companionStore";
 import { CompanionScene } from "./CompanionScene";
+import { KeepsakeCard } from "./KeepsakeCard";
 
 /** The onboarding scene's height: 45% of the window, clamped like Home's slot. */
 function useOnboardingSceneHeight(): number {
@@ -141,54 +141,14 @@ export function IntroFlightStep({ onDone, name = null, testID }: IntroFlightStep
           {line}
         </Text>
       ) : (
-        <KeepsakeCard name={displayName} />
+        <KeepsakeCard
+          testID="intro-keepsake"
+          title={t("companion.intro.keepsakeTitle", { name: displayName })}
+          body={t("companion.intro.keepsakeBody")}
+          iconAssetId="icon.keepsake.feather"
+        />
       )}
       <View style={{ height: theme.space[2] }} />
     </Screen>
-  );
-}
-
-/** The intro's keepsake (keepsake.feather), revealed with a soft scale-and-fade (§4.8). */
-function KeepsakeCard({ name }: { name: string }) {
-  const theme = useTheme();
-  const { t } = useTranslation();
-  const [reveal] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    Animated.timing(reveal, {
-      toValue: 1,
-      duration: theme.reducedMotion ? 200 : 520,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [reveal, theme.reducedMotion]);
-  const scale = theme.reducedMotion ? 1 : reveal.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] });
-
-  return (
-    <Animated.View style={{ opacity: reveal, transform: [{ scale }] }} accessibilityLiveRegion="polite">
-      <Card testID="intro-keepsake">
-        <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[3] }}>
-          {/* icon.keepsake.feather is placeholder art not bundled yet: its fallback colour with an icon. */}
-          <View
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: theme.radius.lg,
-              backgroundColor: theme.colors["bg.sunken"],
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Feather name="feather" size={28} color={theme.colors["fill.milestone"]} />
-          </View>
-          <View style={{ flex: 1, gap: theme.space[1] }}>
-            <Text variant="headline">{t("companion.intro.keepsakeTitle", { name })}</Text>
-            <Text variant="callout">{t("companion.intro.keepsakeBody")}</Text>
-            <Text variant="footnote" color="text.success">
-              {t("companion.intro.added")}
-            </Text>
-          </View>
-        </View>
-      </Card>
-    </Animated.View>
   );
 }
