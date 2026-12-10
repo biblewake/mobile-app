@@ -113,7 +113,6 @@ export default function Screen() {
     "components/ui/Button.tsx",
   ];
   const LEGACY = [
-    "app/alarm-ringing.tsx",
     "app/(tabs)/alarms/index.tsx",
     "app/(tabs)/me/settings/index.tsx",
     "app/(tabs)/me/progress.tsx",

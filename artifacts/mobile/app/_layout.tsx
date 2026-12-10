@@ -36,6 +36,7 @@ import {
 import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFollowUps } from "@/lib/alarmKitScheduler";
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { useAnalytics } from "@/features/analytics";
+import { useNativeRingingSession } from "@/features/alarm/useNativeRingingSession";
 import { isFreeTrialActive, resolveAppAccess } from "@/lib/access";
 import { resolveRootLayer } from "@/lib/contracts/navigation";
 import { accessStateFor, isAlarmRoute, planRootGate } from "@/lib/rootGate";
@@ -45,7 +46,7 @@ import {
   useAlarmSession,
   type AlarmSession,
 } from "@/features/shell/alarmSession";
-import { LEGACY_RINGING_PATH, reportRootDecision, takePendingLink } from "@/features/shell/deepLinks";
+import { RINGING_PATH, reportRootDecision, takePendingLink } from "@/features/shell/deepLinks";
 import { GateView } from "@/features/shell/GateView";
 import { useSettlementSync } from "@/features/settlement";
 
@@ -230,7 +231,7 @@ function RootLayoutNav() {
     if (livePlan.showAlarm) {
       if (!isAlarmRoute(currentRoute) && shownSessionRef.current !== live) {
         shownSessionRef.current = live;
-        router.push({ pathname: LEGACY_RINGING_PATH, params: live.params });
+        router.push({ pathname: RINGING_PATH, params: live.params });
       }
       return;
     }
@@ -257,6 +258,12 @@ function RootLayoutNav() {
   // module's events, and the device queue. track() never waits, so this can't
   // delay or cover the ringing screen either.
   useAnalytics();
+
+  // ── Native rings (BW-G3-02) ────────────────────────────────────────────────
+  // What the native alarm says is ringing starts the alarm session, so the
+  // ringing screen comes up above any gate even with no link (iOS AlarmKit, or
+  // the app already open). It never ends or replaces a session in progress.
+  useNativeRingingSession();
 
   // ── iOS: foreground handler — reschedule alarms + check AlarmKit payload ──
   // Combined into one AppState listener to handle both cold launch and warm
@@ -387,7 +394,7 @@ function RootLayoutNav() {
           options={{ headerShown: false, animation: "none", gestureEnabled: false }}
         />
         <Stack.Screen
-          name="alarm-ringing"
+          name="alarm/ringing"
           options={{
             headerShown: false,
             presentation: "fullScreenModal",

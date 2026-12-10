@@ -1,5 +1,5 @@
 // Pure decisions for the alarm stop path, extracted from
-// app/alarm-ringing.tsx so the "a ringing alarm can always be stopped" rule
+// app/alarm/ringing.tsx so the "a ringing alarm can always be stopped" rule
 // can be tested without a device. See alarmStopPath.test.mjs.
 
 export type RingingPhase = "ringing" | "checks" | "recital";
@@ -31,7 +31,7 @@ export interface SlideToStopPlan {
 
 /**
  * What happens when the user completes slide-to-stop. Mirrors
- * `beginChallenge` in app/alarm-ringing.tsx.
+ * `beginChallenge` in app/alarm/ringing.tsx.
  *
  * Stopping never needs the alarm record (native alarm contract §4.1, BW-G2-02):
  * after an offline cold start the JS alarm list can be empty, and the slide

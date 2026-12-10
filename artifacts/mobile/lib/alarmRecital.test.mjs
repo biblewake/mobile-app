@@ -106,7 +106,7 @@ test("stop first: nothing on the stop path depends on the recital, and the recit
   assert.equal(fs.existsSync(new URL("../utils/verseMatch.ts", import.meta.url)), false);
   assert.equal(fs.existsSync(new URL("../components/recital/AnalyzingVerse.tsx", import.meta.url)), false);
   // A verse recital stops the sound when it begins, after the slide or after the wake-up checks (D-024).
-  const ringing = read("../app/alarm-ringing.tsx");
+  const ringing = read("../app/alarm/ringing.tsx");
   assert.match(ringing, /if \(phase === "recital" && alarmType === "verse"\) void stopAlarm\(\);/);
   // The flow settles scores only: the transcript never reaches history or settlement (rule 7).
   const flow = read("../components/recital/RecitalFlow.tsx");

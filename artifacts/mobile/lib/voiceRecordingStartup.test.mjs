@@ -96,7 +96,7 @@ test("startup diagnostics redact recording URLs and credentials", () => {
 test("both verse modes use the same automatic recording handoff; checks still run first", () => {
   const flow = readFileSync(new URL("../components/recital/RecitalFlow.tsx", import.meta.url), "utf8");
   const screen = readFileSync(new URL("../components/recital/ReciteFromMemory.tsx", import.meta.url), "utf8");
-  const ringing = readFileSync(new URL("../app/alarm-ringing.tsx", import.meta.url), "utf8");
+  const ringing = readFileSync(new URL("../app/alarm/ringing.tsx", import.meta.url), "utf8");
   assert.match(flow, /onBeforeRecording=\{onBeforeRecording \?\? onAlarmStop\}/);
   assert.match(flow, /verseMode=\{effectiveVerseMode\}/);
   assert.match(screen, /beforeStart: onBeforeRecording/);

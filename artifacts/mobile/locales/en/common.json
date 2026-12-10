@@ -12,6 +12,18 @@
         "stop": "Stop",
         "snooze": "Snooze"
       }
+    },
+    "ringing": {
+      "title": "Time to wake up",
+      "test": "Test alarm",
+      "sayVerse": "Say today's verse",
+      "wakeUpCheck": "Start your wake-up check",
+      "snoozeFor_one": "Snooze {{count}} min",
+      "snoozeFor_other": "Snooze {{count}} min",
+      "stop": "Stop",
+      "holdToStop": "Hold to stop",
+      "holdHint": "Press and hold for one second to stop the alarm.",
+      "goodMorning": "Good morning"
     }
   },
   "actions": {
