@@ -25,7 +25,7 @@ const SKIPPED_LINE_MARKERS = /^(id|ide|h|toc\d|toca\d|mt\d?|mte\d?|ms\d?|mr|s\d?
  * @returns {{ book: string, verses: Map<string, string> }} verses keyed "C:V"
  */
 export function parseUsfmBook(source) {
-  let text = source.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  let text = source.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 
   // Notes are not verse text. They never nest in this source.
   text = text.replace(/\\f\s[\s\S]*?\\f\*/g, "").replace(/\\x\s[\s\S]*?\\x\*/g, "");

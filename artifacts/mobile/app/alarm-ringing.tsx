@@ -29,6 +29,7 @@ import {
 import { requestAndroidDeviceUnlock } from "@/lib/androidKeyguard";
 import { completeAlarmDismissal } from "@/lib/alarmDismissal";
 import { planSlideToStop } from "@/lib/alarmStopPath";
+import { markAlarmStopped, useAlarmLayerScreen } from "@/features/shell/alarmSession";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SLIDE_THRESHOLD = SCREEN_WIDTH * 0.55;
@@ -56,6 +57,9 @@ export default function AlarmRingingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ alarmId: string; type: "verse" | "wakeup"; isTest?: string; fromAlarmKit?: string; nativeOccurrence?: string }>();
+  // The alarm layer (navigation contract §3.4): while this screen is up, the
+  // root layout neither redirects away from it nor draws a gate over it.
+  useAlarmLayerScreen(params);
   const { alarms, markOneTimeAlarmConsumed } = useAlarms();
   const { user, profile } = useAuth();
   const now = useCurrentTime();
@@ -110,6 +114,11 @@ export default function AlarmRingingScreen() {
   const [phase, setPhase] = useState<
     "ringing" | "checks" | "recital" | "preparing"
   >(fromAlarmKit ? "preparing" : "ringing");
+
+  // Stopped: the checks and recital that follow are still the alarm layer.
+  useEffect(() => {
+    if (phase === "checks" || phase === "recital") markAlarmStopped();
+  }, [phase]);
 
   useEffect(() => {
     if (retiredFollowUp || !fromAlarmKit || !alarm || launchStarted.current) return;
@@ -196,13 +205,22 @@ export default function AlarmRingingScreen() {
       checksCount: checks.length,
     });
     if (!plan.proceed) return;
+    if (plan.nextPhase === "home") {
+      // No alarm record (offline cold start): silence the native alarm and
+      // leave. Nothing here needs the record (native alarm contract §4.1).
+      setSlid(true);
+      await handleDismiss();
+      return;
+    }
+    // Silencing never waits for an unlock (contract §4.6): stop first; the
+    // unlock only guards the checks and the recital that follow.
+    if (plan.stopRingingNow) await stopAlarm();
     if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) {
       thumbX.setValue(0);
       trackOpacity.setValue(1);
       return;
     }
     setSlid(true);
-    if (plan.stopRingingNow) await stopAlarm();
     setPhase(plan.nextPhase);
   };
 

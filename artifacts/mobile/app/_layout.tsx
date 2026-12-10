@@ -7,21 +7,17 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, useSegments, type Href } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import Constants from "expo-constants";
 import React, { useEffect, useRef } from "react";
 import {
-  ActivityIndicator,
   AppState,
   AppStateStatus,
   Appearance,
   Platform,
-  Pressable,
-  Text,
   View,
 } from "react-native";
-import { supabase } from "@/lib/supabase";
 // Initializes i18next with the device language before the first render (D-009).
 import "@/lib/i18n";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -40,13 +36,18 @@ import {
 import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFollowUps } from "@/lib/alarmKitScheduler";
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { initMixpanel } from "@/lib/mixpanel";
+import { isFreeTrialActive, resolveAccessDestination } from "@/lib/accessGate";
+import { resolveRootLayer } from "@/lib/contracts/navigation";
+import { accessStateFor, isAlarmRoute, planRootGate } from "@/lib/rootGate";
 import {
-  isFreeTrialActive,
-  resolveAccessDestination,
-  resolveGateRedirect,
-  shouldShowGateOverlay,
-} from "@/lib/accessGate";
-import { OL, ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
+  beginAlarmRinging,
+  getAlarmSession,
+  useAlarmSession,
+  type AlarmSession,
+} from "@/features/shell/alarmSession";
+import { LEGACY_RINGING_PATH, reportRootDecision, takePendingLink } from "@/features/shell/deepLinks";
+import { GateView } from "@/features/shell/GateView";
+import { useSettlementSync } from "@/features/settlement";
 
 // ── Module-level: only TaskManager.defineTask calls are safe here ─────────────
 // All other native void-method calls are deferred to useEffect in RootLayout.
@@ -151,7 +152,9 @@ function RootLayoutNav() {
   const { isSubscribed, isLoading: subscriptionLoading } = useSubscription();
   const segments = useSegments();
   const router = useRouter();
-  const devSkipGates = __DEV__;
+  // Development builds skip onboarding and the paywall, unless
+  // EXPO_PUBLIC_DEV_GATES=on asks for the real gates (to test them).
+  const devSkipGates = __DEV__ && process.env.EXPO_PUBLIC_DEV_GATES !== "on";
   const hasAndroidReviewAccess =
     Platform.OS === "android" && !isAnonymous && reviewAccess;
   const reviewAccessDecisionLoading =
@@ -197,20 +200,55 @@ function RootLayoutNav() {
     }
   }, [user]);
 
+  // ── The gating rule (navigation contract §3.4) ────────────────────────────
+  // The alarm flow comes from the alarm session store (today's ringing
+  // signals below, A3's native module later), never from the route, and it
+  // is checked before access: while an alarm rings or its recital is open,
+  // nothing redirects and nothing is drawn over it. Development builds still
+  // skip onboarding and the paywall (access "open"), never the alarm.
+  // The decision is pure (lib/rootGate.ts) so lib/alarmStopPath.test.mjs and
+  // lib/rootGate.test.mjs can exercise it.
+  const alarmSession = useAlarmSession();
+  const access = accessStateFor(accessDestination, devSkipGates);
+  const currentRoute = segments[0];
+  const decision = resolveRootLayer({ alarmFlow: alarmSession.flow, access });
+  const plan = planRootGate({ decision, currentRoute });
+
   useEffect(() => {
-    // Temporary simulator shortcut: skip onboarding and paywall only in
-    // development builds. Production builds always retain the normal gates.
-    // The decision lives in lib/accessGate.ts (resolveGateRedirect) so the
-    // alarm-safety tests in lib/alarmStopPath.test.mjs can exercise it.
-    const redirect = resolveGateRedirect({
-      devSkipGates,
-      accessDestination,
-      currentRoute: segments[0],
-    });
-    // The dev-only UI kit (app/dev/ui-kit.tsx) is left alone in development builds.
-    if (devSkipGates && segments[0] === "dev") return;
-    if (redirect) router.replace(redirect);
-  }, [accessDestination, devSkipGates, segments, router]);
+    reportRootDecision(decision);
+  });
+
+  // The session the ringing route was last opened for, so it opens once per ring.
+  const shownSessionRef = useRef<AlarmSession | null>(null);
+  useEffect(() => {
+    // Read the session as it is now, not as rendered: the ringing screen may
+    // have registered itself in this same commit.
+    const live = getAlarmSession();
+    const livePlan = planRootGate({ decision: resolveRootLayer({ alarmFlow: live.flow, access }), currentRoute });
+    if (livePlan.showAlarm) {
+      if (!isAlarmRoute(currentRoute) && shownSessionRef.current !== live) {
+        shownSessionRef.current = live;
+        router.push({ pathname: LEGACY_RINGING_PATH, params: live.params });
+      }
+      return;
+    }
+    if (livePlan.redirect) {
+      router.replace(livePlan.redirect);
+      return;
+    }
+    if (live.flow === "none" && access === "open") {
+      // A link that arrived while a gate or the alarm was up opens now.
+      const pending = takePendingLink();
+      if (pending) router.push(pending as Href);
+    }
+  }, [access, alarmSession, currentRoute, router]);
+
+  // ── Settlement sync (BW-G2-10) ─────────────────────────────────────────────
+  // Queued activity settlements go out at launch, on every foreground and on
+  // sign-in. Mounted after the gate effect above, so the alarm layer is
+  // decided first; the flush is async network work and never awaits in render,
+  // so it can't delay or cover the ringing screen.
+  useSettlementSync();
 
   // ── iOS: foreground handler — reschedule alarms + check AlarmKit payload ──
   // Combined into one AppState listener to handle both cold launch and warm
@@ -253,13 +291,8 @@ function RootLayoutNav() {
         void cancelAlarmKit(rawId);
         return;
       }
-      router.push({
-        pathname: "/alarm-ringing",
-        params: {
-          alarmId: rawId,
-          fromAlarmKit: "true",
-        },
-      });
+      // The alarm layer: the root opens the ringing screen above any gate.
+      beginAlarmRinging({ alarmId: rawId, fromAlarmKit: "true" });
     };
 
     // Run immediately on cold launch.
@@ -293,13 +326,7 @@ function RootLayoutNav() {
         };
         if (isRetiredAlarmEvent(data)) return;
         if (data?.alarmId) {
-          router.push({
-            pathname: "/alarm-ringing",
-            params: {
-              alarmId: data.alarmId,
-              type: data.type ?? "verse",
-            },
-          });
+          beginAlarmRinging({ alarmId: data.alarmId, type: data.type ?? "verse" });
         }
       })
       .catch(() => {});
@@ -321,41 +348,27 @@ function RootLayoutNav() {
         if (Platform.OS === "ios" && data?.alarmId) return;
         if (isRetiredAlarmEvent(data)) return;
         if (data?.alarmId) {
-          router.push({
-            pathname: "/alarm-ringing",
-            params: {
-              alarmId: data.alarmId,
-              type: data.type ?? "verse",
-            },
-          });
+          beginAlarmRinging({ alarmId: data.alarmId, type: data.type ?? "verse" });
         }
       },
     );
     return () => subscription.remove();
   }, [router]);
 
-  // Block rendering while initial auth/onboarding state is being read from
-  // AsyncStorage. This is a very brief window (< 100 ms) before the persisted
-  // flag loads — returning null here avoids a one-frame flash of stale content.
-  // NOTE: do NOT return null for any state that depends on navigation redirects
-  // (onboardingComplete===false, isAnonymous, !isSubscribed). Returning null
-  // unmounts the Stack navigator, which prevents router.replace() from rendering
-  // its destination — the permanent black screen bug. Let the useEffect handle
-  // all post-load redirects while the Stack stays mounted.
-  if (onboardingComplete === null && !devSkipGates) return null;
-
-  // Keep the Stack mounted at all times once onboardingComplete is resolved.
-  // Previously the subscription-loading spinner was returned early (before the
-  // Stack), which unmounted the entire navigator. Any mid-session state blip
-  // that briefly made subscriptionLoading=true (e.g. Supabase token refresh
-  // after an Apple IAP sheet dismissal triggering queryClient.clear()) would
-  // therefore destroy the Paywall component's internal page state, resetting
-  // the user back to Page A. The overlay pattern below keeps the Stack — and
-  // Paywall's page — alive while still blocking the tabs from flashing through.
+  // The Stack stays mounted at all times, the alarm route included: a gate
+  // is drawn as a view over it, and only when the decision is a gate. (The
+  // old early `return null` while onboarding state loaded also blanked a
+  // ringing alarm on a cold start; the loading gate view replaces it.)
+  // Keeping the Stack mounted also keeps the paywall's page state alive
+  // through a mid-session access blip.
   return (
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="(activity)"
+          options={{ headerShown: false, presentation: "fullScreenModal" }}
+        />
         <Stack.Screen
           name="onboarding"
           options={{ headerShown: false, animation: "none" }}
@@ -373,46 +386,12 @@ function RootLayoutNav() {
           }}
         />
       </Stack>
-      {shouldShowGateOverlay({
-          devSkipGates,
-          accessDestination,
-          currentRoute: segments[0],
-        }) && (
-        <View
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: OL.background,
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 24,
-            gap: 16,
-          }}
-        >
-          {freeTrialError && !freeTrialEndsAt ? (
-            <>
-              <Text style={{ color: OL.foreground, fontFamily: "Inter_600SemiBold", fontSize: 18 }}>
-                Unable to check your access
-              </Text>
-              <Text style={{ color: OL.mutedForeground, textAlign: "center" }}>
-                Check your connection and try again. Your free-access period won't be reset.
-              </Text>
-              <Pressable
-                testID="retry-free-access"
-                accessibilityRole="button"
-                onPress={() => void refreshFreeTrial()}
-                style={{ backgroundColor: ONBOARDING_ORANGE, borderRadius: 12, padding: 16 }}
-              >
-                <Text style={{ color: OL.background, fontFamily: "Inter_600SemiBold" }}>Try again</Text>
-              </Pressable>
-            </>
-          ) : (
-            <ActivityIndicator size="large" color={ONBOARDING_ORANGE} />
-          )}
-        </View>
+      {plan.overlay !== "none" && (
+        <GateView
+          kind={plan.overlay}
+          accessError={freeTrialError && !freeTrialEndsAt}
+          onRetry={() => void refreshFreeTrial()}
+        />
       )}
     </View>
   );

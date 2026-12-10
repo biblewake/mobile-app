@@ -1,5 +1,5 @@
 /**
- * Reward settlement contract, v1.2.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
+ * Reward settlement contract, v1.5.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
  *
  * Request/response types for the one server function per activity type, the
  * provisional reward table and the rules every implementation must follow.
@@ -18,10 +18,10 @@ import type {
   ScheduledForUtc,
 } from "./ids";
 import type { CompanionNameError, CompanionRecord } from "./companion";
-import type { AdventureStepResult, FlightNotEligibleReason, RegionKey } from "./flight";
+import type { AdventureStepResult, FlightKind, FlightNotEligibleReason, FlightRun, RegionKey, StoryMilestone } from "./flight";
 import type { StreakState } from "./streak-rules";
 
-export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.2.0";
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.5.0";
 /** Sent in every request; the server rejects unknown major versions. */
 export const SETTLEMENT_SCHEMA_VERSION = "1.1.0";
 
@@ -120,6 +120,11 @@ export interface RecitalEvidence {
   scoredOffline: boolean;
   attempts: number;
   hintsUsed: number;
+  /**
+   * Added in 1.5.0 (optional). The scoring engine version that produced `score`
+   * (`SCORING_VERSION` in lib/learn/normalize.ts), so scores from different engines can be told apart.
+   */
+  scoringVersion?: string;
 }
 
 /** The verse an alarm used: a content passage, or a fixed verse the user picked. */
@@ -287,7 +292,14 @@ export interface SettledResponse {
     /** 0..3, from the companion contract's thresholds. */
     growthStage: number;
   };
+  /** When this session was first settled (unchanged on a replay). */
   settledAtUtc: UtcInstant;
+  /**
+   * Added in 1.3.0. The server clock when this response was built (a replay gets the
+   * current time). The client compares it with flight `returnsAtUtc` and similar server
+   * times instead of trusting the device clock.
+   */
+  serverNowUtc: UtcInstant;
   /** Added in 1.2.0. Present on `settle_adventure_step` responses only (flight contract). */
   adventure?: AdventureStepResult;
 }
@@ -402,6 +414,42 @@ export function levelForXp(xpTotal: number): number {
   let level = 1;
   while (level < maxLevel && xpTotal >= xpForLevel(level + 1)) level += 1;
   return level;
+}
+
+// ---------------------------------------------------------------------------
+// Home state (added in 1.3.0): one read for Home and the flight chip
+// ---------------------------------------------------------------------------
+
+export const HOME_FUNCTIONS = {
+  /** No arguments -> HomeState. Read-only; signed-in users only. */
+  getHomeState: "get_home_state",
+} as const;
+
+/**
+ * Everything Home needs to render without a local guess (rule 6), with the server clock so
+ * the client can tell "in flight" from "back" without trusting the device clock.
+ */
+export interface HomeState {
+  /** The server clock when this state was read. */
+  serverNowUtc: UtcInstant;
+  balances: Balances;
+  streak: StreakState;
+  /** The unclaimed flight, if any (at most one: flight contract §5.3). Null when none is active. */
+  activeRun: FlightRun | null;
+  /** The active run's state by the server clock: `in_progress` until `returnsAtUtc`, then `ready`. */
+  activeRunState: "in_progress" | "ready" | null;
+  /**
+   * Added in 1.4.0. The server's own dry run of the flight start rules (flight contract §5.3)
+   * for the next flight: the intro until it is claimed, then a standard flight. `ok: false`
+   * carries the first rule that failed, so the client never re-implements them.
+   */
+  nextStart: { ok: true; kind: FlightKind } | { ok: false; reason: FlightNotEligibleReason };
+  story: {
+    claimedMilestones: StoryMilestone[];
+    /** Released regions open to this user, in region order. */
+    unlockedRegions: RegionKey[];
+    completedStandardFlights: number;
+  };
 }
 
 // ---------------------------------------------------------------------------

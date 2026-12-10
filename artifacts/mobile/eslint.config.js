@@ -17,6 +17,7 @@ const REBUILD_FILES = [
   "app/alarm/**",
   "app/auth/**",
   "app/(activity)/**",
+  "app/(tabs)",
   "app/(tabs)/learn/**",
   "app/(tabs)/alarms/**",
   "app/(tabs)/me/**",
@@ -25,7 +26,13 @@ const REBUILD_FILES = [
   "components/ui/**",
 ];
 // Legacy files inside a rebuild folder. Delete each line when the file is rewritten.
-const LEGACY_IN_REBUILD_FOLDERS = ["app/onboarding/index.tsx", "app/onboarding/_layout.tsx"];
+const LEGACY_IN_REBUILD_FOLDERS = [
+  // The current alarm list, Settings and Insights, moved into the four-tab
+  // layout (BW-G2-03) until BW-G2-07 replaces them.
+  "app/(tabs)/alarms/index.tsx",
+  "app/(tabs)/me/settings/index.tsx",
+  "app/(tabs)/me/progress.tsx",
+];
 
 module.exports = defineConfig([
   expoConfig,

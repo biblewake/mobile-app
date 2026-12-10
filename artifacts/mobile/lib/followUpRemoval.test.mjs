@@ -48,6 +48,7 @@ test("Android schedules only main occurrences even if an old cached flag is true
     "react-native": { Platform: { OS: "android" } },
     "expo-notifications": { getPermissionsAsync: async () => ({ status: "granted" }) },
     "@/lib/androidAlarmLogic": logic,
+    "@/features/alarm": { alarmBridgeKind: async () => "android-legacy" },
     "@/lib/androidAlarmNative": {
       isNativeAndroidAlarmAvailable: true,
       canScheduleAndroidExactAlarms: async () => true,
@@ -66,6 +67,37 @@ test("Android schedules only main occurrences even if an old cached flag is true
   scheduled.length = 0;
   await scheduler.scheduleAlarmNotifications({ ...alarm, enabled: false });
   assert.equal(scheduled.length, 0);
+});
+
+test("Android builds with the contract engine hand the alarm to the NativeAlarmModule", async () => {
+  const specs = [];
+  const legacyCalls = [];
+  const scheduler = loadScheduler("alarmScheduler.ts", {
+    "@react-native-async-storage/async-storage": storage(),
+    "react-native": { Platform: { OS: "android" } },
+    "expo-notifications": { getPermissionsAsync: async () => ({ status: "granted" }) },
+    "@/lib/androidAlarmLogic": logic,
+    "@/features/alarm": {
+      alarmBridgeKind: async () => "android-contract",
+      legacyAlarmToSpec: (a) => ({ alarmId: a.id, enabled: a.enabled }),
+      nativeAlarm: {
+        schedule: async (spec) => {
+          specs.push(spec);
+          return spec.enabled ? { status: "scheduled", occurrences: [] } : { status: "disabled" };
+        },
+      },
+    },
+    "@/lib/androidAlarmNative": {
+      isNativeAndroidAlarmAvailable: true,
+      canScheduleAndroidExactAlarms: async () => true,
+      cancelNativeAndroidAlarm: async (id) => legacyCalls.push(["cancel", id]),
+      scheduleNativeAndroidAlarm: async (input) => legacyCalls.push(["schedule", input]),
+    },
+  });
+  await scheduler.scheduleAlarmNotifications(alarm);
+  await scheduler.scheduleAlarmNotifications({ ...alarm, enabled: false });
+  assert.deepEqual(specs, [{ alarmId: "morning", enabled: true }, { alarmId: "morning", enabled: false }]);
+  assert.deepEqual(legacyCalls, [], "the pre-contract native path is not used");
 });
 
 test("iOS schedules only main alarms and removes queued follow-ups without cancelling other alarms", async () => {
@@ -146,6 +178,7 @@ test("retired Expo notifications are cancelled and dismissed while main notifica
     "@react-native-async-storage/async-storage": store,
     "react-native": { Platform: { OS: "android" } },
     "@/lib/androidAlarmLogic": logic,
+    "@/features/alarm": { alarmBridgeKind: async () => "android-legacy" },
     "@/lib/androidAlarmNative": {},
     "expo-notifications": {
       getAllScheduledNotificationsAsync: async () => [
@@ -172,31 +205,42 @@ test("native prebuild output preserves removal at initialization, reboot, and de
   const files = new Map();
   let generate;
   const module = { exports: {} };
+  const realRequire = (name) => readFileSync(new URL(`../plugins/${name.replace(/^\.\//, "")}`, import.meta.url), "utf8");
   vm.runInNewContext(plugin, {
     module, exports: module.exports,
-    require: (name) => {
+    require: Object.assign((name) => {
       if (name === "path") return path;
       if (name === "fs") return {
         mkdirSync() {},
         existsSync: () => false,
+        // The plugin copies its Kotlin sources; serve them from the repository.
+        readFileSync: (file) => realRequire(file),
         writeFileSync: (filename, source) => files.set(path.basename(filename), source),
+        unlinkSync() {},
       };
       if (name === "expo/config-plugins") return {
         withAndroidManifest: (config) => config,
         withDangerousMod: (config, [, callback]) => { generate = callback; return config; },
       };
       throw new Error(`Unexpected prebuild dependency: ${name}`);
-    },
+    }, { resolve: (name) => name }),
   });
   module.exports({});
   assert.ok(generate);
   await generate({ modRequest: { platformProjectRoot: "/virtual/android", projectRoot: "/virtual" } });
-  for (const filename of ["AlarmScheduler.kt", "AlarmReceiver.kt", "BibleWakePackage.kt"]) {
-    assert.match(files.get(filename) ?? "", /cancelRetiredFollowUps/, `Missing retirement logic in generated ${filename}`);
-  }
-  const receiver = files.get("AlarmReceiver.kt");
-  assert.ok(receiver.indexOf('== "wakeup"') < receiver.indexOf("rescheduleRepeating"));
-  assert.match(files.get("AlarmScheduler.kt"), /fun restore\(context: Context\) \{\s+cancelRetiredFollowUps\(context\)/);
-  assert.match(files.get("BibleWakePackage.kt"), /override fun initialize\(\)[\s\S]*?cancelRetiredFollowUps\(context\)/);
-  assert.match(files.get("AlarmScheduler.kt"), /require\(type != "wakeup"/);
+  // Delivery: a retired follow-up never rings.
+  const receivers = files.get("AlarmReceivers.kt");
+  assert.ok(receivers.indexOf('== "wakeup"') < receivers.indexOf("AlarmEngine.fire"));
+  assert.match(receivers, /cancelRetiredFollowUps\(context\)/);
+  // Reboot and app start: reconcile migrates the pre-contract store and skips retired rows.
+  // Line endings normalized: a Windows checkout may have CRLF.
+  const engine = files.get("AlarmEngine.kt").replace(/\r\n/g, "\n");
+  assert.match(engine, /fun reconcile\(context: Context, trigger: String\): JSONObject \{\s+val store = AlarmStore\.open\(context\)\s+runCatching \{ migrateLegacy\(context, store\) \}/);
+  assert.match(engine, /if \(isRetired\(row\) \|\| !row\.optBoolean\("enabled", false\)\) continue/);
+  assert.match(engine, /fun cancelRetiredFollowUps\(context: Context\) \{\s+migrateLegacy/);
+  // Initialization: the module reconciles (and falls back to removing follow-ups).
+  assert.match(files.get("BibleWakePackage.kt"), /override fun initialize\(\)[\s\S]*?AlarmEngine\.reconcile\(context, "app-start"\)[\s\S]*?cancelRetiredFollowUps\(context\)/);
+  // The contract engine has no follow-up type to schedule at all.
+  const withoutRetirementCheck = engine.replace(/private fun isRetired[\s\S]*?\n  \}\n/, "");
+  assert.doesNotMatch(withoutRetirementCheck, /wakeup/);
 });

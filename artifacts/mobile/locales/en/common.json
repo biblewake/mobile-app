@@ -16,13 +16,456 @@
   },
   "actions": {
     "cancel": "Cancel",
+    "close": "Close",
     "continue": "Continue",
     "done": "Done",
     "save": "Save",
     "tryAgain": "Try again"
   },
+  "nav": {
+    "tabs": {
+      "home": "Home",
+      "learn": "Learn",
+      "alarms": "Alarms",
+      "me": "Me"
+    },
+    "learn": {
+      "unit": "Unit"
+    },
+    "alarms": {
+      "new": "New alarm",
+      "edit": "Edit alarm"
+    },
+    "me": {
+      "progress": "Progress",
+      "journal": "Journal",
+      "companion": "Your dove",
+      "settings": "Settings",
+      "alarmHelp": "Alarm help"
+    }
+  },
+  "gate": {
+    "loading": "Loading",
+    "accessError": {
+      "title": "Unable to check your access",
+      "body": "Check your connection and try again. Your free-access period won't be reset."
+    }
+  },
+  "placeholder": {
+    "badge": "Coming soon"
+  },
+  "home": {
+    "sceneCaption": "Your dove is watching the water",
+    "nextAlarm": {
+      "title": "Next alarm",
+      "none": "No alarm set yet",
+      "setOne": "Set a morning alarm",
+      "open": "Open alarms"
+    },
+    "nextStep": {
+      "eyebrow": {
+        "wake": "Wake",
+        "today": "Today",
+        "dove": "Your dove",
+        "evening": "This evening",
+        "done": "Done for today"
+      },
+      "setAlarm": {
+        "title": "Set your morning alarm",
+        "body": "Wake up to Scripture tomorrow. It only takes a minute.",
+        "action": "Set alarm"
+      },
+      "todayPassage": {
+        "body": "A few minutes in the Word. Read it, then learn it a few words at a time.",
+        "action": "Start"
+      },
+      "flightBack": {
+        "title": "{{name}} is back",
+        "body": "See what {{name}} found on the way.",
+        "action": "Open"
+      },
+      "flightReady": {
+        "title": "{{name}} is ready to fly",
+        "body": "Your time in Scripture gave your dove the strength for a short flight.",
+        "action": "Let {{name}} fly"
+      },
+      "eveningCheck": {
+        "title": "Ready for tomorrow?",
+        "body": "Your next alarm rings at {{time}}.",
+        "bodyNone": "You have no alarm on for tomorrow.",
+        "action": "Check alarms"
+      },
+      "keepGoing": {
+        "title": "Keep going",
+        "body": "Practise another passage on your path, if you like.",
+        "action": "Open Learn"
+      }
+    }
+  },
+  "alarmPermission": {
+    "denied": {
+      "title": "Alarm access is off",
+      "body": "Tap to grant permission so your alarms can ring."
+    },
+    "fullScreen": {
+      "title": "Lock-screen alarms are off",
+      "body": "Tap to let alarms show on the lock screen."
+    }
+  },
+  "learn": {
+    "placeholder": {
+      "title": "Your path is on its way",
+      "body": "Short lessons that help you hide God's word in your heart, one passage at a time."
+    },
+    "unit": {
+      "placeholderTitle": "This unit is on its way",
+      "backToLearn": "Back to Learn"
+    },
+    "path": {
+      "sectionUnit": "Section {{section}} · Unit {{unit}}",
+      "start": "Start",
+      "passageOf": "Passage {{position}} of {{count}}",
+      "nodeLabel": "{{ref}}, passage {{position}} of {{count}}",
+      "state": {
+        "done": "done",
+        "current": "up next",
+        "locked": "locked"
+      },
+      "startLesson": "Start lesson",
+      "practiceAgain": "Practice again",
+      "locked": "Finish {{ref}} first to open this passage.",
+      "unitDone": "Unit complete. Well done!",
+      "unitNotFound": "This unit isn't available.",
+      "trophyLabel": "Unit trophy",
+      "trophy": "Finish every passage in this unit to earn its trophy.",
+      "trophyEarned": "You finished every passage in this unit."
+    }
+  },
+  "me": {
+    "title": "Me",
+    "tiles": {
+      "progress": "Progress",
+      "journal": "Journal",
+      "companion": "Your dove",
+      "settings": "Settings"
+    },
+    "placeholder": {
+      "title": "Not built yet",
+      "body": "This part of Me arrives in a later update.",
+      "back": "Back to Me"
+    }
+  },
   "streak": {
     "dayCount_one": "{{count}} day",
     "dayCount_other": "{{count}} days"
+  },
+  "bible": {
+    "ref": {
+      "verse": "{{book}} {{chapter}}:{{verse}}",
+      "range": "{{book}} {{chapter}}:{{verse}}–{{endVerse}}",
+      "chapters": "{{book}} {{chapter}}:{{verse}}–{{endChapter}}:{{endVerse}}"
+    },
+    "withEdition": "{{ref}} · {{edition}}",
+    "editions": {
+      "engwebp": "World English Bible"
+    },
+    "editionShort": {
+      "engwebp": "WEB"
+    },
+    "books": {
+      "GEN": "Genesis",
+      "EXO": "Exodus",
+      "LEV": "Leviticus",
+      "NUM": "Numbers",
+      "DEU": "Deuteronomy",
+      "JOS": "Joshua",
+      "JDG": "Judges",
+      "RUT": "Ruth",
+      "1SA": "1 Samuel",
+      "2SA": "2 Samuel",
+      "1KI": "1 Kings",
+      "2KI": "2 Kings",
+      "1CH": "1 Chronicles",
+      "2CH": "2 Chronicles",
+      "EZR": "Ezra",
+      "NEH": "Nehemiah",
+      "EST": "Esther",
+      "JOB": "Job",
+      "PSA": "Psalms",
+      "PRO": "Proverbs",
+      "ECC": "Ecclesiastes",
+      "SNG": "Song of Songs",
+      "ISA": "Isaiah",
+      "JER": "Jeremiah",
+      "LAM": "Lamentations",
+      "EZK": "Ezekiel",
+      "DAN": "Daniel",
+      "HOS": "Hosea",
+      "JOL": "Joel",
+      "AMO": "Amos",
+      "OBA": "Obadiah",
+      "JON": "Jonah",
+      "MIC": "Micah",
+      "NAM": "Nahum",
+      "HAB": "Habakkuk",
+      "ZEP": "Zephaniah",
+      "HAG": "Haggai",
+      "ZEC": "Zechariah",
+      "MAL": "Malachi",
+      "MAT": "Matthew",
+      "MRK": "Mark",
+      "LUK": "Luke",
+      "JHN": "John",
+      "ACT": "Acts",
+      "ROM": "Romans",
+      "1CO": "1 Corinthians",
+      "2CO": "2 Corinthians",
+      "GAL": "Galatians",
+      "EPH": "Ephesians",
+      "PHP": "Philippians",
+      "COL": "Colossians",
+      "1TH": "1 Thessalonians",
+      "2TH": "2 Thessalonians",
+      "1TI": "1 Timothy",
+      "2TI": "2 Timothy",
+      "TIT": "Titus",
+      "PHM": "Philemon",
+      "HEB": "Hebrews",
+      "JAS": "James",
+      "1PE": "1 Peter",
+      "2PE": "2 Peter",
+      "1JN": "1 John",
+      "2JN": "2 John",
+      "3JN": "3 John",
+      "JUD": "Jude",
+      "REV": "Revelation"
+    }
+  },
+  "lesson": {
+    "close": "Close lesson",
+    "placeholder": {
+      "title": "Lessons are on their way",
+      "body": "Soon you'll learn this passage a few words at a time, with word tiles and gentle practice.",
+      "done": "Back to the path"
+    }
+  },
+  "companion": {
+    "name": {
+      "error": {
+        "empty": "Give your dove a name.",
+        "tooLong": "That name is a little long. Try a shorter one.",
+        "invalidCharacter": "Use letters, numbers, spaces or emoji."
+      }
+    },
+    "defaultName": "Dove",
+    "caption": {
+      "resting": "{{name}} is watching the water",
+      "sleepy": "{{name}} is getting sleepy",
+      "asleep": "{{name}} is fast asleep",
+      "ready": "{{name}} is looking at the horizon",
+      "away": "{{name}} is out over the water",
+      "back": "{{name}} is back with something"
+    },
+    "chip": {
+      "building": "Readiness",
+      "readinessValue": "{{energy}} / {{cap}}",
+      "ready": "Let {{name}} fly",
+      "inFlight": "Out over the water · back around {{time}}",
+      "back": "Back with a discovery",
+      "flownToday": "Next flight tomorrow"
+    },
+    "sheet": {
+      "close": "Close",
+      "readiness": {
+        "title": "Readiness",
+        "body": "Scripture practice fills the bar: an alarm recital, a lesson or a confession adds 20, and a review adds 15. When it's full, {{name}} can fly.",
+        "flownToday": "{{name}} has flown today. Readiness keeps filling for tomorrow's flight."
+      },
+      "inFlight": {
+        "title": "{{name}} is out flying",
+        "body": "{{name}} will be back around {{time}}."
+      }
+    },
+    "a11y": {
+      "dove": "{{name}}, your dove",
+      "tapHint": "Your dove looks around",
+      "doveUnnamed": "Your dove"
+    },
+    "intro": {
+      "title": "First flight",
+      "lead": "{{name}} is ready to stretch those wings.",
+      "fly": "Let {{name}} fly",
+      "away": "{{name}} circles out over the water…",
+      "landing": "Here comes {{name}}!",
+      "keepsakeTitle": "{{name}} brought back a feather",
+      "keepsakeBody": "A small white feather from the sky above the Ark.",
+      "added": "Added to Keepsakes",
+      "done": "Done"
+    },
+    "return": {
+      "syncing": "Saved. It will sync when you're back online.",
+      "fromScripture": "From Scripture"
+    }
+  },
+  "keepsake": {
+    "feather": {
+      "name": "A white feather"
+    },
+    "sky-sketch": {
+      "name": "A sky sketch"
+    }
+  },
+  "story": {
+    "fallback": {
+      "title": "{{name}} is back",
+      "story": "{{name}} flew out over the water and came home with something small."
+    },
+    "ark": {
+      "intro": {
+        "title": "A first flight",
+        "story": "{{name}} circled the Ark once and came back with a feather."
+      },
+      "cloud-shapes": {
+        "title": "Cloud shapes",
+        "story": "{{name}} watched the clouds drift and change shape over the sea."
+      },
+      "gentle-wind": {
+        "title": "A gentle wind",
+        "story": "{{name}} rode a soft wind above the waves and floated home."
+      },
+      "sunlight-on-water": {
+        "title": "Sunlight on the water",
+        "story": "{{name}} skimmed low where the sun made the water sparkle."
+      }
+    }
+  },
+  "onboarding": {
+    "back": "Back",
+    "progress": "Step {{step}} of {{count}}",
+    "continue": "Continue",
+    "skip": "Skip",
+    "welcome": {
+      "title": "Bible Wake",
+      "body": "A morning journey with a dove, beyond the horizon. Inspired by Noah's Ark.",
+      "start": "Get started",
+      "haveAccount": "I already have an account"
+    },
+    "pillars": {
+      "title": "What would you like help with?",
+      "subtitle": "Choose as many as you like. You can change this later.",
+      "wake": {
+        "title": "Wake",
+        "body": "Start the day with Scripture when your alarm rings."
+      },
+      "memorize": {
+        "title": "Memorize",
+        "body": "Hide God's word in your heart, a few words at a time."
+      },
+      "confess": {
+        "title": "Confess",
+        "body": "Speak His promises over your life each day."
+      }
+    },
+    "meetCompanion": {
+      "title": "Meet your dove",
+      "caption": "A young dove hops up onto the rail and looks your way.",
+      "continue": "Say hello"
+    },
+    "nameCompanion": {
+      "title": "Name your dove",
+      "placeholder": "Your dove's name",
+      "label": "Dove's name",
+      "shuffle": "Shuffle",
+      "shuffleHint": "Suggests a name",
+      "changeLater": "You can change this later.",
+      "suggestions": [
+        "Pip",
+        "Olive",
+        "Sky",
+        "Dawn",
+        "Pebble",
+        "Willow",
+        "Hope",
+        "Breeze",
+        "Juniper",
+        "Sunny",
+        "Cove",
+        "Maple"
+      ]
+    },
+    "yourName": {
+      "title": "What should we call you?",
+      "subtitle": "Optional. Your dove's story uses it now and then.",
+      "placeholder": "Your first name",
+      "label": "Your name"
+    },
+    "firstLesson": {
+      "title": "Your first passage"
+    },
+    "firstConfession": {
+      "title": "Your first confession",
+      "subtitle": "Say it aloud or read it quietly. Both count.",
+      "declare": "I believe it"
+    },
+    "results": {
+      "title": "A good start",
+      "body": "You met {{name}}, read your first passage and spoke your first confession.",
+      "lesson": "First passage",
+      "confession": "First confession"
+    },
+    "alarm": {
+      "title": "Set a morning alarm",
+      "subtitle": "Wake up to Scripture. You can change it any time.",
+      "time": "Alarm time",
+      "hour": "Hour",
+      "minutes": "Minutes",
+      "hourEarlier": "One hour earlier",
+      "hourLater": "One hour later",
+      "minuteEarlier": "Five minutes earlier",
+      "minuteLater": "Five minutes later",
+      "days": "Repeat on",
+      "set": "Set alarm",
+      "notNow": "Not now",
+      "weekdays": {
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+      }
+    },
+    "alarmPermission": {
+      "title": "Let your alarm ring",
+      "body": "So your alarm rings on time, even with your phone locked, Bible Wake needs permission to show alarms.",
+      "allow": "Allow alarms",
+      "notNow": "Not now"
+    },
+    "notifications": {
+      "title": "Hear when {{name}} is back",
+      "previewApp": "Bible Wake",
+      "preview": "{{name}} is back with a discovery",
+      "allow": "Turn on notifications",
+      "later": "Maybe later",
+      "finishing": "Finishing your setup",
+      "failedTitle": "Let's try that again",
+      "failedBody": "Check your connection and alarm permissions, then try again."
+    },
+    "yourDove": "your dove",
+    "retry": "Try again",
+    "signIn": {
+      "title": "Welcome back",
+      "body": "Sign in to pick up where you left off. Your alarms stay as they are.",
+      "apple": "Continue with Apple",
+      "google": "Continue with Google",
+      "failed": "We couldn't sign you in. Please try again.",
+      "close": "Close"
+    }
+  },
+  "content": {
+    "confession": {
+      "paraphraseLabel": "Paraphrase of {{ref}}"
+    }
   }
 }

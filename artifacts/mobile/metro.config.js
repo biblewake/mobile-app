@@ -9,6 +9,8 @@ config.resolver.assetExts = [
   "aac",
   "m4a",
   "ogg",
+  // Rive files (the companion, assets/rive/*.riv), bundled with require().
+  "riv",
 ];
 
 module.exports = config;

@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   backdrop: {
-    backgroundColor: "rgba(31, 42, 31, 0.45)",
+    backgroundColor: "rgba(31, 42, 51, 0.45)", // text.primary ink at 45%
   },
   sheet: {
     maxHeight: "90%",

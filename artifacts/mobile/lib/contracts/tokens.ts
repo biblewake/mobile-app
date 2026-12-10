@@ -11,7 +11,7 @@
  * answered.
  */
 
-export const DESIGN_TOKENS_VERSION = "1.1.0" as const;
+export const DESIGN_TOKENS_VERSION = "1.3.0" as const;
 export const DESIGN_TOKENS_STATUS: "draft" | "frozen" = "draft";
 
 /** A 6-digit hex colour, upper case, e.g. `#3F7D3A`. */
@@ -56,23 +56,23 @@ export const lightColors: ColorTheme = {
   "bg.canvas": "#F7F5EF", // warm cream; provisional (Q2)
   "bg.surface": "#FFFFFF",
   "bg.sunken": "#EFEBE1", // provisional (Q2): pairs with the canvas
-  "bg.success": "#DCEBD3", // was brand.pasture.soft
+  "bg.success": "#E6EBD8", // olive, soft (v2)
   "bg.retry": "#F7E3DC", // was feedback.retry.soft
   "bg.info": "#E3F0F6", // was accent.water.soft
 
-  "text.primary": "#1F2A1F",
-  "text.secondary": "#5B6559",
+  "text.primary": "#1F2A33", // sea ink (v2)
+  "text.secondary": "#56636B", // sea grey (v2)
   "text.onBrand": "#FFFFFF",
-  "text.link": "#29647F", // darker than accent.water #2F6F8F, which fails on bg.success and bg.retry
-  "text.accent": "#94500F", // darker than the draft #A85A12, which fails on bg.sunken
-  "text.success": "#2F6A2B", // darker than fill.brand, which fails on bg.success
+  "text.link": "#245A73", // sea (v2); darker than border.focus, which fails as text on bg.success and bg.retry
+  "text.accent": "#A34700", // Bible Wake orange darkened for text (v2); #FF6B00 is never text
+  "text.success": "#41592A", // olive, dark (v2)
   "text.retry": "#97402B", // darker than the draft #B5523B, which fails on bg.retry
 
-  "fill.brand": "#3F7D3A", // brand.pasture: primary buttons, active tab
-  "fill.brandLip": "#356A31", // press.lip: fill.brand 15% darker
-  "fill.streak": "#E8892B", // accent.dawn; provisional (Q1)
-  "fill.milestone": "#D9A73A", // accent.honey; provisional (Q7)
-  "fill.companion": "#FFFDF8", // placeholder companion body (was lamb.wool); provisional (Q4)
+  "fill.brand": "#4E6B2E", // olive (v2): primary buttons, active tab, "Ready to fly"
+  "fill.brandLip": "#3F5725", // press.lip: olive, pressed edge
+  "fill.streak": "#FF6B00", // Bible Wake orange, the lamp glow; provisional (Q1). A fill only, never text
+  "fill.milestone": "#E3A63B", // dawn gold; provisional (Q7)
+  "fill.companion": "#F4F2EE", // dove plumage placeholder; provisional (Q4)
 
   "border.subtle": "#DDD8CB",
   "border.focus": "#2F6F8F",
@@ -142,6 +142,27 @@ export const alarmColors: Readonly<Record<AlarmColorRole, HexColor>> = {
   "alarm.control": "#FFFFFF", // Stop control fill
   "alarm.controlText": "#1E2A44",
   "alarm.holdRing": "#F2B880", // press-and-hold progress ring
+};
+
+/**
+ * Time-of-day light for the companion scene (DESIGN_DIRECTION §4.1: "time of
+ * day re-lights whichever scene is active"). Art only: an overlay A4's scene
+ * draws over its plates. Never a UI colour and never under text, so these are
+ * not colour roles and have no contrast pairs. Provisional (Q4).
+ */
+export type SceneTimeOfDay = "morning" | "day" | "evening" | "night";
+
+export interface SceneTint {
+  color: HexColor;
+  /** 0–1. `day` is 0: the plates are drawn in daylight. */
+  opacity: number;
+}
+
+export const sceneTints: Readonly<Record<SceneTimeOfDay, SceneTint>> = {
+  morning: { color: "#F2B880", opacity: 0.18 }, // dawn peach, low and warm
+  day: { color: "#FFFFFF", opacity: 0 },
+  evening: { color: "#D98A5F", opacity: 0.22 }, // dusk amber
+  night: { color: "#1E2A44", opacity: 0.45 }, // the alarm screen's night
 };
 
 /** WCAG 2.2 minimums: 1.4.3 text (AA), 1.4.11 non-text UI. */
@@ -307,8 +328,8 @@ export type RadiusRole = keyof typeof radius;
  */
 export const elevation = {
   0: "none",
-  1: "0px 1px 2px rgba(31, 42, 31, 0.06), 0px 4px 12px rgba(31, 42, 31, 0.04)",
-  2: "0px 8px 24px rgba(31, 42, 31, 0.10)",
+  1: "0px 1px 2px rgba(31, 42, 51, 0.06), 0px 4px 12px rgba(31, 42, 51, 0.04)",
+  2: "0px 8px 24px rgba(31, 42, 51, 0.10)",
 } as const;
 
 export type ElevationLevel = keyof typeof elevation;
@@ -381,4 +402,5 @@ export const PROVISIONAL_TOKENS: Readonly<Record<string, readonly FounderQuestio
   "motion.duration.celebrateMin": [7],
   "motion.duration.celebrateMax": [7],
   reducedMotion: [7],
+  sceneTints: [4],
 };

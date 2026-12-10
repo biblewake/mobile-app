@@ -16,7 +16,8 @@ import {
 } from "./alarm.ts";
 import { createFakeNativeAlarm, occurrenceIdFor } from "./alarm.fake.mjs";
 import { ALARM_OCCURRENCE_TEST_VECTORS, SCHEDULED_FOR_UTC_PATTERN, UUID_V4_PATTERN } from "./ids.ts";
-import { resolveGateRedirect, shouldShowGateOverlay } from "../accessGate.ts";
+import { resolveRootLayer } from "./navigation.ts";
+import { accessStateFor, planRootGate } from "../rootGate.ts";
 
 const MIN = 60_000;
 // Monday 2026-12-07 12:00 UTC = 07:00 in New York (EST, UTC-5).
@@ -60,7 +61,7 @@ async function ringingFixture(options = {}, overrides = {}) {
 const countEvents = (fake, type) => fake.events.filter((e) => e.type === type).length;
 
 test("contract version is declared", () => {
-  assert.equal(NATIVE_ALARM_CONTRACT_VERSION, "1.0.0");
+  assert.equal(NATIVE_ALARM_CONTRACT_VERSION, "1.0.1");
 });
 
 // ── Occurrence ids ──────────────────────────────────────────────────────────
@@ -80,25 +81,22 @@ test("occurrence ids are deterministic UUIDv5 values, unique per alarm and insta
   assert.notEqual(a, occurrenceIdFor("alarm-b", "2026-12-08T11:30:00Z"));
 });
 
-// ── Gating: the second known failure (lib/alarmStopPath.test.mjs) ───────────
+// ── Gating: the root layout puts nothing the contract forbids over a ring ──
 
-test("every screen the current gate puts over alarm-ringing is one the contract forbids", () => {
-  const screenFor = { "/paywall": "paywall", "/onboarding": "onboarding", "/(tabs)": null };
+test("no gate screen or overlay the contract forbids reaches a ringing alarm", () => {
+  // Fixed in BW-G2-03: the root layout plans from resolveRootLayer, which
+  // checks the alarm flow before access (navigation contract §3.4).
   for (const accessDestination of ["loading", "onboarding", "paywall", "tabs"]) {
-    const input = { devSkipGates: false, accessDestination, currentRoute: "alarm-ringing" };
-    const redirect = resolveGateRedirect(input);
-    if (redirect) {
-      assert.ok(
-        RINGING_SCREEN_OUTRANKS.includes(screenFor[redirect]),
-        `redirect to ${redirect} must be forbidden while ringing`,
-      );
-    }
-    if (shouldShowGateOverlay(input)) {
-      const overlay = accessDestination === "paywall" ? "paywall" : "access-loading";
-      assert.ok(RINGING_SCREEN_OUTRANKS.includes(overlay), `${overlay} overlay must be forbidden`);
+    for (const currentRoute of ["alarm-ringing", "(tabs)", "onboarding", "paywall"]) {
+      const decision = resolveRootLayer({ alarmFlow: "ringing", access: accessStateFor(accessDestination, false) });
+      const plan = planRootGate({ decision, currentRoute });
+      assert.equal(plan.redirect, null, `no redirect while ringing (${accessDestination}, ${currentRoute})`);
+      assert.equal(plan.overlay, "none", `no overlay while ringing (${accessDestination}, ${currentRoute})`);
     }
   }
-  assert.ok(RINGING_SCREEN_OUTRANKS.includes("auth"));
+  for (const forbidden of ["paywall", "onboarding", "auth", "access-loading"]) {
+    assert.ok(RINGING_SCREEN_OUTRANKS.includes(forbidden), `${forbidden} is outranked by the ringing screen`);
+  }
 });
 
 test("stop depends on none of the conditions that have trapped alarms", () => {

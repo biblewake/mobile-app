@@ -154,6 +154,18 @@ test("every provisional path names a real token and a founder question 1-10", ()
   }
 });
 
+test("scene tints cover every time of day, are valid overlays and stay out of the UI colour roles", () => {
+  assert.deepEqual(Object.keys(tokens.sceneTints).sort(), ["day", "evening", "morning", "night"]);
+  for (const [time, tint] of Object.entries(tokens.sceneTints)) {
+    assert.match(tint.color, /^#[0-9A-F]{6}$/, `${time} colour`);
+    assert.ok(tint.opacity >= 0 && tint.opacity <= 1, `${time} opacity`);
+  }
+  assert.equal(tokens.sceneTints.day.opacity, 0);
+  for (const pair of themeContrastPairs) {
+    assert.ok(!String(pair.fg).startsWith("scene") && !String(pair.bg).startsWith("scene"));
+  }
+});
+
 test("the whole dark theme is provisional until founder question 10", () => {
   assert.deepEqual(PROVISIONAL_TOKENS.darkColors, [10]);
 });
