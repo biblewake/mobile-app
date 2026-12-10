@@ -40,11 +40,14 @@ export type { ClientEventName } from "@/lib/analytics/clientEvents";
 
 const QUEUE_KEY = "@bible_wake/analytics_queue_v1";
 const IDENTITY_KEY = "@bible_wake/analytics_identity_v1";
-/** The project token is public by design (it only allows sending events). */
-const MIXPANEL_TOKEN = process.env.EXPO_PUBLIC_MIXPANEL_TOKEN || "9cc6bb429f651c224cab7d3518504b95";
+/**
+ * The project token is public by design (it only allows sending events). Analytics are on hold
+ * (D-026): with no EXPO_PUBLIC_MIXPANEL_TOKEN set, nothing is queued or sent.
+ */
+const MIXPANEL_TOKEN = process.env.EXPO_PUBLIC_MIXPANEL_TOKEN ?? "";
 const MIXPANEL_HOST = (process.env.EXPO_PUBLIC_MIXPANEL_API_HOST || "https://api.mixpanel.com").replace(/\/$/, "");
-/** Web previews and tests never send. */
-const ENABLED = Platform.OS === "ios" || Platform.OS === "android";
+/** Web previews, tests and builds without a token never send. */
+const ENABLED = (Platform.OS === "ios" || Platform.OS === "android") && MIXPANEL_TOKEN !== "";
 
 const appVersion = (): string => Constants.expoConfig?.version ?? "0.0.0";
 
