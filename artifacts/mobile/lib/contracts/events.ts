@@ -9,7 +9,7 @@
 
 import type { StopReason } from "./alarm";
 
-export const EVENTS_CONTRACT_VERSION = "1.2.0";
+export const EVENTS_CONTRACT_VERSION = "1.3.0";
 /** Sent as `schema_version` on every event. */
 export const EVENT_SCHEMA_VERSION = "1.1.0";
 
@@ -26,7 +26,7 @@ export const EVENT_ID_TEST_VECTORS = [
 export type PropertyType = "string" | "number" | "boolean" | "date" | readonly string[];
 
 export type EventSource = "server" | "client";
-export type EventOwner = "A1" | "A3" | "A4" | "A5" | "A7";
+export type EventOwner = "A1" | "A2" | "A3" | "A4" | "A5" | "A7";
 
 export interface EventDefinition {
   source: EventSource;
@@ -260,10 +260,21 @@ export const EVENTS = {
   },
   /** Dormant while everything is free (D-011); kept so A7 can turn premium on later. */
   paywall_viewed: { source: "client", owner: "A7", properties: { placement: "string" } },
+  /**
+   * The content schema contract's `content_invalid` diagnostic: a downloaded or cached bundle the
+   * device refused. Ids and a reason only, never content text. 1.3.0 adds `edition`, `passage_path`
+   * (the first failing passage, null when the problem isn't in one) and the `unit_mismatch` reason.
+   */
   content_bundle_rejected: {
     source: "client",
-    owner: "A5",
-    properties: { unit_path: "string", content_version: "number", reason: ["schema", "validation", "download"] },
+    owner: "A2",
+    properties: {
+      unit_path: "string",
+      content_version: "number",
+      edition: "string",
+      passage_path: "string",
+      reason: ["schema", "validation", "unit_mismatch", "download"],
+    },
   },
 } as const satisfies Record<string, EventDefinition>;
 

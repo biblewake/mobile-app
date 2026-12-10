@@ -6,6 +6,8 @@ import fs from "node:fs";
 
 import { chooseBundle, isSupportedSchema, latestPerUnit, schemaMajor, validateBundle } from "./bundle.ts";
 import { CONTENT_CACHE_INDEX, CONTENT_CACHE_PREFIX, createContentStore } from "./contentStore.ts";
+import { contentRejectedEvent } from "./contentEvents.ts";
+import { EVENTS, FORBIDDEN_PROPERTY_NAMES } from "../contracts/events.ts";
 
 const FIXTURE_TEXT = fs.readFileSync(new URL("../../fixtures/content/unit-01-gods-love.json", import.meta.url), "utf8");
 const shipped = () => JSON.parse(FIXTURE_TEXT);
@@ -212,4 +214,63 @@ test("store: a failing disk only costs the cache", async () => {
   });
   assert.equal(await store.ensureLoaded(), "updated");
   assert.deepEqual(store.get(UNIT), serverBundle());
+});
+
+test("the rejection diagnostic names the reason, edition and failing passage", () => {
+  const broken = serverBundle();
+  broken.passages[2].chunks.engwebp = ["nope"];
+  const d = chooseBundle(shipped(), broken).diagnostic;
+  assert.equal(d.reason, "validation");
+  assert.equal(d.edition, "engwebp");
+  assert.equal(d.passagePath, `${UNIT}/rom-5-8`);
+
+  const unitLevel = serverBundle();
+  unitLevel.unit.passages.reverse();
+  assert.equal(chooseBundle(shipped(), unitLevel).diagnostic.passagePath, null, "not a passage problem");
+  assert.equal(chooseBundle(shipped(), unit02()).diagnostic.reason, "unit_mismatch");
+  const future = chooseBundle(shipped(), { ...serverBundle(), schemaVersion: "2.0.0" }).diagnostic;
+  assert.equal(future.reason, "schema");
+  assert.equal(future.contentVersion, 1);
+});
+
+test("content_bundle_rejected: exactly the dictionary's properties, identifiers only", () => {
+  const def = EVENTS.content_bundle_rejected;
+  assert.equal(def.source, "client");
+  const broken = serverBundle();
+  broken.passages[0].confession.kind = "scripture";
+  const diagnostics = [
+    chooseBundle(shipped(), broken).diagnostic,
+    chooseBundle(shipped(), unit02()).diagnostic,
+    chooseBundle(shipped(), { ...serverBundle(), schemaVersion: "2.0.0" }).diagnostic,
+    chooseBundle(shipped(), { schemaVersion: "1.0.0" }).diagnostic,
+  ];
+  for (const d of diagnostics) {
+    const e = contentRejectedEvent(d);
+    assert.equal(e.name, "content_bundle_rejected");
+    assert.deepEqual(Object.keys(e.properties).sort(), Object.keys(def.properties).sort());
+    for (const [k, v] of Object.entries(e.properties)) {
+      assert.ok(!FORBIDDEN_PROPERTY_NAMES.includes(k), k);
+      const type = def.properties[k];
+      if (v === null) continue;
+      if (Array.isArray(type)) assert.ok(type.includes(v), `${k}=${v}`);
+      else assert.equal(typeof v, type, k);
+      if (typeof v === "string") assert.ok(v.length <= 80 && !/\s/.test(v), `${k} is an identifier`);
+    }
+  }
+  assert.deepEqual(contentRejectedEvent(diagnostics[0]).properties, {
+    unit_path: UNIT, content_version: 1, edition: "engwebp", passage_path: `${UNIT}/jhn-3-16`, reason: "validation",
+  });
+  assert.equal(contentRejectedEvent(diagnostics[3]).properties.unit_path, null, "a body with no unit");
+});
+
+test("the store reports what it rejects through the injected reporter", async () => {
+  const reports = [];
+  const store = createContentStore({
+    shipped: [shipped()],
+    storage: memoryStorage(),
+    fetch: async () => [{ pathway_slug: "rooted-in-the-word", unit_slug: "unit-01", version: 9, bundle: { ...serverBundle(), schemaVersion: "3.0.0" } }],
+    report: (d) => reports.push(contentRejectedEvent(d)),
+  });
+  await store.ensureLoaded();
+  assert.deepEqual(reports.map((r) => r.properties.reason), ["schema"]);
 });

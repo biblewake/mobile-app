@@ -14,6 +14,8 @@ import { createContentStore, type UnitVersionRow } from "@/lib/learn/contentStor
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import unit01 from "@/fixtures/content/unit-01-gods-love.json";
 
+import { trackContentRejected } from "./analytics";
+
 /** A download that hasn't answered by then counts as offline; the cache stays. */
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -35,12 +37,17 @@ async function fetchUnitVersions(pathways: readonly string[]): Promise<UnitVersi
   }
 }
 
-/** content_invalid and friends: ids, versions and counts only, never content text. */
+/**
+ * The content schema's `content_invalid` diagnostic: the `content_bundle_rejected` event, plus a
+ * console line for development. Ids, versions and field names only, never content text.
+ */
 function reportDiagnostic(d: ContentDiagnostic) {
-  console.warn("[BibleWake] content diagnostic", {
-    kind: d.kind,
+  trackContentRejected(d);
+  console.warn("[BibleWake] content bundle rejected", {
+    reason: d.reason,
     unitPath: d.unitPath,
     contentVersion: d.contentVersion,
+    passagePath: d.passagePath,
     problemCount: d.problemCount,
     problems: d.problems,
   });

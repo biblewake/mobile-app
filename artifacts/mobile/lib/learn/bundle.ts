@@ -177,11 +177,20 @@ export function validateBundle(input: unknown): string[] {
   return problems;
 }
 
-/** A content diagnostic: ids, versions and counts only, never content text (rule 7). */
+/**
+ * A content diagnostic: ids, versions and counts only, never content text (rule 7). Sent as the
+ * `content_bundle_rejected` event (events contract 1.3.0; lib/learn/contentEvents.ts).
+ */
 export interface ContentDiagnostic {
   kind: "content_invalid" | "content_schema_unsupported";
+  /** `schema`: unknown major version; `validation`: failed checks; `unit_mismatch`: another unit's bundle. */
+  reason: "schema" | "validation" | "unit_mismatch";
   unitPath: string | null;
   contentVersion: number | null;
+  /** The bundle's first edition id, when it has one. */
+  edition: string | null;
+  /** The first failing passage's path, or null when the problem isn't in a passage. */
+  passagePath: string | null;
   problemCount: number;
   /** The first few problem labels (field names, not content). */
   problems: string[];
@@ -195,12 +204,24 @@ export interface BundleChoice {
   diagnostic: ContentDiagnostic | null;
 }
 
-function unitInfo(input: unknown): { unitPath: string | null; contentVersion: number | null } {
+function unitInfo(input: unknown): { unitPath: string | null; contentVersion: number | null; edition: string | null } {
   const unit = isObject(input) && isObject(input.unit) ? input.unit : null;
+  const editions = isObject(input) && Array.isArray(input.editions) ? input.editions : [];
+  const first: unknown = editions[0];
   return {
     unitPath: unit && typeof unit.path === "string" ? unit.path : null,
     contentVersion: unit && typeof unit.contentVersion === "number" ? unit.contentVersion : null,
+    edition: isObject(first) && typeof first.id === "string" ? first.id : null,
   };
+}
+
+/** The path of the first passage named in the problems ("passage jhn-3-16: …"), if any. */
+function failingPassagePath(problems: readonly string[], unitPath: string | null): string | null {
+  for (const p of problems) {
+    const m = /^passage ([a-z0-9-]+)[:.]/.exec(p);
+    if (m) return unitPath ? `${unitPath}/${m[1]}` : null;
+  }
+  return null;
 }
 
 /**
@@ -216,16 +237,24 @@ export function chooseBundle(current: ContentBundle | null, fetched: unknown): B
     return {
       bundle: current,
       store: false,
-      diagnostic: { kind: "content_schema_unsupported", ...info, problemCount: 1, problems: ["schemaVersion"] },
+      diagnostic: { kind: "content_schema_unsupported", reason: "schema", ...info, passagePath: null, problemCount: 1, problems: ["schemaVersion"] },
     };
   }
   const problems = validateBundle(fetched);
-  if (problems.length === 0 && current && info.unitPath !== current.unit.path) problems.push("unit.path does not match the requested unit");
+  const mismatch = problems.length === 0 && current !== null && info.unitPath !== current.unit.path;
+  if (mismatch) problems.push("unit.path does not match the requested unit");
   if (problems.length > 0) {
     return {
       bundle: current,
       store: false,
-      diagnostic: { kind: "content_invalid", ...info, problemCount: problems.length, problems: problems.slice(0, 5) },
+      diagnostic: {
+        kind: "content_invalid",
+        reason: mismatch ? "unit_mismatch" : "validation",
+        ...info,
+        passagePath: failingPassagePath(problems, info.unitPath),
+        problemCount: problems.length,
+        problems: problems.slice(0, 5),
+      },
     };
   }
   const bundle = fetched as ContentBundle;
