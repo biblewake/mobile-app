@@ -138,6 +138,7 @@
       },
       "startLesson": "Start lesson",
       "practiceAgain": "Practice again",
+      "confess": "Confess it",
       "locked": "Finish {{ref}} first to open this passage.",
       "unitDone": "Unit complete. Well done!",
       "unitNotFound": "This unit isn't available.",
@@ -544,6 +545,19 @@
     "cardBody_one": "{{count}} verse is ready for a quick review.",
     "cardBody_other": "{{count}} verses are ready for a quick review.",
     "start": "Review now"
+  },
+  "confession": {
+    "howLabel": "How did you confess it?",
+    "mode": {
+      "spoken": "Aloud",
+      "silent": "Silently",
+      "read": "Read it"
+    },
+    "confirm": "Amen, I believe it",
+    "doneTitle": "Confessed",
+    "doneBody": "Carry it with you today.",
+    "continue": "Continue",
+    "notFound": "This confession isn't available."
   },
   "results": {
     "title": {
