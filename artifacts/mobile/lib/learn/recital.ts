@@ -403,6 +403,7 @@ export function recitalEvidence(
     scoredOffline: extra.scoredOffline,
     attempts: extra.attempts,
     hintsUsed: extra.hintsUsed,
+    scoringVersion: result.scoringVersion,
   };
 }
 

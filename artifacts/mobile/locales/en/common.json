@@ -266,6 +266,42 @@
       "keepsakeBody": "A small white feather from the sky above the Ark.",
       "added": "Added to Keepsakes",
       "done": "Done"
+    },
+    "return": {
+      "syncing": "Saved. It will sync when you're back online.",
+      "fromScripture": "From Scripture"
+    }
+  },
+  "keepsake": {
+    "feather": {
+      "name": "A white feather"
+    },
+    "sky-sketch": {
+      "name": "A sky sketch"
+    }
+  },
+  "story": {
+    "fallback": {
+      "title": "{{name}} is back",
+      "story": "{{name}} flew out over the water and came home with something small."
+    },
+    "ark": {
+      "intro": {
+        "title": "A first flight",
+        "story": "{{name}} circled the Ark once and came back with a feather."
+      },
+      "cloud-shapes": {
+        "title": "Cloud shapes",
+        "story": "{{name}} watched the clouds drift and change shape over the sea."
+      },
+      "gentle-wind": {
+        "title": "A gentle wind",
+        "story": "{{name}} rode a soft wind above the waves and floated home."
+      },
+      "sunlight-on-water": {
+        "title": "Sunlight on the water",
+        "story": "{{name}} skimmed low where the sun made the water sparkle."
+      }
     }
   },
   "onboarding": {

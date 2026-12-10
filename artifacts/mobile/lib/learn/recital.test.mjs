@@ -14,6 +14,7 @@ import {
   bestAttempt,
   passMarkFor,
   planRecitalInput,
+  SCORING_VERSION,
   recitalEvidence,
   scoreRecital,
 } from "./recital.ts";
@@ -236,8 +237,8 @@ test("the longest passage scores quickly", () => {
 test("evidence is scores only: no transcript or words", () => {
   const r = score("1jn-4-19", material["1jn-4-19"].text, { mode: "alarm_memory" });
   const e = recitalEvidence(r, { attempts: 2, hintsUsed: 0, scoredOffline: true });
-  assert.deepEqual(Object.keys(e).sort(), ["attempts", "hintsUsed", "method", "passMark", "score", "scoredOffline"]);
-  assert.deepEqual(e, { method: "speech", score: 1, passMark: 0.85, scoredOffline: true, attempts: 2, hintsUsed: 0 });
+  assert.deepEqual(Object.keys(e).sort(), ["attempts", "hintsUsed", "method", "passMark", "score", "scoredOffline", "scoringVersion"]);
+  assert.deepEqual(e, { method: "speech", score: 1, passMark: 0.85, scoredOffline: true, attempts: 2, hintsUsed: 0, scoringVersion: SCORING_VERSION });
   assert.deepEqual(recitalEvidence(null, { attempts: 0, hintsUsed: 0, scoredOffline: false }), {
     method: "none", score: null, passMark: null, scoredOffline: false, attempts: 0, hintsUsed: 0,
   });

@@ -12,7 +12,7 @@
  * - `learning`: the introductory lesson is complete
  * - `practicing`: at least one unaided recall attempt
  * - `memorized`: two successful unaided recalls on distinct local days
- * - `retained`: memorized, then a successful unaided recall 14+ days after the one before it
+ * - `retained`: after the second success day, a success day 14+ days after the one before it
  * Review due is a separate flag (`isDue`). Milestones, once reached, are never taken away.
  *
  * The client uses this to plan the day, pick the alarm's verse and show the library. Rewards and
@@ -20,11 +20,17 @@
  * must apply the same rules (`MASTERY_RULES`).
  */
 import type { PassagePath } from "../contracts/ids.ts";
+import type { AlarmRecitalRequest, LessonRequest, ReviewRequest } from "../contracts/reward-settlement.ts";
 import { bandFor, type ScoreBand } from "./recital.ts";
 
 /** Days between reviews after each successful step: 1, 3, 7, 14, 30, then longer. */
 export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30, 60, 120, 180] as const;
 
+/**
+ * The mastery rules, shared with settlement (migration 021 implements the same in SQL; both run
+ * lib/learn/mastery-cases.json). They depend only on the set of success days, never on the order
+ * attempts arrive, so a late offline sync gives the same result on the device and the server.
+ */
 export const MASTERY_RULES = {
   /** Successful unaided recalls on distinct local days for `memorized`. */
   memorizedDistinctDays: 2,
@@ -38,6 +44,21 @@ export const MASTERY_RULES = {
 
 /** Session ids remembered for replay protection. Older ones are pruned. */
 export const APPLIED_SESSION_MEMORY = 200;
+
+/**
+ * Whether a set of success days (distinct local dates of successful unaided recalls for one
+ * passage and edition) means memorized and retained:
+ * - memorized: two or more success days
+ * - retained: after the second success day, a later success day 14+ days after the one before it
+ */
+export function masteryReached(successDays: readonly LocalDate[]): { mastered: boolean; retained: boolean } {
+  const days = [...new Set(successDays)].sort();
+  let retained = false;
+  for (let i = 1; i + 1 < days.length && !retained; i++) {
+    retained = daysBetween(days[i], days[i + 1]) >= MASTERY_RULES.retentionGapDays;
+  }
+  return { mastered: days.length >= MASTERY_RULES.memorizedDistinctDays, retained };
+}
 
 export type PassageStatus = "new" | "learning" | "practicing" | "memorized" | "retained";
 
@@ -208,21 +229,16 @@ export function applyAttempt(progress: PassageProgress, attempt: RecallAttempt):
   }
 
   if (success) {
-    const previous = [...p.successDays].filter((d) => daysBetween(d, attempt.localDate) > 0).pop() ?? null;
     if (!p.successDays.includes(attempt.localDate)) {
       p.successDays.push(attempt.localDate);
       p.successDays.sort();
     }
-    if (!p.masteredOn && p.successDays.length >= MASTERY_RULES.memorizedDistinctDays) {
+    const reached = masteryReached(p.successDays);
+    if (reached.mastered && !p.masteredOn) {
       p.masteredOn = attempt.localDate;
       milestones.push("verse_mastered");
-    } else if (
-      p.masteredOn &&
-      !p.retainedOn &&
-      previous !== null &&
-      daysBetween(p.masteredOn, attempt.localDate) > 0 &&
-      daysBetween(previous, attempt.localDate) >= MASTERY_RULES.retentionGapDays
-    ) {
+    }
+    if (reached.retained && !p.retainedOn) {
       p.retainedOn = attempt.localDate;
       milestones.push("retention_confirmed");
     }
@@ -377,4 +393,62 @@ export function pickAlarmPassage(input: Pick<DayPlanInput, "progress" | "passage
   if (latest) return { passagePath: latest.passagePath, edition: input.edition, mode: "declare", reason: "learning" };
   const first = input.passageOrder[0];
   return first ? { passagePath: first, edition: input.edition, mode: "declare", reason: "first_passage" } : null;
+}
+
+// ---------------------------------------------------------------------------
+// From settlement requests
+
+/** A recall attempt and the passage it belongs to. */
+export interface PassageAttempt {
+  passagePath: PassagePath;
+  attempt: RecallAttempt;
+}
+
+/**
+ * The scheduler attempt a settlement request stands for, read exactly as settlement reads it for
+ * the mastery bonuses (migration 021), or null when the request isn't about a content passage.
+ * `localDate` is the settled local date (`SettledResponse.localDate`), or the device's until then.
+ *
+ * - lesson: `unaidedRecallScore` is hint-free by definition (`summarizeLesson`), so hints elsewhere in
+ *   the lesson don't count against it; it passes at 0.9 (a lesson has no `passed` field)
+ * - review: `recallScore` is hint-free by definition (`summarizeReview`); `passed` is the request's
+ * - alarm recital: scheduled occurrences only (a test ring isn't evidence); memory mode is unaided
+ *   recall unless hints were used or nothing was scored; declare mode is exposure only
+ */
+export function recallAttemptFromRequest(
+  request: LessonRequest | ReviewRequest | AlarmRecitalRequest,
+  localDate: LocalDate,
+): PassageAttempt | null {
+  const base = { activitySessionId: request.activitySessionId, localDate };
+  if (request.activityType === "lesson") {
+    const score = request.unaidedRecallScore;
+    return {
+      passagePath: request.passagePath,
+      attempt: { ...base, source: "lesson", edition: request.edition, completed: request.completed, score,
+        passed: score !== null && score >= MASTERY_RULES.successScore, hintsUsed: 0 },
+    };
+  }
+  if (request.activityType === "review") {
+    return {
+      passagePath: request.passagePath,
+      attempt: { ...base, source: "review", edition: request.edition, completed: request.completed,
+        score: request.recallScore, passed: request.passed, hintsUsed: 0 },
+    };
+  }
+  const scripture = request.scripture;
+  if (request.occurrence.kind !== "scheduled" || request.mode === "normal" || !scripture?.passagePath) return null;
+  const evidence = request.evidence;
+  const scored = evidence.method !== "none" && evidence.score !== null;
+  return {
+    passagePath: scripture.passagePath,
+    attempt: {
+      ...base,
+      source: request.mode === "memory" ? "alarm_memory" : "alarm_declare",
+      edition: scripture.edition,
+      completed: request.outcome === "recited_passed" || request.outcome === "recited_failed" || request.outcome === "declared",
+      score: scored ? evidence.score : null,
+      passed: request.outcome === "recited_passed",
+      hintsUsed: evidence.hintsUsed,
+    },
+  };
 }

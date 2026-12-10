@@ -1,0 +1,91 @@
+{
+  "_about": "Shared cases for the mastery and retention bonuses (BW-G2-05, settlement 1.5.0). lib/learn/mastery.test.mjs runs them through recallAttemptFromRequest + applyAttempt; supabase/tests/sql/021_mastery_bonuses.test.sql embeds this file verbatim and runs them through the settle_* RPCs. Steps settle in the order listed. Each step defaults to: passage jhn-3-16, edition engwebp, completed true, hints 0, passed true, alarm in memory mode at a scheduled occurrence with method speech. `expect` lists the bonuses that step's settlement pays, once per user, kind and passage.",
+  "cases": [
+    {
+      "name": "a lesson, then a review the next day: mastered",
+      "steps": [
+        { "kind": "lesson", "date": "2026-11-01", "score": 0.95, "expect": [] },
+        { "kind": "review", "date": "2026-11-02", "score": 0.92, "expect": ["verse_mastered"] }
+      ]
+    },
+    {
+      "name": "several successes on one day are one success day",
+      "steps": [
+        { "kind": "lesson", "date": "2026-11-01", "score": 1, "expect": [] },
+        { "kind": "review", "date": "2026-11-01", "score": 1, "expect": [] },
+        { "kind": "alarm", "date": "2026-11-01", "score": 1, "outcome": "recited_passed", "expect": [] },
+        { "kind": "review", "date": "2026-11-02", "score": 0.9, "expect": ["verse_mastered"] }
+      ]
+    },
+    {
+      "name": "retention needs a 14-day gap after mastery",
+      "steps": [
+        { "kind": "lesson", "date": "2026-11-01", "score": 0.95, "expect": [] },
+        { "kind": "review", "date": "2026-11-02", "score": 0.95, "expect": ["verse_mastered"] },
+        { "kind": "review", "date": "2026-11-05", "score": 0.95, "expect": [] },
+        { "kind": "review", "date": "2026-11-12", "score": 0.95, "expect": [] },
+        { "kind": "review", "date": "2026-11-26", "score": 0.95, "expect": ["retention_confirmed"] },
+        { "kind": "review", "date": "2026-12-26", "score": 1, "expect": [] }
+      ]
+    },
+    {
+      "name": "a gap before mastery is not retention",
+      "steps": [
+        { "kind": "review", "date": "2026-11-01", "score": 0.95, "expect": [] },
+        { "kind": "review", "date": "2026-11-20", "score": 0.95, "expect": ["verse_mastered"] },
+        { "kind": "review", "date": "2026-11-21", "score": 0.95, "expect": [] },
+        { "kind": "alarm", "date": "2026-12-05", "score": 0.95, "outcome": "recited_passed", "expect": ["retention_confirmed"] }
+      ]
+    },
+    {
+      "name": "only unaided successes of 0.9 or more count",
+      "steps": [
+        { "kind": "lesson", "date": "2026-11-01", "score": 0.89, "expect": [] },
+        { "kind": "review", "date": "2026-11-02", "score": 0.95, "passed": false, "expect": [] },
+        { "kind": "alarm", "date": "2026-11-03", "score": 0.95, "outcome": "recited_passed", "hints": 1, "expect": [] },
+        { "kind": "alarm", "date": "2026-11-04", "score": 1, "outcome": "declared", "mode": "declare", "expect": [] },
+        { "kind": "alarm", "date": "2026-11-05", "score": 0.95, "outcome": "recited_passed", "ring": "test", "expect": [] },
+        { "kind": "alarm", "date": "2026-11-06", "score": null, "outcome": "recited_passed", "method": "none", "expect": [] },
+        { "kind": "alarm", "date": "2026-11-07", "score": 0.95, "outcome": "recited_failed", "expect": [] },
+        { "kind": "lesson", "date": "2026-11-08", "score": 0.95, "completed": false, "expect": [] },
+        { "kind": "review", "date": "2026-11-09", "score": 0.95, "completed": false, "passed": true, "expect": [] },
+        { "kind": "review", "date": "2026-11-10", "score": 0.95, "expect": [] },
+        { "kind": "alarm", "date": "2026-11-11", "score": 0.9, "outcome": "recited_passed", "method": "typed", "expect": ["verse_mastered"] }
+      ]
+    },
+    {
+      "name": "a late offline sync counts by its own date",
+      "steps": [
+        { "kind": "review", "date": "2026-11-10", "score": 0.95, "expect": [] },
+        { "kind": "alarm", "date": "2026-11-03", "score": 0.95, "outcome": "recited_passed", "expect": ["verse_mastered"] },
+        { "kind": "review", "date": "2026-11-24", "score": 0.95, "expect": ["retention_confirmed"] }
+      ]
+    },
+    {
+      "name": "a late sync that fills a gap removes nothing already paid and adds no retention",
+      "steps": [
+        { "kind": "review", "date": "2026-11-20", "score": 0.95, "expect": [] },
+        { "kind": "review", "date": "2026-11-21", "score": 0.95, "expect": ["verse_mastered"] },
+        { "kind": "review", "date": "2026-11-03", "score": 0.95, "expect": [] }
+      ]
+    },
+    {
+      "name": "editions keep separate success days; the bonus is once per passage",
+      "steps": [
+        { "kind": "review", "date": "2026-11-01", "score": 0.95, "edition": "engkjv", "expect": [] },
+        { "kind": "review", "date": "2026-11-02", "score": 0.95, "expect": [] },
+        { "kind": "review", "date": "2026-11-03", "score": 0.95, "expect": ["verse_mastered"] },
+        { "kind": "review", "date": "2026-11-04", "score": 0.95, "edition": "engkjv", "expect": [] }
+      ]
+    },
+    {
+      "name": "passages are separate",
+      "steps": [
+        { "kind": "review", "date": "2026-11-01", "score": 0.95, "expect": [] },
+        { "kind": "review", "date": "2026-11-02", "score": 0.95, "passage": "rom-5-8", "expect": [] },
+        { "kind": "lesson", "date": "2026-11-02", "score": 0.95, "expect": ["verse_mastered"] },
+        { "kind": "alarm", "date": "2026-11-03", "score": 0.95, "outcome": "recited_passed", "passage": "rom-5-8", "expect": ["verse_mastered"] }
+      ]
+    }
+  ]
+}
