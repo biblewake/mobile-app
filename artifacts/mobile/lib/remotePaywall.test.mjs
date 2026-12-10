@@ -134,7 +134,8 @@ test("only a verified purchase or restore updates the account's displayed subscr
   const provider = fs.readFileSync(new URL("./revenuecat.tsx", import.meta.url), "utf8");
   assert.match(provider, /if \(result === "PURCHASED" \|\| result === "RESTORED"\) \{[\s\S]*?setVerifiedPaywallIdentityKey\(desiredIdentityKey\)/);
   assert.match(provider, /setVerifiedPaywallIdentityKey\(null\);\s*\}, \[desiredUserId\]/);
-  assert.match(provider, /const billingEnabled = shouldCheckSubscription\(/);
+  // Behind the access switch (lib/access.ts): dormant while everything is free.
+  assert.match(provider, /const billingEnabled = isBillingActive\(\) && shouldCheckSubscription\(/);
 });
 
 for (const result of ["PURCHASED", "RESTORED"]) {

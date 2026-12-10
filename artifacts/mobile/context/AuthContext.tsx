@@ -563,8 +563,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Resolve review access independently from profile/migration setup so the
   // route gate can make a prompt decision without waiting on unrelated work.
+  // Dormant while everything is free (lib/access.ts, D-011): no review-grant request runs.
   useEffect(() => {
-    if (!userId || user?.is_anonymous === true) {
+    if (!isBillingActive() || !userId || user?.is_anonymous === true) {
       setReviewAccess(false);
       setReviewAccessLoading(false);
       return;

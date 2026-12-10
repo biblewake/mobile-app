@@ -15,7 +15,7 @@
  * 2. Access. A gate redirects to its screen, or draws the loading view.
  * 3. The app.
  */
-import type { AccessDestination } from "./accessGate";
+import type { AccessDestination } from "./access";
 import type { AccessState, RootLayerDecision } from "./contracts/navigation";
 
 /**
@@ -52,7 +52,7 @@ export interface RootGatePlan {
 }
 
 /**
- * The legacy access decision (`resolveAccessDestination`) as the contract's
+ * The access switch's decision (lib/access.ts `resolveAppAccess`) as the contract's
  * `AccessState`. Development builds skip the gates, as before. The legacy
  * onboarding includes sign-in, so there is no separate `signIn` gate yet.
  */

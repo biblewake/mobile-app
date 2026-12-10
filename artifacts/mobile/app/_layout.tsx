@@ -36,8 +36,7 @@ import {
 import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFollowUps } from "@/lib/alarmKitScheduler";
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { useAnalytics } from "@/features/analytics";
-import { resolveAppAccess } from "@/lib/access";
-import { isFreeTrialActive } from "@/lib/accessGate";
+import { isFreeTrialActive, resolveAppAccess } from "@/lib/access";
 import { resolveRootLayer } from "@/lib/contracts/navigation";
 import { accessStateFor, isAlarmRoute, planRootGate } from "@/lib/rootGate";
 import {
