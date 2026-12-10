@@ -19,7 +19,21 @@ import {
   scoreRecital,
 } from "./recital.ts";
 import { passageMaterial } from "./exercises.ts";
-import { checkVerseAccuracy } from "../../utils/verseMatch.ts";
+
+/**
+ * The legacy matcher this scorer replaced (utils/verseMatch.ts, removed in BW-G2-08): words
+ * matched as a bag, in any order, out of the expected count, passing at 0.70. Kept here only to
+ * show what it let through.
+ */
+function checkVerseAccuracy(spoken, target) {
+  const tokens = (t) => t.toLowerCase().replace(/[^a-z0-9\s']/g, "").split(/\s+/).filter(Boolean);
+  const expected = tokens(target);
+  if (expected.length === 0) return 0;
+  const bag = new Set(expected);
+  let matches = 0;
+  for (const w of tokens(spoken)) if (bag.has(w)) { matches++; bag.delete(w); }
+  return matches / expected.length;
+}
 
 const bundle = JSON.parse(fs.readFileSync(new URL("../../fixtures/content/unit-01-gods-love.json", import.meta.url), "utf8"));
 const EDITION = "engwebp";

@@ -30,6 +30,8 @@ import { requestAndroidDeviceUnlock } from "@/lib/androidKeyguard";
 import { completeAlarmDismissal } from "@/lib/alarmDismissal";
 import { planSlideToStop } from "@/lib/alarmStopPath";
 import { markAlarmStopped, useAlarmLayerScreen } from "@/features/shell/alarmSession";
+import { occurrenceIdFor } from "@/features/alarm";
+import { occurrenceFromRing } from "@/lib/alarmRecital";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SLIDE_THRESHOLD = SCREEN_WIDTH * 0.55;
@@ -56,7 +58,16 @@ function formatClock(date: Date) {
 export default function AlarmRingingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ alarmId: string; type: "verse" | "wakeup"; isTest?: string; fromAlarmKit?: string; nativeOccurrence?: string }>();
+  const params = useLocalSearchParams<{
+    alarmId: string;
+    type: "verse" | "wakeup";
+    isTest?: string;
+    fromAlarmKit?: string;
+    nativeOccurrence?: string;
+    occurrenceId?: string;
+    scheduledForUtc?: string;
+    snoozeCount?: string;
+  }>();
   // The alarm layer (navigation contract §3.4): while this screen is up, the
   // root layout neither redirects away from it nor draws a gate over it.
   useAlarmLayerScreen(params);
@@ -119,6 +130,9 @@ export default function AlarmRingingScreen() {
   useEffect(() => {
     if (phase === "checks" || phase === "recital") markAlarmStopped();
   }, [phase]);
+
+  // The occurrence a recital settles against, when the ring carried one (settlement contract).
+  const [occurrence] = useState(() => occurrenceFromRing(params, occurrenceIdFor));
 
   useEffect(() => {
     if (retiredFollowUp || !fromAlarmKit || !alarm || launchStarted.current) return;
@@ -194,6 +208,15 @@ export default function AlarmRingingScreen() {
     }
     if (requirePause && nativeStopError) throw nativeStopError;
   };
+
+  // Stop first (D-003, BW-G2-08): a verse recital is rewarded, never enforced, so the sound is
+  // silenced as the recital begins, also after wake-up checks (D-024 keeps it ringing only through
+  // the checks). Nothing here waits on scoring, transcription, network or access.
+  useEffect(() => {
+    if (phase === "recital" && alarmType === "verse") void stopAlarm();
+    // stopAlarm is re-created each render; the phase change is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, alarmType]);
 
   // PanResponder is created once. Read the current hydrated alarm, not its
   // initial empty-render closure, when the slide animation finishes.
@@ -329,6 +352,7 @@ export default function AlarmRingingScreen() {
         verseVersion={profile?.preferred_translation ?? guestTranslation}
         isTest={params.isTest === "true"}
         completedWakeUpChecks={checks}
+        occurrence={occurrence}
         onDismiss={handleDismiss}
         onReturnToRinging={handleReturnToRinging}
         onAlarmStop={stopAlarm}

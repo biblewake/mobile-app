@@ -1,10 +1,10 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { useRatingRequest } from "@/hooks/useRatingRequest";
 import ReciteVisible from "./ReciteVisible";
 import ReciteFromMemory from "./ReciteFromMemory";
-import AnalyzingVerse from "./AnalyzingVerse";
+import TypedRecital from "./TypedRecital";
 import TryAgain from "./TryAgain";
 import AlarmSuccess from "./AlarmSuccess";
 import StreakCelebration from "./StreakCelebration";
@@ -17,11 +17,22 @@ import { useActiveVerseBackground } from "@/hooks/useActiveVerseBackground";
 import { claimCompletionOnce } from "@/lib/androidAlarmLogic";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { WakeUpCheckType } from "@/lib/wakeUpChecks";
+import {
+  alarmAttemptOutcome,
+  alarmRecitalBody,
+  scoreAlarmRecital,
+  type AlarmOccurrence,
+} from "@/lib/alarmRecital";
+import type { RecitalMethod } from "@/lib/learn/recital";
+import { newActivitySessionId, settle } from "@/features/settlement";
+
+/** The device clock, for recital timing in event handlers (never during render). */
+const nowMs = () => Date.now();
 
 type Step =
   | "reciteVisible"
   | "reciteMemory"
-  | "analyzing"
+  | "reciteTyped"
   | "tryAgain"
   | "success"
   | "streak"
@@ -46,6 +57,11 @@ interface RecitalFlowProps {
   onAlarmStop?: () => void | Promise<void>;
   onBeforeRecording?: () => void | Promise<void>;
   completedWakeUpChecks?: WakeUpCheckType[];
+  /**
+   * The ring's occurrence, when it carried one: each scored attempt is settled against it
+   * (scores only). Null: the recital still runs, it just isn't settled.
+   */
+  occurrence?: AlarmOccurrence | null;
 }
 
 export default function RecitalFlow({
@@ -62,26 +78,34 @@ export default function RecitalFlow({
   onAlarmStop,
   onBeforeRecording,
   completedWakeUpChecks = [],
+  occurrence = null,
 }: RecitalFlowProps) {
   const { streak, incrementStreak, alarms } = useAlarms();
   const { promptOnFirstAlarmDismissal, promptOnStreakMilestone } = useRatingRequest();
   const [step, setStep] = useState<Step>(
     alarmType === "normal" ? "wakeUpPhrase" : "reciteVisible"
   );
-  const [spokenText, setSpokenText] = useState("");
   const [streakJustIncremented, setStreakJustIncremented] = useState(false);
   const [lastAccuracy, setLastAccuracy] = useState<number | null>(null);
 
   const recitalStartRef = useRef<number | null>(null);
   const recitalResultRef = useRef<{
-    transcript: string;
     accuracy: number;
     durationSeconds: number;
     success: boolean;
   } | null>(null);
 
   const wakeUpAttemptsRef = useRef(0);
+  const attemptsRef = useRef(0);
+  const typedOfflineRef = useRef(false);
   const completionHandledRef = useRef(false);
+
+  // The recital's clock starts when its first screen shows (for the duration and startedAtUtc).
+  useEffect(() => {
+    if (recitalStartRef.current === null && (step === "reciteVisible" || step === "reciteMemory" || step === "reciteTyped")) {
+      recitalStartRef.current = nowMs();
+    }
+  }, [step]);
 
   const alarm = alarms.find((a) => a.id === alarmId);
   const effectiveVerseMode = verseMode ?? alarm?.verseMode ?? "memory";
@@ -118,7 +142,8 @@ export default function RecitalFlow({
       wakeUpCheckTypes: completedWakeUpChecks,
       completedWakeUpChecks,
       wakeUpPhraseAttempts: wakeUpAttemptsRef.current,
-      recitalTranscript: recitalResultRef.current?.transcript ?? null,
+      // Never the transcript (rule 7; settlement evidence is scores only).
+      recitalTranscript: null,
       recitalAccuracy: recitalResultRef.current?.accuracy ?? null,
       recitalDurationSeconds: recitalResultRef.current?.durationSeconds ?? null,
       recitalSuccess: recitalResultRef.current?.success ?? opts.recitalSuccess ?? null,
@@ -127,31 +152,45 @@ export default function RecitalFlow({
     });
   };
 
-  const handleTranscript = (text: string) => {
-    setSpokenText(text);
-    recitalStartRef.current = recitalStartRef.current ?? Date.now();
-    setStep("analyzing");
-  };
-
-  const handleAnalysisResult = (passed: boolean, accuracy: number) => {
-    setLastAccuracy(accuracy);
-    if (recitalStartRef.current != null) {
-      const durationSeconds = Math.round(
-        (Date.now() - recitalStartRef.current) / 1000
-      );
-      recitalResultRef.current = {
-        transcript: spokenText,
-        accuracy,
-        durationSeconds,
-        success: passed,
-      };
-    }
-
-    if (passed) {
-      setStep("success");
-    } else {
+  /**
+   * One spoken or typed attempt, scored on the device by the word-order-aware scorer (memory:
+   * the alarm mark; declare: the reading mark). Each scored attempt is settled in the background
+   * and never awaited: the alarm has already stopped, and nothing here can hold the user up.
+   */
+  const handleAttempt = (text: string, method: RecitalMethod, scoredOffline: boolean) => {
+    const startedAt = recitalStartRef.current ?? nowMs();
+    const result = scoreAlarmRecital(verseText, text, effectiveVerseMode, method);
+    setLastAccuracy(result.score);
+    if (!result.heard) {
+      // Nothing to score (silence, only "um"): not an attempt.
       setStep("tryAgain");
+      return;
     }
+    attemptsRef.current += 1;
+    const passed = result.passed;
+    recitalResultRef.current = {
+      accuracy: result.score ?? 0,
+      durationSeconds: Math.round((nowMs() - startedAt) / 1000),
+      success: passed,
+    };
+    const outcome = alarmAttemptOutcome(effectiveVerseMode, result);
+    if (occurrence && outcome) {
+      const body = alarmRecitalBody({
+        occurrence,
+        verseMode: effectiveVerseMode,
+        outcome,
+        result,
+        attempt: attemptsRef.current,
+        scoredOffline,
+        activitySessionId: newActivitySessionId(),
+        startedAtUtc: new Date(startedAt).toISOString(),
+        completedAtUtc: new Date(nowMs()).toISOString(),
+      });
+      void settle("alarm_recital", body).catch(() => {
+        // The queue keeps it and retries; nothing to show here.
+      });
+    }
+    setStep(passed ? "success" : "tryAgain");
   };
 
   const handleSuccessContinue = () => {
@@ -209,17 +248,21 @@ export default function RecitalFlow({
             reference={verseReference}
             text={verseText}
             verseMode={effectiveVerseMode}
-            onTranscript={handleTranscript}
+            onTranscript={(text) => handleAttempt(text, "speech", false)}
+            onTypeInstead={(scoredOffline) => {
+              typedOfflineRef.current = scoredOffline;
+              setStep("reciteTyped");
+            }}
             onBeforeRecording={onBeforeRecording ?? onAlarmStop}
           />
         );
-      case "analyzing":
+      case "reciteTyped":
         return (
-          <AnalyzingVerse
-            spoken={spokenText}
-            target={verseText}
-            translation={verseVersion}
-            onResult={handleAnalysisResult}
+          <TypedRecital
+            reference={verseReference}
+            text={verseText}
+            verseMode={effectiveVerseMode}
+            onSubmit={(text) => handleAttempt(text, "typed", typedOfflineRef.current)}
           />
         );
       case "tryAgain":
