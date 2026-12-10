@@ -91,6 +91,8 @@ export interface RunSummary {
   due: number;
   delivered: number;
   failed: number;
+  /** Rows Mixpanel refused as invalid: set to MAX_ATTEMPTS, so they are never sent again. */
+  invalid: number;
 }
 
 /** Minutes after `created_at` before attempt number `attempts + 1` may run: 0, 1, 3, 7, 15 ... */
@@ -157,6 +159,7 @@ function chunks<T>(items: T[], size: number): T[][] {
 
 type Delivery =
   | { kind: "delivered" }
+  /** Strict-mode 400: these records failed validation; the rest were imported. */
   | { kind: "partial"; failedInsertIds: Set<string> }
   | { kind: "retry" }
   | { kind: "auth" };
@@ -228,9 +231,16 @@ export function createOutboxSender(config: SenderConfig) {
     if (res.ok) return { kind: "delivered" };
     if (res.status === 401 || res.status === 403) return { kind: "auth" };
     if (res.status === 400) {
-      // Strict mode: valid records are imported, the invalid ones are listed.
-      const body = (await res.json().catch(() => null)) as { failed_records?: { $insert_id?: string }[] } | null;
-      const failed = new Set((body?.failed_records ?? []).map((r) => r.$insert_id).filter((id): id is string => !!id));
+      // Strict mode: valid records are imported, the invalid ones are listed. Mixpanel's docs
+      // spell the key both `$insert_id` and `insert_id`; accept either, or fall back to `index`.
+      type Failed = { $insert_id?: string; insert_id?: string; index?: number };
+      const body = (await res.json().catch(() => null)) as { failed_records?: Failed[] } | null;
+      const failed = new Set<string>();
+      for (const record of body?.failed_records ?? []) {
+        const id = record.$insert_id ?? record.insert_id ??
+          (typeof record.index === "number" ? events[record.index]?.properties.$insert_id : undefined);
+        if (typeof id === "string") failed.add(id);
+      }
       if (failed.size > 0) return { kind: "partial", failedInsertIds: failed };
     }
     return { kind: "retry" };
@@ -240,7 +250,7 @@ export function createOutboxSender(config: SenderConfig) {
     const rows = await readUndelivered();
     const nowMs = now();
     const due = rows.filter((row) => isDue(row, nowMs));
-    const summary: RunSummary = { status: "ok", fetched: rows.length, due: due.length, delivered: 0, failed: 0 };
+    const summary: RunSummary = { status: "ok", fetched: rows.length, due: due.length, delivered: 0, failed: 0, invalid: 0 };
     if (due.length === 0) return summary;
 
     const sendable: OutboxRow[] = [];
@@ -258,6 +268,8 @@ export function createOutboxSender(config: SenderConfig) {
 
     let delivered: OutboxRow[] = [];
     let failed: OutboxRow[] = [...unsendable];
+    /** Rejected by Mixpanel's validation: never retried (Mixpanel's advice), kept for inspection. */
+    let invalid: OutboxRow[] = [];
     if (events.length > 0) {
       const result = await deliver(events);
       if (result.kind === "auth") {
@@ -269,7 +281,7 @@ export function createOutboxSender(config: SenderConfig) {
         delivered = sendable;
       } else if (result.kind === "partial") {
         delivered = sendable.filter((row) => !result.failedInsertIds.has(row.event_id));
-        failed = failed.concat(sendable.filter((row) => result.failedInsertIds.has(row.event_id)));
+        invalid = sendable.filter((row) => result.failedInsertIds.has(row.event_id));
       } else {
         failed = failed.concat(sendable);
         summary.status = "mixpanel_unavailable";
@@ -280,7 +292,8 @@ export function createOutboxSender(config: SenderConfig) {
       await patch(delivered.map((row) => row.event_id), { delivered_at: new Date(nowMs).toISOString() });
     }
     if (failed.length > 0) await markFailed(failed);
-    return { ...summary, delivered: delivered.length, failed: failed.length };
+    if (invalid.length > 0) await patch(invalid.map((row) => row.event_id), { attempts: MAX_ATTEMPTS });
+    return { ...summary, delivered: delivered.length, failed: failed.length, invalid: invalid.length };
   }
 
   return async function handle(req: Request): Promise<Response> {

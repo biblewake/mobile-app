@@ -114,7 +114,7 @@ test("marks delivered rows and reports counts only", async () => {
   const rows = [row(), row({ event_id: "f94b7c7d-f923-57d3-b5ef-dcd143781ec6" })];
   const { handler, calls } = fixture({ rows });
   const body = await (await handler(post())).json();
-  assert.deepEqual(body, { status: "ok", fetched: 2, due: 2, delivered: 2, failed: 0 });
+  assert.deepEqual(body, { status: "ok", fetched: 2, due: 2, delivered: 2, failed: 0, invalid: 0 });
   assert.equal(calls.patch.length, 1);
   assert.deepEqual(idsOf(calls.patch[0]), rows.map((r) => r.event_id));
   assert.equal(calls.patch[0].body.delivered_at, new Date(NOW).toISOString());
@@ -151,7 +151,7 @@ test("a network error is retried the same way", async () => {
   assert.deepEqual(calls.patch[0].body, { attempts: 1 });
 });
 
-test("strict-mode 400: valid records delivered, the listed ones retried", async () => {
+test("strict-mode 400: valid records delivered, the listed ones given up (never retried)", async () => {
   const bad = "f94b7c7d-f923-57d3-b5ef-dcd143781ec6";
   const rows = [row(), row({ event_id: bad })];
   const { handler, calls } = fixture({
@@ -161,11 +161,33 @@ test("strict-mode 400: valid records delivered, the listed ones retried", async 
   });
   const body = await (await handler(post())).json();
   assert.equal(body.delivered, 1);
-  assert.equal(body.failed, 1);
+  assert.equal(body.invalid, 1);
+  assert.equal(body.failed, 0);
   const delivered = calls.patch.find((p) => "delivered_at" in p.body);
-  const failed = calls.patch.find((p) => "attempts" in p.body);
+  const invalid = calls.patch.find((p) => "attempts" in p.body);
   assert.deepEqual(idsOf(delivered), [rows[0].event_id]);
-  assert.deepEqual(idsOf(failed), [bad]);
+  assert.deepEqual(idsOf(invalid), [bad]);
+  assert.deepEqual(invalid.body, { attempts: MAX_ATTEMPTS });
+});
+
+test("strict-mode 400 records are matched by insert_id or by index too", async () => {
+  const bad = "f94b7c7d-f923-57d3-b5ef-dcd143781ec6";
+  for (const record of [{ insert_id: bad }, { index: 1 }]) {
+    const { handler, calls } = fixture({
+      rows: [row(), row({ event_id: bad })],
+      mixpanel: () => Response.json({ code: 400, failed_records: [record] }, { status: 400 }),
+    });
+    const body = await (await handler(post())).json();
+    assert.equal(body.invalid, 1, JSON.stringify(record));
+    assert.deepEqual(idsOf(calls.patch.find((p) => "attempts" in p.body)), [bad]);
+  }
+});
+
+test("a 400 that lists no records is retried as a whole", async () => {
+  const { handler, calls } = fixture({ mixpanel: () => new Response("bad", { status: 400 }) });
+  const body = await (await handler(post())).json();
+  assert.equal(body.failed, 1);
+  assert.deepEqual(calls.patch[0].body, { attempts: 1 });
 });
 
 test("a rejected Mixpanel secret changes no row", async () => {
@@ -181,7 +203,7 @@ test("rows waiting out their backoff are skipped", async () => {
   const waiting = row({ attempts: 3, created_at: new Date(NOW - 5 * 60_000).toISOString() });
   const { handler, calls } = fixture({ rows: [waiting] });
   const body = await (await handler(post())).json();
-  assert.deepEqual(body, { status: "ok", fetched: 1, due: 0, delivered: 0, failed: 0 });
+  assert.deepEqual(body, { status: "ok", fetched: 1, due: 0, delivered: 0, failed: 0, invalid: 0 });
   assert.equal(calls.mixpanel.length, 0);
 });
 
