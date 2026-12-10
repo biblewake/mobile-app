@@ -28,6 +28,8 @@ import { Animated, Easing, Image, Platform, Pressable, StatusBar, StyleSheet, Te
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import type { ErrorFallbackProps } from "@/components/ErrorFallback";
 import RecitalFlow from "@/components/recital/RecitalFlow";
 import WakeUpCheckFlow from "@/components/recital/WakeUpCheckFlow";
 import { useReducedMotionSetting } from "@/components/ui";
@@ -40,13 +42,18 @@ import { alarmVerseEditionLabel } from "@/features/learn/alarmVerses";
 import { COMPANION_STILLS } from "@/features/companion/assets";
 import { markAlarmStopped, useAlarmLayerScreen } from "@/features/shell/alarmSession";
 import {
+  adoptOccurrenceId,
   cleanRingParams,
   isTestRing,
   primaryAction,
+  recitalVerse,
   ringAlarmId,
   ringParamsForRecital,
+  secondRingOffered,
   snoozeOffered,
   STOP_HOLD_MS,
+  type RecitalVerse,
+  type RingRouteParams,
 } from "@/lib/alarm/ringingScreen";
 import { completeAlarmDismissal } from "@/lib/alarmDismissal";
 import { occurrenceFromRing, type AlarmOccurrence } from "@/lib/alarmRecital";
@@ -86,17 +93,57 @@ function cachedReference(ringing: RingingState | null, bookName: (book: string) 
   return `${book} ${r.chapter}:${r.verse}${end}`;
 }
 
-export default function AlarmRingingScreen() {
+/**
+ * If anything on this screen throws, the app's root error screen must not replace it with only a
+ * Restart button (QA-11b): this fallback keeps a Stop that needs nothing but the native module.
+ */
+function RingingCrashFallback({ resetError }: ErrorFallbackProps) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const stopAndGoHome = async () => {
+    await nativeAlarm.stop({ reason: "slide" });
+    router.replace("/(tabs)");
+  };
+  return (
+    <View style={[styles.fill, styles.crash]} testID="alarm-ringing-crash">
+      <Text style={styles.label} accessibilityRole="header">{t("alarm.ringing.title")}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("alarm.ringing.stop")}
+        onPress={() => void stopAndGoHome()}
+        style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+        testID="alarm-ringing-crash-stop"
+      >
+        <Text style={styles.primaryText}>{t("alarm.ringing.stop")}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={resetError} style={({ pressed }) => [styles.snooze, pressed && styles.pressed]}>
+        <Text style={styles.snoozeText}>{t("actions.tryAgain")}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export default function AlarmRingingRoute() {
+  const raw = useLocalSearchParams();
+  const [params] = useState(() => cleanRingParams(raw));
+  // The alarm layer (navigation contract §3.4): while this route is up, no gate redirects or covers
+  // it. It lives here, OUTSIDE the error boundary, so a crash that swaps the screen for its
+  // fallback doesn't end the alarm session while the alarm still rings (QA-11b).
+  useAlarmLayerScreen(params as Record<string, string | undefined>);
+  return (
+    <ErrorBoundary FallbackComponent={RingingCrashFallback}>
+      <AlarmRingingScreen params={params} />
+    </ErrorBoundary>
+  );
+}
+
+function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotionSetting();
-  const raw = useLocalSearchParams();
-  const [params] = useState(() => cleanRingParams(raw));
-  // The alarm layer (navigation contract §3.4): while this screen is up, no gate redirects or covers it.
-  useAlarmLayerScreen(params as Record<string, string | undefined>);
 
-  const { alarms, markOneTimeAlarmConsumed } = useAlarms();
+  const { alarms, isLoaded: alarmsLoaded, markOneTimeAlarmConsumed } = useAlarms();
   const { user } = useAuth();
   const now = useClock();
 
@@ -126,11 +173,23 @@ export default function AlarmRingingScreen() {
   const retiredFollowUp = isRetiredAlarmEvent(params);
   const alarmType: "verse" | "normal" = alarm?.alarmType ?? "verse";
   const checks = checksForAlarm(alarm ?? {});
+  // The verse for the recital: the alarm record, else the native offline cache (§4.8, QA-11d), but
+  // the cache only once the alarms have finished loading: until then, Stop only.
+  const cachedRef = cachedReference(ring, (book) => t(`bible.books.${book}` as "bible.books.JHN"));
+  const verse = recitalVerse(alarm ?? null, ring, cachedRef, alarmsLoaded);
   const fromAlarmKit = params.fromAlarmKit === "true";
   const [openedAt] = useState(() => new Date());
   const progressKey = checkProgressKey(user?.id ?? "guest", params.alarmId ?? ring?.alarmId ?? "", openedAt, isTest);
 
   const [phase, setPhase] = useState<"ringing" | "checks" | "recital">("ringing");
+  /** The verse fixed when the checks or recital begin, so a record that loads later can't swap it mid-recital. */
+  const [startedVerse, setStartedVerse] = useState<RecitalVerse | null>(null);
+  const recital = startedVerse ?? verse;
+  // The ring this screen is about: another one during the checks or recital gets its own Stop (QA-11a).
+  const [currentOccurrenceId, setCurrentOccurrenceId] = useState<string | null>(params.occurrenceId ?? null);
+  useEffect(() => {
+    setCurrentOccurrenceId((current) => adoptOccurrenceId(current, phase, ring));
+  }, [phase, ring]);
   const [goodMorning, setGoodMorning] = useState(false);
   const [occurrence, setOccurrence] = useState<AlarmOccurrence | null>(null);
 
@@ -166,11 +225,12 @@ export default function AlarmRingingScreen() {
   // The system's own Stop already silenced it (AlarmKit launch): go on to the checks or recital.
   const launchStarted = useRef(false);
   useEffect(() => {
-    if (retiredFollowUp || !fromAlarmKit || !alarm || launchStarted.current) return;
+    if (retiredFollowUp || !fromAlarmKit || !verse || launchStarted.current) return;
     launchStarted.current = true;
+    setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
     setPhase(checks.length ? "checks" : "recital");
-  }, [alarm, fromAlarmKit, checks.length, retiredFollowUp, params, ring, listed]);
+  }, [verse, fromAlarmKit, checks.length, retiredFollowUp, params, ring, listed]);
 
   // ── Sound ──────────────────────────────────────────────────────────────────
   // The native alarm owns the sound (AlarmService, AlarmKit). The JS player plays only for a
@@ -258,7 +318,7 @@ export default function AlarmRingingScreen() {
   const beginChallenge = useRef<() => Promise<void>>(async () => {});
   beginChallenge.current = async () => {
     // Decision in lib/alarmStopPath.ts, covered by the stop-path tests.
-    const plan = planSlideToStop({ alarmLoaded: !!alarm, checksCount: checks.length });
+    const plan = planSlideToStop({ alarmLoaded: !!verse, checksCount: checks.length });
     if (!plan.proceed) return;
     if (plan.nextPhase === "home") {
       await stopAndLeave();
@@ -269,6 +329,7 @@ export default function AlarmRingingScreen() {
     if (plan.stopRingingNow) await stopAlarm();
     if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) return;
     // The ring's occurrence and snooze count, captured before native forgets the ring.
+    setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
     setPhase(plan.nextPhase);
   };
@@ -311,8 +372,29 @@ export default function AlarmRingingScreen() {
   // ── Phases after the ring ────────────────────────────────────────────────────
   if (retiredFollowUp) return <View style={styles.fill} />;
 
+  /** Another alarm rang during the checks or recital: an in-app Stop for it, over the flow. */
+  const withSecondRingStop = (flow: React.ReactElement) => (
+    <View style={styles.fillPlain}>
+      {flow}
+      {secondRingOffered(phase, ring, currentOccurrenceId) && (
+        <View style={[styles.secondRing, { top: insets.top + 8 }]} testID="alarm-second-ring">
+          <Text style={styles.secondRingText}>{t("alarm.ringing.anotherAlarm")}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("alarm.ringing.stop")}
+            onPress={() => void nativeAlarm.stop({ occurrenceId: ring?.occurrenceId, reason: "slide" })}
+            style={({ pressed }) => [styles.secondRingStop, pressed && styles.pressed]}
+            testID="alarm-second-ring-stop"
+          >
+            <Text style={styles.holdText}>{t("alarm.ringing.stop")}</Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+
   if (phase === "checks" && alarm) {
-    return (
+    return withSecondRingStop(
       <WakeUpCheckFlow
         key={progressKey}
         checks={checks}
@@ -320,17 +402,17 @@ export default function AlarmRingingScreen() {
         progressKey={progressKey}
         onComplete={() => setPhase("recital")}
         onReturnToRinging={handleReturnToRinging}
-      />
+      />,
     );
   }
 
-  if (phase === "recital" && alarm) {
-    return (
+  if (phase === "recital" && recital) {
+    return withSecondRingStop(
       <RecitalFlow
-        alarmId={alarm.id}
-        alarmType={alarmType}
-        verseReference={alarm.verseRef ?? ""}
-        verseText={alarm.verseText ?? ""}
+        alarmId={recital.alarmId}
+        alarmType={recital.source === "cache" ? "verse" : alarmType}
+        verseReference={recital.reference}
+        verseText={recital.text}
         verseVersion={alarmVerseEditionLabel()}
         isTest={isTest}
         completedWakeUpChecks={checks}
@@ -339,13 +421,13 @@ export default function AlarmRingingScreen() {
         onReturnToRinging={handleReturnToRinging}
         onAlarmStop={stopAlarm}
         onBeforeRecording={() => stopAlarm(true)}
-      />
+      />,
     );
   }
 
   // ── The ring ───────────────────────────────────────────────────────────────
-  const reference = cachedReference(ring, (book) => t(`bible.books.${book}` as "bible.books.JHN")) ?? (alarm?.verseRef || null);
-  const action = primaryAction(!!alarm);
+  const reference = cachedRef ?? (alarm?.verseRef || null);
+  const action = primaryAction(!!verse);
   const time = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const minutes = ring?.cached?.spec.snooze.minutes ?? 9;
 
@@ -440,6 +522,29 @@ export default function AlarmRingingScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: C["alarm.night"] },
+  fillPlain: { flex: 1 },
+  crash: { alignItems: "center", justifyContent: "center", gap: 24, paddingHorizontal: 24 },
+  secondRing: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    borderRadius: 20,
+    backgroundColor: C["alarm.surface"],
+  },
+  secondRingText: { flex: 1, color: C["alarm.text"], fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  secondRingStop: {
+    minHeight: 64,
+    minWidth: 96,
+    borderRadius: 32,
+    paddingHorizontal: 16,
+    backgroundColor: C["alarm.control"],
+    alignItems: "center",
+    justifyContent: "center",
+  },
   top: { alignItems: "center", paddingHorizontal: 24, gap: 8 },
   badge: {
     color: C["alarm.text"],
