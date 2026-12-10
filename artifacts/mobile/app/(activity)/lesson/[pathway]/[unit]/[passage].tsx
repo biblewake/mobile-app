@@ -9,15 +9,15 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
 
-import { Button, Card, EmptyState, Pill, ProgressBar, Screen, Text, useTheme } from "@/components/ui";
-import { findBundle, orderedPassages, passageText, RELEASE_EDITION, usePassageRef } from "@/features/learn/content";
+import { Button, EmptyState, ProgressBar, Screen, useTheme } from "@/components/ui";
+import { findBundle, orderedPassages } from "@/features/learn/content";
+import { LessonBody } from "@/features/learn/LessonBody";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 
 export default function LessonScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
-  const refOf = usePassageRef();
   const params = useLocalSearchParams<{ pathway: string; unit: string; passage: string }>();
   const bundle = findBundle(params.pathway ?? "", params.unit ?? "");
   const passage = bundle ? orderedPassages(bundle).find((p) => p.slug === params.passage) : undefined;
@@ -55,30 +55,13 @@ export default function LessonScreen() {
     );
   }
 
-  const ref = refOf(passage.ref);
   return (
     <Screen
       testID="lesson-screen"
       footer={<Button testID="lesson-done" label={t("lesson.placeholder.done")} onPress={close} />}
     >
       {header}
-      <Card>
-        <View style={{ gap: theme.space[3] }}>
-          <Text variant="scripture.lg">{passageText(bundle, passage)}</Text>
-          <Text variant="scripture.ref" color="text.accent">
-            {t("bible.withEdition", { ref, edition: t(`bible.editionShort.${RELEASE_EDITION}` as "bible.editionShort.engwebp") })}
-          </Text>
-        </View>
-      </Card>
-      <Card tone="bg.sunken">
-        <View style={{ gap: theme.space[2] }}>
-          <Pill icon="construct-outline" tone="milestone" label={t("placeholder.badge")} />
-          <Text variant="headline">{t("lesson.placeholder.title")}</Text>
-          <Text variant="body" color="text.secondary">
-            {t("lesson.placeholder.body")}
-          </Text>
-        </View>
-      </Card>
+      <LessonBody bundle={bundle} passage={passage} />
     </Screen>
   );
 }

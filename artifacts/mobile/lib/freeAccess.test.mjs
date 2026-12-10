@@ -109,11 +109,18 @@ test("hung access requests settle with a retryable error", async () => {
 });
 
 test("onboarding has no rendered paywall or RevenueCat hook, and saves free access before opening Home", () => {
-  const source = fs.readFileSync(new URL("../app/onboarding/index.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /useSubscription|<Paywall|case 30:/);
-  assert.match(source, /await startFreeTrial\(\);\s*await completeOnboarding\(\)/);
-  assert.match(source, /completionStatus === "failed"/);
-  assert.match(source, /finishAlarmCreatedRef/);
+  // The v2 onboarding (BW-G2-07): the finish lives in features/onboarding/finish.ts.
+  const dir = new URL("../app/onboarding/", import.meta.url);
+  for (const file of fs.readdirSync(dir)) {
+    assert.doesNotMatch(fs.readFileSync(new URL(file, dir), "utf8"), /useSubscription|<Paywall/, file);
+  }
+  const finish = fs.readFileSync(new URL("../features/onboarding/finish.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(finish, /useSubscription|<Paywall/);
+  assert.match(finish, /await startFreeTrial\(\);[\s\S]*?await completeOnboarding\(\)/);
+  assert.match(finish, /setStatus\("failed"\)/);
+  assert.match(finish, /alarmCreatedRef/);
+  const last = fs.readFileSync(new URL("../app/onboarding/notifications.tsx", import.meta.url), "utf8");
+  assert.match(last, /failed/);
 });
 
 test("hard-paywall redirects cover deep links and prevent dismissal without bypassing entitlements", () => {

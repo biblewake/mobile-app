@@ -107,6 +107,8 @@ export default function Screen() {
     "app/(tabs)/learn/index.tsx",
     "app/(tabs)/me/settings/alarm.tsx",
     "app/onboarding/name-companion.tsx",
+    "app/onboarding/index.tsx",
+    "app/onboarding/notifications.tsx",
     "features/home/NextStepCard.tsx",
     "components/ui/Button.tsx",
   ];
@@ -115,7 +117,6 @@ export default function Screen() {
     "app/(tabs)/alarms/index.tsx",
     "app/(tabs)/me/settings/index.tsx",
     "app/(tabs)/me/progress.tsx",
-    "app/onboarding/index.tsx",
     "app/paywall.tsx",
     "components/AlarmCard.tsx",
   ];
