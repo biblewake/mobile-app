@@ -221,6 +221,51 @@
         "tooLong": "That name is a little long. Try a shorter one.",
         "invalidCharacter": "Use letters, numbers, spaces or emoji."
       }
+    },
+    "defaultName": "Dove",
+    "caption": {
+      "resting": "{{name}} is watching the water",
+      "sleepy": "{{name}} is getting sleepy",
+      "asleep": "{{name}} is fast asleep",
+      "ready": "{{name}} is looking at the horizon",
+      "away": "{{name}} is out over the water",
+      "back": "{{name}} is back with something"
+    },
+    "chip": {
+      "building": "Readiness",
+      "readinessValue": "{{energy}} / {{cap}}",
+      "ready": "Let {{name}} fly",
+      "inFlight": "Out over the water · back around {{time}}",
+      "back": "Back with a discovery",
+      "flownToday": "Next flight tomorrow"
+    },
+    "sheet": {
+      "close": "Close",
+      "readiness": {
+        "title": "Readiness",
+        "body": "Scripture practice fills the bar: an alarm recital, a lesson or a confession adds 20, and a review adds 15. When it's full, {{name}} can fly.",
+        "flownToday": "{{name}} has flown today. Readiness keeps filling for tomorrow's flight."
+      },
+      "inFlight": {
+        "title": "{{name}} is out flying",
+        "body": "{{name}} will be back around {{time}}."
+      }
+    },
+    "a11y": {
+      "dove": "{{name}}, your dove",
+      "tapHint": "Your dove looks around",
+      "doveUnnamed": "Your dove"
+    },
+    "intro": {
+      "title": "First flight",
+      "lead": "{{name}} is ready to stretch those wings.",
+      "fly": "Let {{name}} fly",
+      "away": "{{name}} circles out over the water…",
+      "landing": "Here comes {{name}}!",
+      "keepsakeTitle": "{{name}} brought back a feather",
+      "keepsakeBody": "A small white feather from the sky above the Ark.",
+      "added": "Added to Keepsakes",
+      "done": "Done"
     }
   },
   "onboarding": {
