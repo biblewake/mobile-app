@@ -60,3 +60,9 @@ jobs:
 
       - name: Deploy devotional photo verifier
         run: supabase functions deploy verify-devotional-photo --no-verify-jwt --remote="$PROJECT_REF" --yes
+
+      # The new project only: the legacy project has no analytics outbox. The function checks its
+      # own bearer token (ANALYTICS_SENDER_TOKEN), so the platform JWT check is off.
+      - name: Deploy analytics outbox sender
+        if: ${{ (inputs.target || 'new') == 'new' }}
+        run: supabase functions deploy analytics-outbox-sender --no-verify-jwt --remote="$PROJECT_REF" --yes
