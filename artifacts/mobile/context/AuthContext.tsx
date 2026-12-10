@@ -159,11 +159,9 @@ async function migrateLocalDataToSupabase(userId: string): Promise<void> {
     if (already) return;
 
     // Read existing local data
-    const [alarmsRaw, streakRaw, longestRaw] = await Promise.all([
-      AsyncStorage.getItem("@bible_wake_alarms"),
-      AsyncStorage.getItem("@bible_wake_streak"),
-      AsyncStorage.getItem("@bible_wake_longest_streak"),
-    ]);
+    // Only alarms move to the account. A local streak is never written to the
+    // server: settlement is the only streak writer (streak contract rule 1, QA-03).
+    const alarmsRaw = await AsyncStorage.getItem("@bible_wake_alarms");
 
     // Migrate alarms
     if (alarmsRaw) {
@@ -214,21 +212,6 @@ async function migrateLocalDataToSupabase(userId: string): Promise<void> {
         const { error } = await supabase.from("alarms").insert(rows);
         if (error) throw error;
       }
-    }
-
-    // Migrate streak
-    const currentStreak = streakRaw ? parseInt(streakRaw, 10) : 0;
-    const longestStreak = longestRaw ? parseInt(longestRaw, 10) : 0;
-
-    if (currentStreak > 0 || longestStreak > 0) {
-      await supabase.from("streaks").upsert(
-        {
-          user_id: userId,
-          current_streak: currentStreak,
-          longest_streak: longestStreak,
-        },
-        { onConflict: "user_id" }
-      );
     }
 
     await AsyncStorage.setItem(MIGRATION_DONE_KEY, "1");

@@ -1,10 +1,10 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import LottieView from "lottie-react-native";
 import { Haptics } from "@/lib/haptics";
 import WeekDots from "@/components/WeekDots";
-import { useAlarms } from "@/context/AlarmContext";
+import { fetchWeekActiveDays } from "@/features/progress/serverProgress";
 
 interface StreakCelebrationProps {
   streak: number;
@@ -13,7 +13,18 @@ interface StreakCelebrationProps {
 
 export default function StreakCelebration({ streak, onContinue }: StreakCelebrationProps) {
   const todayIndex = new Date().getDay();
-  const { completedDaysThisWeek } = useAlarms();
+  // This week's Scripture-active days from the server (QA-03), today included
+  // once the recital has settled. Until they arrive, only today is marked.
+  const [completedDaysThisWeek, setCompletedDaysThisWeek] = useState<number[]>([todayIndex]);
+  useEffect(() => {
+    let active = true;
+    void fetchWeekActiveDays().then((days) => {
+      if (active && days) setCompletedDaysThisWeek(days.includes(todayIndex) ? days : [...days, todayIndex]);
+    });
+    return () => {
+      active = false;
+    };
+  }, [todayIndex]);
 
   const lottieRef = useRef<LottieView>(null);
   const lottieFade = useRef(new Animated.Value(0)).current;

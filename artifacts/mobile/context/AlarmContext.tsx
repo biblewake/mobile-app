@@ -1,8 +1,8 @@
 /**
- * AlarmContext — manages alarms and streaks.
+ * AlarmContext — manages alarms. Streaks are the server's (settlement, QA-03).
  *
  * When the user is authenticated (session via AuthContext):
- *   - Alarms are read from / written to Supabase (public.alarms, public.streaks)
+ *   - Alarms are read from / written to Supabase (public.alarms)
  *   - Falls back to AsyncStorage seamlessly on fetch errors
  *
  * When in guest mode (no session):
@@ -19,7 +19,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { AppState, type AppStateStatus, Platform } from "react-native";
+import { Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
@@ -62,10 +62,6 @@ export interface Alarm {
 export type WakeUpCheckType = "typing" | "math" | "devotional";
 
 const STORAGE_KEY = "@bible_wake_alarms";
-const STREAK_KEY = "@bible_wake_streak";
-const LONGEST_STREAK_KEY = "@bible_wake_longest_streak";
-const LAST_WAKE_DATE_KEY = "@bible_wake_last_wake_date";
-const COMPLETED_DATES_KEY = "@bible_wake_completed_dates";
 /** Written for both guest and authenticated users so the background task can read it. */
 export const ALARM_CACHE_KEY = "@bible_wake_alarms_cache";
 
@@ -92,9 +88,6 @@ interface AlarmContextType {
   toggleAlarm: (id: string) => Promise<AddAlarmResult>;
   markOneTimeAlarmConsumed: (id: string) => void;
   getNextAlarm: () => Alarm | null;
-  streak: number;
-  longestStreak: number;
-  incrementStreak: (recitalSuccess?: boolean, onUpdated?: (newStreak: number) => void) => void;
   /** Whether alarms are loaded from their source (Supabase or AsyncStorage) */
   isLoaded: boolean;
   /**
@@ -116,11 +109,6 @@ interface AlarmContextType {
   /** Dismiss the configure-error banner. */
   clearAlarmKitConfigureError: () => void;
   /**
-   * Day-of-week indices (0=Sun … 6=Sat) where the user completed at least one
-   * successful verse recital during the current Sun–Sat week.
-   */
-  completedDaysThisWeek: number[];
-  /**
    * True when the authenticated alarms fetch from Supabase failed (network
    * error or non-empty error response) — as opposed to a legitimate "no
    * alarms yet" empty result. Distinguishing these matters: silently falling
@@ -129,7 +117,7 @@ interface AlarmContextType {
    * user. Surface a retry banner instead.
    */
   alarmsFetchError: boolean;
-  /** Retry the authenticated alarms/streak fetch after alarmsFetchError. */
+  /** Retry the authenticated alarms fetch after alarmsFetchError. */
   retryLoadAlarms: () => void;
 }
 
@@ -141,15 +129,11 @@ const AlarmContext = createContext<AlarmContextType>({
   toggleAlarm: () => Promise.resolve({ success: true }),
   markOneTimeAlarmConsumed: () => {},
   getNextAlarm: () => null,
-  streak: 1,
-  longestStreak: 1,
-  incrementStreak: (_recitalSuccess?: boolean, _onUpdated?: (newStreak: number) => void) => {},
   isLoaded: false,
   alarmKitDenied: false,
   clearAlarmKitDenied: () => {},
   alarmKitConfigureError: false,
   clearAlarmKitConfigureError: () => {},
-  completedDaysThisWeek: [],
   alarmsFetchError: false,
   retryLoadAlarms: () => {},
 });
@@ -251,29 +235,8 @@ function cancelForPlatform(alarmId: string): Promise<void> {
 // ── Week helpers ───────────────────────────────────────────────────────────────
 
 /** Returns ISO strings for the start (Sunday 00:00) and end (next Sunday 00:00) of the current week. */
-function getWeekRange(): { start: string; end: string } {
-  const now = new Date();
-  const weekStart = new Date(now);
-  weekStart.setDate(now.getDate() - now.getDay());
-  weekStart.setHours(0, 0, 0, 0);
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 7);
-  return { start: weekStart.toISOString(), end: weekEnd.toISOString() };
-}
 
 /** Returns the "YYYY-MM-DD" strings for [weekStart, weekEnd) — used to filter guest AsyncStorage dates. */
-function getWeekDateStrings(): string[] {
-  const now = new Date();
-  const weekStart = new Date(now);
-  weekStart.setDate(now.getDate() - now.getDay());
-  const dates: string[] = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(weekStart);
-    d.setDate(weekStart.getDate() + i);
-    dates.push(d.toISOString().split("T")[0]);
-  }
-  return dates;
-}
 
 export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // Auth state is resolved once, canonically, in AuthContext (which drives
@@ -287,22 +250,11 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [streak, setStreak] = useState(0);
-  const [longestStreak, setLongestStreak] = useState(0);
-  const [lastWakeDate, setLastWakeDate] = useState<string | null>(null);
   const [alarmKitDenied, setAlarmKitDenied] = useState(false);
   const [alarmKitConfigureError, setAlarmKitConfigureError] = useState(false);
-  const [completedDaysThisWeek, setCompletedDaysThisWeek] = useState<number[]>([]);
   const [alarmsFetchError, setAlarmsFetchError] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  // Refs that always hold the latest state values so the AppState handler can
-  // read them without stale closure issues (avoids re-subscribing on every change).
-  const lastWakeDateRef = useRef<string | null>(null);
-  const userIdRef = useRef<string | null>(null);
-
-  useEffect(() => { lastWakeDateRef.current = lastWakeDate; }, [lastWakeDate]);
-  useEffect(() => { userIdRef.current = userId; }, [userId]);
 
   // ── iOS legacy notification migration (runs once on first AlarmKit launch) ────
   useEffect(() => {
@@ -347,49 +299,11 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         })
         .finally(() => setLoaded(true));
 
-      // Load streak from Supabase. PGRST116 ("no rows returned") from
-      // `.single()` is expected for a brand-new account with no streak row
-      // yet — not a real error — so it must not trip the error path.
-      Promise.resolve(
-        supabase
-          .from("streaks")
-          .select("current_streak, longest_streak, last_wake_date")
-          .eq("user_id", userId)
-          .single()
-      )
-        .then(({ data, error }) => {
-          if (error && error.code !== "PGRST116") {
-            console.warn("[BibleWake] Failed to load streak from Supabase:", error);
-            return;
-          }
-          if (data) {
-            setStreak(data.current_streak ?? 0);
-            setLongestStreak(data.longest_streak ?? 0);
-            if (data.last_wake_date) {
-              const lwd = data.last_wake_date as string;
-              setLastWakeDate(lwd);
-              // Keep AsyncStorage in sync so the foreground handler has a
-              // reliable fallback regardless of auth mode.
-              AsyncStorage.setItem(LAST_WAKE_DATE_KEY, lwd).catch(() => {});
-            }
-          }
-        })
-        .catch((err) => {
-          console.warn("[BibleWake] Failed to load streak from Supabase (network):", err);
-        });
     } else {
       // Guest mode — AsyncStorage
-      Promise.all([
-        AsyncStorage.getItem(STORAGE_KEY),
-        AsyncStorage.getItem(STREAK_KEY),
-        AsyncStorage.getItem(LONGEST_STREAK_KEY),
-        AsyncStorage.getItem(LAST_WAKE_DATE_KEY),
-      ])
-        .then(([data, streakVal, longestVal, lastWakeDateVal]) => {
+      AsyncStorage.getItem(STORAGE_KEY)
+        .then((data) => {
           setAlarms(data ? (JSON.parse(data) as Alarm[]).map(normalizeAlarmChecks) : []);
-          if (streakVal !== null) setStreak(parseInt(streakVal, 10));
-          if (longestVal !== null) setLongestStreak(parseInt(longestVal, 10));
-          if (lastWakeDateVal !== null) setLastWakeDate(lastWakeDateVal);
         })
         .catch(() => setAlarms([]))
         .finally(() => setLoaded(true));
@@ -407,103 +321,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     }
   }, [alarms, loaded, userId]);
 
-  // ── Streak decay + completed-days refresh on foreground ──────────────────────
-  //
-  // Runs once after data is loaded, then on every transition to "active" so the
-  // streak and dots stay accurate even if the app has been in the background for
-  // multiple days without being remounted.
-  useEffect(() => {
-    if (!loaded) return;
-
-    // Capture current values in a ref-stable way for the AppState handler.
-    // We re-read them inside the handler via closure so we get the latest values
-    // without needing to re-subscribe on every change.
-    const runChecks = (currentLastWakeDate: string | null, currentUserId: string | null) => {
-      // ── 1. Streak decay ──────────────────────────────────────────────────────
-      const today = new Date().toISOString().split("T")[0];
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayStr = yesterday.toISOString().split("T")[0];
-
-      if (
-        currentLastWakeDate &&
-        currentLastWakeDate !== today &&
-        currentLastWakeDate !== yesterdayStr
-      ) {
-        setStreak(0);
-        AsyncStorage.setItem(STREAK_KEY, "0").catch(() => {});
-
-        if (currentUserId) {
-          Promise.resolve(
-            supabase.from("streaks").upsert(
-              {
-                user_id: currentUserId,
-                current_streak: 0,
-                updated_at: new Date().toISOString(),
-              },
-              { onConflict: "user_id" }
-            )
-          ).catch(() => {});
-        }
-      }
-
-      // ── 2. Completed-days refresh ────────────────────────────────────────────
-      if (currentUserId) {
-        const { start, end } = getWeekRange();
-        Promise.resolve(
-          supabase
-            .from("wake_history")
-            .select("dismissed_at")
-            .eq("user_id", currentUserId)
-            .eq("recital_success", true)
-            .gte("dismissed_at", start)
-            .lt("dismissed_at", end)
-        )
-          .then(({ data }) => {
-            const indices = Array.from(
-              new Set(
-                (data ?? []).map((row) => new Date(row.dismissed_at as string).getDay())
-              )
-            );
-            setCompletedDaysThisWeek(indices);
-          })
-          .catch(() => {});
-      } else {
-        AsyncStorage.getItem(COMPLETED_DATES_KEY)
-          .then((raw) => {
-            const stored: string[] = raw ? JSON.parse(raw) : [];
-            const weekDates = new Set(getWeekDateStrings());
-            const indices = Array.from(
-              new Set(
-                stored
-                  .filter((d) => weekDates.has(d))
-                  .map((d) => new Date(d).getDay())
-              )
-            );
-            setCompletedDaysThisWeek(indices);
-          })
-          .catch(() => setCompletedDaysThisWeek([]));
-      }
-    };
-
-    // Run immediately when data is ready or auth state changes
-    runChecks(lastWakeDate, userId);
-
-    // Re-run every time the app comes to foreground.
-    // Reads from refs so it always gets the latest React state regardless of
-    // when the subscription was created — avoids the AsyncStorage-not-written
-    // problem for authenticated users (whose last_wake_date comes from Supabase).
-    const subscription = AppState.addEventListener(
-      "change",
-      (nextState: AppStateStatus) => {
-        if (nextState === "active") {
-          runChecks(lastWakeDateRef.current, userIdRef.current);
-        }
-      }
-    );
-
-    return () => subscription.remove();
-  }, [loaded, lastWakeDate, userId]);
+  // Streaks and the week row are the server's (settlement is the only writer,
+  // streak contract rule 1; QA-03): this context keeps no streak of its own.
 
   // ── Universal alarm cache (for both auth modes) ───────────────────────────
   // The background fetch task reads from ALARM_CACHE_KEY since authenticated
@@ -514,73 +333,6 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     }
   }, [alarms, loaded]);
 
-  // ── Streak (local + Supabase) ─────────────────────────────────────────────────
-  const incrementStreak = useCallback((recitalSuccess?: boolean, onUpdated?: (newStreak: number) => void) => {
-    // Guard: only verse alarms with a passed recital increment the streak
-    if (recitalSuccess === false) return;
-
-    const today = new Date().toISOString().split("T")[0];
-
-    // Same-day guard: if already incremented today, skip to avoid double-counting
-    if (lastWakeDate === today) return;
-
-    // Update lastWakeDate immediately to prevent races
-    setLastWakeDate(today);
-    AsyncStorage.setItem(LAST_WAKE_DATE_KEY, today).catch(() => {});
-
-    // Mark today as completed in the week dots
-    const todayDayIndex = new Date().getDay();
-    setCompletedDaysThisWeek((prev) => {
-      if (prev.includes(todayDayIndex)) return prev;
-      return [...prev, todayDayIndex];
-    });
-
-    // Guest mode: persist completed date to AsyncStorage (current week only)
-    if (!userId) {
-      AsyncStorage.getItem(COMPLETED_DATES_KEY)
-        .then((raw) => {
-          const stored: string[] = raw ? JSON.parse(raw) : [];
-          if (!stored.includes(today)) {
-            const weekDates = new Set(getWeekDateStrings());
-            const updated = [...stored.filter((d) => weekDates.has(d)), today];
-            AsyncStorage.setItem(COMPLETED_DATES_KEY, JSON.stringify(updated)).catch(() => {});
-          }
-        })
-        .catch(() => {});
-    }
-
-    setStreak((prev) => {
-      const next = prev + 1;
-
-      // Update local storage (guest mode fallback)
-      AsyncStorage.setItem(STREAK_KEY, String(next)).catch(() => {});
-
-      setLongestStreak((longest) => {
-        const newLongest = next > longest ? next : longest;
-        AsyncStorage.setItem(LONGEST_STREAK_KEY, String(newLongest)).catch(() => {});
-
-        // Update Supabase streak if authenticated
-        if (userId) {
-          Promise.resolve(
-            supabase.from("streaks").upsert(
-              {
-                user_id: userId,
-                current_streak: next,
-                longest_streak: newLongest,
-                last_wake_date: today,
-                updated_at: new Date().toISOString(),
-              },
-              { onConflict: "user_id" }
-            )
-          ).catch(() => {});
-        }
-
-        return newLongest;
-      });
-      onUpdated?.(next);
-      return next;
-    });
-  }, [userId, lastWakeDate]);
 
   // ── Unified platform scheduling (inside provider — can access setAlarmKitDenied) ──
   // Used by all user-initiated scheduling paths: addAlarm, updateAlarm, toggleAlarm.
@@ -884,15 +636,11 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         toggleAlarm,
       markOneTimeAlarmConsumed,
         getNextAlarm,
-        streak,
-        longestStreak,
-        incrementStreak,
         isLoaded: loaded,
         alarmKitDenied,
         clearAlarmKitDenied: () => setAlarmKitDenied(false),
         alarmKitConfigureError,
         clearAlarmKitConfigureError: () => setAlarmKitConfigureError(false),
-        completedDaysThisWeek,
         alarmsFetchError,
         retryLoadAlarms,
       }}
