@@ -40,6 +40,7 @@ import {
   validatedFreeAccessEnd,
   withFreeAccessTimeout,
 } from "@/lib/freeAccess";
+import { isBillingActive } from "@/lib/access";
 
 // Required for OAuth on native — allows the browser to close and return to the app
 WebBrowser.maybeCompleteAuthSession();
@@ -325,6 +326,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshFreeTrial = useCallback(async () => {
+    // Everything is free (lib/access.ts, D-011): no free-access check runs.
+    if (!isBillingActive()) {
+      setFreeTrialState((s) => (s.loading || s.error ? { ...s, loading: false, error: false } : s));
+      return;
+    }
     const currentUserId = user?.id ?? null;
     const subjectId = currentUserId ?? (isGuest ? "guest" : null);
     if (subjectId && freeTrialStartingSubjectRef.current === subjectId) return;
@@ -394,6 +400,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user?.id, isGuest, onboardingComplete, completeOnboarding]);
 
   const startFreeTrial = useCallback(async (): Promise<string> => {
+    // Everything is free (lib/access.ts, D-011): nothing to start, and onboarding never
+    // waits on the free-access server call. Returns no end date.
+    if (!isBillingActive()) return "";
     const currentUserId = user?.id ?? null;
     const subjectId = currentUserId ?? (isGuest ? "guest" : null);
     if (!subjectId) {
@@ -554,8 +563,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Resolve review access independently from profile/migration setup so the
   // route gate can make a prompt decision without waiting on unrelated work.
+  // Dormant while everything is free (lib/access.ts, D-011): no review-grant request runs.
   useEffect(() => {
-    if (!userId || user?.is_anonymous === true) {
+    if (!isBillingActive() || !userId || user?.is_anonymous === true) {
       setReviewAccess(false);
       setReviewAccessLoading(false);
       return;

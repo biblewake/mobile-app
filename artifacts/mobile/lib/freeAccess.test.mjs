@@ -8,10 +8,7 @@ import {
   validatedFreeAccessEnd,
   withFreeAccessTimeout,
 } from "./freeAccess.ts";
-import {
-  isFreeTrialActive,
-  resolveAccessDestination,
-} from "./accessGate.ts";
+import { isFreeTrialActive, resolveAppAccess } from "./access.ts";
 import { resolveRootLayer } from "./contracts/navigation.ts";
 import { accessStateFor, planRootGate } from "./rootGate.ts";
 
@@ -44,14 +41,14 @@ test("offline fallback never creates or extends a trial", async () => {
     writeCached: async () => {},
   });
   assert.equal(isFreeTrialActive(result.endsAt, Date.parse(end)), false);
-  assert.equal(resolveAccessDestination({
+  assert.equal(resolveAppAccess({
     onboardingComplete: true, authLoading: false,
     freeTrialLoading: false, freeTrialActive: false,
     hasUser: true, isGuest: false, isAnonymous: false,
     reviewAccessDecisionLoading: false, hasAndroidReviewAccess: false,
     subscriptionLoading: false, isSubscribed: false,
     enforceAccountScopedAccess: true,
-  }), "paywall");
+  }, "premium"), "paywall");
 });
 
 test("an access error with no valid cache remains unknown instead of granting free time", async () => {

@@ -34,6 +34,7 @@ import TroubleshootSheet from "@/components/TroubleshootSheet";
 import BottomSheet from "@/components/BottomSheet";
 import { useAlarmPermission } from "@/hooks/useAlarmPermission";
 import { openAndroidAppSettings } from "@/lib/androidAlarmPermissions";
+import { isBillingActive } from "@/lib/access";
 
 const TRANSLATION_OPTIONS = ["NIV", "ESV", "KJV", "NKJV", "NLT", "CSB", "AMP"];
 const TRANSLATION_STORAGE_KEY = "@bible_wake_preferred_translation";
@@ -467,7 +468,7 @@ export default function SettingsScreen() {
             { backgroundColor: colors.card, shadowColor: colors.foreground },
           ]}
         >
-          {!isSubscribed && !subscriptionLoading && (
+          {isBillingActive() && !isSubscribed && !subscriptionLoading && (
             <SettingsRow
               colors={colors}
               isFirst
@@ -490,7 +491,7 @@ export default function SettingsScreen() {
           )}
           <SettingsRow
             colors={colors}
-            isFirst={isSubscribed || subscriptionLoading}
+            isFirst={!isBillingActive() || isSubscribed || subscriptionLoading}
             icon={
               <Ionicons
                 name="notifications-outline"

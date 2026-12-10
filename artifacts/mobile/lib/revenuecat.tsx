@@ -32,6 +32,7 @@ import {
   synchronizeRevenueCatIdentity,
 } from "@/lib/revenuecatIdentity";
 import { useAuth } from "@/context/AuthContext";
+import { isBillingActive } from "@/lib/access";
 import {
   runOnDemandRemotePaywall,
   selectHardPaywallOffering,
@@ -172,7 +173,9 @@ function useSubscriptionContext() {
   const desiredIdentityKey = desiredUserId ?? "anonymous";
   const [verifiedPaywallIdentityKey, setVerifiedPaywallIdentityKey] =
     useState<string | null>(null);
-  const billingEnabled = shouldCheckSubscription({
+  // Dormant while everything is free (lib/access.ts, D-011): RevenueCat is never
+  // initialized or queried until the access switch turns premium on.
+  const billingEnabled = isBillingActive() && shouldCheckSubscription({
     onboardingComplete,
     authLoading,
     freeTrialLoading,

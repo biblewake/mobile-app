@@ -3,14 +3,18 @@ import assert from "node:assert/strict";
 import {
   canStartOnboardingCompletion,
   isBillingAccessLoading,
-  isFreeTrialActive,
   hasVerifiedPaywallForIdentity,
   isRevenueCatIdentityAccessLoading,
   isSubscriptionAccessLoading,
   onboardingCompletionStatusAfterAttempt,
-  resolveAccessDestination,
   shouldCheckSubscription,
 } from "./accessGate.ts";
+import { isFreeTrialActive, resolveAppAccess } from "./access.ts";
+
+// The routing cases below are the access switch's premium mode (lib/access.ts), dormant while
+// everything is free (D-011). The all-free cases and the cross-mode guarantees are in
+// lib/access.test.mjs.
+const premium = (input) => resolveAppAccess(input, "premium");
 
 const baseGate = {
   onboardingComplete: true,
@@ -82,26 +86,26 @@ test("terminal initialization and CustomerInfo failures fail closed", () => {
     }),
     false,
   );
-  assert.equal(resolveAccessDestination(baseGate), "paywall");
+  assert.equal(premium(baseGate), "paywall");
 });
 
 test("subscribed cold launches and seeded purchase or restore results enter tabs", () => {
   assert.equal(
-    resolveAccessDestination({ ...baseGate, isSubscribed: true }),
+    premium({ ...baseGate, isSubscribed: true }),
     "tabs",
   );
 });
 
 test("unresolved subscriptions never expose the paywall", () => {
   assert.equal(
-    resolveAccessDestination({ ...baseGate, subscriptionLoading: true }),
+    premium({ ...baseGate, subscriptionLoading: true }),
     "loading",
   );
 });
 
 test("session restoration never exposes the paywall", () => {
   assert.equal(
-    resolveAccessDestination({
+    premium({
       ...baseGate,
       authLoading: true,
       hasUser: false,
@@ -112,7 +116,7 @@ test("session restoration never exposes the paywall", () => {
 
 test("Android incomplete onboarding waits for session restoration before rendering", () => {
   assert.equal(
-    resolveAccessDestination({
+    premium({
       ...baseGate,
       onboardingComplete: false,
       authLoading: true,
@@ -124,7 +128,7 @@ test("Android incomplete onboarding waits for session restoration before renderi
 
 test("iOS keeps the previous incomplete-onboarding routing behavior", () => {
   assert.equal(
-    resolveAccessDestination({
+    premium({
       ...baseGate,
       onboardingComplete: false,
       authLoading: true,
@@ -137,7 +141,7 @@ test("iOS keeps the previous incomplete-onboarding routing behavior", () => {
 
 test("onboarding never waits for a RevenueCat subscription lookup", () => {
   for (const enforceAccountScopedAccess of [true, false]) {
-    assert.equal(resolveAccessDestination({
+    assert.equal(premium({
       ...baseGate,
       enforceAccountScopedAccess,
       onboardingComplete: false,
@@ -178,7 +182,7 @@ test("a failed RevenueCat identity switch is terminal so access can fail closed"
 
 test("anonymous accounts also receive a hard paywall after free access ends", () => {
   assert.equal(
-    resolveAccessDestination({ ...baseGate, isAnonymous: true }),
+    premium({ ...baseGate, isAnonymous: true }),
     "paywall",
   );
 });
@@ -186,7 +190,7 @@ test("anonymous accounts also receive a hard paywall after free access ends", ()
 test("free access opens Home on either platform without RevenueCat readiness", () => {
   for (const enforceAccountScopedAccess of [true, false]) {
     for (const isAnonymous of [true, false]) {
-      assert.equal(resolveAccessDestination({
+      assert.equal(premium({
         ...baseGate,
         enforceAccountScopedAccess,
         isAnonymous,
@@ -198,7 +202,7 @@ test("free access opens Home on either platform without RevenueCat readiness", (
 });
 
 test("unknown trial status blocks content instead of granting unlimited access", () => {
-  assert.equal(resolveAccessDestination({
+  assert.equal(premium({
     ...baseGate,
     freeTrialLoading: true,
   }), "loading");
@@ -283,14 +287,14 @@ test("Android identity failures settle to a retryable paywall, while iOS keeps i
 
 test("Android review access waits for its decision and then bypasses paywall", () => {
   assert.equal(
-    resolveAccessDestination({
+    premium({
       ...baseGate,
       reviewAccessDecisionLoading: true,
     }),
     "loading",
   );
   assert.equal(
-    resolveAccessDestination({
+    premium({
       ...baseGate,
       hasAndroidReviewAccess: true,
     }),
@@ -305,7 +309,7 @@ test("offerings state cannot affect access routing", () => {
     offeringsLoading: true,
   };
   assert.equal(
-    resolveAccessDestination(inputWithUnrelatedOfferingsState),
+    premium(inputWithUnrelatedOfferingsState),
     "tabs",
   );
 });

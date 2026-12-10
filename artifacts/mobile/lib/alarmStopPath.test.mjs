@@ -15,7 +15,7 @@ import { resolveRootLayer } from "./contracts/navigation.ts";
 import { accessStateFor, planRootGate } from "./rootGate.ts";
 import { planSlideToStop } from "./alarmStopPath.ts";
 
-// The legacy access decisions (resolveAccessDestination) and routes.
+// The access decisions (lib/access.ts resolveAppAccess, either mode) and routes.
 const DESTINATIONS = ["loading", "onboarding", "paywall", "tabs"];
 const ROUTES = ["(tabs)", "onboarding", "paywall", "alarm-ringing", undefined];
 

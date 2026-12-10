@@ -36,7 +36,7 @@ import {
 import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFollowUps } from "@/lib/alarmKitScheduler";
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { useAnalytics } from "@/features/analytics";
-import { isFreeTrialActive, resolveAccessDestination } from "@/lib/accessGate";
+import { isFreeTrialActive, resolveAppAccess } from "@/lib/access";
 import { resolveRootLayer } from "@/lib/contracts/navigation";
 import { accessStateFor, isAlarmRoute, planRootGate } from "@/lib/rootGate";
 import {
@@ -159,7 +159,9 @@ function RootLayoutNav() {
     Platform.OS === "android" && !isAnonymous && reviewAccess;
   const reviewAccessDecisionLoading =
     Platform.OS === "android" && !!user && !isAnonymous && reviewAccessLoading;
-  const accessDestination = resolveAccessDestination({
+  // The access switch (lib/access.ts, D-011): everything is free, so this is
+  // onboarding then the app, with no trial, review or subscription check.
+  const accessDestination = resolveAppAccess({
     onboardingComplete,
     authLoading,
     freeTrialLoading: freeTrialLoading || (freeTrialError && !freeTrialEndsAt),
