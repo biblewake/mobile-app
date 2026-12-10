@@ -93,12 +93,26 @@ export function UnitPath({ bundle }: { bundle: ContentBundle }) {
         </View>
       ),
       action: (
-        <Button
-          testID="learn-start-lesson"
-          icon="play"
-          label={node.state === "done" ? t("learn.path.practiceAgain") : t("learn.path.startLesson")}
-          onPress={() => startLesson(passage)}
-        />
+        <View style={{ gap: theme.space[2] }}>
+          <Button
+            testID="learn-start-lesson"
+            icon="play"
+            label={node.state === "done" ? t("learn.path.practiceAgain") : t("learn.path.startLesson")}
+            onPress={() => startLesson(passage)}
+          />
+          {node.state === "done" ? (
+            <Button
+              testID="learn-confess"
+              icon="heart-outline"
+              variant="secondary"
+              label={t("learn.path.confess")}
+              onPress={() => {
+                setSelected(null);
+                router.push(hrefForScreen("activity.confession", { confession: passage.slug }) as Href);
+              }}
+            />
+          ) : null}
+        </View>
       ),
     };
   })();
