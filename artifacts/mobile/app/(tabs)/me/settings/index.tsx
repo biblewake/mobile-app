@@ -20,6 +20,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Haptics } from "@/lib/haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
+import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
 import Constants from "expo-constants";
 import type RevenueCatUIType from "react-native-purchases-ui";
 
@@ -679,6 +680,9 @@ export default function SettingsScreen() {
         >
           <Text style={[styles.logoutBtnText, { color: colors.foreground }]}>Log Out</Text>
         </Pressable>
+
+        {/* Development builds only: links to /dev/ui-kit, /dev/rive and /dev/companion. */}
+        <DeveloperLinks />
 
       </ScrollView>
 
