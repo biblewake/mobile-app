@@ -39,4 +39,10 @@ The full rows are in `ALARM_DEVICE_CHECKLIST.md`; the row numbers are in bracket
 | 12 | `/dev/rive`: the dove plays, breathing at idle. Each activity chip changes its pose, each trigger plays its reaction, and Reduce Motion gives still poses. It stays smooth for a few minutes, with no heat or battery surprise. | |
 | 13 | `/dev/companion`: take-off leaves to the upper right without being cut off. "Meet your dove" finishes within 4 seconds. | |
 
+## Home
+
+| # | Check | Result |
+|---|---|---|
+| 14 | Signed in, finish a lesson, then go back to Home. "Today's Scripture" shows Memorize filled. Pillars you didn't choose aren't shown. Signed out, there's no goals row and no streak pill. | |
+
 If a line fails, iPhone logs can be read later through Xcode.
