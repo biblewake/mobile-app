@@ -3,10 +3,12 @@
  * dove, its caption and the flight chip (A4's `CompanionScene`), then one
  * Next Step card chosen by the Home priority, then the next-alarm card.
  *
- * Not yet here, and why (never a made-up number):
- * - today's Scripture goals (Wake / Memorize / Confess rings): no per-pillar
- *   "done today" data exists until lessons and confessions settle (G2-08);
- * - the streak pill: waits for the Home state read to be exported to Home.
+ * The streak pill shows the server's streak once Home state has loaded
+ * (never a made-up number before that).
+ *
+ * Not yet here: today's Scripture goals (Wake / Memorize / Confess rings).
+ * No per-pillar "done today" data exists until lessons and confessions
+ * settle (G2-08).
  */
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
@@ -14,13 +16,15 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { View, useWindowDimensions } from "react-native";
 
-import { Button, Card, Screen, Text, useTheme } from "@/components/ui";
+import { Button, Card, Pill, Screen, Text, useTheme } from "@/components/ui";
 import { useAlarms } from "@/context/AlarmContext";
 import { CompanionScene, useCompanionName } from "@/features/companion";
 import { NextStepCard } from "@/features/home/NextStepCard";
 import { formatAlarmTime } from "@/features/home/nextAlarm";
 import { useChosenPillars } from "@/features/home/pillars";
+import { useServerHome } from "@/features/home/useServerHome";
 import { hrefForScreen } from "@/features/shell/deepLinks";
+import { scriptureDoneToday } from "@/lib/home/nextStep";
 import { homeSceneHeight } from "@/lib/home/sceneHeight";
 
 export default function HomeScreen() {
@@ -29,6 +33,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const { height } = useWindowDimensions();
   const companionName = useCompanionName();
+  const home = useServerHome();
   const name = companionName ?? t("companion.defaultName");
   const { getNextAlarm } = useAlarms();
   const nextAlarm = getNextAlarm();
@@ -38,10 +43,24 @@ export default function HomeScreen() {
   const open = (screen: "tabs.alarms" | "alarms.new") => router.push(hrefForScreen(screen, {}) as Href);
 
   return (
-    <Screen inTabs testID="home-screen">
+    <Screen
+      inTabs
+      testID="home-screen"
+      headerRight={
+        home ? (
+          <Pill
+            testID="home-streak"
+            tone="streak"
+            icon="flame"
+            label={String(home.streak.current)}
+            accessibilityLabel={t("home.streak.a11y", { count: home.streak.current })}
+          />
+        ) : undefined
+      }
+    >
       <CompanionScene testID="home-scene" height={homeSceneHeight(height)} name={companionName} />
 
-      <NextStepCard name={name} scriptureDoneToday={null} />
+      <NextStepCard name={name} scriptureDoneToday={scriptureDoneToday(home?.streak)} />
 
       {nextAlarm ? (
         <Card testID="home-next-alarm" onPress={() => open("tabs.alarms")} accessibilityLabel={t("home.nextAlarm.open")}>

@@ -100,6 +100,10 @@
         "body": "Practise another passage on your path, if you like.",
         "action": "Open Learn"
       }
+    },
+    "streak": {
+      "a11y_one": "Streak: {{count}} day",
+      "a11y_other": "Streak: {{count}} days"
     }
   },
   "alarmPermission": {
