@@ -17,6 +17,8 @@ import {
 interface MathChallengeProps {
   difficulty: number;
   onSuccess: () => void;
+  /** A wrong answer: a failed try toward the in-app Stop (D-027). */
+  onFailure?: () => void;
 }
 
 type KeyAction = "digit" | "delete" | "submit";
@@ -45,6 +47,7 @@ const KEYPAD: { label: string; action: KeyAction; value?: string }[][] = [
 export default function MathChallenge({
   difficulty,
   onSuccess,
+  onFailure,
 }: MathChallengeProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -77,6 +80,7 @@ export default function MathChallenge({
     } else {
       setHasError(true);
       setAnswer("");
+      onFailure?.();
     }
   };
 

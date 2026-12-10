@@ -1,8 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useTranslation } from "react-i18next";
 import { useColors } from "@/hooks/useColors";
 import { restoredCheckCount, type WakeUpCheckType } from "@/lib/wakeUpChecks";
+import {
+  checkAttemptsFor,
+  effectiveCheck,
+  failedTooOften,
+  msUntilTimedStop,
+  recordFailure,
+  saveCheckAttempts,
+  switchUnavailableCheck,
+  type CheckAttempts,
+} from "@/lib/wakeUpCheckFallback";
 import MathChallenge from "./MathChallenge";
 import WakeUpPhraseTyping from "./WakeUpPhraseTyping";
 import DevotionalCamera from "./DevotionalCamera";
@@ -13,9 +24,15 @@ interface Props {
   progressKey: string;
   onComplete: () => void;
   onReturnToRinging: () => void;
+  /**
+   * The in-app Stop (D-027): shown after 3 failed tries or 2 minutes in the checks. It silences
+   * the alarm and ends the wake-up; the system Stop works throughout.
+   */
+  onStop: () => void;
 }
 
-export default function WakeUpCheckFlow({ checks, difficulty, progressKey, onComplete, onReturnToRinging }: Props) {
+export default function WakeUpCheckFlow({ checks, difficulty, progressKey, onComplete, onReturnToRinging, onStop }: Props) {
+  const { t } = useTranslation();
   const colors = useColors();
   const [index, setIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +58,27 @@ export default function WakeUpCheckFlow({ checks, difficulty, progressKey, onCom
     return () => { active = false; mounted.current = false; };
   }, [progressKey, signature]);
 
+  // ── D-027: fall back to math, then offer Stop ──────────────────────────────
+  // The record outlives this component (back to the ringing screen and in again keeps it).
+  const [attempts, setAttempts] = useState<CheckAttempts>(() => checkAttemptsFor(progressKey));
+  const update = (change: (current: CheckAttempts) => CheckAttempts) => {
+    setAttempts((current) => {
+      const next = change(current);
+      saveCheckAttempts(progressKey, next);
+      return next;
+    });
+  };
+  // 2 minutes from the run's first start (already past after a return: the timer fires at once).
+  const [timeUp, setTimeUp] = useState(false);
+  const startedAt = attempts.startedAt;
+  useEffect(() => {
+    if (timeUp) return;
+    const timer = setTimeout(() => setTimeUp(true), msUntilTimedStop({ startedAt, failures: 0, switchedToMath: [] }, Date.now()));
+    return () => clearTimeout(timer);
+  }, [timeUp, startedAt]);
+  const stopShown = timeUp || failedTooOften(attempts);
+  const onFailure = () => update(recordFailure);
+
   const advance = async () => {
     if (index === null || pending.current || index >= checks.length) return;
     pending.current = true;
@@ -54,32 +92,73 @@ export default function WakeUpCheckFlow({ checks, difficulty, progressKey, onCom
       setIndex(next);
       if (next === checks.length) completeRef.current();
     } catch {
-      if (mounted.current) setError("Couldn't save your progress. Tap to retry.");
+      if (mounted.current) setError(t("alarm.checks.saveError"));
     } finally {
       pending.current = false;
     }
   };
 
-  if (index === null || index >= checks.length) return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background }}>
-      <ActivityIndicator color={colors.accent} />
+  const stopBar = stopShown && (
+    <View style={{ padding: 16, gap: 8, backgroundColor: colors.card }} testID="wake-up-check-stop-bar">
+      <Text style={{ color: colors.foreground, textAlign: "center", fontSize: 15 }}>{t("alarm.checks.stopOffered")}</Text>
+      <Pressable
+        onPress={onStop}
+        accessibilityRole="button"
+        accessibilityLabel={t("alarm.checks.stop")}
+        testID="wake-up-check-stop"
+        style={({ pressed }) => ({
+          minHeight: 64,
+          borderRadius: 32,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: colors.foreground,
+          opacity: pressed ? 0.85 : 1,
+        })}
+      >
+        <Text style={{ color: colors.background, fontSize: 18, fontWeight: "700" }}>{t("alarm.checks.stop")}</Text>
+      </Pressable>
     </View>
   );
+
+  if (index === null || index >= checks.length) return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+      {stopBar}
+    </View>
+  );
+  const check = effectiveCheck(checks, index, attempts);
+  const switched = check !== checks[index];
   return (
     <View style={{ flex: 1 }}>
-      {checks[index] === "math" ? (
-        <MathChallenge key={index} difficulty={difficulty} onSuccess={() => void advance()} />
-      ) : checks[index] === "typing" ? (
-        <WakeUpPhraseTyping key={index} requireDone onSuccess={() => void advance()} onClose={onReturnToRinging} />
-      ) : (
-        <DevotionalCamera key={index} onVerified={() => void advance()} />
+      {switched && (
+        <Text accessibilityLiveRegion="polite" testID="wake-up-check-switched"
+          style={{ padding: 12, backgroundColor: colors.card, color: colors.foreground, textAlign: "center" }}>
+          {t("alarm.checks.switchedToMath")}
+        </Text>
       )}
+      <View style={{ flex: 1 }}>
+        {check === "math" ? (
+          <MathChallenge key={`${index}:math`} difficulty={difficulty} onSuccess={() => void advance()} onFailure={onFailure} />
+        ) : check === "typing" ? (
+          <WakeUpPhraseTyping key={index} requireDone onSuccess={() => void advance()} onClose={onReturnToRinging} />
+        ) : (
+          <DevotionalCamera
+            key={index}
+            onVerified={() => void advance()}
+            onRejected={onFailure}
+            onUnavailable={() => update((current) => switchUnavailableCheck(current, checks, index))}
+          />
+        )}
+      </View>
       {error && (
         <Pressable onPress={() => void advance()} accessibilityRole="button"
           style={{ padding: 18, backgroundColor: colors.card }}>
           <Text style={{ color: colors.destructive, textAlign: "center" }}>{error}</Text>
         </Pressable>
       )}
+      {stopBar}
     </View>
   );
 }

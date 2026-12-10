@@ -30,7 +30,7 @@ const deferred = () => {
 // Execute the actual component and event handlers with native API doubles.
 // This checks lifecycle wiring, not physical camera/device behavior.
 function harness(overrides = {}) {
-  const hooks = [], effects = [], timers = new Map(), deletes = [], requests = [];
+  const hooks = [], effects = [], timers = new Map(), deletes = [], requests = [], rejected = [], unavailable = [];
   let cursor, tree, alive = true, afterUnmount = 0, continued = 0, captures = 0;
   const camera = { takePictureAsync: () => {
     captures++;
@@ -68,7 +68,7 @@ function harness(overrides = {}) {
       Platform: { OS: "ios" }, StyleSheet: { create: x => x, absoluteFill: {} },
     },
     "expo-status-bar": { StatusBar: "StatusBar" },
-    "expo-camera": { CameraView: "CameraView", useCameraPermissions: () => [{ granted: true }, async () => {}] },
+    "expo-camera": { CameraView: "CameraView", useCameraPermissions: () => [overrides.permission ?? { granted: true }, async () => {}] },
     "@expo/vector-icons": { Ionicons: "Ionicons" },
     "react-native-safe-area-context": { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) },
     "@/hooks/useColors": { useColors: () => ({}) },
@@ -95,7 +95,11 @@ function harness(overrides = {}) {
   }
   function render() {
     cursor = 0;
-    tree = component({ onVerified: () => continued++ });
+    tree = component({
+      onVerified: () => continued++,
+      onRejected: () => rejected.push(true),
+      onUnavailable: reason => unavailable.push(reason),
+    });
     nodes(tree).find(node => node.type === "CameraView")?.props.ref(camera);
     effects.splice(0).forEach(effect => effect());
     return tree;
@@ -104,7 +108,7 @@ function harness(overrides = {}) {
   const view = () => nodes(tree).find(node => node.type === "CameraView");
   render();
   return {
-    render, find, view, requests, deletes,
+    render, find, view, requests, deletes, rejected, unavailable,
     ready() { view().props.onCameraReady(); render(); },
     press(id) { const node = find(id); assert.ok(node, `Missing ${id}`); if (!node.props.disabled) node.props.onPress(); render(); },
     force(id) { find(id).props.onPress(); render(); },
@@ -342,4 +346,43 @@ test("missing, directory, empty, oversized and nonlocal photos never upload", as
   const h = serviceHarness();
   assert.equal((await h.verify("https://external.example/photo.jpg")).diagnostic.stage, "file");
   assert.equal(h.uploads.length, 0);
+});
+
+// ── D-027 (QA-01): the photo check reports what the wake-up check flow needs ─────
+
+test("D-027: a rejected photo is a failed try; an unavailable verification asks for the math fallback", async () => {
+  const h = harness({ verify: () => Promise.resolve({ status: "rejected", message: "Retake" }) });
+  h.ready(); h.press("devotional-capture"); await tick(); h.render();
+  assert.equal(h.rejected.length, 1);
+  assert.deepEqual(h.unavailable, []);
+  h.unmount();
+  for (const verify of [() => Promise.resolve({ status: "unavailable", message: "Retry" }), () => Promise.reject(new Error("offline"))]) {
+    const u = harness({ verify });
+    u.ready(); u.press("devotional-capture"); await tick(); await tick(); u.render();
+    assert.deepEqual(u.unavailable, ["verification-unavailable"]);
+    assert.equal(u.rejected.length, 0);
+    u.unmount();
+  }
+});
+
+test("D-027: a camera that won't start or capture asks for the math fallback", async () => {
+  const timeout = harness();
+  timeout.timeOutCamera();
+  assert.deepEqual(timeout.unavailable, ["camera-failed"]);
+  timeout.unmount();
+  const capture = harness({ capture: () => Promise.reject(new Error("native failure")) });
+  capture.ready(); capture.press("devotional-capture"); await tick(); capture.render();
+  assert.deepEqual(capture.unavailable, ["camera-failed"]);
+  capture.unmount();
+});
+
+test("D-027: a camera denied for good asks for the math fallback; one the system can still ask for doesn't", () => {
+  const denied = harness({ permission: { granted: false, canAskAgain: false } });
+  assert.deepEqual(denied.unavailable, ["camera-denied"]);
+  denied.render();
+  assert.deepEqual(denied.unavailable, ["camera-denied"], "reported once");
+  denied.unmount();
+  const askable = harness({ permission: { granted: false, canAskAgain: true } });
+  assert.deepEqual(askable.unavailable, []);
+  askable.unmount();
 });
