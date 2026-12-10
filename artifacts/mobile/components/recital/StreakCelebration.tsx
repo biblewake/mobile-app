@@ -13,18 +13,19 @@ interface StreakCelebrationProps {
 
 export default function StreakCelebration({ streak, onContinue }: StreakCelebrationProps) {
   const todayIndex = new Date().getDay();
-  // This week's Scripture-active days from the server (QA-03), today included
-  // once the recital has settled. Until they arrive, only today is marked.
-  const [completedDaysThisWeek, setCompletedDaysThisWeek] = useState<number[]>([todayIndex]);
+  // This week's Scripture-active days, from the server only (QA-03). The celebration shows only
+  // after a rewarded settlement, so the server's days already include today when it counted;
+  // nothing is marked on the device's say-so. Until they arrive, no day is marked.
+  const [completedDaysThisWeek, setCompletedDaysThisWeek] = useState<number[]>([]);
   useEffect(() => {
     let active = true;
     void fetchWeekActiveDays().then((days) => {
-      if (active && days) setCompletedDaysThisWeek(days.includes(todayIndex) ? days : [...days, todayIndex]);
+      if (active && days) setCompletedDaysThisWeek(days);
     });
     return () => {
       active = false;
     };
-  }, [todayIndex]);
+  }, []);
 
   const lottieRef = useRef<LottieView>(null);
   const lottieFade = useRef(new Animated.Value(0)).current;

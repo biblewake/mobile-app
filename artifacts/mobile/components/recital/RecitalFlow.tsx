@@ -100,6 +100,18 @@ export default function RecitalFlow({
   const attemptsRef = useRef(0);
   const typedOfflineRef = useRef(false);
   const completionHandledRef = useRef(false);
+  // The wait for the server's streak (STREAK_WAIT_MS): cleared on unmount, and a late answer
+  // after unmount changes nothing.
+  const streakWaitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (streakWaitRef.current) clearTimeout(streakWaitRef.current);
+      streakWaitRef.current = null;
+    };
+  }, []);
 
   // The recital's clock starts when its first screen shows (for the duration and startedAtUtc).
   useEffect(() => {
@@ -161,7 +173,8 @@ export default function RecitalFlow({
     // Settlement is the only streak writer (streak contract rule 1, QA-03). Show
     // the celebration with the streak the server settled for this recital, if it
     // answers quickly; offline or slow, skip it rather than show a guess. A test
-    // ring never counts.
+    // ring never counts, and neither does a settled recital that wasn't rewarded
+    // (capped, an already rewarded occurrence, outside the alarm window).
     const pending = isTest ? null : passedSettleRef.current;
     if (!pending) {
       handleStreakContinue();
@@ -169,9 +182,14 @@ export default function RecitalFlow({
     }
     void Promise.race([
       pending.catch(() => null),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), STREAK_WAIT_MS)),
+      new Promise<null>((resolve) => {
+        streakWaitRef.current = setTimeout(() => resolve(null), STREAK_WAIT_MS);
+      }),
     ]).then((outcome) => {
-      if (outcome && outcome.status === "settled") {
+      if (streakWaitRef.current) clearTimeout(streakWaitRef.current);
+      streakWaitRef.current = null;
+      if (!mountedRef.current) return;
+      if (outcome && outcome.status === "settled" && outcome.response.rewarded) {
         const current = outcome.response.streak.current;
         setSettledStreak(current);
         void promptOnStreakMilestone(current);

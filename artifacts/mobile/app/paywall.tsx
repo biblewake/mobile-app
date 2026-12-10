@@ -64,7 +64,8 @@ export default function PaywallScreen() {
     void (async () => {
       try {
         const ui = loadPaywallUI();
-        if (getAlarmSession().flow !== "none") return;
+        // present.current (presentRemotePaywall) checks for a ringing alarm at the moment of
+        // presentation (QA-02) and returns NOT_PRESENTED.
         const result = await present.current(
           (selectedOffering) =>
             ui.presentPaywall({
@@ -74,6 +75,7 @@ export default function PaywallScreen() {
           offering,
         );
         if (!isCurrent()) return;
+        if (getAlarmSession().flow !== "none") return;
         if (result === "ERROR" || result === "NOT_PRESENTED") {
           setStatus({ message: "Unable to display your subscription options. Check that the RevenueCat paywall is published on the default offering, then try again.", dismissed: false });
         } else if (result === "CANCELLED") {

@@ -25,7 +25,7 @@ export default function ProgressScreen() {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { streak, weekActiveDays, insights, loaded } = useServerProgress();
+  const { streak, weekActiveDays, insights, loaded, status, retry } = useServerProgress();
   const bundle = useCurrentBundle();
   const learn = useLearnProgressView();
   const refOf = usePassageRef();
@@ -44,6 +44,23 @@ export default function ProgressScreen() {
     return (
       <Screen inTabs title={t("nav.me.progress")} testID="progress-screen">
         <ActivityIndicator color={theme.colors["fill.brand"]} accessibilityLabel={t("gate.loading")} />
+      </Screen>
+    );
+  }
+
+  // Signed in, but the server couldn't be read and nothing is cached (offline on first load):
+  // say so and offer a retry. Never the "Learn a passage" empty state, which is for no activity.
+  if (status === "unavailable") {
+    return (
+      <Screen inTabs title={t("nav.me.progress")} testID="progress-screen">
+        <EmptyState
+          testID="progress-unavailable"
+          icon="cloud-offline-outline"
+          title={t("progress.unavailable.title")}
+          body={t("progress.unavailable.body")}
+          actionLabel={t("progress.unavailable.retry")}
+          onAction={retry}
+        />
       </Screen>
     );
   }

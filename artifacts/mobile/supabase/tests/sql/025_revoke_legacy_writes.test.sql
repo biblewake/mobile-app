@@ -53,11 +53,16 @@ insert into _c values ('wake_history.recital_transcript dropped', not exists (
   where table_schema = 'public' and table_name = 'wake_history' and column_name = 'recital_transcript'
 ));
 
--- Account deletion still clears the rows: delete_user() runs as its owner.
+-- Account deletion still clears the rows: the work runs as its owner. Since 010 the definer is
+-- private.delete_user(); public.delete_user() is the invoker wrapper the client calls.
 insert into _c
-select 'delete_user is security definer', p.prosecdef
-from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-where n.nspname = 'public' and p.proname = 'delete_user';
+select 'private.delete_user is security definer', coalesce((
+  select p.prosecdef
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'private' and p.proname = 'delete_user'), false);
+insert into _c values ('public.delete_user wrapper exists', exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname = 'delete_user'));
 
 -- A signed-in client's write is refused (as the authenticated role, no row needed).
 do $$

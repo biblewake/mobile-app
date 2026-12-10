@@ -32,6 +32,7 @@ import {
   synchronizeRevenueCatIdentity,
 } from "@/lib/revenuecatIdentity";
 import { useAuth } from "@/context/AuthContext";
+import { getAlarmSession } from "@/features/shell/alarmSession";
 import { isBillingActive } from "@/lib/access";
 import {
   runOnDemandRemotePaywall,
@@ -713,7 +714,11 @@ function useSubscriptionContext() {
         },
         prepareIdentity,
         getOffering,
-        present,
+        // Never over a ringing alarm (QA-02): checked here, at the moment of presentation, after the
+        // identity sync and getOfferings awaits above, not before them. The native paywall can't be
+        // dismissed from JS, so a ring that starts during those awaits must stop it from opening.
+        present: async (offering) =>
+          getAlarmSession().flow !== "none" ? ("NOT_PRESENTED" as PAYWALL_RESULT) : present(offering),
         verifyIdentity,
         saveCustomerInfo: (info) =>
           seedRevenueCatCustomerInfoCache(

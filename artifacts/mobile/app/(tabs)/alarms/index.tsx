@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Animated,
   Easing,
   FlatList,
@@ -20,6 +19,7 @@ import { useIsNativeTabs } from "@/hooks/useIsNativeTabs";
 import { Alarm, useAlarms } from "@/context/AlarmContext";
 import AlarmCard from "@/components/AlarmCard";
 import AlarmEditSheet from "@/components/AlarmEditSheet";
+import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
 
 // Room for the floating game tab bar (features/shell/TabBar.tsx).
 const TAB_BAR_HEIGHT = 80;
@@ -266,7 +266,7 @@ export default function AlarmsScreen() {
               Haptics.selectionAsync();
               void toggleAlarm(item.id).then((result) => {
                 if (!result.success) {
-                  Alert.alert("Alarm Not Scheduled", result.error ?? "Android could not schedule this alarm.");
+                  alarmSafeAlert("Alarm Not Scheduled", result.error ?? "Android could not schedule this alarm.");
                 }
               });
             }}
