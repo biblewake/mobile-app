@@ -9,8 +9,9 @@ test("every type role resolves to a bundled face once fonts are loaded", () => {
   for (const [role, style] of Object.entries(typeScale)) {
     const resolved = resolveTextStyle(style, { fontsReady: true });
     assert.ok(resolved.fontFamily, `${role} has a face`);
+    // Face keys drop the family's spaces ("Baloo 2" → "Baloo2_800ExtraBold").
     assert.ok(
-      resolved.fontFamily.startsWith(fontFamilies[style.family].family),
+      resolved.fontFamily.startsWith(fontFamilies[style.family].family.replace(/\s/g, "")),
       `${role} uses ${fontFamilies[style.family].family}`,
     );
     // A bundled face carries its own weight; fontWeight would make Android pick a synthetic one.
@@ -38,7 +39,10 @@ test("tabular numbers and tracking carry through", () => {
 
 test("a weight with no face of its own uses the nearest one", () => {
   assert.equal(nearestFace("scripture", 800), FONT_FACES.scripture[700]);
-  assert.equal(nearestFace("ui", 600), "Nunito_600SemiBold");
+  assert.equal(nearestFace("ui", 600), "Inter_600SemiBold");
+  // The display family has only ExtraBold: every weight draws with it.
+  assert.equal(nearestFace("display", 400), "Baloo2_800ExtraBold");
+  assert.equal(nearestFace("display", 800), "Baloo2_800ExtraBold");
 });
 
 test("progress is clamped to 0-1, so nothing shows over 100%", () => {

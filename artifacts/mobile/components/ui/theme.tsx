@@ -8,15 +8,16 @@
  * question 10). The dark theme exists in the tokens, so turning it on later
  * is a change to `RELEASE_COLOR_SCHEME` only.
  */
+import { Baloo2_800ExtraBold } from "@expo-google-fonts/baloo-2/800ExtraBold";
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
+import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
+import { Inter_800ExtraBold } from "@expo-google-fonts/inter/800ExtraBold";
 import { Literata_400Regular } from "@expo-google-fonts/literata/400Regular";
 import { Literata_500Medium } from "@expo-google-fonts/literata/500Medium";
 import { Literata_600SemiBold } from "@expo-google-fonts/literata/600SemiBold";
 import { Literata_700Bold } from "@expo-google-fonts/literata/700Bold";
-import { Nunito_400Regular } from "@expo-google-fonts/nunito/400Regular";
-import { Nunito_500Medium } from "@expo-google-fonts/nunito/500Medium";
-import { Nunito_600SemiBold } from "@expo-google-fonts/nunito/600SemiBold";
-import { Nunito_700Bold } from "@expo-google-fonts/nunito/700Bold";
-import { Nunito_800ExtraBold } from "@expo-google-fonts/nunito/800ExtraBold";
 import { useFonts } from "expo-font";
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Platform, type TextStyle } from "react-native";
@@ -44,13 +45,18 @@ import { useReducedMotionSetting } from "./motion";
 /** Release 1 is light only (founder question 10). */
 export const RELEASE_COLOR_SCHEME: ColorSchemeName = "light";
 
-/** The bundled UI and Scripture faces. Keys must match `FONT_FACES` in lib/ui/typography.ts. */
+/**
+ * The bundled UI, display and Scripture faces (tokens 2.0, D-030). Keys must
+ * match `FONT_FACES` in lib/ui/typography.ts. The legacy screens also draw
+ * with Inter, so it serves both.
+ */
 export const APP_FONTS = {
-  Nunito_400Regular,
-  Nunito_500Medium,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+  Baloo2_800ExtraBold,
   Literata_400Regular,
   Literata_500Medium,
   Literata_600SemiBold,

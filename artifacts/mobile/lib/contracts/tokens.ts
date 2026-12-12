@@ -2,7 +2,11 @@
  * Design tokens contract (BW-G1-03).
  *
  * Human-readable contract: docs/contracts/design-tokens.md.
- * Source of the draft values: docs/design/DESIGN_DIRECTION.md §6.
+ * Source of the values (2.0.0): the founder's Figma file *Beyond the Horizon /
+ * Asset Library* (D-028, D-030): Home V2, Memorize V2, Alarms V2 and the
+ * celebration frames. Figma has no variables; values were read from the frames.
+ * Text colours are the Figma colours adjusted, where needed, to the nearest
+ * shade that meets WCAG AA on every listed background (see `themeContrastPairs`).
  *
  * Plain constants and types only: no React, no runtime dependencies. Screens
  * read colours through a theme (`colorThemes[scheme]`), never a hex literal.
@@ -11,7 +15,7 @@
  * answered.
  */
 
-export const DESIGN_TOKENS_VERSION = "1.3.0" as const;
+export const DESIGN_TOKENS_VERSION = "2.0.0" as const;
 export const DESIGN_TOKENS_STATUS: "draft" | "frozen" = "draft";
 
 /** A 6-digit hex colour, upper case, e.g. `#3F7D3A`. */
@@ -33,80 +37,123 @@ export type ColorRole =
   | "bg.success"
   | "bg.retry"
   | "bg.info"
+  | "bg.streak"
   | "text.primary"
   | "text.secondary"
+  | "text.tertiary"
   | "text.onBrand"
   | "text.link"
   | "text.accent"
   | "text.success"
   | "text.retry"
+  | "text.reward"
+  | "text.celebrate"
   | "fill.brand"
   | "fill.brandLip"
+  | "fill.brandBright"
+  | "fill.brandTile"
+  | "fill.success"
+  | "fill.successTrack"
+  | "fill.track"
+  | "fill.toggleOn"
   | "fill.streak"
   | "fill.milestone"
+  | "fill.reward"
+  | "fill.purple"
   | "fill.companion"
   | "border.subtle"
+  | "border.brand"
   | "border.focus";
 
 export type ColorTheme = Readonly<Record<ColorRole, HexColor>>;
 export type ColorSchemeName = "light" | "dark";
 
-/** Light theme: required for Release 1. From DESIGN_DIRECTION.md §6.1. */
+/**
+ * Light theme, Release 1 (D-030). Figma value in the comment where the token
+ * differs (an AA adjustment); otherwise the token is the Figma value.
+ */
 export const lightColors: ColorTheme = {
-  "bg.canvas": "#F7F5EF", // warm cream; provisional (Q2)
+  "bg.canvas": "#FFFCF7", // warm off-white
   "bg.surface": "#FFFFFF",
-  "bg.sunken": "#EFEBE1", // provisional (Q2): pairs with the canvas
-  "bg.success": "#E6EBD8", // olive, soft (v2)
-  "bg.retry": "#F7E3DC", // was feedback.retry.soft
-  "bg.info": "#E3F0F6", // was accent.water.soft
+  "bg.sunken": "#F2F0EA", // quiet wells and empty states (Figma week dot #EDEBE4, lightened for text)
+  "bg.success": "#DDF6E9", // done icon tile, Journey tile, path node done
+  "bg.retry": "#F7E3DC", // answer feedback: try again (Figma draws no feedback sheet)
+  "bg.info": "#DDF3FF", // selected tab pill, current day, hero, current verse card
+  "bg.streak": "#FFF1CD", // streak pill, due-review strip
 
-  "text.primary": "#1F2A33", // sea ink (v2)
-  "text.secondary": "#56636B", // sea grey (v2)
+  "text.primary": "#19384B", // ink
+  "text.secondary": "#5A6A75", // Figma #61727E (4.03:1 on the retry surface)
+  "text.tertiary": "#657983", // inactive tab label; Figma #677C86. White tab bar only
   "text.onBrand": "#FFFFFF",
-  "text.link": "#245A73", // sea (v2); darker than border.focus, which fails as text on bg.success and bg.retry
-  "text.accent": "#A34700", // Bible Wake orange darkened for text (v2); #FF6B00 is never text
-  "text.success": "#41592A", // olive, dark (v2)
-  "text.retry": "#97402B", // darker than the draft #B5523B, which fails on bg.retry
+  "text.link": "#086DA8", // Figma #0871AE (4.26:1 on the retry surface)
+  "text.accent": "#9D5526", // streak and review text; Figma #A85B29 (4.46:1 on the streak pill)
+  "text.success": "#176D48",
+  "text.retry": "#97402B",
+  "text.reward": "#845018", // XP and reward tiles
+  "text.celebrate": "#C56A08", // celebration numerals and display lines: large text only
 
-  "fill.brand": "#4E6B2E", // olive (v2): primary buttons, active tab, "Ready to fly"
-  "fill.brandLip": "#3F5725", // press.lip: olive, pressed edge
-  "fill.streak": "#FF6B00", // Bible Wake orange, the lamp glow; provisional (Q1). A fill only, never text
-  "fill.milestone": "#E3A63B", // dawn gold; provisional (Q7)
+  "fill.brand": "#147DB7", // primary buttons and the next-activity row: behind white text (D-030 #1688C7 is 3.90:1 with white)
+  "fill.brandLip": "#0871AE", // button depth, the 6 px press lip
+  "fill.brandBright": "#1688C7", // D-030 primary: active tab icon, progress, art accents (no text on it)
+  "fill.brandTile": "#2097D1", // icon tile inside a brand surface
+  "fill.success": "#36B878", // progress, segments, done dots
+  "fill.successTrack": "#C6E9D2", // a progress track on a success surface
+  "fill.track": "#E1E9E5", // empty segment and progress track
+  "fill.toggleOn": "#21865B", // switch on
+  "fill.streak": "#E57C06", // flame and streak accents (D-030); never text
+  "fill.milestone": "#FFAB20", // gold (D-030)
+  "fill.reward": "#F8D47F", // XP tile header and border; text.reward on it
+  "fill.purple": "#7556CB", // D-030 accent
   "fill.companion": "#F4F2EE", // dove plumage placeholder; provisional (Q4)
 
-  "border.subtle": "#DDD8CB",
-  "border.focus": "#2F6F8F",
+  "border.subtle": "#DDE6E7",
+  "border.brand": "#96D5F3", // current-verse card
+  "border.focus": "#1688C7",
 };
 
 /**
  * Dark theme. The structure is required now; every value is provisional
- * until founder question 10 (dark mode at launch?) is answered. Values are
- * still contrast-checked so the theme is usable if it ships.
+ * until founder question 10 (dark mode at launch?) is answered, and Figma
+ * draws no dark screens. Values are still contrast-checked so the theme is
+ * usable if it ships.
  */
 export const darkColors: ColorTheme = {
-  "bg.canvas": "#121812",
-  "bg.surface": "#1C241C",
-  "bg.sunken": "#263026",
-  "bg.success": "#1F3A1D",
+  "bg.canvas": "#0F1A21",
+  "bg.surface": "#172530",
+  "bg.sunken": "#1F2F3B",
+  "bg.success": "#143526",
   "bg.retry": "#3D2520",
-  "bg.info": "#1B3240",
+  "bg.info": "#13324A",
+  "bg.streak": "#3A2A12",
 
-  "text.primary": "#F2F0E8",
-  "text.secondary": "#B3BBB0",
-  "text.onBrand": "#0E1F0C",
-  "text.link": "#7FC0DE",
-  "text.accent": "#F0A860",
-  "text.success": "#8CCB83",
+  "text.primary": "#EEF4F7",
+  "text.secondary": "#A9B8C1",
+  "text.tertiary": "#9AAAB3",
+  "text.onBrand": "#06263A",
+  "text.link": "#7CC8F2",
+  "text.accent": "#F2B27A",
+  "text.success": "#7FD3A6",
   "text.retry": "#EE9A84",
+  "text.reward": "#F8D47F",
+  "text.celebrate": "#F5A445",
 
-  "fill.brand": "#8CCB83",
-  "fill.brandLip": "#77AD6F",
-  "fill.streak": "#E8892B",
-  "fill.milestone": "#D9A73A",
+  "fill.brand": "#5CB8E8",
+  "fill.brandLip": "#3A9AD0",
+  "fill.brandBright": "#5CB8E8",
+  "fill.brandTile": "#7CC8F2",
+  "fill.success": "#4CC98A",
+  "fill.successTrack": "#22543A",
+  "fill.track": "#2A3A45",
+  "fill.toggleOn": "#4CC98A",
+  "fill.streak": "#F0922E",
+  "fill.milestone": "#F5B23A",
+  "fill.reward": "#4A3510",
+  "fill.purple": "#9C84E0",
   "fill.companion": "#FFFDF8",
 
-  "border.subtle": "#344034",
-  "border.focus": "#7FC0DE",
+  "border.subtle": "#2E3F4A",
+  "border.brand": "#3A86B4",
+  "border.focus": "#7CC8F2",
 };
 
 export const colorThemes: Readonly<Record<ColorSchemeName, ColorTheme>> = {
@@ -202,6 +249,7 @@ const TEXT_BACKGROUNDS = [
   "bg.success",
   "bg.retry",
   "bg.info",
+  "bg.streak",
 ] as const satisfies readonly ColorRole[];
 
 export const themeContrastPairs: readonly ContrastPair<ColorRole>[] = [
@@ -209,8 +257,17 @@ export const themeContrastPairs: readonly ContrastPair<ColorRole>[] = [
     TEXT_BACKGROUNDS.map((bg) => ({ fg, bg, kind: "text" as const })),
   ),
   { fg: "text.onBrand", bg: "fill.brand", kind: "text" },
+  // The inactive tab label sits on the white tab bar only.
+  { fg: "text.tertiary", bg: "bg.surface", kind: "text" },
+  { fg: "text.reward", bg: "fill.reward", kind: "text" },
+  { fg: "text.reward", bg: "bg.surface", kind: "text" },
+  // Celebration numerals and display lines (Baloo 2 ExtraBold, 30 pt and up): large text.
+  { fg: "text.celebrate", bg: "bg.canvas", kind: "largeText" },
+  { fg: "text.celebrate", bg: "bg.streak", kind: "largeText" },
   { fg: "fill.brand", bg: "bg.canvas", kind: "ui" },
   { fg: "fill.brand", bg: "bg.surface", kind: "ui" },
+  { fg: "fill.brandBright", bg: "bg.surface", kind: "ui" },
+  { fg: "fill.toggleOn", bg: "bg.surface", kind: "ui" },
   { fg: "border.focus", bg: "bg.canvas", kind: "ui" },
   { fg: "border.focus", bg: "bg.surface", kind: "ui" },
 ];
@@ -229,16 +286,19 @@ export const alarmContrastPairs: readonly ContrastPair<AlarmColorRole>[] = [
 
 // ── Type ────────────────────────────────────────────────────────────────────
 
-export type FontFamilyRole = "ui" | "scripture";
+export type FontFamilyRole = "ui" | "display" | "scripture";
 
 /**
- * Font families. Names are provisional (Q3). Scripts a font does not cover
- * fall back to the system font (D-009); the fallback is not a design choice.
+ * Font families (D-030): Inter for the UI, Baloo 2 ExtraBold for celebration
+ * display numerals and lines, Literata for Scripture text. Scripts a font does
+ * not cover fall back to the system font (D-009); the fallback is not a design
+ * choice.
  */
 export const fontFamilies: Readonly<
   Record<FontFamilyRole, { family: string; fallback: "system" | "serif" }>
 > = {
-  ui: { family: "Nunito", fallback: "system" },
+  ui: { family: "Inter", fallback: "system" },
+  display: { family: "Baloo 2", fallback: "system" },
   scripture: { family: "Literata", fallback: "serif" },
 };
 
@@ -247,13 +307,22 @@ export type FontWeight = 400 | 500 | 600 | 700 | 800;
 export type TypeRole =
   | "display.alarm"
   | "display.time"
+  | "display.celebrate"
+  | "display.headline"
+  | "display.stat"
+  | "stat"
   | "title.1"
   | "title.2"
+  | "title.3"
   | "headline"
+  | "button"
   | "body"
   | "callout"
+  | "label"
   | "footnote"
   | "caption"
+  | "eyebrow"
+  | "tab"
   | "scripture.lg"
   | "scripture.md"
   | "scripture.ref";
@@ -267,18 +336,37 @@ export interface TypeStyle {
   /** Points, positive = wider. */
   letterSpacing?: number;
   tabularNumbers?: boolean;
+  /** Upper-case the text (eyebrows). The source string stays in sentence case. */
+  uppercase?: boolean;
 }
 
+/**
+ * From the Figma frames (Inter unless noted). Figma sizes below 12 (meta 10–11,
+ * eyebrows 10, tab labels 11) are raised to `MIN_TEXT_SIZE`.
+ */
 export const typeScale: Readonly<Record<TypeRole, TypeStyle>> = {
-  "display.alarm": { family: "ui", size: 72, lineHeight: 76, weight: 700, tabularNumbers: true },
-  "display.time": { family: "ui", size: 56, lineHeight: 60, weight: 700, tabularNumbers: true },
-  "title.1": { family: "ui", size: 28, lineHeight: 34, weight: 800 },
-  "title.2": { family: "ui", size: 22, lineHeight: 28, weight: 700 },
-  headline: { family: "ui", size: 17, lineHeight: 22, weight: 700 },
-  body: { family: "ui", size: 17, lineHeight: 24, weight: 500 },
-  callout: { family: "ui", size: 15, lineHeight: 20, weight: 600 },
-  footnote: { family: "ui", size: 13, lineHeight: 18, weight: 500 },
+  "display.alarm": { family: "ui", size: 72, lineHeight: 76, weight: 800, tabularNumbers: true },
+  "display.time": { family: "ui", size: 56, lineHeight: 60, weight: 800, tabularNumbers: true },
+  // Celebration numeral ("8" day streak, 119 pt in Figma).
+  "display.celebrate": { family: "display", size: 119, lineHeight: 124, weight: 800, tabularNumbers: true },
+  // Celebration line ("day streak!", "You remembered it!").
+  "display.headline": { family: "display", size: 36, lineHeight: 42, weight: 800 },
+  // Reward numbers on celebration tiles ("+20").
+  "display.stat": { family: "display", size: 30, lineHeight: 36, weight: 800, tabularNumbers: true },
+  // UI numbers in cards: the alarm time on an alarm row.
+  stat: { family: "ui", size: 30, lineHeight: 36, weight: 800, tabularNumbers: true },
+  "title.1": { family: "ui", size: 28, lineHeight: 34, weight: 700 },
+  "title.2": { family: "ui", size: 21, lineHeight: 26, weight: 700 },
+  "title.3": { family: "ui", size: 19, lineHeight: 24, weight: 700 },
+  headline: { family: "ui", size: 15, lineHeight: 20, weight: 700 },
+  button: { family: "ui", size: 17, lineHeight: 22, weight: 700 },
+  body: { family: "ui", size: 15, lineHeight: 21, weight: 500 },
+  callout: { family: "ui", size: 13, lineHeight: 18, weight: 600 },
+  label: { family: "ui", size: 12, lineHeight: 16, weight: 700 },
+  footnote: { family: "ui", size: 12, lineHeight: 16, weight: 500 },
   caption: { family: "ui", size: 12, lineHeight: 16, weight: 600 },
+  eyebrow: { family: "ui", size: 12, lineHeight: 16, weight: 700, letterSpacing: 0.6, uppercase: true },
+  tab: { family: "ui", size: 12, lineHeight: 16, weight: 600 },
   "scripture.lg": { family: "scripture", size: 24, lineHeight: 36, weight: 500 },
   "scripture.md": { family: "scripture", size: 19, lineHeight: 29, weight: 400 },
   // +2% tracking of 15 pt.
@@ -307,16 +395,27 @@ export const space = {
 export type SpaceStep = keyof typeof space;
 
 export const layout = {
+  /** Screen gutter: 20. */
   screenPadding: space[5],
-  cardPadding: space[5],
-  cardGap: space[3],
+  /** Inside cards: 16. */
+  cardPadding: space[4],
+  /** Between stacked cards and rows: 8. */
+  cardGap: space[2],
+  /** Between side-by-side tiles: 12 (Figma 10, on the 4-point grid). */
+  tileGap: space[3],
 } as const;
 
 export const radius = {
-  sm: 8,
-  md: 14,
-  lg: 22,
-  xl: 28,
+  /** Inline and small buttons. */
+  sm: 10,
+  /** Icon tiles, the tab pill. */
+  md: 12,
+  /** Primary buttons (Figma 15). */
+  button: 15,
+  /** Cards, activity rows, tiles. */
+  lg: 16,
+  /** Hero cards, the foreground sheet's top corners, bottom sheets. */
+  xl: 24,
   pill: 999,
 } as const;
 
@@ -328,15 +427,15 @@ export type RadiusRole = keyof typeof radius;
  */
 export const elevation = {
   0: "none",
-  1: "0px 1px 2px rgba(31, 42, 51, 0.06), 0px 4px 12px rgba(31, 42, 51, 0.04)",
-  2: "0px 8px 24px rgba(31, 42, 51, 0.10)",
+  1: "0px 1px 2px rgba(25, 56, 75, 0.06), 0px 4px 12px rgba(25, 56, 75, 0.04)",
+  2: "0px 8px 24px rgba(25, 56, 75, 0.10)",
 } as const;
 
 export type ElevationLevel = keyof typeof elevation;
 
-/** The tactile bottom edge on primary buttons and word tiles; collapses on press. */
+/** The tactile bottom edge (Figma "Button depth") on primary buttons and word tiles; collapses on press. */
 export const pressLip = {
-  height: 4,
+  height: 6,
   color: "fill.brandLip",
 } as const satisfies { height: number; color: ColorRole };
 
@@ -390,15 +489,8 @@ export type FounderQuestion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
  * (a whole export). The test checks each path exists.
  */
 export const PROVISIONAL_TOKENS: Readonly<Record<string, readonly FounderQuestion[]>> = {
-  "lightColors.bg.canvas": [2],
-  "lightColors.bg.sunken": [2],
-  "lightColors.border.subtle": [2],
-  "lightColors.fill.streak": [1],
-  "lightColors.fill.milestone": [7],
   "lightColors.fill.companion": [4],
   darkColors: [10],
-  fontFamilies: [3],
-  typeScale: [3],
   "motion.duration.celebrateMin": [7],
   "motion.duration.celebrateMax": [7],
   reducedMotion: [7],

@@ -17,11 +17,15 @@ import type { FontFamilyRole, FontWeight, TypeStyle } from "../contracts/tokens"
 /** The font faces bundled with the app, by family and weight. */
 export const FONT_FACES: Readonly<Record<FontFamilyRole, Readonly<Partial<Record<FontWeight, string>>>>> = {
   ui: {
-    400: "Nunito_400Regular",
-    500: "Nunito_500Medium",
-    600: "Nunito_600SemiBold",
-    700: "Nunito_700Bold",
-    800: "Nunito_800ExtraBold",
+    400: "Inter_400Regular",
+    500: "Inter_500Medium",
+    600: "Inter_600SemiBold",
+    700: "Inter_700Bold",
+    800: "Inter_800ExtraBold",
+  },
+  // Celebration display only: Baloo 2 ExtraBold (D-030).
+  display: {
+    800: "Baloo2_800ExtraBold",
   },
   scripture: {
     400: "Literata_400Regular",
@@ -55,6 +59,7 @@ export interface ResolvedTextStyle {
   lineHeight: number;
   letterSpacing?: number;
   fontVariant?: ["tabular-nums"];
+  textTransform?: "uppercase";
 }
 
 export interface ResolveOptions {
@@ -72,6 +77,7 @@ export function resolveTextStyle(style: TypeStyle, { fontsReady, serifFallback }
   const out: ResolvedTextStyle = { fontSize: style.size, lineHeight: style.lineHeight };
   if (style.letterSpacing !== undefined) out.letterSpacing = style.letterSpacing;
   if (style.tabularNumbers) out.fontVariant = ["tabular-nums"];
+  if (style.uppercase) out.textTransform = "uppercase";
 
   const face = fontsReady ? nearestFace(style.family, style.weight) : undefined;
   if (face) {
