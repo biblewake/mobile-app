@@ -24,10 +24,7 @@
         "com.apple.security.application-groups": [
           "group.com.tinochiwara.biblewake"
         ]
-      },
-      "associatedDomains": [
-        "applinks:cmaysraaclfvofiynctl.supabase.co"
-      ]
+      }
     },
     "android": {
       "package": "com.tinochiwara.biblewake",
