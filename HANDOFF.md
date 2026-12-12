@@ -1,128 +1,117 @@
-# Coordinator hand-off (A0): 2026-12-10
+# Coordinator hand-off (A0): 2026-12-12, 5:30am CST
 
-You are taking over as **A0, the lead coordinator** of the Bible Wake rebuild. This file is the starting point. The repo, `docs/product/` and the decision log are the source of truth, and this file points into them.
+You are taking over as **A0, the lead coordinator** of the Bible Wake rebuild. The founder's profile coordinated
+from 2026-12-10 1:40pm until now and has **paused every agent**. This file is the starting point. The repo,
+`docs/product/` and the decision log are the source of truth.
 
-## 1. Read first (in order)
-
-1. `docs/product/EXECUTION_PLAN.md`:
-   - stages G0 to G4
-   - roles A0 to A8
-   - §4, the **8 rules every agent follows**, including alarm safety, WEB-only Scripture and server-settled rewards
-2. `docs/product/DECISIONS.md`, decisions D-001 to D-027. The newest are at the top. These matter most:
-   - **D-010:** full approval on the NEW Supabase project `jxyevrzlzyekmbqyiloq`. **Never touch the old project `cmaysraaclfvofiynctl`.** App Store and Play submissions need the founder's sign-off.
-   - **D-015:** start workstream sessions without asking. Pause only for founder steps.
-   - **D-017 to D-023:** the dove companion and the *Beyond the Horizon* story.
-   - **D-024 and D-027:** wake-up checks ring until done, fall back, then offer Stop.
-   - **D-025:** EAS builds for iPhone only. The founder doesn't need an Android build for now.
-   - **D-026:** Mixpanel is on hold. The app sends nothing.
-3. `docs/product/backlog/G3.md`: the current stage and its open tickets.
-4. `docs/qa/RELEASE_AUDIT_G3.md`: 13 gaps, which are being fixed (see §3 below).
-5. `docs/contracts/README.md`: the contract index and versions.
-6. The private playbook and dove addendum are in `docs/private/`, which is **never committed** (the repo is public).
+## 1. Read first
+1. **`docs/product/DECISIONS.md`.** Newest first. The latest are **D-028 to D-034**: the redesign. Older rules still matter: D-008 (WEB only), D-010 (NEW project only), D-011 (all free), D-024 and D-027 (wake-up checks).
+2. **`docs/design/redesign/PLAN.md`**: the redesign plan, the rules that override any design, and the phases.
+3. **`docs/design/redesign/TRACKER.md`**: one row per screen, with owner and status.
+4. **`docs/design/redesign/audit/01`–`05`**: a page-by-page audit of the founder's Figma file.
+5. **`docs/product/EXECUTION_PLAN.md`**: stages, roles and the 8 rules.
 
 ## 2. Where we are
-
-- **G0, G1 and G2 are complete.** Every G2 build ticket is merged, through PR #84.
-- **G3 (integration) is in progress.**
-- **Database (NEW project):**
-  - migrations 001 to 024 are applied
+- **Done:**
+  - **G0–G2** are complete.
+  - **G3 (integration)** is complete for the P0 work: QA-01, QA-03 and QA-05 are merged, and the founder said the iPhone checklist all works.
+  - Also merged: QA-02, 04, 06, 07, 08, 09, 11 and 12, plus the follow-ups (#85–#98).
+- **Now: G3.5, the app redesign** (D-028), because the founder found the UI poor. Figma is the visual source of truth.
+  - **Phase 1 (foundations) is complete:**
+    - **#99:** tokens 2.0, the blue palette (D-030), Inter, and Baloo 2 for display
+    - **#100:** the 48 Figma assets, plus static `<Companion>` and `<Scene>`
+    - **#101:** Journey by Scripture days, migrations 026 and 027 (D-031, D-033)
+    - **#102:** component kit v2, including BottomSheet, AnswerFeedbackSheet, CelebrationLayout and loading, offline and error states
+    - **#103:** escapes in `lib/contracts/companion.ts`
+    - **#104:** five tabs, navigation 2.0.0 (D-029), tokens 2.0.1 (Scripture in Inter Bold)
+  - **Phase 2 (core screens) had just started** when work was paused; see §3.
+- **Database (NEW project `jxyevrzlzyekmbqyiloq`):**
+  - migrations 001–027 are applied
   - the security advisor is clean
-  - there are 0 auth users
-  - the next free migration number is **025**, reserved for QA-04
-- **Phones:**
-  - The founder has the iPhone dev build `701f894b` (EAS) installed. It contains the AlarmKit patch, the Rive runtime and the dove.
-  - All later changes are JS only and reach the phone through Metro: `npx --yes pnpm@10 start` in `artifacts\mobile`.
-  - There is no Android build.
-- **Device test:** the founder is running `docs/dev/IPHONE_CHECKLIST_G3.md` (14 lines) and hasn't reported results yet. Ask for the ✅ and ❌ results. Each ❌ becomes a fix PR (BW-G3-04).
+  - 0 auth users
+  - the next free number is **028**
+- **Edge Functions:** `transcribe`, `verify-devotional-photo` and `analytics-outbox-sender`. The AI `verses` function was deleted (QA-05).
+- **Phone:**
+  - The founder's iPhone has dev build `701f894b`.
+  - JS reaches it through Metro. The campus Wi-Fi blocks LAN, so use the tunnel: `npx --yes pnpm@10 start -- --tunnel` in `artifacts\mobile`.
+- **Held for the next iPhone build (native):**
+  - **#91** (QA-10, the old associated domain)
+  - removing the unused `expo-video` package and plugin
 
-## 3. Work in flight
+## 3. Paused work: resume each from its branch
 
-These sessions were told to finish their current PR, write notes, and wait for the new coordinator. Their branches live in `.claude/worktrees/`.
+All the work below was saved and pushed by A0 at the pause. **Review a WIP commit before continuing it.**
 
-| Session (sidebar title) | Worktree | Queue |
-|---|---|---|
-| G2-03 App shell (A5) | `g2-app-shell-be4713` | **QA-03 (P0):** retire the legacy streak and Insights writers (`RecitalFlow` → `recordWakeEvent`, `AlarmContext` streak, Me → Progress reads the server). Then **QA-04:** migration 025, which revokes client writes on `streaks`, `wake_history` and `verse_stats`, and is applied only after QA-03 merges. Then **QA-12:** the dove reacts to settlements, using `reactionPlan()` from #83 |
-| G2-05 Learning engine (A2) | `adoring-perlman-197860` | **QA-05 (P0):** remove the NIV verse list (`constants/verses.ts`) and the GPT `verses` Edge Function. Alarm verses come only from `engwebp` content, with the WEB label. The `verses` function is still deployed on the NEW project, so the PR should give dashboard steps to remove it |
-| G2-02 Native alarm (A3) | `g2-native-alarm-135d73` | **QA-01 (P0)**, decided as D-027: the wake-up check fallback, then Stop after 3 failures or 2 minutes. Then QA-02 (modals over the alarm), QA-08 (delete voice files), QA-11 (edge cases and contract doc drift). **QA-10:** remove the `associatedDomains` to the old project from `app.json`. This is native, so **hold it for the next iPhone EAS build** |
+| Agent (founder's sidebar) | Worktree | Branch | State | Next |
+|---|---|---|---|---|
+| A4 Companion ("G2-06 Companion view and flights (A4), resumed") | `g2-rive-dove-f4c540` | `claude/g35-journey`, **PR #105** | Journey screen done. Main (five tabs) was merged in, and A0 committed that merge as WIP (6f83ed6) before it was re-checked | Check the "Continue in the Word" CTA targets `/memorize`. Run typecheck, test and lint, get CI green, merge. Then Dove Profile, Daily Goals and the Milestone Celebration (TRACKER rows) |
+| A5 Frontend ("G2-07 … (A5), resumed") | `g2-app-shell-be4713` | `claude/g35-home-v2` (WIP 48abb45) | Home V2 started: `lib/home/homeV2.ts` plus tests, `HomeV2Parts.tsx` and `useServerHome` changes | Finish Home V2 (Figma 08, `29:2`; the brief is in TRACKER), then Phase 3 onboarding |
+| A2 Learning ("G2-05 Learning engine … (A2)") | `adoring-perlman-197860` | `claude/g35-memorize-home` (WIP f66facd) | Memorize Home V2 started: `features/memorize/*`, `lib/learn/memorizePath.ts` plus tests | Plan in its note `a2-phase2-memorize-confess-plan.md`, 7 PRs: (1) Memorize Home and Path, (2) lesson steps, (3) voice recital, (4) Review, (5) Results, (6) the Confess tab, (7) My Scriptures and Details. 1 and 6 can run in parallel |
+| A3 Native alarm ("G2-02 Native alarm module (A3), resumed") | `g2-native-alarm-135d73` | `claude/g35-alarms-home` (WIP 94b917b) | Alarms Home V2 started: `features/alarms/*`, `lib/alarm/alarmsHome.ts` plus tests and a dev screen. **Cut before #104**, so merge main | Alarms Home V2, then the editor sub-screens (Figma 37, 39–44, 49), then the ringing flow (45–48) with the **mandatory safety deviations** in PLAN.md |
+| A7 Access | `g2-analytics-8d85c9` | none | BW-G2-09 done (#70, #72, #74, #76, #77) | Idle |
 
-**Open PRs, waiting for review:**
-- **#85:** deletes the legacy `api-server` (QA-07)
-- **#86:** localizes the AlarmKit and Android alarm labels (QA-06, alarm side)
+The agents' hand-over notes live in the founder profile's notes folder:
+`C:\Users\tinot\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_9f5fa942-023e-403b-be05-7877c58213fa\`.
+If you can't open it, the commits and PR descriptions carry the same information.
 
-Review both for alarm safety, then merge.
+**Phases after Phase 2** (PLAN.md):
+- 3: onboarding. The 29-step Figma flow. Guest-to-account linking is needed (sign-in currently can't keep guest progress). The test alarm awards nothing.
+- 4: companion and progression screens.
+- 5: Me and Settings (R1 parts).
+- 6: QA. Compare screenshots with Figma, rerun the iPhone checklist.
 
-**Still open from the audit (P2):** QA-09, QA-11 and QA-13 (a replayed milestone is never celebrated; this needs a contract decision).
+## 4. Figma
+- **File:** `XWm4FNdJxwVt4VG5vo8oeV` (*Beyond the Horizon | Asset Library*). The Figma MCP is **rate-limited** (Education plan).
+- **The full export is on disk:** 531 frames as 2x PNG, plus each page's "Implementation" notes frame, in `docs/private/figma-export/` (**private, never commit**), with `index.json`. Re-export with `node tools/figma-export.mjs XWm4FNdJxwVt4VG5vo8oeV` (needs `$env:FIGMA_TOKEN`; the founder makes it).
+- Agents work from the PNGs, and use Figma only for exact values (`get_design_context`, after loading the figma-design-to-code guidance).
 
-## 4. How A0 works here (lessons learned)
+## 5. Rules that override any design (PLAN.md)
+- **Alarm safety:**
+  - the big hold-to-stop, never a link
+  - silence before the recital
+  - the D-027 fallback: math, then Stop after 3 failures or 2 minutes
+  - no back arrows on the ringing, challenge or recital screens
+  - "Stop only" while alarms load
+  - test alarms award nothing
+  - the iOS AlarmKit screen comes first
+- **Scripture is WEB only** (D-008). Figma's KJV samples and translation pickers are placeholders.
+- **Confessions:** no recording. Modes are Aloud, Silently and Read it, labelled as paraphrase.
+- **Progress comes only from the server**, counted once. No fake numbers.
+- **The dove** is the user's own name ("Olive" in Figma is sample text).
+- **Release scope (D-028, D-034):** P1 and P2 screens are hidden (Flock, Shop, Premium, Insights, stats, etc.). Explore, Add Scripture and Explore Confessions are hidden until there's more content.
 
-- **Review every PR before merging.** Use `gh pr merge <n> --squash`, **without** `--delete-branch`, which deletes a running session's worktree.
-- **One PR per branch, fresh from main.** No stacked PRs, because squash merges make them conflict.
-- **Alarm safety is reviewed by hand.** Any change to how an alarm opens or stops gets tested against the exact URL or source each installed build emits. `lib/incomingLink.test.mjs` reads it from source.
+## 6. How A0 works here
+- **Merging:**
+  - Review every PR, and merge with `gh pr merge <n> --squash`, **never `--delete-branch`**.
+  - One PR per branch, fresh from main; no stacking.
+  - Use a reviewer subagent for alarm-path PRs.
 - **Database:**
-  - apply with `apply_migration` only
-  - run SQL tests inside `begin … rollback` in the same call
-  - after each change, confirm 0 users and run `get_advisors`
+  - `apply_migration` only, on the NEW project, never `cmaysraaclfvofiynctl`
+  - SQL tests inside begin/rollback
+  - after each change, `get_advisors` and confirm 0 users
 - **Files:**
-  - write with the Write and Edit tools, never PowerShell (which corrupted UTF-8 once)
-  - scan for mojibake /[ÂÃ]/
-  - for `\uXXXX`, use Python `chr(92)`
-- **Never render the alarm ringing screen in a browser preview.** It rang out loud on the founder's laptop once.
-- **`pnpm`** isn't on PATH in the app's terminal tabs. Use `npx --yes pnpm@10`.
-- **Native changes need a new iPhone EAS build.** Batch them. A0 may start iPhone builds (D-025): `npx eas-cli@latest build --platform ios --profile development --non-interactive` from `artifacts\mobile`.
-- **At most four sessions run at once.** They use medium reasoning. Sessions hit the 5-hour usage limit often; resume them with a short message once it resets.
-- **Founder style:** short, plain updates; one decision at a time, with a recommendation. Record each decision as a new D-row.
+  - Write and Edit tools only.
+  - For `\uXXXX`, use Python `chr(92)`.
+- **Previews:**
+  - Never render the ringing screen in a browser preview.
+  - Muted previews only.
+- **Running agents:**
+  - At most 4 sessions, at **medium** effort (the founder asked for Opus 5.5 medium).
+  - Sessions hit the 5-hour limit often; resume them with a short message.
+  - **Only one coordinator at a time.** Before resuming, check `git log origin/main`, `gh pr list` and each worktree's `git status`.
+- **Founder style:** short, plain updates; one decision at a time, with a recommendation; record each as a D-row.
 
-## 5. Next steps for the new A0
-
-1. Review and merge **#85** and **#86**.
-2. Check in with each paused session: read its latest notes and git status, then resume it on its queue in §3.
-3. Get the founder's iPhone checklist results, and route each ❌.
-4. When the P0 gaps (QA-01, QA-03 and QA-05) are merged, and the checklist passes on iPhone with no duplicate rewards, **G3 is complete**. Then plan G4, the release candidate. Store submission needs founder sign-off.
-5. Founder items still open:
-   - review of the story and keepsake text
-   - review of the Unit 1 content
-   - approval of the Ark scene
-   - before release: turn off the `content_preview` and `story_preview` flags, and publish Unit 1 and the Ark stories
-
-## 6. Updates after the hand-off
-
-**From A5 (the app shell session):** three branches are pushed, each fresh from main. GitHub returned 500 on creating PRs, so the PRs may not exist yet. A5 has a background retry that opens them; if they're missing, open them yourself with `gh pr create --head <branch>`.
-- **`claude/g3-qa03-legacy-writers` (QA-03, P0):**
-  - removes `recordWakeEvent` and `incrementStreak` from `RecitalFlow`, plus `AlarmContext`'s UTC streak
-  - rebuilds Me → Progress on `get_streak`, `user_daily_activity`, `alarm_insight_summary` and the learning history
-  - adds a guard test against client writes
-  - 868 tests pass
-- **`claude/g3-qa12-dove-reacts` (QA-12):**
-  - the dove reacts to settlements, through a pure mapper mirroring `reactionPlan()`, wired once in the root layout off the alarm path
-  - the queue's settled event gains `activityType` (additive)
-  - 871 tests pass
-- **`claude/g3-qa04-revoke-legacy-writes` (QA-04):**
-  - migration 025: read-own policies, and insert, update, delete and truncate revoked from clients on `streaks`, `wake_history` and `verse_stats`
-  - also drops `wake_history.recital_transcript` (QA-09)
-  - **Merge only after QA-03.** Apply it with `apply_migration` after merging (A5 will apply it once A0 merges)
-
-**From A2 (the learning session):** **PR #87, QA-05 (P0), is open and waiting for review.** A2 has stopped; its notes are in `a2-learning.md`.
-- **Verses:** alarm verses come only from the seeded `engwebp` passages. Saved alarms are matched by reference, and otherwise get the default passage.
-- **Labels:** WEB everywhere.
-- **Removed:** the translation picker, the NIV list, `verseService` and `supabase/functions/verses`.
-- **Deploy workflow:** on the NEW project only, it deletes the deployed `verses` function. Dashboard fallback steps are in the PR.
-- **Checks:** 869 tests pass.
-- **Follow-ups:**
-  - Alarms scheduled before this change keep their old notification text until they're saved again (A3).
-  - `users.preferred_translation` is unused now; drop it in a later migration.
-
-## 7. 2026-12-10, 1:40pm CST: the founder's profile is A0 again
-
-**The teammate's sessions must not resume in these worktrees.** Agents from the founder's profile are working in them now.
-
-**Merged and applied:**
-- Merged #85, #86, #88, #90, #92, #93 and #94.
-- Applied migration 025 to the NEW project. Its test passes except the `delete_user` check: that check should look at `private.delete_user`, and A5 is fixing the test. The security advisor is clean, with 0 users.
-
-| Worktree | Agent (founder's profile) | Work |
-|---|---|---|
-| `adoring-perlman-197860` | A2 | #87 (QA-05): merge main and resolve conflicts. A0 pushed a fix for the workflow delete step (2fa6bab) |
-| `g2-native-alarm-135d73` | A3 | #89 (QA-11) fixes: crash fallback, early verse fallback. Then QA-01 (P0). #91 stays held for the next iPhone build |
-| `g2-app-shell-be4713` | A5 | Review follow-ups for QA-03, QA-02 and the QA-04 test |
-
-**Before resuming anything,** ask the founder which profile is A0. Then check `git log origin/main`, `gh pr list` and each worktree's `git status`.
+## 7. Open founder items
+- Story, keepsake and milestone text (placeholder keys).
+- Unit 1 content review.
+- Art gaps:
+  - grey smudges in `dove-left-facing-wings-open`
+  - no adult dove stage
+  - the "olive tree" is a branch
+  - approximate accessory placement
+- Analytics stays off (D-026).
+- Before release:
+  - the `content_preview` and `story_preview` flags off
+  - Unit 1 and the Ark stories published
+  - App Store sign-off
+- Email sign-up and account linking: ask the founder before Phase 3.
