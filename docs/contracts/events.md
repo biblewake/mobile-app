@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.3.0 |
+| Version | 1.4.0 |
 | Status | draft |
 | Owner | A1 Backend (server events, schema); A7 Analytics (pipeline and dashboards, G2) |
 | Ticket | BW-G1-02 |
@@ -67,6 +67,7 @@ activity is settled, so analytics agree with XP, streaks and Insights and never 
 | `confession_settled` | Each settled confession | settled fields + `mode` (`spoken` / `silent` / `read`), `completed`. Never a score |
 | `adventure_started` / `adventure_claimed` | Flight (adventure) steps | `adventure_kind`; started: `energy_spent`, `flight_class`; both: `region`, `narrative_version`, `template_id`; claimed: `minutes_after_return` |
 | `story_milestone_reached` | A story milestone is claimed (once per user and milestone; flight contract) | `milestone`, `region`, `narrative_version`. Event id qualifier: the milestone |
+| `journey_milestone_reached` | A Journey milestone is reached by Scripture-active days (once per user and milestone; reward settlement 1.8.0, D-031) | `milestone`, `region`, `active_days`. Event id qualifier: the milestone |
 | `scripture_day_active` | The first qualifying settlement of a local day | `streak_current`, `active_days_total`. The basis for WSEU and Scripture-engagement retention |
 | `streak_grace_applied` | A settlement makes a grace day bridge a gap | `grace_date`, `streak_current`. Grace days are never `scripture_day_active` |
 | `streak_milestone_reached` | Streak reaches 7, 30, 100 or 365 | `streak_length` |
@@ -209,6 +210,7 @@ revoke all on public.analytics_outbox from anon, authenticated;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.4.0 | 2026-12-12 | Additive (G3.5, D-031): the server event `journey_milestone_reached` (`milestone`, `region`, `active_days`) for the `journey_milestone` milestone kind (reward settlement 1.8.0). Emitted by the outbox since migration 027. `schema_version` stays 1.1.0. |
 | 1.3.0 | 2026-12-10 | Additive (BW-G2-08): `content_bundle_rejected` gains `edition`, `passage_path` (the first failing passage, or null) and the `unit_mismatch` reason; it is the content schema's `content_invalid` diagnostic, now sent by A2's content store. Owner A5 → A2. `schema_version` stays 1.1.0. |
 | 1.2.0 | 2026-12-08 | Additive, for flights (BW-G1-07): `region`, `narrative_version` and `template_id` on `adventure_started` / `adventure_claimed`, plus `flight_class` and `minutes_after_return`; the new server event `story_milestone_reached` (the milestone funnel); `template_id` added to the allowed identifiers. `schema_version` 1.1.0. |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no change to any event or property sent: the forbidden property `lamb_name` is now `companion_name`, and references point to the companion contract. `schema_version` stays `1.0.0`. |

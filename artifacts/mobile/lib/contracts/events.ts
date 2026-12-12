@@ -9,7 +9,7 @@
 
 import type { StopReason } from "./alarm";
 
-export const EVENTS_CONTRACT_VERSION = "1.3.0";
+export const EVENTS_CONTRACT_VERSION = "1.4.0";
 /** Sent as `schema_version` on every event. */
 export const EVENT_SCHEMA_VERSION = "1.1.0";
 
@@ -72,6 +72,8 @@ const PLATFORM = ["ios", "android"] as const;
 // Repeated from the flight contract (lib/contracts/flight.ts); the test checks they match.
 const REGION = ["ark", "first_shore", "olive_grove"] as const;
 const STORY_MILESTONE = ["intro_claimed", "olive_leaf_found", "land_discovered", "nest_established"] as const;
+/** Journey milestones (migration 026's `journey_milestones`, D-033). A new one is added here too. */
+const JOURNEY_MILESTONE = ["signs_of_hope", "land_in_sight", "place_to_rest"] as const;
 const FLIGHT_CLASS = ["intro", "early", "standard", "extended", "expedition"] as const;
 
 /** Story dimensions on every flight event (added in 1.2.0). */
@@ -204,6 +206,15 @@ export const EVENTS = {
     source: "server",
     owner: "A1",
     properties: { milestone: STORY_MILESTONE, region: REGION, narrative_version: "number" },
+  },
+  /**
+   * Added in 1.4.0 (D-031): a Journey milestone reached by Scripture-active days, once per user and
+   * milestone (reward settlement 1.8.0). `active_days`: the user's Scripture-active days when reached.
+   */
+  journey_milestone_reached: {
+    source: "server",
+    owner: "A1",
+    properties: { milestone: JOURNEY_MILESTONE, region: REGION, active_days: "number" },
   },
   /** set_companion_name saved a name. Never carries the name (rule 7, companion contract §6.2). */
   companion_named: { source: "server", owner: "A1", properties: { is_rename: "boolean" } },

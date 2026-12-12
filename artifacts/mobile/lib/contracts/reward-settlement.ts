@@ -1,5 +1,5 @@
 /**
- * Reward settlement contract, v1.6.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
+ * Reward settlement contract, v1.8.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
  *
  * Request/response types for the one server function per activity type, the
  * provisional reward table and the rules every implementation must follow.
@@ -21,7 +21,7 @@ import type { CompanionNameError, CompanionRecord } from "./companion";
 import type { AdventureStepResult, FlightKind, FlightNotEligibleReason, FlightRun, RegionKey, StoryMilestone } from "./flight";
 import type { StreakState } from "./streak-rules";
 
-export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.7.0";
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.8.0";
 /** Sent in every request; the server rejects unknown major versions. */
 export const SETTLEMENT_SCHEMA_VERSION = "1.1.0";
 
@@ -250,6 +250,11 @@ export const MILESTONE_KINDS = [
   "growth_stage_up",
   /** Added in 1.2.0: a story milestone (flight contract); `value` is its key, e.g. `intro_claimed`. */
   "story_milestone",
+  /**
+   * Added in 1.8.0 (D-031): a Journey milestone reached by Scripture-active days; `value` is its key
+   * (`signs_of_hope`…). Awarded once per user and milestone, reward recorded before any screen shows it.
+   */
+  "journey_milestone",
 ] as const;
 export type MilestoneKind = (typeof MILESTONE_KINDS)[number];
 
@@ -463,6 +468,78 @@ export interface HomeState {
     memorize: boolean;
     confess: boolean;
   };
+  /**
+   * Added in 1.8.0 (D-031). The next Journey milestone by Scripture-active days: `daysDone` of
+   * `daysRequired` for this step (not the running total). When every released milestone is reached,
+   * `milestone` is null and `allReached` true.
+   */
+  journey: JourneySummary;
+}
+
+// ---------------------------------------------------------------------------
+// Journey (added in 1.8.0, D-031): chapters and milestones by Scripture-active days
+// ---------------------------------------------------------------------------
+
+export const JOURNEY_FUNCTIONS = {
+  /** No arguments -> JourneyState. Read-only; signed-in users only. */
+  getJourney: "get_journey",
+} as const;
+
+export interface JourneySummary {
+  /** The chapter (story region) of the next milestone, or null when all are reached. */
+  chapter: RegionKey | null;
+  milestone: string | null;
+  /** i18n key of the milestone's title. */
+  titleKey: string | null;
+  daysDone: number;
+  daysRequired: number;
+  allReached: boolean;
+}
+
+/**
+ * `locked_release`: the chapter isn't in this release (Journey shows it as coming soon).
+ * `current`: holds the next milestone. `completed`: every released milestone in it is reached.
+ */
+export type JourneyChapterState = "completed" | "current" | "upcoming" | "locked_release";
+
+export interface JourneyMilestone {
+  milestone: string;
+  position: number;
+  titleKey: string;
+  /** In this release (story_releases); unreleased milestones never progress. */
+  released: boolean;
+  /** This step's own days (cumulative thresholds are the sums, in order). */
+  daysRequired: number;
+  /** Days counted toward this step, 0..daysRequired; daysRequired once reached. */
+  daysDone: number;
+  reachedAtUtc: UtcInstant | null;
+  /** The collectible granted with it (`collectible.leaf`…), or null. */
+  rewardItemId: string | null;
+  /** A story shown at the celebration, when one is written; null for now. */
+  storyTemplateId: string | null;
+}
+
+export interface JourneyChapter {
+  regionKey: RegionKey;
+  position: number;
+  release: "R1" | "P1" | "P2";
+  titleKey: string;
+  sceneAssetId: string;
+  state: JourneyChapterState;
+  milestones: JourneyMilestone[];
+}
+
+/**
+ * Chapters in story order. Progress counts Scripture-active days (the streak's own qualifying
+ * days), cumulative and all time; missed days never take progress away. No energy, no timers.
+ */
+export interface JourneyState {
+  /** Scripture-active days, all time. */
+  activeDaysTotal: number;
+  /** The next milestone to reach, or null when all released ones are reached. */
+  current: string | null;
+  chapters: JourneyChapter[];
+  serverNowUtc: UtcInstant;
 }
 
 // ---------------------------------------------------------------------------

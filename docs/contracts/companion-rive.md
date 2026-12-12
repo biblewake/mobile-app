@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 2.0.2 |
+| **Version** | 2.0.3 |
 | **Status** | draft |
 | **Ticket** | BW-G1-06 (was BW-G1-04, the lamb contract) |
 | **Owner** | A4 Companion |
@@ -206,7 +206,7 @@ Property writes happen first, then the trigger fires. `$payload` means the value
 
 Rules for the app side:
 
-- **Milestone or not.** `activity_settled_milestone` is used when the settlement response reports a milestone (a streak milestone, a unit completed). A confession never celebrates on the confession screen: confessions use `activity_settled` (a nod), per the design direction's quiet confession screen.
+- **Milestone or not.** `activity_settled_milestone` is used when the settlement response reports a milestone (a streak milestone, a unit completed, or since 2.0.3 a Journey milestone, `journey_milestone` in reward settlement 1.8.0). A confession never celebrates on the confession screen: confessions use `activity_settled` (a nod), per the design direction's quiet confession screen.
 - **Celebrations quiet.** With Celebrations = quiet, the app sends `activity_settled` instead of `activity_settled_milestone` and sets `reducedMotion`.
 - **Once per activity.** The app reacts to a given settlement once, keyed by its activity session ID (`ActivitySessionId`, a device UUIDv4 from [ids.md](ids.md); payload type `CompanionSettlementReaction`), so a retried request or a re-render never replays a celebration.
 - **Ready changes.** When a settlement on Home makes a flight available (or a flight starts on another device), the app sends `home_shown` again with the new `activity`. Other screens don't show `ready`.
@@ -322,6 +322,7 @@ Names are **not unique** and are **not filtered** in Release 1: only the user se
 
 | Version | Date | Change |
 |---|---|---|
+| 2.0.3 | 2026-12-12 | Wording only (D-031): a Journey milestone (`journey_milestone`, reward settlement 1.8.0) is a milestone for `activity_settled_milestone`. Flights are deprecated in flight contract 1.2.0; no reaction or input changes. |
 | 2.0.2 | 2026-12-09 | The Release 1 `dove.riv` (BW-G2-04). Re-firing the playing one-shot's trigger is ignored (§3.6 rule 3), and each state's motions are combined in one timeline (§3.7). The CI check `lib/contracts/companion-riv.test.mjs` loads the file with the Rive web runtime and verifies the names, the defaults and the §3.6 rules. The founder approved the look (D-022), so `COMPANION_ASSET.isPlaceholder` is now `false` (§9 step 7). No interface change. |
 | 2.0.1 | 2026-12-08 | Arrival aligned with design direction v2 §4.2: the dove hops up onto the Ark's rail from below the frame (`arriving` motions `flap`, `land`, `look`; no glide in from the horizon). Open question 7 answered: the founder's Rive plan is paid. No interface change. |
 | 2.0.0 | 2026-12-08 | **The dove replaces the lamb (D-017); the contract becomes species-neutral** (BW-G1-06). Renamed from `lamb-rive.md` / `lamb.ts`: every `Lamb*` / `LAMB_*` identifier is now `Companion*` / `COMPANION_*`; Rive names are `Companion`, `CompanionMachine`, `CompanionVM`, `CompanionActivity`, `CompanionTimeOfDay`; the file is `assets/rive/dove.riv`; fallbacks are `dove-<state>.png`; name error keys are `companion.name.error.*`; app events `lamb_meet_shown`, `lamb_named`, `lamb_tapped` became `companion_meet_shown`, `companion_name_saved`, `companion_tapped`. Added `COMPANION_SPECIES` (`dove`). The 13 states keep their ids, mapped to the dove (`away` = flying, `returning` = landing, `arriving` = arrival aboard the Ark). Added the `ready` activity and state, the `takingOff` and `curious` one-shots with the `takeOff` and `lookAround` triggers, `takeOff` as the one trigger allowed while away, and the motion list (§3.7). A tap now plays `curious`. Open questions 1 and 2 answered by the founder's addendum (arrival aboard the Ark, neutral pronouns), question 11 by D-018 (who draws the art); the dove does not talk, so words appear as narrator captions (design direction v2). |

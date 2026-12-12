@@ -12,7 +12,7 @@
 import type { ActivitySessionId } from "./ids";
 import type { CompanionGrowthStage } from "./companion";
 
-export const FLIGHT_CONTRACT_VERSION = "1.1.1";
+export const FLIGHT_CONTRACT_VERSION = "1.2.0";
 export const FLIGHT_CONTRACT_STATUS = "draft";
 
 /** ISO 8601 instant in UTC with milliseconds (the settlement contract's UtcInstant). */

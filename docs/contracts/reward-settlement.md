@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.7.0 |
+| Version | 1.8.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
@@ -204,6 +204,33 @@ settlement in the same transaction as the activity. Both sides run the shared ca
 - A bonus is an extra `award` line (`energy` 0). `rewarded` and `notRewardedReason` still describe the
   base reward, so a capped review can still carry a mastery bonus. Replays return the original award
   and no milestones.
+
+### Journey by Scripture-active days (1.8.0, D-031, D-033)
+
+Journey milestones progress by **Scripture-active days**, with no energy and no timers. A
+Scripture-active day is a row in `user_daily_activity`, the streak's own record, written only for
+a qualifying activity (`private.settlement_qualifies`). Grace days are not activity and never count.
+
+- **The config** is `journey_milestones`: the milestone key, its chapter (a story region), `required_days`
+  for that step, `release`, `title_key`, `reward_item_id` and an optional `story_template_id`.
+  Release 1 (D-033) is the Ark chapter: `signs_of_hope` after 3 days (`collectible.leaf`),
+  `land_in_sight` after 7 (`collectible.white-feather`) and `place_to_rest` after 14
+  (`collectible.golden-drop`). First Shore and Olive Grove are `locked_release` ("coming soon").
+- **Counting is cumulative and all time.** Milestone *k* is reached when the user's active days reach
+  the sum of `required_days` up to *k*. Missed days never take progress away (D-017). Days don't need
+  to be consecutive, and a late offline day counts on the day it was done.
+- **Awarding** happens in settlement, in the same transaction as a qualifying activity: every
+  released milestone now due and not yet awarded is written to `user_journey_milestones`
+  (`user_id`, `milestone` primary key, so once only) with its reward, and reported as
+  `{ kind: "journey_milestone", value: <milestone> }` in `milestones`. Replays report none (rule 2).
+  The reward is recorded before any screen shows it: there is no claim step. Nothing requires a
+  flight, energy or the intro.
+- **Reads:** `HomeState.journey` (`JourneySummary`: the next milestone with `daysDone` of
+  `daysRequired` for that step) and the read-only `get_journey()` (`JOURNEY_FUNCTIONS`,
+  `JourneyState`: chapters with states and milestones with progress, `reachedAtUtc` and reward).
+- **Flights (D-019, superseded by D-031):** `settle_adventure_step`, `nextStart`, `activeRun`, the
+  energy balance and `story_milestones` keep working unchanged until the redesigned app stops
+  calling them; they are deprecated and retired in a later migration (flight contract 1.2.0).
 
 ### Learning history (1.6.0)
 
@@ -538,6 +565,7 @@ $$;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.8.0 | 2026-12-12 | Additive (G3.5, D-031, D-033): Journey milestones by Scripture-active days (§ "Journey by Scripture-active days"): the `journey_milestone` milestone kind, `HomeState.journey` (`JourneySummary`) and the read-only `get_journey()` (`JOURNEY_FUNCTIONS`, `JourneyState`). Implemented in migration 026. Flights and energy are deprecated, not removed. Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.7.0 | 2026-12-10 | Additive (BW-G2-07): `HomeState.today` (`localDate`, `wake`, `memorize`, `confess`), today's Scripture pillars by the streak's own qualifying decision, for Home's goal rings. Implemented in migration 023 (`private.settlement_qualifies`). Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.6.0 | 2026-12-10 | Additive (BW-G2-08): the read-only `get_learning_history()` RPC (`LEARNING_FUNCTIONS`, `LearningHistoryRequest` / `LearningHistoryPage` / `LearningHistoryEntry`), the source of per-passage progress. Implemented in migration 022. Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.5.0 | 2026-12-10 | Additive (BW-G2-05): optional `RecitalEvidence.scoringVersion`. Settlement awards the `verse_mastered` and `retention_confirmed` bonuses and milestones by A2's mastery rules (§ "Mastery and retention bonuses"), with the `verse_mastered` / `verse_retention_confirmed` events. Implemented in migration 021. `SETTLEMENT_SCHEMA_VERSION` (1.1.0) is unchanged. |

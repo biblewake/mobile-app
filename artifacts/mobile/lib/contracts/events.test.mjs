@@ -131,6 +131,7 @@ test("every settlement activity type has its server event, and every milestone k
     unit_completed: "unit_completed",
     pathway_completed: "pathway_completed",
     story_milestone: "story_milestone_reached",
+    journey_milestone: "journey_milestone_reached",
   };
   assert.deepEqual(Object.keys(milestoneEvent).sort(), [...MILESTONE_KINDS].sort());
   for (const n of Object.values(milestoneEvent)) assert.equal(EVENTS[n]?.source, "server", n);
