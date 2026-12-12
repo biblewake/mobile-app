@@ -148,8 +148,8 @@ test("routes: the ringing screen is a full-screen alarm-layer screen reachable b
   assert.equal(ringing.params.occurrenceId.kind, "uuid");
 });
 
-test("routes: exactly four tabs, all in the tabs layer", () => {
-  assert.equal(TABS.length, 4);
+test("routes: exactly five tabs, in order, all in the tabs layer (D-029)", () => {
+  assert.deepEqual([...TABS], ["tabs.home", "tabs.memorize", "tabs.confess", "tabs.alarms", "tabs.me"]);
   for (const id of TABS) {
     const s = screenById(id);
     assert.equal(s.layer, "tabs");
@@ -263,4 +263,18 @@ test("adventure.return takes no param: run ids stay out of URLs (1.3.0, flight c
   assert.deepEqual(parseDeepLink("biblewake://adventure"), { ok: true, screen: "adventure.return", params: {} });
   // The 1.2.0 slug form is no longer a route and lands on Home.
   assert.equal(parseDeepLink("biblewake://adventure/along-the-shore").ok, false);
+});
+
+test("2.0.0: Learn is Memorize, Confess has its own tab, and old /learn links still open Memorize", async () => {
+  const { parseDeepLink, LEGACY_PATH_ALIASES } = await import("./navigation.ts");
+  assert.equal(LEGACY_PATH_ALIASES.learn, "memorize");
+  assert.deepEqual(parseDeepLink("biblewake://learn"), { ok: true, screen: "tabs.memorize", params: {} });
+  assert.deepEqual(parseDeepLink("biblewake://memorize/rooted-in-the-word/unit-01"), {
+    ok: true,
+    screen: "memorize.unit",
+    params: { pathway: "rooted-in-the-word", unit: "unit-01" },
+  });
+  assert.deepEqual(parseDeepLink("/confess"), { ok: true, screen: "tabs.confess", params: {} });
+  // The alias only rewrites a first segment: an alarm link is never touched.
+  assert.equal(parseDeepLink("biblewake://alarm/learn").ok, false);
 });

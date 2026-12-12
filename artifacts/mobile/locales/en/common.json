@@ -45,11 +45,12 @@
   "nav": {
     "tabs": {
       "home": "Home",
-      "learn": "Learn",
+      "memorize": "Memorize",
+      "confess": "Confess",
       "alarms": "Alarms",
       "me": "Me"
     },
-    "learn": {
+    "memorize": {
       "unit": "Unit"
     },
     "alarms": {
@@ -125,7 +126,7 @@
       "keepGoing": {
         "title": "Keep going",
         "body": "Practise another passage on your path, if you like.",
-        "action": "Open Learn"
+        "action": "Open Memorize"
       }
     },
     "streak": {
@@ -162,7 +163,7 @@
     },
     "unit": {
       "placeholderTitle": "This unit is on its way",
-      "backToLearn": "Back to Learn"
+      "backToLearn": "Back to Memorize"
     },
     "path": {
       "sectionUnit": "Section {{section}} · Unit {{unit}}",
@@ -342,7 +343,7 @@
       }
     },
     "notFound": "This passage isn't available.",
-    "backToLearn": "Back to Learn",
+    "backToLearn": "Back to Memorize",
     "saving": "Saving…"
   },
   "companion": {
@@ -704,7 +705,7 @@
     "empty": {
       "title": "Your progress shows here",
       "body": "Learn a passage, confess a promise or say your alarm verse, and your streak and progress appear here.",
-      "action": "Open Learn"
+      "action": "Open Memorize"
     },
     "unavailable": {
       "title": "Can't load your progress right now",
@@ -756,6 +757,15 @@
         "title": "Something didn't load",
         "body": "Please try again in a moment."
       }
+    }
+  },
+  "confessTab": {
+    "title": "Confess",
+    "subtitle": "Speak the promises of God over your life. Aloud, silently or read, all count.",
+    "paraphrase": "Paraphrase of {{ref}}",
+    "empty": {
+      "title": "No confessions yet",
+      "body": "Confessions arrive with your first pathway."
     }
   }
 }

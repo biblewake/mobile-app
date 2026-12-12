@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.4.1 |
+| **Version** | 2.0.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -39,14 +39,21 @@ wins and this document is fixed.
 
 ### 3.1 Tabs
 
-Four tabs, labelled with words and icons; labels come from i18n keys (DESIGN_DIRECTION.md §3):
+Five tabs (D-029), labelled with words and icons; labels come from i18n keys. The bar is
+Figma's `29:89`: white, 74 pt plus the safe area, five equal tabs with Figma's line icons, and
+the selected tab in an info-blue pill with a bold label.
 
 | Order | Screen id | Path | Title key |
 |---|---|---|---|
 | 1 | `tabs.home` | `/` | `nav.tabs.home` |
-| 2 | `tabs.learn` | `/learn` | `nav.tabs.learn` |
-| 3 | `tabs.alarms` | `/alarms` | `nav.tabs.alarms` |
-| 4 | `tabs.me` | `/me` | `nav.tabs.me` |
+| 2 | `tabs.memorize` | `/memorize` | `nav.tabs.memorize` |
+| 3 | `tabs.confess` | `/confess` | `nav.tabs.confess` |
+| 4 | `tabs.alarms` | `/alarms` | `nav.tabs.alarms` |
+| 5 | `tabs.me` | `/me` | `nav.tabs.me` |
+
+**Legacy paths (2.0.0):** `LEGACY_PATH_ALIASES` rewrites an old first path segment before
+matching, so links sent before 2.0.0 keep working: `/learn` opens `tabs.memorize`, and
+`/learn/:pathway/:unit` opens `memorize.unit`. The alias never touches the alarm links.
 
 ### 3.2 Screens
 
@@ -68,7 +75,7 @@ Four tabs, labelled with words and icons; labels come from i18n keys (DESIGN_DIR
 | activity | `streak.today` | `/streak` | — | sheet | yes |
 | activity | `adventure.return` | `/adventure` | none: reads the current `ready` run from the flight store (run ids stay out of URLs, flight contract Q6) | full-screen modal | yes |
 | tabs | `journey` | `/journey` | — | push (from Home, not a tab) | yes |
-| tabs | `learn.unit` | `/learn/:pathway/:unit` | pathway and unit slugs | push | yes |
+| tabs | `memorize.unit` | `/memorize/:pathway/:unit` | pathway and unit slugs | push | yes |
 | tabs | `alarms.new` | `/alarms/new` | — | sheet | yes |
 | tabs | `alarms.edit` | `/alarms/:alarmId` | alarm UUID | sheet | yes |
 | tabs | `me.progress`, `me.journal`, `me.companion`, `me.settings` | `/me/<name>` | — | push | yes |
@@ -125,9 +132,10 @@ app/
     streak.tsx
     adventure.tsx
   (tabs)/
-    _layout.tsx               four tabs (§3.1)
+    _layout.tsx               five tabs (§3.1)
     index.tsx                 Home
-    learn/index.tsx  learn/[pathway]/[unit].tsx
+    memorize/index.tsx  memorize/[pathway]/[unit].tsx
+    confess/index.tsx
     alarms/index.tsx  alarms/new.tsx  alarms/[alarmId].tsx
     me/index.tsx  me/progress.tsx  me/journal.tsx  me/companion.tsx
     me/settings/index.tsx  me/settings/alarm.tsx
@@ -206,7 +214,8 @@ test fails if they ever differ from `ids.ts`.
 | `biblewake://alarm/ringing?alarmId=<uuid>&occurrenceId=<uuid>&scheduledForUtc=2026-12-08T06:30:00Z&kind=scheduled` | the ringing screen |
 | `biblewake://alarm/ringing?alarmId=<uuid>&occurrenceId=<uuid>&kind=test` | the ringing screen for a test alarm (never rewarded) |
 | `biblewake://lesson/rooted-in-the-word/unit-01/jhn-3-16` | the lesson for John 3:16 in Unit 1 |
-| `biblewake://learn/rooted-in-the-word/unit-01` | the unit path in Learn |
+| `biblewake://memorize/rooted-in-the-word/unit-01` | the unit path in Memorize (`/learn/...` still works) |
+| `biblewake://confess` | the Confess tab |
 | `biblewake://review` | today's review queue |
 | `biblewake://streak` | today's streak sheet |
 | `biblewake://alarms/<uuid>` | edit that alarm |
@@ -319,6 +328,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 2.0.0 | 2026-12-12 | **Breaking: five tabs (D-029), G3.5 Phase 1.** Home, Memorize, Confess, Alarms, Me. `tabs.learn` → `tabs.memorize` (`/memorize`, file `(tabs)/memorize/index.tsx`); `learn.unit` → `memorize.unit` (`/memorize/:pathway/:unit`); new `tabs.confess` (`/confess`, file `(tabs)/confess/index.tsx`, a confession list until Phase 2). `LEGACY_PATH_ALIASES` keeps `/learn` links working. The tab bar follows Figma `29:89`. **Alarm links and the gating rule are unchanged.** |
 | 1.4.1 | 2026-12-10 | Text only: §6 names the access switch (`lib/access.ts`, BW-G2-09) as what produces `AccessState`, replacing `lib/accessGate.ts`. No interface change. |
 | 1.4.0 | 2026-12-09 | Adds `journey` (`/journey`, file `journey/index.tsx`): the Journey as a pathway (D-020), a full-screen push from Home, linkable. No other change. |
 | 1.3.0 | 2026-12-09 | `adventure.return` takes no param (flight contract question 6): `/adventure`, file `(activity)/adventure.tsx`. Run ids are runtime UUIDs and stay out of URLs; the return screen reads the current `ready` run from the flight store. A link to `/adventure/<slug>` from 1.2.0 is now an unknown path and opens Home. |

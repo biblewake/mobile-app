@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./Text";
 import { useTheme } from "./theme";
 
-/** Room left under scrolling content for the floating tab bar. */
-export const TAB_BAR_CLEARANCE = 96;
+/** Space screens leave under their content for the docked tab bar (74 pt, Figma `29:89`) plus a small gap. The safe area is added on top. */
+export const TAB_BAR_CLEARANCE = 82;
 
 export interface ScreenProps {
   children: React.ReactNode;
