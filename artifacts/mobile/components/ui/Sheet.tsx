@@ -27,6 +27,9 @@ export interface SheetProps {
  * Never used over the alarm layer: the root layout draws nothing over a
  * ringing alarm (navigation contract §3.4).
  */
+/** The kit name for `Sheet` (G3.5 component kit). */
+export { Sheet as BottomSheet };
+
 export function Sheet({ visible, onClose, title, closeLabel, children, testID }: SheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -109,7 +112,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   backdrop: {
-    backgroundColor: "rgba(31, 42, 51, 0.45)", // text.primary ink at 45%
+    backgroundColor: "rgba(25, 56, 75, 0.45)", // text.primary ink (#19384B) at 45%
   },
   sheet: {
     maxHeight: "90%",

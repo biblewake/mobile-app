@@ -41,9 +41,9 @@ export function TextField({ label, error, hint, testID, onFocus, onBlur, ...rest
           theme.type("title.2"),
           {
             color: theme.colors["text.primary"],
-            backgroundColor: theme.colors["bg.sunken"],
+            backgroundColor: theme.colors["bg.surface"],
             borderColor,
-            borderWidth: 2,
+            borderWidth: focused || error ? 2 : 1,
             borderRadius: theme.radius.md,
             paddingHorizontal: theme.space[4],
             paddingVertical: theme.space[3],

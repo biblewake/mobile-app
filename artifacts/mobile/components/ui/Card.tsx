@@ -6,7 +6,7 @@ import type { ColorRole } from "@/lib/contracts/tokens";
 import { usePressMotion } from "./motion";
 import { useTheme } from "./theme";
 
-type CardTone = Extract<ColorRole, "bg.surface" | "bg.sunken" | "bg.success" | "bg.retry" | "bg.info">;
+export type CardTone = Extract<ColorRole, "bg.surface" | "bg.sunken" | "bg.success" | "bg.retry" | "bg.info" | "bg.streak">;
 
 export interface CardProps {
   children: React.ReactNode;
@@ -22,8 +22,10 @@ export interface CardProps {
 }
 
 /**
- * A rounded surface for one block of content. A static card is flat with a
- * soft outline; a pressable card sits on a lip and pushes down when tapped.
+ * A rounded surface for one block of content (Figma cards: radius 16, a 1 pt
+ * `border.subtle` outline, no shadow). A pressable card sits on a lip and
+ * pushes down when tapped. Tinted tones (success, info, streak) drop the
+ * outline, as in Figma's Journey and due-review tiles.
  */
 export function Card({ children, onPress, accessibilityLabel, tone = "bg.surface", padding, testID, style }: CardProps) {
   const theme = useTheme();
@@ -34,14 +36,14 @@ export function Card({ children, onPress, accessibilityLabel, tone = "bg.surface
   });
   const surface = {
     backgroundColor: theme.colors[tone],
-    borderColor: theme.colors["border.subtle"],
+    borderColor: tone === "bg.surface" ? theme.colors["border.subtle"] : theme.colors[tone],
     borderRadius: theme.radius.lg,
     padding: padding ?? theme.layout.cardPadding,
   };
 
   if (!onPress) {
     return (
-      <View testID={testID} style={[styles.card, surface, { boxShadow: theme.elevation[1] }, style]}>
+      <View testID={testID} style={[styles.card, surface, style]}>
         {children}
       </View>
     );
@@ -73,6 +75,6 @@ export function Card({ children, onPress, accessibilityLabel, tone = "bg.surface
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 2,
+    borderWidth: 1,
   },
 });

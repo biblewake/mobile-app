@@ -34,7 +34,6 @@ export function EmptyState({ icon, title, body, actionLabel, onAction, art, test
             styles.badge,
             {
               backgroundColor: theme.colors["bg.info"],
-              borderColor: theme.colors["border.subtle"],
               borderRadius: theme.radius.xl,
             },
           ]}
@@ -67,8 +66,6 @@ const styles = StyleSheet.create({
     height: 96,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderBottomWidth: 6,
   },
   action: {
     alignSelf: "stretch",
