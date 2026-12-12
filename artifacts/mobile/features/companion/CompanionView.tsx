@@ -17,10 +17,11 @@ import React, { Component, Suspense, createElement, useEffect, useRef, useState,
 import { useTranslation } from "react-i18next";
 import { Animated, Easing, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 
+import { artStageForGrowth, companionArtFor, POSE_FOR_STATE, POSE_FOR_TRIGGER } from "@/lib/companion/companionArt";
 import { companionPersistentState } from "@/lib/companion/companionMachine";
 import type { CompanionInputTrigger, CompanionPersistentState } from "@/lib/contracts/companion";
 
-import { COMPANION_STILLS } from "./assets";
+import { ILLUSTRATIONS } from "./illustrations";
 import { companionStore, sendCompanionEvent } from "./companionStore";
 import { useCompanionValues } from "./hooks";
 import { markCompanionRendererFailed, useCompanionRenderer } from "./renderer";
@@ -65,6 +66,8 @@ export function CompanionStill({ size }: { size: number }) {
   const target = companionPersistentState(values);
   // What is drawn: during a take-off the dove keeps its pose until it has left.
   const [shown, setShown] = useState<CompanionPersistentState>(target);
+  /** The reaction playing, if any: its key pose replaces the state's still until it ends. */
+  const [reaction, setReaction] = useState<CompanionInputTrigger | null>(null);
   const leaving = useRef(false);
   /** True while a move runs: the visibility effect below must not stop it with setValue. */
   const animating = useRef(false);
@@ -96,10 +99,12 @@ export function CompanionStill({ size }: { size: number }) {
       const quiet = next.reducedMotion;
       const move = MOVES[fire];
       animating.current = true;
+      setReaction(fire);
       const finish = (after?: () => void) => (result?: { finished: boolean }) => {
         if (mine !== generation || (result && !result.finished)) return; // replaced by a newer move
         after?.();
         animating.current = false;
+        setReaction(null);
         if (fire === "arrive") companionStore.emitOutput("arrivalDone");
         companionStore.emitOutput("reactionDone");
       };
@@ -201,7 +206,14 @@ export function CompanionStill({ size }: { size: number }) {
     opacity.setValue(shown === "away" ? 0 : 1);
   }, [shown, opacity]);
 
-  const still = shown === "away" ? null : COMPANION_STILLS[shown];
+  // The founder's stills (G3.5): the state's pose, or the reaction's key pose while it plays.
+  const posed = reaction ? POSE_FOR_TRIGGER[reaction] : POSE_FOR_STATE[shown];
+  const still =
+    shown === "away" && !reaction
+      ? null
+      : posed
+        ? ILLUSTRATIONS[companionArtFor({ ...posed, stage: artStageForGrowth(values.growthStage) }).id]
+        : null;
   const turn = rotate.interpolate({
     inputRange: [-1, 1],
     outputRange: ["-8deg", "8deg"],
@@ -217,7 +229,9 @@ export function CompanionStill({ size }: { size: number }) {
         },
       ]}
     >
-      {still !== null ? <Image source={still} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}
+      {still !== null ? (
+        <Image source={still} style={StyleSheet.absoluteFill} contentFit="contain" contentPosition="bottom" />
+      ) : null}
     </Animated.View>
   );
 }
