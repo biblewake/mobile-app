@@ -91,7 +91,7 @@ export default function UiKitScreen() {
     <View style={{ flex: 1 }}>
       <Screen title="UI kit v2" headerRight={<StreakPill days={7} />}>
         <Text variant="callout" color="text.secondary">
-          Tokens 2.0 + Figma kit. Fonts: {theme.fontsReady ? "Inter + Baloo 2 + Literata" : "system fallback"}.
+          Tokens 2.0 + Figma kit. Fonts: {theme.fontsReady ? "Inter + Baloo 2" : "system fallback"}.
         </Text>
 
         <Section title="Buttons" testID="kit-buttons">

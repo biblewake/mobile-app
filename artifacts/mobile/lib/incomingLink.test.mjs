@@ -183,8 +183,15 @@ test("other schemes and look-alike paths are not alarm links", () => {
 });
 
 test("ordinary links open now when the app is open, and wait while a gate or the alarm is up", () => {
-  assert.deepEqual(planIncomingLink("biblewake://learn", { layer: "app" }), { kind: "open", href: "/learn" });
-  assert.deepEqual(planIncomingLink("biblewake://learn", { layer: "gate", gate: "onboarding" }), { kind: "pending", href: "/learn" });
+  assert.deepEqual(planIncomingLink("biblewake://memorize", { layer: "app" }), { kind: "open", href: "/memorize" });
+  assert.deepEqual(planIncomingLink("biblewake://memorize", { layer: "gate", gate: "onboarding" }), { kind: "pending", href: "/memorize" });
+  assert.deepEqual(planIncomingLink("biblewake://confess", { layer: "app" }), { kind: "open", href: "/confess" });
+  // Links sent before navigation 2.0.0 (/learn) still open Memorize.
+  assert.deepEqual(planIncomingLink("biblewake://learn", { layer: "app" }), { kind: "open", href: "/memorize" });
+  assert.deepEqual(
+    planIncomingLink("biblewake://learn/rooted-in-the-word/unit-01", { layer: "app" }),
+    { kind: "open", href: "/memorize/rooted-in-the-word/unit-01" },
+  );
   assert.deepEqual(
     planIncomingLink("biblewake://lesson/rooted-in-the-word/unit-01/jhn-3-16", { layer: "alarm", screen: "alarm.ringing" }),
     { kind: "pending", href: "/lesson/rooted-in-the-word/unit-01/jhn-3-16" },

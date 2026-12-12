@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "1.4.1" as const;
+export const NAVIGATION_CONTRACT_VERSION = "2.0.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -108,8 +108,9 @@ export type ScreenId =
   // tabs layer
   | "tabs.home"
   | "journey"
-  | "tabs.learn"
-  | "learn.unit"
+  | "tabs.memorize"
+  | "memorize.unit"
+  | "tabs.confess"
   | "tabs.alarms"
   | "alarms.new"
   | "alarms.edit"
@@ -353,27 +354,40 @@ export const SCREENS: readonly ScreenSpec[] = [
     titleKey: "nav.journey",
   },
   {
-    id: "tabs.learn",
+    // Memorize (D-029): the Scripture path. Was `tabs.learn` at /learn until 2.0.0;
+    // /learn links still open it (LEGACY_PATH_ALIASES).
+    id: "tabs.memorize",
     layer: "tabs",
-    file: "(tabs)/learn/index.tsx",
-    path: "/learn",
+    file: "(tabs)/memorize/index.tsx",
+    path: "/memorize",
     params: NO_PARAMS,
     presentation: "tab",
     deepLink: true,
-    titleKey: "nav.tabs.learn",
+    titleKey: "nav.tabs.memorize",
   },
   {
-    id: "learn.unit",
+    id: "memorize.unit",
     layer: "tabs",
-    file: "(tabs)/learn/[pathway]/[unit].tsx",
-    path: "/learn/:pathway/:unit",
+    file: "(tabs)/memorize/[pathway]/[unit].tsx",
+    path: "/memorize/:pathway/:unit",
     params: {
       pathway: { kind: "pathwaySlug", required: true },
       unit: { kind: "unitSlug", required: true },
     },
     presentation: "push",
     deepLink: true,
-    titleKey: "nav.learn.unit",
+    titleKey: "nav.memorize.unit",
+  },
+  {
+    // Confess (D-029): its own tab root. A list of confessions until G3.5 Phase 2.
+    id: "tabs.confess",
+    layer: "tabs",
+    file: "(tabs)/confess/index.tsx",
+    path: "/confess",
+    params: NO_PARAMS,
+    presentation: "tab",
+    deepLink: true,
+    titleKey: "nav.tabs.confess",
   },
   {
     id: "tabs.alarms",
@@ -484,7 +498,16 @@ export const ONBOARDING_STEPS = [
 ] as const satisfies readonly ScreenId[];
 
 /** The four tabs, left to right (DESIGN_DIRECTION.md §3). */
-export const TABS = ["tabs.home", "tabs.learn", "tabs.alarms", "tabs.me"] as const satisfies readonly ScreenId[];
+/** The five tabs, in order (D-029): Home, Memorize, Confess, Alarms, Me. */
+export const TABS = ["tabs.home", "tabs.memorize", "tabs.confess", "tabs.alarms", "tabs.me"] as const satisfies readonly ScreenId[];
+
+/**
+ * Old first path segments that still open their new screen. `/learn` (before
+ * 2.0.0) now opens Memorize, so links already sent keep working.
+ */
+export const LEGACY_PATH_ALIASES: Readonly<Record<string, string>> = {
+  learn: "memorize",
+};
 
 /** Where an unknown or invalid link lands. Never an error screen. */
 export const FALLBACK_SCREEN = "tabs.home" as const satisfies ScreenId;
@@ -603,7 +626,10 @@ export function parseDeepLink(url: string): DeepLinkResult {
   const query = splitQuery(q === -1 ? "" : rest.slice(q + 1));
   const segments = path.split("/").filter(Boolean).map(safeDecode);
   if (query === null || segments.includes(null)) return fallback("badParam");
-  const decodedPath = segments as string[];
+  const decodedPath = [...(segments as string[])];
+  if (decodedPath.length > 0 && LEGACY_PATH_ALIASES[decodedPath[0]] !== undefined) {
+    decodedPath[0] = LEGACY_PATH_ALIASES[decodedPath[0]];
+  }
 
   // Static matches first, then patterns with params.
   const candidates = [...SCREENS].sort(

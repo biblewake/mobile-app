@@ -23,7 +23,7 @@ export default function ConfessionScreen() {
 
   const close = () => {
     if (router.canGoBack()) router.back();
-    else router.replace(hrefForScreen("tabs.learn", {}) as Href);
+    else router.replace(hrefForScreen("tabs.confess", {}) as Href);
   };
 
   if (!found) {

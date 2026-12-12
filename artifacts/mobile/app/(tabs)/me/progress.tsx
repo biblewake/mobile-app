@@ -73,7 +73,7 @@ export default function ProgressScreen() {
           title={t("progress.empty.title")}
           body={t("progress.empty.body")}
           actionLabel={t("progress.empty.action")}
-          onAction={() => router.push(hrefForScreen("tabs.learn", {}) as Href)}
+          onAction={() => router.push(hrefForScreen("tabs.memorize", {}) as Href)}
         />
       </Screen>
     );

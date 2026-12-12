@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 2.0.0 |
+| **Version** | 2.0.1 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -78,6 +78,7 @@ accessible variations where necessary for text contrast"); the Figma value is in
 | `fill.toggleOn` | `#21865B` | Switch on |
 | `fill.streak` | `#E57C06` | Flame and streak accents (D-030). Never text |
 | `fill.milestone` | `#FFAB20` | Gold (D-030) |
+| `fill.milestonePast` | `#E8BA65` | A past done day on the celebration week (2.0.1) |
 | `fill.reward` | `#F8D47F` | XP tile header and border; `text.reward` on it |
 | `fill.purple` | `#7556CB` | Accent (D-030) |
 | `fill.companion` | `#F4F2EE` | Placeholder companion body *(provisional, Q4)* |
@@ -125,7 +126,8 @@ Which time of day applies, and its boundaries, is the scene's decision (A4, BW-G
 
 ### 3.3 Type
 
-UI font **Inter**, celebration display **Baloo 2 ExtraBold**, Scripture font **Literata** (D-030).
+UI font **Inter**, celebration display **Baloo 2 ExtraBold** (D-030). Scripture is set in **Inter Bold**,
+as Figma sets verses (2.0.1); it keeps its own `scripture` family role so its face can change in one place.
 Scripts they don't cover fall back to the system font (D-009). Sizes are points at the default
 text size and scale with Dynamic Type / Android font scale; no style sets
 `allowFontScaling={false}`. Figma sizes below 12 (meta 10–11, eyebrows 10, tab labels 11) are
@@ -151,8 +153,8 @@ raised to 12 (`MIN_TEXT_SIZE`).
 | `caption` | 12 / 16 | 600 | ui | Badges, day letters |
 | `eyebrow` | 12 / 16, +0.6 tracking, upper case | 700 | ui | "NEXT UP · 3 MIN" |
 | `tab` | 12 / 16 | 600 | ui | Tab labels |
-| `scripture.lg` | 24 / 36 | 500 | scripture | Recital, confession, verse card |
-| `scripture.md` | 19 / 29 | 400 | scripture | Lists, review cards |
+| `scripture.lg` | 25 / 36 | 700 | scripture (Inter) | Recital, confession, verse card |
+| `scripture.md` | 19 / 27 | 700 | scripture (Inter) | Lists, review cards |
 | `scripture.ref` | 15 / 20, +0.3 tracking | 700 | ui | "Psalm 23:1 · WEB" |
 
 Nothing is smaller than 12 pt (`MIN_TEXT_SIZE`).
@@ -270,6 +272,7 @@ The `press.lip` "15% darker" rule became a fixed colour, `fill.brandLip`.
 
 | Version | Date | Change |
 |---|---|---|
+| 2.0.1 | 2026-12-12 | Following Figma as the spec (A0): Scripture is set in **Inter Bold**. `fontFamilies.scripture` is Inter, `scripture.lg` 25/36 700, `scripture.md` 19/27 700, and the fallback is the system font; Literata is removed. New role `fill.milestonePast` `#E8BA65` (Figma `62:85`) replaces the `fill.milestone` stand-in on the celebration week. |
 | 2.0.0 | 2026-12-11 | **Breaking: the Figma redesign (D-028, D-030), BW-G3.5 Phase 1.**<ul><li>**Palette:** sky blue replaces olive. Canvas `#FFFCF7`, ink `#19384B`; success, streak, gold and purple come from the Figma frames.</li><li>**Primary blue:** `fill.brand` is `#147DB7` behind white text. D-030's `#1688C7` is 3.90:1 with white, so it is kept as the new `fill.brandBright` for surfaces and accents with no text. This follows the founder's brief ("use darker accessible variations where necessary for text contrast"), approved by A0.</li><li>**Text nudges for WCAG AA:** `text.secondary` `#61727E`→`#5A6A75`, `text.link` `#0871AE`→`#086DA8`, `text.accent` `#A85B29`→`#9D5526`, `text.tertiary` `#677C86`→`#657983`.</li><li>**New roles:** `bg.streak`, `text.tertiary`, `text.reward`, `text.celebrate` (large text only), `fill.brandBright`, `fill.brandTile`, `fill.success`, `fill.successTrack`, `fill.track`, `fill.toggleOn`, `fill.reward`, `fill.purple`, `border.brand`.</li><li>**Fonts:** Inter (UI) and Baloo 2 ExtraBold (new `display` family) replace Nunito.</li><li>**New type roles:** `display.celebrate`, `display.headline`, `display.stat`, `stat`, `title.3`, `button`, `label`, `eyebrow`, `tab`. Changed sizes: `title.2` 21, `headline` 15, `body` 15, `callout` 13, `footnote` 12.</li><li>**Shape:** radii `sm` 10, `md` 12, `button` 15, `lg` 16, `xl` 24; `layout` card padding 16, gap 8, `tileGap` 12; press lip 6.</li><li>**Unchanged:** the dark theme is re-derived and stays provisional (Q10). Alarm colours are unchanged.</li></ul> |
 | 1.3.0 | 2026-12-09 | Adds `sceneTints` (`morning`, `day`, `evening`, `night`; colour and opacity): time-of-day light for A4's companion scene (BW-G2-06). Art only, outside the colour roles and contrast pairs; provisional (Q4). No existing value changes. |
 | 1.2.0 | 2026-12-09 | Values only, no role changes: the v2 *Beyond the Horizon* palette from DESIGN_DIRECTION.md §6.1 (sea ink and grey text, sea link, olive brand and success, Bible Wake orange streak `#FF6B00` and its text form `#A34700`, dawn-gold milestone, dove-plumage companion). Elevation shadows use the new `text.primary` ink. The dark theme and the alarm colours are unchanged. The new values stay provisional until the founder signs off the palette (D-017). |

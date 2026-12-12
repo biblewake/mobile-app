@@ -12,7 +12,7 @@
  * - once they are loaded, each weight maps to its own font file, because a
  *   custom font family ignores `fontWeight` on Android.
  */
-import type { FontFamilyRole, FontWeight, TypeStyle } from "../contracts/tokens";
+import { fontFamilies, type FontFamilyRole, type FontWeight, type TypeStyle } from "../contracts/tokens.ts";
 
 /** The font faces bundled with the app, by family and weight. */
 export const FONT_FACES: Readonly<Record<FontFamilyRole, Readonly<Partial<Record<FontWeight, string>>>>> = {
@@ -27,11 +27,13 @@ export const FONT_FACES: Readonly<Record<FontFamilyRole, Readonly<Partial<Record
   display: {
     800: "Baloo2_800ExtraBold",
   },
+  // Scripture is set in Inter (tokens 2.0.1, Figma): the same faces as the UI.
   scripture: {
-    400: "Literata_400Regular",
-    500: "Literata_500Medium",
-    600: "Literata_600SemiBold",
-    700: "Literata_700Bold",
+    400: "Inter_400Regular",
+    500: "Inter_500Medium",
+    600: "Inter_600SemiBold",
+    700: "Inter_700Bold",
+    800: "Inter_800ExtraBold",
   },
 };
 
@@ -65,7 +67,7 @@ export interface ResolvedTextStyle {
 export interface ResolveOptions {
   /** True once the bundled fonts have loaded. */
   fontsReady: boolean;
-  /** The platform serif used for Scripture before Literata loads (or if it can't). */
+  /** The platform serif, for a family whose fallback is "serif" (none since tokens 2.0.1). */
   serifFallback?: string;
 }
 
@@ -83,7 +85,7 @@ export function resolveTextStyle(style: TypeStyle, { fontsReady, serifFallback }
   if (face) {
     out.fontFamily = face;
   } else {
-    if (style.family === "scripture" && serifFallback) out.fontFamily = serifFallback;
+    if (fontFamilies[style.family].fallback === "serif" && serifFallback) out.fontFamily = serifFallback;
     out.fontWeight = `${style.weight}`;
   }
   return out;

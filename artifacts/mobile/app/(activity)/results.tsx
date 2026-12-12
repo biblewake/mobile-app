@@ -18,7 +18,7 @@ export default function ResultsScreen() {
 
   const done = () => {
     if (router.canGoBack()) router.back();
-    else router.replace(hrefForScreen("tabs.learn", {}) as Href);
+    else router.replace(hrefForScreen("tabs.memorize", {}) as Href);
   };
 
   return (

@@ -15,7 +15,7 @@
  * answered.
  */
 
-export const DESIGN_TOKENS_VERSION = "2.0.0" as const;
+export const DESIGN_TOKENS_VERSION = "2.0.1" as const;
 export const DESIGN_TOKENS_STATUS: "draft" | "frozen" = "draft";
 
 /** A 6-digit hex colour, upper case, e.g. `#3F7D3A`. */
@@ -58,6 +58,7 @@ export type ColorRole =
   | "fill.toggleOn"
   | "fill.streak"
   | "fill.milestone"
+  | "fill.milestonePast"
   | "fill.reward"
   | "fill.purple"
   | "fill.companion"
@@ -102,6 +103,7 @@ export const lightColors: ColorTheme = {
   "fill.toggleOn": "#21865B", // switch on
   "fill.streak": "#E57C06", // flame and streak accents (D-030); never text
   "fill.milestone": "#FFAB20", // gold (D-030)
+  "fill.milestonePast": "#E8BA65", // a past done day on the celebration week (Figma 62:85)
   "fill.reward": "#F8D47F", // XP tile header and border; text.reward on it
   "fill.purple": "#7556CB", // D-030 accent
   "fill.companion": "#F4F2EE", // dove plumage placeholder; provisional (Q4)
@@ -147,6 +149,7 @@ export const darkColors: ColorTheme = {
   "fill.toggleOn": "#4CC98A",
   "fill.streak": "#F0922E",
   "fill.milestone": "#F5B23A",
+  "fill.milestonePast": "#C9963F",
   "fill.reward": "#4A3510",
   "fill.purple": "#9C84E0",
   "fill.companion": "#FFFDF8",
@@ -289,8 +292,10 @@ export const alarmContrastPairs: readonly ContrastPair<AlarmColorRole>[] = [
 export type FontFamilyRole = "ui" | "display" | "scripture";
 
 /**
- * Font families (D-030): Inter for the UI, Baloo 2 ExtraBold for celebration
- * display numerals and lines, Literata for Scripture text. Scripts a font does
+ * Font families (D-030): Inter for the UI and for Scripture text (Inter Bold,
+ * as Figma sets verses), Baloo 2 ExtraBold for celebration display numerals
+ * and lines. Scripture keeps its own family role so its face can change in
+ * one place. Scripts a font does
  * not cover fall back to the system font (D-009); the fallback is not a design
  * choice.
  */
@@ -299,7 +304,7 @@ export const fontFamilies: Readonly<
 > = {
   ui: { family: "Inter", fallback: "system" },
   display: { family: "Baloo 2", fallback: "system" },
-  scripture: { family: "Literata", fallback: "serif" },
+  scripture: { family: "Inter", fallback: "system" },
 };
 
 export type FontWeight = 400 | 500 | 600 | 700 | 800;
@@ -367,8 +372,9 @@ export const typeScale: Readonly<Record<TypeRole, TypeStyle>> = {
   caption: { family: "ui", size: 12, lineHeight: 16, weight: 600 },
   eyebrow: { family: "ui", size: 12, lineHeight: 16, weight: 700, letterSpacing: 0.6, uppercase: true },
   tab: { family: "ui", size: 12, lineHeight: 16, weight: 600 },
-  "scripture.lg": { family: "scripture", size: 24, lineHeight: 36, weight: 500 },
-  "scripture.md": { family: "scripture", size: 19, lineHeight: 29, weight: 400 },
+  // Figma lesson verse: Inter Bold, about 25 pt, with generous leading.
+  "scripture.lg": { family: "scripture", size: 25, lineHeight: 36, weight: 700 },
+  "scripture.md": { family: "scripture", size: 19, lineHeight: 27, weight: 700 },
   // +2% tracking of 15 pt.
   "scripture.ref": { family: "ui", size: 15, lineHeight: 20, weight: 700, letterSpacing: 0.3 },
 };
