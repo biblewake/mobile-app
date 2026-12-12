@@ -757,5 +757,93 @@
         "body": "Please try again in a moment."
       }
     }
+  },
+  "alarmsHome": {
+    "title": "Alarms",
+    "subtitle": "Wake with the Word",
+    "add": "Add alarm",
+    "next": {
+      "eyebrow": "Next wake-up",
+      "today": "Today · {{weekday}}",
+      "tomorrow": "Tomorrow · {{weekday}}",
+      "later": "{{weekday}}",
+      "in": "In {{hours}}h {{minutes}}m",
+      "notConfirmed": "Not confirmed by this phone yet",
+      "open": "Open {{name}}"
+    },
+    "sections": {
+      "other": "Other alarms",
+      "yours": "Your alarms",
+      "saved": "Saved alarms",
+      "count_one": "{{count}} alarm",
+      "count_other": "{{count}} alarms",
+      "notConfirmed": "Not confirmed"
+    },
+    "testAlarm": "Test alarm",
+    "allOff": {
+      "title": "No alarm scheduled",
+      "body": "Turn on an alarm to plan your next wake-up."
+    },
+    "empty": {
+      "title": "Wake with the Word.",
+      "body": "Start tomorrow with Scripture.",
+      "action": "Set your first alarm",
+      "helper": "Choose your time and challenge.",
+      "mornings": "Make mornings yours",
+      "ordinary": "An ordinary alarm is always available, too."
+    },
+    "type": {
+      "scripture": "Scripture alarm",
+      "scriptureBody": "Wake up and say a verse aloud.",
+      "normal": "Normal alarm",
+      "normalBody": "A regular wake-up without recital.",
+      "choose": "Choose your alarm"
+    },
+    "permission": {
+      "title": "Alarm access is turned off",
+      "fullScreenTitle": "Lock-screen alarms are off",
+      "body": "{{time}} · {{name}} is not confirmed. Restore access before relying on enabled alarms.",
+      "bodyNoAlarm": "Restore access before relying on enabled alarms.",
+      "action": "Restore alarm access",
+      "footer": "Check device access before relying on alarms."
+    },
+    "scheduling": {
+      "title": "An alarm isn't scheduled",
+      "body": "{{time}} · {{name}} is on, but this phone hasn't confirmed it. Try again, or check alarm access.",
+      "configureBody": "Alarms can't be scheduled on this phone right now. Try again. If it keeps happening, contact support.",
+      "action": "Try again",
+      "failedTitle": "Alarm not scheduled",
+      "failedBody": "This phone couldn't schedule the alarm. Check alarm access and try again."
+    },
+    "unsupported": {
+      "title": "Update your iPhone to use alarms"
+    },
+    "fetchError": {
+      "title": "Couldn't load your alarms",
+      "body": "Check your connection and try again.",
+      "action": "Try again",
+      "stale": "Showing saved alarms. Couldn't refresh. Tap to retry."
+    },
+    "card": {
+      "declare": "Declare",
+      "memory": "Memorize",
+      "normal": "Normal alarm",
+      "noRecital": "No recital",
+      "noVerse": "No verse chosen",
+      "untitled": "Alarm",
+      "checks": {
+        "typing": "Typing",
+        "math": "Math",
+        "devotional": "Photo"
+      },
+      "toggle": "{{time}}, {{name}}",
+      "edit": "Edit {{time}}, {{name}}"
+    },
+    "repeat": {
+      "everyDay": "Every day",
+      "weekdays": "Mon–Fri",
+      "weekends": "Sat, Sun",
+      "once": "One time"
+    }
   }
 }
