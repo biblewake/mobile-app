@@ -428,7 +428,7 @@ export const COMPANION_NAME = {
    * and bidi-override characters are therefore refused.
    */
   allowedCodePoint:
-    /^[\p{L}\p{M}\p{N} '’\-.\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}‌‍️⃣\u{E0020}-\u{E007F}]$/u,
+    /^[\p{L}\p{M}\p{N} '’\-.\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200C\u200D\uFE0F\u20E3\u{E0020}-\u{E007F}]$/u,
   /** A name must contain at least one letter, number, emoji or flag. */
   requiredCodePoint: /[\p{L}\p{N}\p{Extended_Pictographic}\p{Regional_Indicator}]/u,
   /** Run on the raw input before trimming. */
