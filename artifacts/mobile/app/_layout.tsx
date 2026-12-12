@@ -1,9 +1,3 @@
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from "@expo-google-fonts/inter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
@@ -416,14 +410,9 @@ function RootLayoutNav() {
 }
 
 function RootLayout() {
-  // The rebuild's Nunito and Literata plus the legacy screens' Inter. The app
+  // Inter (the rebuild and the legacy screens), Baloo 2 and Literata. The app
   // draws with the system font if they are slow or fail (useAppFonts).
-  const fonts = useAppFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-  });
+  const fonts = useAppFonts();
 
   // ── Native rings (BW-G3-02) ────────────────────────────────────────────────
   // What the native alarm says is ringing starts the alarm session, so the

@@ -22,7 +22,7 @@ export default function UiKitScreen() {
   return (
     <Screen title="UI kit" headerRight={<Pill icon="flame" tone="streak" label="12" accessibilityLabel="12 day streak" />}>
       <Text variant="callout" color="text.secondary">
-        Shared components over tokens.ts. Fonts: {theme.fontsReady ? "Nunito + Literata" : "system fallback"}. Reduce
+        Shared components over tokens.ts. Fonts: {theme.fontsReady ? "Inter + Baloo 2 + Literata" : "system fallback"}. Reduce
         Motion: {theme.reducedMotion ? "on" : "off"}.
       </Text>
 
