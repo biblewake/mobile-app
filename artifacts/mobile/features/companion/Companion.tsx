@@ -36,7 +36,7 @@ const ACCESSORY_PLACEMENT: Readonly<Record<CompanionAccessory, { x: number; y: n
   bandana: { x: 0.5, y: 0.34, w: 0.5 },
   "bow-tie": { x: 0.5, y: 0.36, w: 0.42 },
   "flower-crown": { x: 0.5, y: -0.02, w: 0.62 },
-  "explorer-hat": { x: 0.5, y: -0.1, w: 0.8 },
+  "explorer-hat": { x: 0.5, y: -0.17, w: 0.74 },
 };
 const ACCESSORY_POSES: readonly CompanionPose[] = ["standing", "holdingBranch"];
 

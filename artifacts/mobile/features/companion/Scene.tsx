@@ -26,23 +26,36 @@ interface Placement {
   w: number;
 }
 
-/** Where things sit on each backdrop (measured on the exported art). */
-const LAYOUT: Readonly<Record<SceneChapter, { perch: Placement; props: Readonly<Record<IllustrationId, Placement>> }>> =
-  {
-    // The bow of the Ark: the dove on the deck, the nest on the starboard rail shelf (as in "ark with nest").
-    ark: { perch: { x: 0.6, y: 0.93, w: 0.16 }, props: { nest: { x: 0.885, y: 0.71, w: 0.13 } } },
-    first_shore: { perch: { x: 0.62, y: 0.92, w: 0.16 }, props: {} },
-    olive_grove: {
-      perch: { x: 0.62, y: 0.95, w: 0.16 },
-      props: { "olive-tree-no-nest": { x: 0.32, y: 0.98, w: 0.6 } },
-    },
-  };
+interface ChapterLayout {
+  perch: Placement;
+  props: Readonly<Record<IllustrationId, Placement>>;
+  /** Which part of a wide backdrop a narrow slot keeps: 0 = left edge, 0.5 = centre, 1 = right edge. */
+  anchorX: number;
+}
 
-/** The sky symbols: the first (sun or moon) large, the second (a cloud or a star) small. */
-const SKY_PLACES: readonly Placement[] = [
-  { x: 0.7, y: 0.2, w: 0.09 },
-  { x: 0.28, y: 0.28, w: 0.12 },
-];
+/** Where things sit on each backdrop (measured on the exported art). */
+const LAYOUT: Readonly<Record<SceneChapter, ChapterLayout>> = {
+  // The bow of the Ark: the dove on the deck, the nest on the starboard rail shelf (as in "ark with nest").
+  ark: { perch: { x: 0.6, y: 0.93, w: 0.16 }, props: { nest: { x: 0.885, y: 0.71, w: 0.13 } }, anchorX: 0.85 },
+  first_shore: { perch: { x: 0.62, y: 0.92, w: 0.16 }, props: {}, anchorX: 0.6 },
+  olive_grove: {
+    perch: { x: 0.62, y: 0.95, w: 0.16 },
+    props: { "olive-tree-no-nest": { x: 0.32, y: 0.98, w: 0.6 } },
+    anchorX: 0.5,
+  },
+};
+
+/** Where each sky symbol sits (shares of the backdrop), between the backdrop's own clouds. */
+const SKY_PLACES: Readonly<Record<IllustrationId, Placement>> = {
+  "morning-sun": { x: 0.56, y: 0.2, w: 0.07 },
+  "bright-sun": { x: 0.56, y: 0.2, w: 0.09 },
+  "evening-sun": { x: 0.56, y: 0.22, w: 0.07 },
+  moon: { x: 0.56, y: 0.2, w: 0.06 },
+  star: { x: 0.36, y: 0.1, w: 0.035 },
+  "cloud-strip": { x: 0.3, y: 0.3, w: 0.2 },
+  "cloud-bigger": { x: 0.33, y: 0.3, w: 0.12 },
+};
+const SKY_DEFAULT: Placement = { x: 0.56, y: 0.2, w: 0.07 };
 
 export interface SceneProps {
   chapter: SceneChapter;
@@ -82,7 +95,7 @@ export function Scene({
   const s = width > 0 ? Math.max(width / backdrop.width, height / backdrop.height) : 0;
   const drawnW = backdrop.width * s;
   const drawnH = backdrop.height * s;
-  const offsetX = (width - drawnW) / 2;
+  const offsetX = (width - drawnW) * layout.anchorX;
   const offsetY = height - drawnH;
   const at = (p: Placement, id?: IllustrationId) => {
     const w = p.w * drawnW;
@@ -97,8 +110,10 @@ export function Scene({
     };
   };
   const tint = sceneTints[timeOfDay];
+  // The dove's width: its share of the backdrop, but never more than a quarter of the slot.
+  const perchWidth = Math.min(layout.perch.w * drawnW, width * 0.25);
   /** Room around the perch for wider poses (open wings) and the take-off. */
-  const perchBox = layout.perch.w * drawnW * 4;
+  const perchBox = perchWidth * 4;
 
   return (
     <View
@@ -118,11 +133,11 @@ export function Scene({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           />
-          {art.sky.map((id, i) => (
+          {art.sky.map((id) => (
             <Image
               key={id}
               source={ILLUSTRATIONS[id]}
-              style={at(SKY_PLACES[i] ?? SKY_PLACES[0], id)}
+              style={at(SKY_PLACES[id] ?? SKY_DEFAULT, id)}
               contentFit="contain"
             />
           ))}
@@ -153,7 +168,7 @@ export function Scene({
                 justifyContent: "flex-end",
               }}
             >
-              {perch(layout.perch.w * drawnW)}
+              {perch(perchWidth)}
             </View>
           ) : null}
         </>
