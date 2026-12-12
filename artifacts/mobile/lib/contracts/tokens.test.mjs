@@ -68,8 +68,9 @@ test("light and dark themes define the same roles", () => {
 
 test("every text role is checked against at least one background", () => {
   const roles = Object.keys(colorThemes.light).filter((r) => r.startsWith("text."));
+  // text.celebrate is display-only (30 pt and up), checked at the large-text minimum.
   const checked = new Set(
-    themeContrastPairs.filter((p) => p.kind === "text").map((p) => p.fg),
+    themeContrastPairs.filter((p) => p.kind === "text" || p.kind === "largeText").map((p) => p.fg),
   );
   assert.deepEqual(roles.filter((r) => !checked.has(r)), []);
 });
@@ -168,4 +169,26 @@ test("scene tints cover every time of day, are valid overlays and stay out of th
 
 test("the whole dark theme is provisional until founder question 10", () => {
   assert.deepEqual(PROVISIONAL_TOKENS.darkColors, [10]);
+});
+
+test("tokens 2.0: Figma's palette and fonts (D-030)", () => {
+  const light = colorThemes.light;
+  assert.equal(tokens.DESIGN_TOKENS_VERSION, "2.0.0");
+  assert.equal(light["bg.canvas"], "#FFFCF7");
+  assert.equal(light["text.primary"], "#19384B");
+  // D-030's primary, kept for surfaces and accents with no text on them.
+  assert.equal(light["fill.brandBright"], "#1688C7");
+  assert.equal(light["fill.brandLip"], "#0871AE");
+  // Behind white text the primary is the accessible #147DB7 (the founder's brief: "darker accessible
+  // variations where necessary for text contrast").
+  assert.equal(light["fill.brand"], "#147DB7");
+  assert.ok(contrastRatio(light["text.onBrand"], light["fill.brand"]) >= 4.5);
+  assert.ok(contrastRatio("#FFFFFF", "#1688C7") < 4.5, "why fill.brand differs from D-030's #1688C7");
+  assert.equal(tokens.fontFamilies.ui.family, "Inter");
+  assert.equal(tokens.fontFamilies.display.family, "Baloo 2");
+  for (const role of ["display.celebrate", "display.headline", "display.stat"]) {
+    assert.equal(typeScale[role].family, "display", role);
+    assert.ok(typeScale[role].size >= 24, `${role}: display text is large text`);
+  }
+  assert.equal(tokens.pressLip.height, 6);
 });

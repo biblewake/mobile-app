@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Version** | 1.3.0 |
+| **Version** | 2.0.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
 | **Types** | [`artifacts/mobile/lib/contracts/tokens.ts`](../../artifacts/mobile/lib/contracts/tokens.ts) |
 | **Tests** | [`artifacts/mobile/lib/contracts/tokens.test.mjs`](../../artifacts/mobile/lib/contracts/tokens.test.mjs) |
-| **Source** | [DESIGN_DIRECTION.md §6](../design/DESIGN_DIRECTION.md#6-draft-design-tokens-light-theme) |
+| **Source** | 2.0.0: the founder's Figma file *Beyond the Horizon / Asset Library* (D-028, D-030; [redesign plan](../design/redesign/PLAN.md)). Earlier versions: [DESIGN_DIRECTION.md §6](../design/DESIGN_DIRECTION.md#6-draft-design-tokens-light-theme) |
 
 ## 1. Purpose
 
@@ -44,30 +44,46 @@ Prefixes say how a colour may be used:
 | `fill.*` | Buttons, tiles, badges, decoration. **Never text.** | Brand fill 3:1 against canvas and surface (1.4.11) |
 | `border.*` | Outlines and the focus ring | Focus ring 3:1 against canvas and surface |
 
-Light theme (Release 1):
+Light theme (Release 1, 2.0.0). Figma has no variables, so the values were read from the Home V2,
+Memorize V2, Alarms V2 and celebration frames. Text colours that missed WCAG AA on a listed
+background are the nearest darker shade that passes, following the founder's brief ("darker
+accessible variations where necessary for text contrast"); the Figma value is in brackets.
 
-| Role | Hex | Use | From the direction doc |
-|---|---|---|---|
-| `bg.canvas` | `#F7F5EF` | App background | `bg.canvas` *(provisional, Q2)* |
-| `bg.surface` | `#FFFFFF` | Cards, sheets | `bg.surface` |
-| `bg.sunken` | `#EFEBE1` | Inputs, unselected tiles, progress track | `bg.sunken` *(provisional, Q2)* |
-| `bg.success` | `#E6EBD8` | Selected tiles, success sheet | olive, soft (v2) |
-| `bg.retry` | `#F7E3DC` | "Not quite" sheet | `feedback.retry.soft` |
-| `bg.info` | `#E3F0F6` | Info backgrounds | `accent.water.soft` |
-| `text.primary` | `#1F2A33` | Body and headings | sea ink (v2) |
-| `text.secondary` | `#56636B` | Supporting text | sea grey (v2) |
-| `text.onBrand` | `#FFFFFF` | Text on `fill.brand` | `text.inverse` |
-| `text.link` | `#245A73` | Links, info text | sea (v2), **darker** than `border.focus` (see §6) |
-| `text.accent` | `#A34700` | Dawn-coloured text; the orange's text form | Bible Wake orange, **darkened** (v2) |
-| `text.success` | `#41592A` | Success text on the success sheet | olive, dark (v2) |
-| `text.retry` | `#97402B` | "Not quite" text and icon | `feedback.retry`, **darkened** |
-| `fill.brand` | `#4E6B2E` | Primary buttons, active tab, "Ready to fly" | **olive** (v2) |
-| `fill.brandLip` | `#3F5725` | Pressable bottom edge | olive, pressed edge (v2) |
-| `fill.streak` | `#FF6B00` | Streak lamp, morning accents. Never text, and never alone as an indicator (2.62:1 on canvas) | Bible Wake orange (v2) *(provisional, Q1)* |
-| `fill.milestone` | `#E3A63B` | Milestones, collectibles | dawn gold (v2) *(provisional, Q7)* |
-| `fill.companion` | `#F4F2EE` | Placeholder companion body and highlights | dove plumage (v2) *(provisional, Q4)* |
-| `border.subtle` | `#DDD8CB` | Dividers, card outlines | new *(provisional, Q2)* |
-| `border.focus` | `#2F6F8F` | Focus ring | `accent.water` |
+| Role | Hex | Use |
+|---|---|---|
+| `bg.canvas` | `#FFFCF7` | App background (warm off-white) |
+| `bg.surface` | `#FFFFFF` | Cards, sheets, the tab bar |
+| `bg.sunken` | `#F2F0EA` | Quiet wells, empty states |
+| `bg.success` | `#DDF6E9` | Done icon tile, path node done, Journey tile, correct-answer sheet |
+| `bg.retry` | `#F7E3DC` | "Try again" sheet (Figma draws no feedback sheet) |
+| `bg.info` | `#DDF3FF` | Selected tab pill, current day, hero, current verse card |
+| `bg.streak` | `#FFF1CD` | Streak pill, due-review strip |
+| `text.primary` | `#19384B` | Ink: body and headings |
+| `text.secondary` | `#5A6A75` | Supporting text [`#61727E`] |
+| `text.tertiary` | `#657983` | Inactive tab label, white tab bar only [`#677C86`] |
+| `text.onBrand` | `#FFFFFF` | Text on `fill.brand`. Subtext on blue is white at 90% opacity (Figma `#C9EDFF`, 3.17:1) |
+| `text.link` | `#086DA8` | Links, eyebrows, selected tab label [`#0871AE`] |
+| `text.accent` | `#9D5526` | Streak and review text [`#A85B29`] |
+| `text.success` | `#176D48` | Success text, "1 of 3" |
+| `text.retry` | `#97402B` | "Try again" text and icon |
+| `text.reward` | `#845018` | XP and reward tiles |
+| `text.celebrate` | `#C56A08` | Celebration numerals and display lines, **large text only** (3:1) |
+| `fill.brand` | `#147DB7` | Primary buttons and the next-activity row: **behind white text** (4.52:1). D-030's `#1688C7` is 3.90:1 with white |
+| `fill.brandLip` | `#0871AE` | Button depth: the 6 pt press lip |
+| `fill.brandBright` | `#1688C7` | D-030's primary: active tab icon, progress, large surfaces and accents with no text on them |
+| `fill.brandTile` | `#2097D1` | Icon tile inside a brand surface |
+| `fill.success` | `#36B878` | Progress, segments, done dots |
+| `fill.successTrack` | `#C6E9D2` | A progress track on a success surface |
+| `fill.track` | `#E1E9E5` | Empty segment, progress track |
+| `fill.toggleOn` | `#21865B` | Switch on |
+| `fill.streak` | `#E57C06` | Flame and streak accents (D-030). Never text |
+| `fill.milestone` | `#FFAB20` | Gold (D-030) |
+| `fill.reward` | `#F8D47F` | XP tile header and border; `text.reward` on it |
+| `fill.purple` | `#7556CB` | Accent (D-030) |
+| `fill.companion` | `#F4F2EE` | Placeholder companion body *(provisional, Q4)* |
+| `border.subtle` | `#DDE6E7` | Dividers, card outlines, the tab bar separator |
+| `border.brand` | `#96D5F3` | Current-verse card outline |
+| `border.focus` | `#1688C7` | Focus ring |
 
 Dark theme: every role has a value so the structure is complete and type-checked, and the
 values pass the same contrast test. The **whole dark theme is provisional** until question 10
@@ -109,21 +125,32 @@ Which time of day applies, and its boundaries, is the scene's decision (A4, BW-G
 
 ### 3.3 Type
 
-UI font **Nunito**, Scripture font **Literata**, both *provisional (Q3)*. Scripts they don't
-cover fall back to the system font (D-009). Sizes are points at the default text size and
-scale with Dynamic Type / Android font scale; no style sets `allowFontScaling={false}`.
+UI font **Inter**, celebration display **Baloo 2 ExtraBold**, Scripture font **Literata** (D-030).
+Scripts they don't cover fall back to the system font (D-009). Sizes are points at the default
+text size and scale with Dynamic Type / Android font scale; no style sets
+`allowFontScaling={false}`. Figma sizes below 12 (meta 10–11, eyebrows 10, tab labels 11) are
+raised to 12 (`MIN_TEXT_SIZE`).
 
 | Role | Size / line height | Weight | Family | Use |
 |---|---|---|---|---|
-| `display.alarm` | 72 / 76 | 700, tabular | ui | Ringing screen time |
-| `display.time` | 56 / 60 | 700, tabular | ui | Next-alarm card |
-| `title.1` | 28 / 34 | 800 | ui | Screen titles |
-| `title.2` | 22 / 28 | 700 | ui | Section and sheet titles |
-| `headline` | 17 / 22 | 700 | ui | Card titles, buttons |
-| `body` | 17 / 24 | 500 | ui | Body text |
-| `callout` | 15 / 20 | 600 | ui | Chips, secondary buttons |
-| `footnote` | 13 / 18 | 500 | ui | Meta, timestamps |
-| `caption` | 12 / 16 | 600 | ui | Tab labels, badges |
+| `display.alarm` | 72 / 76 | 800, tabular | ui | Ringing screen time |
+| `display.time` | 56 / 60 | 800, tabular | ui | Large time displays |
+| `display.celebrate` | 119 / 124 | 800, tabular | display | Celebration numeral ("8" day streak) |
+| `display.headline` | 36 / 42 | 800 | display | Celebration line ("day streak!") |
+| `display.stat` | 30 / 36 | 800, tabular | display | Reward numbers on celebration tiles ("+20") |
+| `stat` | 30 / 36 | 800, tabular | ui | Numbers in cards (an alarm row's time) |
+| `title.1` | 28 / 34 | 700 | ui | Screen titles |
+| `title.2` | 21 / 26 | 700 | ui | Sections ("Today in the Word") |
+| `title.3` | 19 / 24 | 700 | ui | Sub-sections, verse card titles |
+| `headline` | 15 / 20 | 700 | ui | Card and row titles |
+| `button` | 17 / 22 | 700 | ui | Primary buttons |
+| `body` | 15 / 21 | 500 | ui | Body text |
+| `callout` | 13 / 18 | 600 | ui | Links, secondary lines |
+| `label` | 12 / 16 | 700 | ui | Small buttons, pills, chips |
+| `footnote` | 12 / 16 | 500 | ui | Meta, timestamps |
+| `caption` | 12 / 16 | 600 | ui | Badges, day letters |
+| `eyebrow` | 12 / 16, +0.6 tracking, upper case | 700 | ui | "NEXT UP · 3 MIN" |
+| `tab` | 12 / 16 | 600 | ui | Tab labels |
 | `scripture.lg` | 24 / 36 | 500 | scripture | Recital, confession, verse card |
 | `scripture.md` | 19 / 29 | 400 | scripture | Lists, review cards |
 | `scripture.ref` | 15 / 20, +0.3 tracking | 700 | ui | "Psalm 23:1 · WEB" |
@@ -135,10 +162,10 @@ Nothing is smaller than 12 pt (`MIN_TEXT_SIZE`).
 | Token | Values |
 |---|---|
 | `space[n]` | `n × 4`: 0, 4, 8, 12, 16, 20, 24, 32, 40, 56 (keys 0–6, 8, 10, 14) |
-| `layout` | `screenPadding` 20, `cardPadding` 20, `cardGap` 12 |
-| `radius` | `sm` 8 (chips), `md` 14 (tiles, inputs), `lg` 22 (cards), `xl` 28 (sheets, tab bar), `pill` 999 |
-| `elevation` | `0` none, `1` cards, `2` floating tab bar and sheets. CSS `boxShadow` strings (New Architecture, both platforms) |
-| `pressLip` | 4 pt bottom edge in `fill.brandLip`, collapses on press |
+| `layout` | `screenPadding` 20, `cardPadding` 16, `cardGap` 8, `tileGap` 12 (Figma 10) |
+| `radius` | `sm` 10 (small buttons), `md` 12 (icon tiles, tab pill), `button` 15, `lg` 16 (cards, rows, tiles), `xl` 24 (hero, foreground sheet, bottom sheets), `pill` 999 |
+| `elevation` | `0` none, `1` cards, `2` sheets. Figma draws no shadows; depth is the press lip. CSS `boxShadow` strings in the ink colour |
+| `pressLip` | 6 pt bottom edge in `fill.brandLip` (Figma "Button depth"), collapses on press |
 | `touchTarget` | `min` 48, `alarm` 64 |
 
 ### 3.5 Motion
@@ -162,13 +189,11 @@ checks every path exists.
 
 | Question | Tokens |
 |---|---|
-| 1. Streak icon | `lightColors.fill.streak` |
-| 2. Canvas colour | `lightColors.bg.canvas`, `bg.sunken`, `border.subtle` |
-| 3. Fonts | `fontFamilies`, `typeScale` (sizes were set for Nunito/Literata metrics) |
-| 4. Illustration style | `lightColors.fill.companion` |
-| 7. Celebrations | `lightColors.fill.milestone`, `motion.duration.celebrateMin/Max`, `reducedMotion` |
-| 10. Dark mode | `darkColors` (all of it) |
+| 4. Illustration style | `lightColors.fill.companion`, `sceneTints` |
+| 7. Celebrations | `motion.duration.celebrateMin/Max`, `reducedMotion` |
+| 10. Dark mode | `darkColors` (all of it; Figma draws no dark screens) |
 
+Questions 1–3 (streak icon, canvas colour, fonts) are answered by D-030.
 Questions 5, 6, 8 and 9 (companion arrival, pronouns, confession scoring, streak grace) do not
 affect tokens.
 
@@ -245,6 +270,7 @@ The `press.lip` "15% darker" rule became a fixed colour, `fill.brandLip`.
 
 | Version | Date | Change |
 |---|---|---|
+| 2.0.0 | 2026-12-11 | **Breaking: the Figma redesign (D-028, D-030), BW-G3.5 Phase 1.**<ul><li>**Palette:** sky blue replaces olive. Canvas `#FFFCF7`, ink `#19384B`; success, streak, gold and purple come from the Figma frames.</li><li>**Primary blue:** `fill.brand` is `#147DB7` behind white text. D-030's `#1688C7` is 3.90:1 with white, so it is kept as the new `fill.brandBright` for surfaces and accents with no text. This follows the founder's brief ("use darker accessible variations where necessary for text contrast"), approved by A0.</li><li>**Text nudges for WCAG AA:** `text.secondary` `#61727E`→`#5A6A75`, `text.link` `#0871AE`→`#086DA8`, `text.accent` `#A85B29`→`#9D5526`, `text.tertiary` `#677C86`→`#657983`.</li><li>**New roles:** `bg.streak`, `text.tertiary`, `text.reward`, `text.celebrate` (large text only), `fill.brandBright`, `fill.brandTile`, `fill.success`, `fill.successTrack`, `fill.track`, `fill.toggleOn`, `fill.reward`, `fill.purple`, `border.brand`.</li><li>**Fonts:** Inter (UI) and Baloo 2 ExtraBold (new `display` family) replace Nunito.</li><li>**New type roles:** `display.celebrate`, `display.headline`, `display.stat`, `stat`, `title.3`, `button`, `label`, `eyebrow`, `tab`. Changed sizes: `title.2` 21, `headline` 15, `body` 15, `callout` 13, `footnote` 12.</li><li>**Shape:** radii `sm` 10, `md` 12, `button` 15, `lg` 16, `xl` 24; `layout` card padding 16, gap 8, `tileGap` 12; press lip 6.</li><li>**Unchanged:** the dark theme is re-derived and stays provisional (Q10). Alarm colours are unchanged.</li></ul> |
 | 1.3.0 | 2026-12-09 | Adds `sceneTints` (`morning`, `day`, `evening`, `night`; colour and opacity): time-of-day light for A4's companion scene (BW-G2-06). Art only, outside the colour roles and contrast pairs; provisional (Q4). No existing value changes. |
 | 1.2.0 | 2026-12-09 | Values only, no role changes: the v2 *Beyond the Horizon* palette from DESIGN_DIRECTION.md §6.1 (sea ink and grey text, sea link, olive brand and success, Bible Wake orange streak `#FF6B00` and its text form `#A34700`, dawn-gold milestone, dove-plumage companion). Elevation shadows use the new `text.primary` ink. The dark theme and the alarm colours are unchanged. The new values stay provisional until the founder signs off the palette (D-017). |
 | 1.1.0 | 2026-12-08 | Renames for the dove (D-017, BW-G1-06), no value changes: `fill.lamb` → `fill.companion`, `motion.spring.lamb` → `motion.spring.companion`, `reducedMotion.lamb` → `reducedMotion.companion`. The palette, including the `brand.pasture` source names in §3, stays until the founder approves the dove art and the Beyond the Horizon direction (BW-G1-08). |
