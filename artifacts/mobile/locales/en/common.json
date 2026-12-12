@@ -640,26 +640,64 @@
     "nothing": "There's nothing to show yet."
   },
   "journey": {
-    "title": "Journey",
+    "title": "Your journey",
     "open": "Open the Journey",
     "back": "Back",
-    "here": "{{name}} is here",
-    "visited": "Visited",
-    "locked": "Not reached yet",
-    "horizon": "Beyond the horizon",
-    "unlock": {
-      "intro_claimed": "Reached after the first flight.",
-      "olive_leaf_found": "Reached after the olive leaf.",
-      "land_discovered": "Reached once land is in view.",
-      "nest_established": "Reached once the nest is built."
+    "subtitle": "Beyond the Horizon",
+    "hero": {
+      "eyebrow": "The story so far",
+      "title": "Small steps. New horizons.",
+      "body": "Every day in the Word counts."
     },
-    "ark": {
-      "body": "Home for now. {{name}} flies from the Ark's rail each day you practise Scripture, and comes back with something.",
-      "flights_one": "{{count}} flight from the Ark so far.",
-      "flights_other": "{{count}} flights from the Ark so far.",
-      "toHome": "Back to the Ark"
+    "chapters": {
+      "title": "Story chapters",
+      "started_one": "{{count}} of {{total}} started",
+      "started_other": "{{count}} of {{total}} started"
     },
-    "lockedBody": "The waters are still settling. This part of the journey opens as the story goes on."
+    "chapter": {
+      "eyebrow": {
+        "current": "Chapter {{number}} · Now",
+        "completed": "Chapter {{number}} · Complete",
+        "upcoming": "Chapter {{number}} · Upcoming",
+        "comingSoon": "Chapter {{number}} · Coming soon"
+      },
+      "subtitle": {
+        "ark": "A new beginning",
+        "first_shore": "Discover dry land",
+        "olive_grove": "A place to call home"
+      },
+      "after": "After {{title}}",
+      "comingSoon": "Coming in a later update"
+    },
+    "milestone": {
+      "days_one": "{{done}} of {{count}} Scripture day",
+      "days_other": "{{done}} of {{count}} Scripture days",
+      "percent": "{{percent}}%",
+      "reached": "Reached",
+      "progressLabel": "{{title}}: {{done}} of {{count}} Scripture days",
+      "signs_of_hope": {
+        "title": "Signs of hope",
+        "story": "Story coming soon."
+      },
+      "land_in_sight": {
+        "title": "Land in sight",
+        "story": "Story coming soon."
+      },
+      "place_to_rest": {
+        "title": "A place to rest",
+        "story": "Story coming soon."
+      }
+    },
+    "discoveries": "Discoveries",
+    "footer": "The horizon is only the beginning.",
+    "cta": "Continue in the Word",
+    "next_one": "{{count}} more Scripture day unlocks {{title}}.",
+    "next_other": "{{count}} more Scripture days unlock {{title}}.",
+    "allReached": "Every milestone so far is reached. More of the story is coming.",
+    "signedOut": {
+      "title": "Your journey starts here",
+      "body": "Sign in to keep your Scripture days and see the story unfold."
+    }
   },
   "dev": {
     "links": {
@@ -757,5 +795,14 @@
         "body": "Please try again in a moment."
       }
     }
+  },
+  "collectible": {
+    "leaf": "Leaf",
+    "white-feather": "White feather",
+    "golden-drop": "Golden drop",
+    "rock": "Rock",
+    "pink-shell": "Pink shell",
+    "yellow-flower": "Yellow flower",
+    "blue-butterfly": "Blue butterfly"
   }
 }
