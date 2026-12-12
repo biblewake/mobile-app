@@ -10,20 +10,17 @@
  * fallback plate is drawn instead of the layers.
  */
 import { useFocusEffect } from "expo-router";
-import { Image } from "expo-image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
 
 import { Text, useTheme } from "@/components/ui";
 import { companionPersistentState, msUntilNextBand, timeOfDayForHour } from "@/lib/companion/companionMachine";
-import { SCENE_LAYERS } from "@/lib/contracts/assets";
-import { sceneTints } from "@/lib/contracts/tokens";
 
-import { ARK_CANVAS, ARK_FALLBACK, ARK_LAYERS, ARK_NEST } from "./assets";
 import { refreshHomeState, sendCompanionEvent, syncHomeCompanion } from "./companionStore";
 import { CompanionView } from "./CompanionView";
 import { FlightChip } from "./FlightChip";
+import { Scene } from "./Scene";
 import { useCompanionValues, useFlight } from "./hooks";
 
 export interface CompanionSceneProps {
@@ -42,10 +39,8 @@ export interface CompanionSceneProps {
   testID?: string;
 }
 
-/** The dove's square is this share of the scene's width. */
-const DOVE_WIDTH_SHARE = 0.36;
-/** The dove's feet sit at 870/1024 of its square (companion art, §8.7). */
-const DOVE_FEET = 870 / 1024;
+/** The dove's square, relative to the perch width (the standing art is about 0.63 wide per 1 high). */
+const DOVE_SQUARE = 1.6;
 
 export function CompanionScene({ height = 300, name = null, variant = "home", onReady, testID }: CompanionSceneProps) {
   const isHome = variant === "home";
@@ -111,77 +106,28 @@ export function CompanionScene({ height = 300, name = null, variant = "home", on
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
-  // Canvas → slot: scale to the width, then shift up so windowBottomY meets the slot's bottom.
-  const s = width / ARK_CANVAS.width;
-  const plateHeight = ARK_CANVAS.height * s;
-  const top = Math.min(0, height - ARK_CANVAS.windowBottomY * s);
-  const at = (canvasY: number) => top + canvasY * s;
-  const doveSize = width * DOVE_WIDTH_SHARE;
-  const nestWidth = ARK_CANVAS.nest.width * s;
-  const nestHeight = nestWidth * (367 / 720);
-  const tint = sceneTints[values.timeOfDay];
   const state = companionPersistentState(values);
   const caption = t(`companion.caption.${captionKey(state, chip?.kind)}` as const, { name: displayName });
 
   return (
-    <View
+    <Scene
       testID={testID}
+      chapter="ark"
+      timeOfDay={values.timeOfDay}
+      height={height}
+      widthHint={width}
       onLayout={onLayout}
       style={[
         styles.scene,
         {
-          height,
           borderRadius: theme.radius.xl,
           borderColor: theme.colors["border.subtle"],
           backgroundColor: theme.colors["bg.info"],
         },
       ]}
+      // The perch allows the dove's standing width; its square is taller, for the open-wing poses.
+      perch={(perchWidth) => <CompanionView testID="companion-dove" name={name} size={perchWidth * DOVE_SQUARE} />}
     >
-      {width > 0 ? (
-        <>
-          {theme.reducedMotion ? (
-            <Image source={ARK_FALLBACK} style={[styles.plate, { top, height: plateHeight }]} contentFit="cover" />
-          ) : (
-            SCENE_LAYERS.map((layer) => (
-              <Image
-                key={layer}
-                source={ARK_LAYERS[layer]}
-                style={[styles.plate, { top, height: plateHeight }]}
-                contentFit="cover"
-                accessibilityElementsHidden
-                importantForAccessibility="no"
-              />
-            ))
-          )}
-          <Image
-            source={ARK_NEST}
-            style={{
-              position: "absolute",
-              width: nestWidth,
-              height: nestHeight,
-              left: ARK_CANVAS.nest.centerX * s - nestWidth / 2,
-              top: at(ARK_CANVAS.nest.bottomY) - nestHeight,
-            }}
-            contentFit="contain"
-          />
-          {tint.opacity > 0 ? (
-            <View
-              pointerEvents="none"
-              style={[StyleSheet.absoluteFill, { backgroundColor: tint.color, opacity: tint.opacity }]}
-            />
-          ) : null}
-          <CompanionView
-            testID="companion-dove"
-            name={name}
-            size={doveSize}
-            style={{
-              position: "absolute",
-              left: ARK_CANVAS.perch.x * s - doveSize / 2,
-              top: at(ARK_CANVAS.perch.y) - doveSize * DOVE_FEET,
-            }}
-          />
-        </>
-      ) : null}
       {isHome ? (
         <>
           <View style={[styles.caption, { padding: theme.space[3] }]} pointerEvents="none">
@@ -204,7 +150,7 @@ export function CompanionScene({ height = 300, name = null, variant = "home", on
           </View>
         </>
       ) : null}
-    </View>
+    </Scene>
   );
 }
 
@@ -221,7 +167,6 @@ function captionKey(state: ReturnType<typeof companionPersistentState>, chip: st
 
 const styles = StyleSheet.create({
   scene: { overflow: "hidden", borderWidth: 2 },
-  plate: { position: "absolute", left: 0, right: 0, width: "100%" },
   caption: { position: "absolute", top: 0, left: 0, right: 0 },
   chip: { position: "absolute", bottom: 0, left: 0 },
 });

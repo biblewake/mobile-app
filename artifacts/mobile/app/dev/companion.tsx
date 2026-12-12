@@ -20,6 +20,7 @@ import {
 } from "@/features/companion";
 import { resetCompanionStore, refreshHomeState } from "@/features/companion/companionStore";
 import { createDevFlightFake } from "@/features/companion/devFlightFake";
+import { IllustrationGallery } from "@/components/dev/IllustrationGallery";
 import { newActivitySessionId } from "@/features/companion/sources";
 import type { ActivitySessionId } from "@/lib/contracts/ids";
 
@@ -33,7 +34,7 @@ function Playground() {
   const fake = useMemo(() => createDevFlightFake({ standardMinutes: 1 }), []);
   const { send } = useCompanionEvents();
   const flight = useFlight();
-  const [mode, setMode] = useState<"home" | "meet" | "intro">("home");
+  const [mode, setMode] = useState<"home" | "meet" | "intro" | "gallery">("home");
   const [arrived, setArrived] = useState(false);
 
   useEffect(() => {
@@ -60,6 +61,14 @@ function Playground() {
       />
     );
   }
+  if (mode === "gallery") {
+    return (
+      <Screen title="Illustrations">
+        <Button label="Back" variant="secondary" size="md" onPress={() => setMode("home")} />
+        <IllustrationGallery />
+      </Screen>
+    );
+  }
   if (mode === "meet") {
     return (
       <Screen
@@ -84,6 +93,7 @@ function Playground() {
               setMode("meet");
             })}
             {btn("Intro flight step", () => setMode("intro"))}
+            {btn("Illustration gallery", () => setMode("gallery"))}
           </View>
         </View>
       </Card>
