@@ -410,7 +410,7 @@ function RootLayoutNav() {
 }
 
 function RootLayout() {
-  // Inter (the rebuild and the legacy screens), Baloo 2 and Literata. The app
+  // Inter (the UI, Scripture and the legacy screens) and Baloo 2. The app
   // draws with the system font if they are slow or fail (useAppFonts).
   const fonts = useAppFonts();
 

@@ -60,7 +60,7 @@ export function WeekDots({ dates, activeDates, today, variant = "home", testID, 
           ? done
             ? isToday
               ? theme.colors["text.celebrate"]
-              : theme.colors["fill.milestone"]
+              : theme.colors["fill.milestonePast"]
             : theme.colors["bg.sunken"]
           : done
             ? theme.colors["fill.success"]
