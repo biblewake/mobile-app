@@ -14,10 +14,6 @@ import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { Inter_800ExtraBold } from "@expo-google-fonts/inter/800ExtraBold";
-import { Literata_400Regular } from "@expo-google-fonts/literata/400Regular";
-import { Literata_500Medium } from "@expo-google-fonts/literata/500Medium";
-import { Literata_600SemiBold } from "@expo-google-fonts/literata/600SemiBold";
-import { Literata_700Bold } from "@expo-google-fonts/literata/700Bold";
 import { useFonts } from "expo-font";
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Platform, type TextStyle } from "react-native";
@@ -57,10 +53,6 @@ export const APP_FONTS = {
   Inter_700Bold,
   Inter_800ExtraBold,
   Baloo2_800ExtraBold,
-  Literata_400Regular,
-  Literata_500Medium,
-  Literata_600SemiBold,
-  Literata_700Bold,
 };
 
 /** How long the app waits for fonts before drawing with the system font. */

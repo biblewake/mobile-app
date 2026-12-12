@@ -21,7 +21,7 @@ export default function LessonScreen() {
 
   const close = () => {
     if (router.canGoBack()) router.back();
-    else router.replace(hrefForScreen("tabs.learn", {}) as Href);
+    else router.replace(hrefForScreen("tabs.memorize", {}) as Href);
   };
 
   if (!bundle || !passage) {

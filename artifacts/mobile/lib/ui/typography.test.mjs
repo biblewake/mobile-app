@@ -24,8 +24,8 @@ test("every type role resolves to a bundled face once fonts are loaded", () => {
 test("before fonts load, every role draws with the system font at the same metrics", () => {
   for (const [role, style] of Object.entries(typeScale)) {
     const resolved = resolveTextStyle(style, { fontsReady: false, serifFallback: "serif" });
-    if (style.family === "scripture") assert.equal(resolved.fontFamily, "serif", role);
-    else assert.equal(resolved.fontFamily, undefined, `${role} uses the system font`);
+    // Since tokens 2.0.1 no family falls back to a serif: Scripture is Inter, like the UI.
+    assert.equal(resolved.fontFamily, undefined, `${role} uses the system font`);
     assert.equal(resolved.fontWeight, String(style.weight));
     assert.equal(resolved.fontSize, style.size);
     assert.equal(resolved.lineHeight, style.lineHeight);
@@ -38,7 +38,7 @@ test("tabular numbers and tracking carry through", () => {
 });
 
 test("a weight with no face of its own uses the nearest one", () => {
-  assert.equal(nearestFace("scripture", 800), FONT_FACES.scripture[700]);
+  assert.equal(nearestFace("display", 600), FONT_FACES.display[800]);
   assert.equal(nearestFace("ui", 600), "Inter_600SemiBold");
   // The display family has only ExtraBold: every weight draws with it.
   assert.equal(nearestFace("display", 400), "Baloo2_800ExtraBold");

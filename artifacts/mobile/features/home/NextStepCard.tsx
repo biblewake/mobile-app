@@ -129,7 +129,7 @@ export function NextStepCard({
                   body: t("home.nextStep.keepGoing.body"),
                   action: t("home.nextStep.keepGoing.action"),
                   icon: "map",
-                  onPress: () => go(hrefForScreen("tabs.learn", {})),
+                  onPress: () => go(hrefForScreen("tabs.memorize", {})),
                 };
 
   return (

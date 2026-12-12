@@ -51,7 +51,7 @@ export function JourneyScreen() {
     if (router.canGoBack()) router.back();
     else router.replace(hrefForScreen("tabs.home", {}) as Href);
   };
-  const toWord = () => router.push(hrefForScreen("tabs.learn", {}) as Href);
+  const toWord = () => router.push(hrefForScreen("tabs.memorize", {}) as Href);
 
   const header = (
     <View style={[styles.row, { gap: theme.space[3] }]}>
