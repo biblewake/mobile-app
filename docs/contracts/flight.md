@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 1.1.1 |
+| **Version** | 1.2.0 |
 | **Status** | draft |
 | **Ticket** | BW-G1-07 |
 | **Owners** | A4 Companion (story, templates, assets); A1 Backend (tables, `settle_adventure_step`) |
@@ -12,6 +12,13 @@
 | **Tests** | [`artifacts/mobile/lib/contracts/flight.test.mjs`](../../artifacts/mobile/lib/contracts/flight.test.mjs): an in-memory model of the flight part of `settle_adventure_step` |
 
 If this page and `flight.ts` / `assets.ts` disagree, the code is right and this page gets fixed.
+
+> **Deprecated in 1.2.0 (D-031, D-033):** Journey milestones now progress by Scripture-active days
+> (reward settlement 1.8.0, `journey_milestones`), with no energy and no timers. Daily standard
+> flights, energy spending, `decide_start` / `nextStart` and flight-claimed `story_milestones` keep
+> working unchanged until the redesigned app stops calling them, then retire in a later migration.
+> The onboarding intro flight stays available but nothing requires it. Story templates stay, for
+> stories shown at a milestone celebration (`journey_milestones.story_template_id`).
 
 ## 1. Purpose
 
@@ -360,6 +367,7 @@ create policy "Read flight rules"      on public.flight_rules     for select to 
 
 | Version | Date | Change |
 |---|---|---|
+| 1.2.0 | 2026-12-12 | Deprecation notice (D-031, D-033): Journey milestones move to Scripture-active days (reward settlement 1.8.0, migration 026). Flights, energy and flight-claimed milestones keep working unchanged until retired; nothing requires them, including the intro. No interface removed. |
 | 1.1.1 | 2026-12-09 | BW-G2-04: the Ark deck layers are built from the founder's art, and the registry adds `scene.ark.nest`, the temporary nest on its own layer (design direction v2 §8.9). Registry version 1.1.0. |
 | 1.1.0 | 2026-12-08 | D-018 and D-019: Release 1 is the Ark, the intro flight and daily standard flights from the Ark; templates carry a `release` (`storyTemplateFitsRelease`: no traits in Release 1); `FLIGHT_KIND_RELEASE`; the fixture adds 3 placeholder Ark stories (draft, i18n keys only) and `keepsake.sky-sketch`; the registry adds its icon and notes that sound is P1. |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-07): regions, milestones and the unlock policy, flight states and rules, story templates with reservation and retirement, P1-ready personality, the asset registry, the Release 1 fixture, the additive settlement and event changes, and draft SQL. |

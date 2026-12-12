@@ -19,7 +19,7 @@
 
 import type { ActivitySessionId, UserId } from "./ids";
 
-export const COMPANION_CONTRACT_VERSION = "2.0.2";
+export const COMPANION_CONTRACT_VERSION = "2.0.3";
 export const COMPANION_CONTRACT_STATUS = "draft";
 
 // ── Species (configuration) ──────────────────────────────────────────────────

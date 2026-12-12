@@ -9,6 +9,7 @@ import { COMMON_PROPERTIES, EVENTS, FORBIDDEN_PROPERTY_NAMES, SERVER_COMMON_PROP
 const SNAPSHOT = JSON.parse(readFileSync(new URL("./outbox-keys.snapshot.json", import.meta.url), "utf8"));
 const SQL = readFileSync(new URL("../migrations/017_analytics_outbox.sql", import.meta.url), "utf8");
 const SQL_021 = readFileSync(new URL("../migrations/021_mastery_bonuses.sql", import.meta.url), "utf8");
+const SQL_027 = readFileSync(new URL("../migrations/027_journey_milestone_event.sql", import.meta.url), "utf8");
 
 const { _source, ...written } = SNAPSHOT;
 const expectedKeys = (name) =>
@@ -36,7 +37,9 @@ test("every server event is emitted, except those that wait for unit and pathway
   for (const name of NOT_YET_EMITTED) {
     assert.doesNotMatch(SQL, new RegExp(`'${name}'`), `${name} is not emitted yet`);
     assert.ok(!SQL_021.includes(`private.emit(new.user_id, '${name}'`), `${name} is not emitted yet`);
+    assert.ok(!SQL_027.includes(`private.emit(new.user_id, '${name}'`), `${name} is not emitted yet`);
   }
+  assert.ok(SQL_027.includes("private.emit(new.user_id, 'journey_milestone_reached'"), "027 emits journey_milestone_reached");
   for (const name of ["verse_mastered", "verse_retention_confirmed"]) {
     assert.ok(SQL_021.includes(`private.emit(new.user_id, '${name}'`), `021 emits ${name}`);
   }
