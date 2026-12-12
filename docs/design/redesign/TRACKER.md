@@ -1,0 +1,29 @@
+# Redesign tracker (G3.5)
+
+Status: — not started · UI · UI+data · tested (muted preview) · device-checked. Figma frames: `docs/private/figma-export/` (private) and the audit files.
+Each agent updates its rows in its PR.
+
+| Screen | Figma page | Route | Owner | Status | Deviations |
+|---|---|---|---|---|---|
+| Tokens 2.0 | all | `constants/tokens.ts` | A5 | done (#99) | Brand blue behind white text is `#147DB7` (contrast) |
+| Component kit v2 | all | `components/ui/` | A5 | done (#102) | AnswerFeedbackSheet, states: not in Figma, designed to match |
+| Assets + Companion/Scene stills | 0:1 | `assets/illustrations`, `features/companion` | A4 | done (#100) | |
+| Five tabs | 29:89 | `app/(tabs)` | A5 | in progress | |
+| Home V2 | 08 (29:2) | `app/(tabs)/index.tsx` | A5 | — | |
+| Journey | 03 (16:27) | `app/journey` | A4 | — | Scripture days (D-031/033) |
+| Dove Profile | 04 (19:27) | `app/(tabs)/me/companion.tsx` | A4 | — | |
+| Daily Goals | 06 (25:27) | new | A4 | — | |
+| Milestone celebration | 09 (31:2) | new | A4 | — | Static (no animation) |
+| Memorize Home V2 / Pathway / Pathway Details V2 | 11, 12, 15 | `app/(tabs)/learn` → Memorize | A2 | — | |
+| Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | — | All 6 step kinds; mic states |
+| Review Home V2 / Review | 18, 19 | `review.tsx` | A2 | — | |
+| Session Results V2 | 21 | `results.tsx` | A2 | — | Only settled rewards |
+| Confess Home V2 / Daily / Session / Completion | 26, 27, 32, 33 | Confess tab, `confession/[id]` | A2 | — | No recording; paraphrase label; Aloud/Silently/Read it |
+| Alarms Home V2 | 38 (103:2) | `app/(tabs)/alarms` | A3 | — | |
+| Create & Edit Alarm + sub-screens | 37, 39–44 | alarm editor | A3 | — | WEB only; sources from seeded content |
+| Alarm Ringing / Challenge / Recital / Celebration | 45–48 | `app/alarm/ringing.tsx` | A3 | — | Big hold-to-stop; silence before recital; D-027 fallback; no back arrows |
+| Alarm Troubleshooting | 49 | troubleshooting sheet | A3 | — | |
+| Onboarding 01–29 | Onboarding pages | `app/onboarding` | A5 | — (Phase 3) | Guest→account linking needed; test alarm awards nothing |
+| Me / Streak / Activity History | 63, 65, 71 | `app/(tabs)/me` | A5 | — (Phase 4/5) | |
+| Settings (R1 parts) | 76–91 | `me/settings` | A5 | — (Phase 5) | Translation: WEB only |
+| P1/P2 (Flock, Insights, stats, Achievements, Collections, Recap, Notifications, Evening, Shop, Premium) | | | | later (D-028) | |
