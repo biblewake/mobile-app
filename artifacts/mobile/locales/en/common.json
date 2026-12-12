@@ -711,5 +711,51 @@
       "body": "Check your connection and try again. Your progress is safe on the server.",
       "retry": "Try again"
     }
+  },
+  "ui": {
+    "activity": {
+      "done": "Done",
+      "next": "Up next",
+      "pending": "Not started"
+    },
+    "scripture": {
+      "reference": "{{reference}} · {{edition}}"
+    },
+    "streak": {
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "a11y_one": "{{count}} day streak",
+      "a11y_other": "{{count}} day streak"
+    },
+    "week": {
+      "done": "{{day}}: Scripture done",
+      "notDone": "{{day}}"
+    },
+    "feedback": {
+      "correct": {
+        "title": "That's right!",
+        "message": "Great recall. Keep going."
+      },
+      "close": {
+        "title": "Almost!",
+        "message": "So close. Take another look at the word."
+      },
+      "tryAgain": {
+        "title": "Let's try that again",
+        "message": "Mistakes help us know what to practise. Read the phrase, then try again."
+      }
+    },
+    "state": {
+      "loading": "Loading",
+      "retry": "Try again",
+      "offline": {
+        "title": "You're offline",
+        "body": "Connect to the internet to see this. What you've done is saved and will sync."
+      },
+      "error": {
+        "title": "Something didn't load",
+        "body": "Please try again in a moment."
+      }
+    }
   }
 }

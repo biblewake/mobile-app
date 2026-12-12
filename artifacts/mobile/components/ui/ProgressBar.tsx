@@ -7,7 +7,7 @@ import { clampProgress } from "@/lib/ui/typography";
 import { useAnimatedNumber } from "./motion";
 import { useTheme } from "./theme";
 
-export type ProgressFill = Extract<ColorRole, "fill.brand" | "fill.streak" | "fill.milestone">;
+export type ProgressFill = Extract<ColorRole, "fill.brand" | "fill.brandBright" | "fill.success" | "fill.streak" | "fill.milestone">;
 
 export interface ProgressBarProps {
   /** 0–1. Values outside are clamped: the bar never shows more than full. */
@@ -23,10 +23,12 @@ export interface ProgressBarProps {
 }
 
 /**
- * A thick rounded bar with a highlight along the top of the fill, like a game
- * progress bar. The fill eases to its new value; with Reduce Motion it jumps.
+ * A rounded progress bar. Figma's is thin (5 pt, success green on the track
+ * colour); a bar 12 pt or taller also gets a highlight along the top of the
+ * fill, like a game bar. The fill eases to its new value; with Reduce Motion
+ * it jumps.
  */
-export function ProgressBar({ progress, fill = "fill.brand", segments, height = 16, accessibilityLabel, testID, style }: ProgressBarProps) {
+export function ProgressBar({ progress, fill = "fill.success", segments, height = 5, accessibilityLabel, testID, style }: ProgressBarProps) {
   const theme = useTheme();
   const value = clampProgress(progress);
   const animated = useAnimatedNumber(value, { reducedMotion: theme.reducedMotion });
@@ -42,18 +44,20 @@ export function ProgressBar({ progress, fill = "fill.brand", segments, height = 
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
       style={[
         styles.track,
-        { height, borderRadius: theme.radius.pill, backgroundColor: theme.colors["bg.sunken"] },
+        { height, borderRadius: theme.radius.pill, backgroundColor: theme.colors["fill.track"] },
         style,
       ]}
     >
       <Animated.View style={[styles.fill, { width, borderRadius: theme.radius.pill, backgroundColor: theme.colors[fill] }]}>
-        {/* The highlight: a lighter strip along the top of the fill. */}
-        <View
-          style={[
-            styles.shine,
-            { top: height * 0.22, height: Math.max(3, height * 0.2), borderRadius: theme.radius.pill, left: height / 2, right: height / 2 },
-          ]}
-        />
+        {/* The highlight: a lighter strip along the top of the fill (thick bars only). */}
+        {height >= 12 ? (
+          <View
+            style={[
+              styles.shine,
+              { top: height * 0.22, height: Math.max(3, height * 0.2), borderRadius: theme.radius.pill, left: height / 2, right: height / 2 },
+            ]}
+          />
+        ) : null}
       </Animated.View>
       {ticks.map((at) => (
         <View
