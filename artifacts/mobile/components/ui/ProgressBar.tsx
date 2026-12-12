@@ -13,6 +13,8 @@ export interface ProgressBarProps {
   /** 0–1. Values outside are clamped: the bar never shows more than full. */
   progress: number;
   fill?: ProgressFill;
+  /** The track under the fill. Default `fill.track`; a success surface uses `fill.successTrack` (Figma Journey tile). */
+  track?: Extract<ColorRole, "fill.track" | "fill.successTrack">;
   /** Tick marks that split the bar into equal parts (the readiness bar uses 3). */
   segments?: number;
   height?: number;
@@ -28,7 +30,7 @@ export interface ProgressBarProps {
  * fill, like a game bar. The fill eases to its new value; with Reduce Motion
  * it jumps.
  */
-export function ProgressBar({ progress, fill = "fill.success", segments, height = 5, accessibilityLabel, testID, style }: ProgressBarProps) {
+export function ProgressBar({ progress, fill = "fill.success", track = "fill.track", segments, height = 5, accessibilityLabel, testID, style }: ProgressBarProps) {
   const theme = useTheme();
   const value = clampProgress(progress);
   const animated = useAnimatedNumber(value, { reducedMotion: theme.reducedMotion });
@@ -44,7 +46,7 @@ export function ProgressBar({ progress, fill = "fill.success", segments, height 
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
       style={[
         styles.track,
-        { height, borderRadius: theme.radius.pill, backgroundColor: theme.colors["fill.track"] },
+        { height, borderRadius: theme.radius.pill, backgroundColor: theme.colors[track] },
         style,
       ]}
     >
