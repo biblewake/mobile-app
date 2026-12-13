@@ -238,7 +238,7 @@ export default function AlarmEditSheet({
   const [name, setName] = useState("");
   const [alarmType, setType] = useState<"verse" | "normal">("verse");
   const [verseMode, setMode] = useState<"declare" | "memory">("declare");
-  const [verse, setVerse] = useState({ ref: "", text: "" });
+  const [verse, setVerse] = useState({ path: "", ref: "", text: "" });
   const [pending, setPending] = useState<{ from: "scripture" | "pathway"; path: string } | null>(null);
   const [query, setQuery] = useState("");
   const [selectedWakeUpChecks, setChecks] = useState<WakeUpCheckType[]>([]);
@@ -266,7 +266,11 @@ export default function AlarmEditSheet({
       ? choicesRef.current.find((item) => item.passagePath === targetPath)
       : resolveAlarmVerse(alarm ?? {}, choicesRef.current, formatPassageRef)?.choice;
     // Don't silently replace an unavailable deep-linked passage with a different one.
-    setVerse({ ref: choice ? formatPassageRef(choice.ref) : "", text: choice?.text ?? "" });
+    setVerse({
+      path: targetPath ?? choice?.passagePath ?? "",
+      ref: choice ? formatPassageRef(choice.ref) : "",
+      text: choice?.text ?? "",
+    });
     setPending(null);
     setQuery("");
     setFailed(false);
@@ -284,14 +288,16 @@ export default function AlarmEditSheet({
   // A newly downloaded bundle can refresh the text but must never wipe an in-progress edit.
   useEffect(() => {
     setVerse((current) => {
-      const match = verseChoices.find((choice) => formatPassageRef(choice.ref) === current.ref);
+      // A linked passage can arrive after the editor opens. Match the stable path,
+      // never another passage with the same display label or a manually entered string.
+      const match = verseChoices.find((choice) => choice.passagePath === current.path);
       if (!match || match.text === current.text) return current;
-      return { ...current, text: match.text };
+      return { ...current, ref: formatPassageRef(match.ref), text: match.text };
     });
   }, [verseChoices]);
 
   if (!visible) return null;
-  const selected = verseChoices.find((choice) => formatPassageRef(choice.ref) === verse.ref);
+  const selected = verseChoices.find((choice) => choice.passagePath === verse.path);
   const candidate = verseChoices.find((choice) => choice.passagePath === pending?.path);
   const scripture = alarmType === "verse";
   const edition = alarmVerseEditionLabel();
@@ -703,7 +709,7 @@ export default function AlarmEditSheet({
   const action = () => {
     if (panel === "editor") return void save();
     if (panel === "passage" && candidate) {
-      setVerse({ ref: formatPassageRef(candidate.ref), text: candidate.text });
+      setVerse({ path: candidate.passagePath, ref: formatPassageRef(candidate.ref), text: candidate.text });
       go("editor");
     } else back();
   };

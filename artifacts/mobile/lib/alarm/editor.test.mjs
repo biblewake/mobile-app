@@ -10,6 +10,9 @@ test("the new-alarm link clears both parameters and reads only a seeded choice",
   assert.match(screen, /open: undefined, passagePath: undefined/);
   assert.match(sheet, /!alarm && propAlarmType !== "normal"/);
   assert.match(sheet, /choicesRef.current.find\(\(item\) => item.passagePath === targetPath\)/);
+  assert.match(sheet, /path: targetPath \?\? choice\?\.passagePath/);
+  assert.match(sheet, /choice.passagePath === current.path/);
+  assert.match(sheet, /choice.passagePath === verse.path/);
 });
 
 test("repeat defaults to weekdays and a saved one-time alarm never restores stale repeat days", () => {
