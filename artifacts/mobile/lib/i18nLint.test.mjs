@@ -106,6 +106,7 @@ export default function Screen() {
     "app/(tabs)/_layout.tsx",
     "app/(tabs)/memorize/index.tsx",
     "app/(tabs)/confess/index.tsx",
+    "app/(tabs)/alarms/index.tsx",
     "app/(tabs)/me/settings/alarm.tsx",
     "app/onboarding/name-companion.tsx",
     "app/onboarding/index.tsx",
@@ -114,7 +115,6 @@ export default function Screen() {
     "components/ui/Button.tsx",
   ];
   const LEGACY = [
-    "app/(tabs)/alarms/index.tsx",
     "app/(tabs)/me/settings/index.tsx",
     "app/paywall.tsx",
     "components/AlarmCard.tsx",
