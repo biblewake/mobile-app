@@ -7,12 +7,22 @@ import AlarmPermissionSheet, { type AlarmPermissionType } from "@/components/Ala
 import { Card, Text, useTheme } from "@/components/ui";
 import { useAlarmPermission } from "@/hooks/useAlarmPermission";
 
-/** True when the OS would stop alarms from ringing (never on web). Home's Next Step priority reads it. */
-export function useAlarmPermissionIssue(): boolean {
+/**
+ * Whether the OS would stop alarms from ringing, and which permission to fix first (the
+ * permission sheet's type). `fullScreen` is the Android lock-screen case. Never an issue on web.
+ */
+export function useAlarmPermissionState(): { issue: boolean; type: AlarmPermissionType; fullScreen: boolean } {
   const { hasPermission, hasFullScreenIntentPermission, alarmKitAuthorized } = useAlarmPermission();
   const fullScreenOff = Platform.OS === "android" && !hasFullScreenIntentPermission;
   const alarmKitOff = Platform.OS === "ios" && !alarmKitAuthorized;
-  return Platform.OS !== "web" && !(hasPermission && !fullScreenOff && !alarmKitOff);
+  const issue = Platform.OS !== "web" && !(hasPermission && !fullScreenOff && !alarmKitOff);
+  const type: AlarmPermissionType = !hasPermission ? "notification" : fullScreenOff ? "fullScreen" : "alarmKit";
+  return { issue, type, fullScreen: hasPermission && fullScreenOff };
+}
+
+/** True when the OS would stop alarms from ringing (never on web). Home's Next Step priority reads it. */
+export function useAlarmPermissionIssue(): boolean {
+  return useAlarmPermissionState().issue;
 }
 
 /**
@@ -23,15 +33,11 @@ export function useAlarmPermissionIssue(): boolean {
 export function AlarmPermissionBanner() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { hasPermission, hasFullScreenIntentPermission, alarmKitAuthorized } = useAlarmPermission();
+  const { issue, type, fullScreen } = useAlarmPermissionState();
   const [sheet, setSheet] = useState<AlarmPermissionType | null>(null);
 
-  const fullScreenOff = Platform.OS === "android" && !hasFullScreenIntentPermission;
-  const alarmKitOff = Platform.OS === "ios" && !alarmKitAuthorized;
-  if (Platform.OS === "web" || (hasPermission && !fullScreenOff && !alarmKitOff)) return null;
-
-  const type: AlarmPermissionType = !hasPermission ? "notification" : fullScreenOff ? "fullScreen" : "alarmKit";
-  const copy = hasPermission && fullScreenOff ? "fullScreen" : "denied";
+  if (!issue) return null;
+  const copy = fullScreen ? "fullScreen" : "denied";
 
   return (
     <>
