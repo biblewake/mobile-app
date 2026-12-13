@@ -163,3 +163,9 @@ export function useLearnProgress(unitPath: string): ReadonlySet<string> {
   const current = useLearnProgressView();
   return useMemo(() => finishedSlugs(current, unitPath), [current, unitPath]);
 }
+
+/** Settled records only, reset on account change. */
+export function useSettledHistory(): readonly LearningHistoryEntry[] {
+  useLearnProgressView();
+  return history;
+}
