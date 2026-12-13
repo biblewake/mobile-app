@@ -25,9 +25,14 @@ let history: LearningHistoryEntry[] = [];
 let historyUser: string | null = null;
 /** True once the first refresh finished (history read, or known to be unreadable now). */
 let loaded = false;
+let known = false;
+let failed = false;
+let syncing = false;
 let view: LearnProgressView = buildProgressView([], [], RELEASE_EDITION);
 let version = 0;
 let refreshing: Promise<void> | null = null;
+let refreshAgain = false;
+let generation = 0;
 let started = false;
 const listeners = new Set<() => void>();
 
@@ -41,14 +46,19 @@ function publish(next: LearnProgressView) {
  * All pages of the signed-in user's history, or null when it can't be read now. Signed out, the
  * history is empty: the last user's progress never shows for someone else.
  */
-async function fetchHistory(): Promise<LearningHistoryEntry[] | null> {
+function clearHistory(userId: string | null) {
+  historyUser = userId;
+  history = [];
+  known = loaded = syncing = false;
+  publish(buildProgressView([], [], RELEASE_EDITION));
+}
+
+async function fetchHistory(request: number): Promise<LearningHistoryEntry[] | null> {
   if (!isSupabaseConfigured) return null;
   const { data } = await supabase.auth.getSession();
+  if (request !== generation) return null;
   const userId = data.session?.user.id ?? null;
-  if (userId !== historyUser) {
-    historyUser = userId;
-    history = [];
-  }
+  if (userId !== historyUser) clearHistory(userId);
   if (!data.session) return null;
   const entries: LearningHistoryEntry[] = [];
   let after: string | null = null;
@@ -56,28 +66,47 @@ async function fetchHistory(): Promise<LearningHistoryEntry[] | null> {
     const { data: result, error } = await supabase.rpc(LEARNING_FUNCTIONS.getLearningHistory, {
       request: { limit: LEARNING_HISTORY_PAGE_MAX, after },
     });
-    if (error || !result) return null;
+    if (request !== generation || error || !result) return null;
     const { entries: got, nextCursor } = result as unknown as LearningHistoryPage;
     entries.push(...got);
     if (!nextCursor) return entries;
     after = nextCursor;
   }
-  return entries;
+  return null; // Do not publish truncated history as the user's complete progress.
 }
 
 /** Reads the history and the queue again. Concurrent calls share one refresh. */
 export function refreshLearnProgress(): Promise<void> {
   refreshing ??= (async () => {
+    const request = generation;
     try {
-      const [fetched, pending] = await Promise.all([fetchHistory().catch(() => null), pendingRequests().catch(() => [])]);
-      if (fetched) history = fetched;
+      const [fetched, pending] = await Promise.all([fetchHistory(request).catch(() => null), pendingRequests().catch(() => [])]);
+      if (request !== generation) return;
+      if (fetched) {
+        history = fetched;
+        known = true;
+      }
+      failed = !fetched;
+      syncing = pending.some(r => r.activityType === "lesson" && r.completed && r.edition === RELEASE_EDITION);
       loaded = true;
       publish(buildProgressView(history, pending, RELEASE_EDITION));
     } finally {
-      refreshing = null;
+      if (request === generation) {
+        refreshing = null;
+        if (refreshAgain) {
+          refreshAgain = false;
+          void refreshLearnProgress();
+        }
+      }
     }
   })();
   return refreshing;
+}
+
+// An account change or settlement during paging must not be lost to request coalescing.
+function invalidate() {
+  if (refreshing) refreshAgain = true;
+  else void refreshLearnProgress();
 }
 
 function ensureStarted() {
@@ -86,11 +115,20 @@ function ensureStarted() {
   void refreshLearnProgress();
   subscribeSettlement((event) => {
     // A settled lesson, review or recital changes the history; a queue change changes `finished`.
-    if (event.type === "settled" || event.type === "pending") void refreshLearnProgress();
+    if (event.type === "settled" || event.type === "pending") invalidate();
   });
   // Sign-in, sign-out or another account: read that user's history.
-  supabase.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void refreshLearnProgress();
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+    const next = session?.user.id ?? null;
+    if (next !== historyUser) {
+      generation++;
+      refreshing = null;
+      refreshAgain = false;
+      clearHistory(next);
+    }
+    // Supabase still owns the auth lock until this callback returns.
+    setTimeout(invalidate, 0);
   });
 }
 
@@ -112,6 +150,12 @@ export function useLearnProgressView(): LearnProgressView {
 export function useLearnProgressLoaded(): boolean {
   useLearnProgressView();
   return loaded;
+}
+
+/** Distinguish a confirmed empty history from a failed read or a different user's history. */
+export function useProgressSource() {
+  useLearnProgressView();
+  return { userId: historyUser, known, failed, pending: syncing };
 }
 
 /** Slugs of the finished passages in the unit at `unitPath` ("rooted-in-the-word/unit-01"). */

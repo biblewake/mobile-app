@@ -34,7 +34,7 @@ export function ScripturePath({ rows, passages, count, onOpen, onContinue, testI
   const theme = useTheme();
   const { t } = useTranslation();
   const refOf = usePassageRef();
-  const bySlug = new Map(passages.map((p) => [p.slug, p]));
+  const bySlug = new Map<string, Passage>(passages.map((p) => [p.slug, p]));
   const firstUpcoming = rows.find((r) => r.place === "upcoming")?.slug;
   const anyIntroduced = rows.some((r) => r.place === "introduced");
 

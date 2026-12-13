@@ -60,7 +60,7 @@ export function MemorizeHeader({ title, titleRight, back, eyebrow, heading, prog
           <View style={[styles.titleRow, { gap: theme.space[3] }]}>
             {back ? <IconButton icon="chevron-back" variant="outlined" accessibilityLabel={back.label} onPress={back.onPress} testID="memorize-back" /> : null}
             {title ? (
-              <Text variant="title.1" accessibilityRole="header" style={styles.grow}>
+              <Text variant={back ? "title.3" : "title.1"} accessibilityRole="header" style={styles.grow}>
                 {title}
               </Text>
             ) : (

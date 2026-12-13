@@ -30,7 +30,7 @@ export interface PathRow {
 export interface PathInput {
   /** Passage slugs in teaching order. */
   slugs: readonly string[];
-  /** Slugs with a finished lesson (settled, or waiting in the queue). */
+  /** Slugs with a settled lesson. Queued lessons cannot advance the count. */
   introduced: ReadonlySet<string>;
   /** The scheduler status per slug; missing means `new`. */
   status: ReadonlyMap<string, PassageStatus>;

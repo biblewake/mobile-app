@@ -10,6 +10,12 @@ const unit = JSON.parse(fs.readFileSync(new URL("../../fixtures/content/unit-01-
 const slugs = unit.unit.passages;
 const common = JSON.parse(fs.readFileSync(new URL("../../locales/en/common.json", import.meta.url), "utf8"));
 
+test("empty pathway has no active passage or progress", () => {
+  assert.deepEqual(homeWindow([]), []);
+  assert.equal(currentRow([]), null);
+  assert.equal(introducedShare([]), 0);
+});
+
 const rows = (introduced = [], status = {}, due = []) =>
   pathRows({ slugs, introduced: new Set(introduced), status: new Map(Object.entries(status)), due: new Set(due) });
 

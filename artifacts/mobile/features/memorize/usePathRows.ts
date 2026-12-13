@@ -7,7 +7,7 @@ import { useMemo } from "react";
 
 import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
 import { pathRows, type PathRow } from "@/lib/learn/memorizePath";
-import { finishedSlugs, statusOf } from "@/lib/learn/progressView";
+import { statusOf } from "@/lib/learn/progressView";
 import type { PassageStatus } from "@/lib/learn/scheduler";
 import { orderedPassages } from "@/features/learn/content";
 import { useLearnProgressLoaded, useLearnProgressView } from "@/features/learn/progress";
@@ -30,7 +30,8 @@ export function usePathRows(bundle: ContentBundle): PathData {
     const prefix = `${bundle.unit.path}/`;
     const status = new Map<string, PassageStatus>(passages.map((p) => [p.slug, statusOf(view, `${prefix}${p.slug}`)]));
     const due = new Set(reviews.due.map((a) => a.passagePath.slice(prefix.length)));
-    return pathRows({ slugs: passages.map((p) => p.slug), introduced: finishedSlugs(view, bundle.unit.path), status, due });
+    const introduced = new Set(passages.filter(p => view.byPath.get(prefix + p.slug)?.learnedOn).map(p => p.slug));
+    return pathRows({ slugs: passages.map((p) => p.slug), introduced, status, due });
   }, [bundle, passages, view, reviews.due]);
   return { loaded: loaded && reviews.loaded, passages, rows, dueCount: reviews.due.length };
 }
