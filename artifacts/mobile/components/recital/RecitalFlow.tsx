@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, useTheme } from "@/components/ui";
 
-import { useRatingRequest } from "@/hooks/useRatingRequest";
 import ReciteVisible from "./ReciteVisible";
 import ReciteFromMemory from "./ReciteFromMemory";
 import TypedRecital from "./TypedRecital";
@@ -53,6 +55,7 @@ interface RecitalFlowProps {
   onDismiss: () => void;
   onReturnToRinging: () => void;
   onAlarmStop?: () => void | Promise<void>;
+  interrupted?: boolean;
   onBeforeRecording?: () => void | Promise<void>;
   completedWakeUpChecks?: WakeUpCheckType[];
   /**
@@ -74,12 +77,17 @@ export default function RecitalFlow({
   onDismiss,
   onReturnToRinging,
   onAlarmStop,
+  interrupted = false,
   onBeforeRecording,
   completedWakeUpChecks = [],
   occurrence = null,
 }: RecitalFlowProps) {
   const { alarms } = useAlarms();
-  const { promptOnFirstAlarmDismissal, promptOnStreakMilestone } = useRatingRequest();
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const [reading, setReading] = useState(false);
+  const [result, setResult] = useState<SettleOutcome | null>(null);
   const [step, setStep] = useState<Step>(
     alarmType === "normal" ? "wakeUpPhrase" : "reciteVisible"
   );
@@ -120,8 +128,14 @@ export default function RecitalFlow({
     }
   }, [step]);
 
+  // Unmount only the recorder on a second ring. Require another explicit Start,
+  // retaining every other step (including already submitted attempts).
+  useEffect(() => {
+    if (interrupted && step === "reciteMemory") setStep("reciteVisible");
+  }, [interrupted, step]);
+
   const alarm = alarms.find((a) => a.id === alarmId);
-  const effectiveVerseMode = verseMode ?? alarm?.verseMode ?? "memory";
+  const effectiveVerseMode = reading ? "declare" : (verseMode ?? alarm?.verseMode ?? "memory");
   const { data: activeBackgroundUrl } = useActiveVerseBackground();
 
   /**
@@ -146,7 +160,7 @@ export default function RecitalFlow({
       success: passed,
     };
     const outcome = alarmAttemptOutcome(effectiveVerseMode, result);
-    if (occurrence && outcome) {
+    if (!isTest && occurrence?.kind === "scheduled" && outcome) {
       const body = alarmRecitalBody({
         occurrence,
         verseMode: effectiveVerseMode,
@@ -162,7 +176,12 @@ export default function RecitalFlow({
       pending.catch(() => {
         // The queue keeps it and retries; nothing to show here.
       });
-      if (passed) passedSettleRef.current = pending;
+      if (passed) {
+        passedSettleRef.current = pending;
+        void pending.then((delivery) => {
+          if (mountedRef.current) setResult(delivery);
+        }, () => {});
+      }
     }
     setStep(passed ? "success" : "tryAgain");
   };
@@ -192,7 +211,6 @@ export default function RecitalFlow({
       if (outcome && outcome.status === "settled" && outcome.response.rewarded) {
         const current = outcome.response.streak.current;
         setSettledStreak(current);
-        void promptOnStreakMilestone(current);
         setStep("streak");
       } else {
         handleStreakContinue();
@@ -201,7 +219,7 @@ export default function RecitalFlow({
   };
 
   const handleStreakContinue = () => {
-    void promptOnFirstAlarmDismissal();
+    if (isTest) { onDismiss(); return; }
     // Normal (non-verse) alarms have no verse to show — dismiss straight
     // from the streak celebration instead of routing through VerseCard.
     if (alarmType === "normal") {
@@ -229,6 +247,8 @@ export default function RecitalFlow({
             reference={verseReference}
             text={verseText}
             verseMode={effectiveVerseMode}
+            onDeclare={() => setReading(true)}
+            onType={() => { typedOfflineRef.current = false; setStep("reciteTyped"); }}
             onContinue={() => {
               recitalStartRef.current = Date.now();
               setStep("reciteMemory");
@@ -236,6 +256,7 @@ export default function RecitalFlow({
           />
         );
       case "reciteMemory":
+        if (interrupted) return null;
         return (
           <ReciteFromMemory
             reference={verseReference}
@@ -261,6 +282,8 @@ export default function RecitalFlow({
       case "tryAgain":
         return (
           <TryAgain
+            onType={() => { typedOfflineRef.current = false; setStep("reciteTyped"); }}
+            onDeclare={() => { setReading(true); setStep("reciteVisible"); }}
             accuracy={lastAccuracy}
             verseMode={effectiveVerseMode}
             onTryAgain={() => {
@@ -272,6 +295,9 @@ export default function RecitalFlow({
       case "success":
         return (
           <AlarmSuccess
+            result={result}
+            isTest={isTest}
+            pending={!!passedSettleRef.current}
             accuracy={lastAccuracy}
             onContinue={handleSuccessContinue}
           />
@@ -308,18 +334,16 @@ export default function RecitalFlow({
   };
 
   return (
-    <View style={styles.container}>
+    <View style={{ flex: 1, backgroundColor: theme.colors["bg.canvas"] }}>
       {renderStep()}
+      {(step === "reciteVisible" || step === "reciteMemory" || step === "reciteTyped" || step === "tryAgain") && (
+        <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 8) }}>
+          <Button fullWidth variant="ghost" size="md" label={t("wakeFlow.leave")} onPress={onDismiss} />
+        </View>
+      )}
     </View>
   );
 }
 
 /** How long the success screen waits for the server's streak before moving on without it. */
 const STREAK_WAIT_MS = 1500;
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-});

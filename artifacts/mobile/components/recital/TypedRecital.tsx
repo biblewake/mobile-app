@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { lightColors as L } from "@/lib/contracts/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface TypedRecitalProps {
@@ -23,9 +24,9 @@ export default function TypedRecital({ reference, text = "", verseMode = "memory
   const ready = typed.trim().length > 0;
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[styles.screen, { paddingTop: insets.top + 12 }]}>
       <Text style={styles.reference} accessibilityRole="header">
-        {reference}
+        {t("ui.scripture.reference", { reference, edition: t("bible.editionShort.engwebp") })}
       </Text>
       {isDeclare ? (
         <ScrollView style={styles.verseArea}>
@@ -56,19 +57,19 @@ export default function TypedRecital({ reference, text = "", verseMode = "memory
       >
         <Text style={styles.doneBtnText}>{t("alarmRecital.check")}</Text>
       </Pressable>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF", paddingHorizontal: 24, gap: 16 },
-  reference: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#1C1C1E", textAlign: "center" },
+  screen: { flex: 1, backgroundColor: L["bg.canvas"], paddingHorizontal: 24, gap: 16 },
+  reference: { fontSize: 22, fontFamily: "Inter_700Bold", color: L["text.primary"], textAlign: "center" },
   prompt: { fontSize: 16, fontFamily: "Inter_400Regular", color: "#3C3C43", textAlign: "center" },
   verseArea: { maxHeight: 220 },
-  verseText: { fontSize: 20, lineHeight: 30, fontFamily: "Inter_500Medium", color: "#1C1C1E" },
+  verseText: { fontSize: 20, lineHeight: 30, fontFamily: "Inter_500Medium", color: L["text.primary"] },
   input: {
     flex: 1,
-    minHeight: 160,
+    minHeight: 96,
     borderWidth: 1,
     borderColor: "#D1D1D6",
     borderRadius: 16,
@@ -76,10 +77,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 26,
     fontFamily: "Inter_400Regular",
-    color: "#1C1C1E",
+    color: L["text.primary"],
     textAlignVertical: "top",
   },
-  doneBtn: { backgroundColor: "#1C1C1E", borderRadius: 30, paddingVertical: 18, alignItems: "center", minHeight: 56 },
+  doneBtn: { backgroundColor: L["fill.brand"], borderRadius: 30, paddingVertical: 18, alignItems: "center", minHeight: 56 },
   doneBtnDisabled: { opacity: 0.4 },
   doneBtnText: { color: "#FFFFFF", fontSize: 17, fontFamily: "Inter_700Bold" },
 });

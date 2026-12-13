@@ -18,6 +18,7 @@ export interface RingRouteParams {
   scheduledForUtc?: string;
   kind?: string;
   isTest?: string;
+  fromHelp?: string;
   fromAlarmKit?: string;
   nativeOccurrence?: string;
   type?: string;
@@ -27,7 +28,7 @@ export interface RingRouteParams {
 /** Only string params; expo-router can hand arrays for repeated keys. */
 export function cleanRingParams(raw: Readonly<Record<string, unknown>>): RingRouteParams {
   const out: Record<string, string> = {};
-  for (const key of ["alarmId", "occurrenceId", "scheduledForUtc", "kind", "isTest", "fromAlarmKit", "nativeOccurrence", "type", "snoozeCount"]) {
+  for (const key of ["alarmId", "occurrenceId", "scheduledForUtc", "kind", "isTest", "fromHelp", "fromAlarmKit", "nativeOccurrence", "type", "snoozeCount"]) {
     const value = raw[key];
     if (typeof value === "string" && value !== "") out[key] = value;
   }
@@ -38,6 +39,11 @@ export function cleanRingParams(raw: Readonly<Record<string, unknown>>): RingRou
 export function isTestRing(params: RingRouteParams, ringing: RingingState | null): boolean {
   if (ringing) return ringing.kind === "test";
   return params.isTest === "true" || params.kind === "test";
+}
+
+/** A real alarm interrupting a test cannot count as a successful help test. */
+export function returnToAlarmHelp(params: RingRouteParams, sawRealRing: boolean): boolean {
+  return !sawRealRing && !params.occurrenceId && params.kind !== "scheduled" && params.fromHelp === "1" && params.isTest === "true";
 }
 
 /** The alarm whose verse and checks the screen uses: native first, then the link. */
@@ -166,3 +172,15 @@ export function adoptOccurrenceId(
 
 /** Hold-to-stop length (DESIGN_DIRECTION §4.6: about one second, against pocket taps). */
 export const STOP_HOLD_MS = 1000;
+
+// Native stop is idempotent. A false result can mean silence OR emergency fallback.
+// Recheck that ambiguous case before allowing a mic, dismissal or a success caption.
+export async function confirmSilence(
+  result: { wasRinging: boolean },
+  getRinging: () => Promise<RingingState | null>,
+  stillCurrent: () => boolean,
+): Promise<void> {
+  if ((!result.wasRinging && await getRinging()) || !stillCurrent()) {
+    throw new Error("Alarm has not stopped");
+  }
+}
