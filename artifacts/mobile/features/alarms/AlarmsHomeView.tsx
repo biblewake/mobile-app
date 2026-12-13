@@ -38,6 +38,7 @@ export interface AlarmsHomeViewProps {
   onFixPermission: () => void;
   onRetrySchedule: () => void;
   onRetryLoad: () => void;
+  onHelp?: () => void;
   onTest?: () => void;
 }
 
@@ -120,6 +121,7 @@ export function AlarmsHomeView(props: AlarmsHomeViewProps) {
           <View style={{ marginTop: -HERO_OVERLAP / 2 }}>
             <Body {...props} />
           </View>
+          {props.onHelp ? <Button variant="secondary" icon="help-circle-outline" label={t("nav.me.alarmHelp")} onPress={props.onHelp} /> : null}
         </View>
       </ScrollView>
     </View>
