@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useFocusEffect, useRouter, type Href } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
@@ -16,6 +16,7 @@ import { hrefForScreen } from "@/features/shell/deepLinks";
 import type { ContentBundle } from "@/lib/contracts/content-schema";
 import { homeWindow, introducedCount, introducedShare, type PathRow } from "@/lib/learn/memorizePath";
 
+import { ScriptureLibrary } from "./ScriptureLibrary";
 import { MemorizeHeader } from "./MemorizeHeader";
 import { PassageSheet } from "./PassageSheet";
 import { ScripturePath } from "./ScripturePath";
@@ -36,13 +37,20 @@ export function MemorizePath({ bundle, full = false }: { bundle: ContentBundle; 
   const home = useServerHome();
   const [selected, select] = useState<string | null>(null);
   const [details, setDetails] = useState(false);
+  const [libraryOwner, openLibrary] = useState<string | null>(null);
   const userId = user?.id ?? null;
   useFocusEffect(useCallback(() => {
     if (!isLoading) void refreshLearnProgress();
     return () => select(null);
-  }, [isLoading, userId]));
+  }, [isLoading]));
   const waiting = isLoading || !loaded;
   const known = !waiting && !!userId && source.userId === userId && source.known;
+  const { library } = useLocalSearchParams<{ library?: string }>();
+  useFocusEffect(useCallback(() => {
+    if (full || library !== "1" || waiting) return;
+    if (known) openLibrary(userId);
+    router.setParams({ library: undefined });
+  }, [full, library, waiting, known, userId, router]));
   const back = () => {
     if (details) setDetails(false);
     else if (router.canGoBack()) router.back();
@@ -57,6 +65,7 @@ export function MemorizePath({ bundle, full = false }: { bundle: ContentBundle; 
   const narrow = width < 350 || fontScale > 1.2;
   const selectedRow = rows.find(row => row.slug === selected) ?? null;
   const { space, colors, radius } = theme;
+  if (libraryOwner === userId && known && !full) return <ScriptureLibrary key={userId} bundle={bundle} close={() => openLibrary(null)} stale={source.failed} />;
   return (
     <ScrollView style={{ backgroundColor: colors["bg.canvas"] }}
       contentContainerStyle={{ paddingBottom: bottom + TAB_BAR_CLEARANCE + space[4] }}
@@ -126,6 +135,7 @@ export function MemorizePath({ bundle, full = false }: { bundle: ContentBundle; 
               <ScripturePath rows={full ? rows : homeWindow(rows)} passages={passages} count={rows.length}
                 onOpen={row => select(row.slug)} onContinue={start} />
             )}
+            {known && !full ? <Button variant="secondary" icon="book-outline" label={t("scriptureLibrary.title")} onPress={() => openLibrary(userId)} /> : null}
             <PassageSheet bundle={bundle} passages={passages} row={selectedRow} onClose={() => select(null)} />
           </>
         )}
