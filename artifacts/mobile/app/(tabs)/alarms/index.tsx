@@ -19,7 +19,7 @@ import { alarmBridgeKind, nativeAlarm } from "@/features/alarm";
 import { AlarmsHomeView, AlarmTypeChoices } from "@/features/alarms/AlarmsHomeView";
 import { useAlarmPermissionState } from "@/features/home/AlarmPermissionBanner";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
-import { alarmsHomeView } from "@/lib/alarm/alarmsHome";
+import { alarmsHomeView, retryMissingSchedules } from "@/lib/alarm/alarmsHome";
 import { scheduleAlarmKit } from "@/lib/alarmKitScheduler";
 import { scheduleAlarmNotifications } from "@/lib/alarmScheduler";
 import { timeOfDayForHour } from "@/lib/companion/companionMachine";
@@ -153,25 +153,17 @@ export default function AlarmsScreen() {
   const retrySchedule = async () => {
     if (retrying || busyIds.size || view.kind !== "list" || view.hero.kind !== "schedulingIssue") return;
     setRetrying(true);
-    let failed = false;
-    for (const row of view.rows) {
-      if (row.status !== "notConfirmed") continue;
-      const saved = alarms.find((a) => a.id === row.alarm.id);
-      if (!saved?.enabled) continue;
-      try {
-        if (Platform.OS === "ios") {
-          if (await scheduleAlarmKit(saved) !== "ok") failed = true;
-        } else {
-          await scheduleAlarmNotifications(saved);
-        }
-      } catch {
-        failed = true;
-      }
-    }
-    if (!failed && alarmKitConfigureError) clearAlarmKitConfigureError();
+    const repaired = await retryMissingSchedules(view.rows, alarmKitConfigureError, async (id) => {
+      const saved = alarms.find((a) => a.id === id);
+      if (!saved?.enabled) return false;
+      if (Platform.OS === "ios") return (await scheduleAlarmKit(saved)) === "ok";
+      await scheduleAlarmNotifications(saved);
+      return true;
+    });
+    if (repaired && alarmKitConfigureError) clearAlarmKitConfigureError();
     setRetrying(false);
     refreshSchedule();
-    if (failed) alarmSafeAlert(t("alarmsHome.scheduling.failedTitle"), t("alarmsHome.scheduling.failedBody"));
+    if (!repaired) alarmSafeAlert(t("alarmsHome.scheduling.failedTitle"), t("alarmsHome.scheduling.failedBody"));
   };
 
   const edit = (alarm: { id: string }) => {

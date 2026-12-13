@@ -181,6 +181,28 @@ export function alarmsHomeView(input: AlarmsHomeInput): AlarmsHomeView {
   return { kind: "list", hero, rows, staleBanner: input.fetchError };
 }
 
+/** Retry missing schedules and unverified AlarmKit failures. Never replace a confirmed snooze.
+ * A read-only refresh or an empty selection is not a successful repair. */
+export async function retryMissingSchedules(
+  rows: readonly AlarmRow[],
+  configureError: boolean,
+  schedule: (id: string) => Promise<boolean>,
+): Promise<boolean> {
+  const targets = rows.filter(({ alarm, status }) =>
+    alarm.enabled && (status === "notConfirmed" || (configureError && status === "unknown")),
+  );
+  if (!targets.length) return false;
+  let succeeded = true;
+  for (const { alarm } of targets) {
+    try {
+      if (!(await schedule(alarm.id))) succeeded = false;
+    } catch {
+      succeeded = false;
+    }
+  }
+  return succeeded;
+}
+
 /** The next card shows the actual occurrence, including snoozes, not the original alarm time. */
 export function occurrenceClock(atMs: number) {
   const date = new Date(atMs);

@@ -14,6 +14,7 @@ import {
   nextLocalRingMs,
   occurrenceClock,
   repeatSummary,
+  retryMissingSchedules,
   untilParts,
 } from "./alarmsHome.ts";
 
@@ -134,6 +135,21 @@ test("iOS guest alarms outside the bridge stay unverified, but missing UUID alar
   assert.equal(guest.hero.confirmed, false);
   const saved = { ...morning, id: "00000000-0000-0000-0000-000000000001" };
   assert.equal(alarmsHomeView(base({ ...ios, alarms: [saved] })).hero.kind, "schedulingIssue");
+});
+
+test("retry a failed iOS guest schedule without replacing a confirmed snooze or disabled alarm", async () => {
+  const snoozed = occ(weekend, at(10, 22, 0), { state: "snoozed", reringAtUtc: at(10, 23, 5) });
+  const v = alarmsHomeView(base({ platform: "ios", configureError: true, scheduled: [snoozed] }));
+  assert.equal(v.hero.kind, "schedulingIssue");
+  const attempted = [];
+  const schedule = async (id) => { attempted.push(id); return true; };
+  assert.equal(await retryMissingSchedules(v.rows, false, schedule), false);
+  assert.equal(await retryMissingSchedules(v.rows, true, schedule), true);
+  assert.deepEqual(attempted, [morning.id]);
+  const unreadable = alarmsHomeView(base({ platform: "ios", configureError: true, scheduled: null }));
+  assert.equal(await retryMissingSchedules(unreadable.rows, true, async () => false), false);
+  assert.equal(await retryMissingSchedules(unreadable.rows, true, async () => { throw Error("failed"); }), false);
+  assert.equal(await retryMissingSchedules([], true, schedule), false);
 });
 
 test("local next ring: repeat days, one-time, 12 AM and 12 PM", () => {
