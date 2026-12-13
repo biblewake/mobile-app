@@ -14,7 +14,6 @@ import {
   finishExercise,
   isFinished,
   reviewBody,
-  sessionProgress,
   startSession,
   type ExerciseOutcome,
   type LearningSession,
@@ -23,8 +22,8 @@ import { newActivitySessionId, settle, subscribeSettlement, type SettleOutcome }
 
 import { pendingOutcome, setActivityOutcome, setFinishedActivity } from "../activityStore";
 import { RELEASE_EDITION, usePassageRef } from "../content";
-import { LessonHeader } from "../lesson/frame";
 import { ExerciseStep } from "../lesson/LessonFlow";
+import { ReviewHeader } from "./ReviewOverview";
 
 interface Leg {
   passage: Passage;
@@ -156,7 +155,6 @@ export function ReviewFlow({
   if (!leg || !material) return null;
   const exercise: Exercise | null = currentExercise(leg.session);
   if (!exercise) return null;
-  const overall = (index + sessionProgress(leg.session)) / Math.max(1, passages.length);
   const reference = t("bible.withEdition", {
     ref: refOf(leg.passage.ref),
     edition: t(`bible.editionShort.${RELEASE_EDITION}` as "bible.editionShort.engwebp"),
@@ -172,7 +170,7 @@ export function ReviewFlow({
       hints={leg.session.hints}
       onHint={() => setLeg((l) => (l ? { ...l, session: addHint(l.session) } : l))}
       onDone={finish}
-      header={<LessonHeader progress={overall} onClose={close} closeLabel={t("lesson.close")} />}
+      header={<ReviewHeader index={index} count={passages.length} close={close} />}
     />
   );
 }
