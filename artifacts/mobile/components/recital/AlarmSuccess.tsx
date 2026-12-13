@@ -1,88 +1,43 @@
-import React, { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import LottieView from "lottie-react-native";
+import React from "react";
+import { View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { CelebrationLayout, Text, useTheme } from "@/components/ui";
+import { Companion } from "@/features/companion";
+import type { SettleOutcome } from "@/features/settlement";
 
-interface AlarmSuccessProps {
-  onContinue: () => void;
+interface Props {
   accuracy?: number | null;
+  onContinue: () => void;
+  result: SettleOutcome | null;
+  pending: boolean;
+  isTest: boolean;
 }
 
-export default function AlarmSuccess({ onContinue, accuracy }: AlarmSuccessProps) {
-  useEffect(() => {
-    const timer = setTimeout(onContinue, 2500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const accuracyPct = accuracy != null ? Math.round(accuracy * 100) : null;
-
+export default function AlarmSuccess({ accuracy, onContinue, result, pending, isTest }: Props) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const settled = !isTest && result?.status === "settled" ? result.response : null;
+  const earned = settled?.rewarded && !settled.replayed && settled.award.reduce((sum, line) => sum + line.xp, 0);
+  const syncing = !isTest && pending && (!result || result.status === "pending");
+  const milestone = settled?.milestones.some((m) => m.kind === "journey_milestone");
+  const grew = settled?.milestones.some((m) => m.kind === "growth_stage_up");
   return (
-    <Pressable style={styles.container} onPress={onContinue}>
-      <LottieView
-        source={require("@/assets/animations/success.json")}
-        autoPlay
-        loop={false}
-        style={styles.lottie}
-      />
-      <Text style={styles.heading}>Alarm Turned Off!</Text>
-      {accuracyPct != null && (
-        <View style={styles.scoreBadge}>
-          <Text style={styles.scoreLabel}>Accuracy</Text>
-          <Text style={styles.scoreValue}>{accuracyPct}%</Text>
-        </View>
-      )}
-      <Text style={styles.sub}>Great job!</Text>
-    </Pressable>
+    <CelebrationLayout
+      testID="wake-success"
+      tone={isTest ? "brand" : "streak"}
+      eyebrow={t(isTest ? "alarm.ringing.test" : "wakeFlow.silent")}
+      art={<Companion pose="wingsOpen" expression="happy" size={210} />}
+      headline={t(isTest ? "wakeFlow.testComplete" : "wakeFlow.complete")}
+      body={isTest ? t("wakeFlow.noCredit") : syncing ? t("results.syncing") : undefined}
+      actionLabel={t("actions.continue")}
+      onAction={onContinue}
+    >
+      <View style={{ gap: 12, alignItems: "center", padding: 18, backgroundColor: theme.colors["bg.surface"], borderRadius: theme.radius.xl }}>
+        {accuracy != null && <Text variant="headline">{t("wakeFlow.match", { percent: Math.round(accuracy * 100) })}</Text>}
+        {typeof earned === "number" && earned > 0 && <Text variant="title.2" color="text.success">{t("wakeFlow.xp", { xp: earned })}</Text>}
+        {milestone && <Text variant="headline">{t("wakeFlow.milestone")}</Text>}
+        {grew && <Text variant="headline">{t("wakeFlow.grew")}</Text>}
+      </View>
+    </CelebrationLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-    backgroundColor: "#F2F2F7",
-  },
-  lottie: {
-    width: 160,
-    height: 160,
-  },
-  heading: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
-    color: "#1C1C1E",
-    textAlign: "center",
-  },
-  scoreBadge: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-    gap: 2,
-  },
-  scoreLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_500Medium",
-    color: "#8E8E93",
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-  },
-  scoreValue: {
-    fontSize: 40,
-    fontFamily: "Inter_700Bold",
-    color: "#34C759",
-    lineHeight: 46,
-  },
-  sub: {
-    fontSize: 17,
-    fontFamily: "Inter_400Regular",
-    color: "#6B6B6B",
-    textAlign: "center",
-  },
-});

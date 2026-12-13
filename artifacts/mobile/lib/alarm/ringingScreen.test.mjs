@@ -12,6 +12,7 @@ import {
   primaryAction,
   recitalVerse,
   ringAlarmId,
+  returnToAlarmHelp,
   ringingRouteParams,
   ringParamsForRecital,
   secondRingOffered,
@@ -251,4 +252,24 @@ test("QA-11c: while an alarm is up, the app doesn't wait for fonts, and finds a 
   assert.match(root, /const alarmUp = useAlarmSession\(\)\.flow !== "none";/);
   assert.match(root, /if \(fonts\.settled \|\| alarmUp\) \{\s+SplashScreen\.hideAsync\(\);/);
   assert.equal((layout.match(/useNativeRingingSession\(\);/g) ?? []).length, 1, "mounted once");
+});
+
+test("only a troubleshooting test returns to the test result, never a real interruption", () => {
+  const params = cleanRingParams({ isTest: "true", fromHelp: "1" });
+  assert.equal(returnToAlarmHelp(params, false), true);
+  assert.equal(returnToAlarmHelp(params, true), false);
+  assert.equal(returnToAlarmHelp({ fromHelp: "1" }, false), false);
+  assert.equal(returnToAlarmHelp({ isTest: "true" }, false), false);
+  assert.equal(returnToAlarmHelp(cleanRingParams({ ...params, fromHelp: ["1"] }), false), false);
+  assert.match(screen, /sawRealRing\.current = true/);
+  assert.match(screen, /testFinished=1/);
+});
+
+test("the native pause completes before a recital appears and loading shows only Stop", () => {
+  const stop = screen.slice(screen.indexOf("const stopAlarm = async"), screen.indexOf("const leave = async"));
+  assert.match(stop, /await nativeAlarm\.stop[\s\S]*await playbackTaskRef\.current[\s\S]*setSilent\(true\)/);
+  assert.match(screen, /if \(!silent\) return[\s\S]+<RecitalFlow/);
+  assert.match(screen, /const canBegin = alarmsLoaded && action === "recital" && alarmType === "verse"/);
+  assert.match(screen, /alarmsLoaded && !!verse && snoozeOffered/);
+  assert.match(screen, /const alarm = startedAlarm \?\? findAlarmByRequestedId/);
 });

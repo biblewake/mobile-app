@@ -22,11 +22,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { hrefForScreen } from "@/features/shell/deepLinks";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, Easing, Image, Platform, Pressable, StatusBar, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Image, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 
@@ -34,7 +34,6 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { ErrorFallbackProps } from "@/components/ErrorFallback";
 import RecitalFlow from "@/components/recital/RecitalFlow";
 import WakeUpCheckFlow from "@/components/recital/WakeUpCheckFlow";
-import { useReducedMotionSetting } from "@/components/ui";
 import { getSoundById } from "@/constants/alarmSounds";
 import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
@@ -49,6 +48,7 @@ import {
   isTestRing,
   primaryAction,
   recitalVerse,
+  returnToAlarmHelp,
   ringAlarmId,
   ringParamsForRecital,
   secondRingOffered,
@@ -63,7 +63,7 @@ import { planSlideToStop } from "@/lib/alarmStopPath";
 import { findAlarmByRequestedId, shouldConsumeOneTimeAlarm } from "@/lib/androidAlarmLogic";
 import { requestAndroidDeviceUnlock } from "@/lib/androidKeyguard";
 import type { RingingState, ScheduledOccurrence, StopReason } from "@/lib/contracts/alarm";
-import { alarmColors } from "@/lib/contracts/tokens";
+import { alarmColors, lightColors as L } from "@/lib/contracts/tokens";
 import { checkProgressKey, checksForAlarm, isRetiredAlarmEvent } from "@/lib/wakeUpChecks";
 import { checkRunKey, clearCheckAttempts } from "@/lib/wakeUpCheckFallback";
 
@@ -72,8 +72,6 @@ const HOLD_SIZE = 96;
 const HOLD_STROKE = 6;
 const HOLD_RADIUS = (HOLD_SIZE - HOLD_STROKE) / 2;
 const HOLD_CIRCUMFERENCE = 2 * Math.PI * HOLD_RADIUS;
-/** The slow night → dawn change (DESIGN_DIRECTION §4.6). */
-const DAWN_MS = 60_000;
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -144,7 +142,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const reducedMotion = useReducedMotionSetting();
+  const sawRealRing = useRef(false);
 
   const { alarms, isLoaded: alarmsLoaded, markOneTimeAlarmConsumed } = useAlarms();
   const { user } = useAuth();
@@ -157,11 +155,20 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const [listed, setListed] = useState<readonly ScheduledOccurrence[]>([]);
   useEffect(() => {
     let live = true;
-    void nativeAlarm.getRinging().then((r) => live && setRinging(r), () => live && setRinging(null));
+    let signalled = false;
+    const observe = (value: RingingState | null) => {
+      if (!live) return;
+      if (value?.kind === "scheduled") sawRealRing.current = true;
+      setRinging(value);
+    };
+    void nativeAlarm.getRinging().then((r) => !signalled && observe(r), () => !signalled && observe(null));
     void nativeAlarm.getCapabilities().then((c) => live && setEngineSnoozes(c.snooze), () => {});
     void nativeAlarm.list().then((l) => live && setListed(l), () => {});
     const sub = nativeAlarm.addListener((event) => {
-      if (event.type === "ringing") setRinging(event.ringing);
+      if (event.type === "ringing") {
+        signalled = true;
+        observe(event.ringing);
+      }
       if (event.type === "stopped" || event.type === "snoozed") setRinging((r) => (r && r.occurrenceId === event.occurrenceId ? null : r));
     });
     return () => {
@@ -171,8 +178,10 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   }, []);
   const ring = ringing ?? null;
 
-  const alarm = findAlarmByRequestedId(alarms, ringAlarmId(params, ring) ?? undefined);
-  const isTest = isTestRing(params, ring);
+  // Keep the active checks and mode stable if another ring arrives or the account changes.
+  const [startedAlarm, setStartedAlarm] = useState<(typeof alarms)[number] | null>(null);
+  const alarm = startedAlarm ?? findAlarmByRequestedId(alarms, ringAlarmId(params, ring) ?? undefined);
+  const isTest = isTestRing(params, ring) && !(ring === null && sawRealRing.current);
   const retiredFollowUp = isRetiredAlarmEvent(params);
   const alarmType: "verse" | "normal" = alarm?.alarmType ?? "verse";
   const checks = checksForAlarm(alarm ?? {});
@@ -242,12 +251,19 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const launchStarted = useRef(false);
   useEffect(() => {
     if (retiredFollowUp || !fromAlarmKit || !verse || launchStarted.current) return;
+    if (!alarmsLoaded) return;
     launchStarted.current = true;
+    if (alarmType === "normal") {
+      setGoodMorning(true);
+      router.replace("/(tabs)");
+      return;
+    }
+    setStartedAlarm(alarm ?? null);
     setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
     if (checks.length) beginCheckRun();
     setPhase(checks.length ? "checks" : "recital");
-  }, [verse, fromAlarmKit, checks.length, retiredFollowUp, params, ring, listed]);
+  }, [verse, fromAlarmKit, checks.length, retiredFollowUp, params, ring, listed, alarmsLoaded, alarmType]);
 
   // ── Sound ──────────────────────────────────────────────────────────────────
   // The native alarm owns the sound (AlarmService, AlarmKit). The JS player plays only for a
@@ -290,6 +306,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     };
   }, [previewSound, alarm]);
 
+  const [silent, setSilent] = useState(false);
   /** Silences the alarm. Native first; never throws, never waits on anything but native. */
   const stopAlarm = async (requirePause = false, reason: StopReason = "slide") => {
     stoppedRef.current = true;
@@ -302,6 +319,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     } catch (error) {
       if (requirePause) throw error;
     }
+    if (phase === "recital") setSilent(true);
   };
 
   // Stop first (D-003, BW-G2-08): a verse recital is rewarded, never enforced, so the sound is
@@ -309,6 +327,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   // the checks). Nothing here waits on scoring, transcription, network or access.
   useEffect(() => {
     if (phase === "recital" && alarmType === "verse") void stopAlarm();
+    else setSilent(false);
     // stopAlarm is re-created each render; the phase change is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, alarmType]);
@@ -317,7 +336,9 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     await completeAlarmDismissal({
       requestUnlock: Platform.OS === "android" ? requestAndroidDeviceUnlock : undefined,
       stopAlarm,
-      navigateHome: () => router.replace("/(tabs)"),
+      navigateHome: () => router.replace(returnToAlarmHelp(params, sawRealRing.current)
+        ? (hrefForScreen("me.alarmHelp", {}) + "?testFinished=1") as Href
+        : "/(tabs)"),
     });
     await AsyncStorage.removeItem(checkRun?.progressKey ?? progressKey).catch(() => {});
     if (checkRun) clearCheckAttempts(checkRun.runKey);
@@ -349,6 +370,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     if (plan.stopRingingNow) await stopAlarm();
     if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) return;
     // The ring's occurrence and snooze count, captured before native forgets the ring.
+    setStartedAlarm(alarm ?? null);
     setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
     if (plan.nextPhase === "checks") beginCheckRun();
@@ -380,15 +402,6 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     Animated.timing(hold, { toValue: 0, duration: 150, useNativeDriver: false }).start();
   };
   const ringOffset = hold.interpolate({ inputRange: [0, 1], outputRange: [HOLD_CIRCUMFERENCE, 0] });
-
-  // ── Night → dawn ─────────────────────────────────────────────────────────────
-  const dawn = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reducedMotion) return;
-    const anim = Animated.timing(dawn, { toValue: 1, duration: DAWN_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
-    anim.start();
-    return () => anim.stop();
-  }, [dawn, reducedMotion]);
 
   // ── Phases after the ring ────────────────────────────────────────────────────
   if (retiredFollowUp) return <View style={styles.fill} />;
@@ -430,6 +443,14 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   }
 
   if (phase === "recital" && recital) {
+    // Keep a visible Stop while the native silencing promise is still in flight.
+    if (!silent) return (
+      <View style={[styles.fill, styles.crash]}>
+        <Pressable accessibilityRole="button" onPress={() => void stopAndLeave()} style={styles.primary}>
+          <Text style={styles.primaryText}>{t("alarm.ringing.stop")}</Text>
+        </Pressable>
+      </View>
+    );
     return withSecondRingStop(
       <RecitalFlow
         alarmId={recital.alarmId}
@@ -437,7 +458,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         verseReference={recital.reference}
         verseText={recital.text}
         verseVersion={alarmVerseEditionLabel()}
-        isTest={isTest}
+        isTest={isTest || occurrence?.kind === "test"}
         completedWakeUpChecks={checks}
         occurrence={occurrence}
         onDismiss={leave}
@@ -451,49 +472,51 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   // ── The ring ───────────────────────────────────────────────────────────────
   const reference = cachedRef ?? (alarm?.verseRef || null);
   const action = primaryAction(!!verse);
+  const canBegin = alarmsLoaded && action === "recital" && alarmType === "verse" && !!verse?.text;
   const time = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const minutes = ring?.cached?.spec.snooze.minutes ?? 9;
 
   return (
     <View style={styles.fill} testID="alarm-ringing-screen">
       {Platform.OS !== "web" && <StatusBar hidden />}
-      <LinearGradient colors={[C["alarm.night"], C["alarm.dusk"], C["alarm.dusk"]]} locations={[0, 0.7, 1]} style={StyleSheet.absoluteFill} />
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: reducedMotion ? 0.6 : dawn }]} pointerEvents="none">
-        {/* Dawn rises behind the dove; text stays on night and dusk (tokens: no text on alarm.horizon). */}
-        <LinearGradient
-          colors={[C["alarm.night"], C["alarm.dusk"], C["alarm.horizon"], C["alarm.dusk"]]}
-          locations={[0, 0.38, 0.55, 0.74]}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
-
-      <View style={[styles.top, { paddingTop: insets.top + 32 }]}>
-        {isTest && <Text style={styles.badge}>{t("alarm.ringing.test")}</Text>}
-        <Text style={styles.label} accessibilityRole="header">{t("alarm.ringing.title")}</Text>
-        <Text style={styles.time} adjustsFontSizeToFit numberOfLines={1}>{time}</Text>
-        {reference && <Text style={styles.reference}>{reference}</Text>}
-      </View>
-
-      <Image source={COMPANION_STILLS.sleeping} style={styles.dove} resizeMode="contain" accessibilityIgnoresInvertColors accessible={false} />
+      <ScrollView contentContainerStyle={styles.summary} style={{ flex: 1 }}>
+        <View style={styles.scene}>
+          <Image source={require("@/assets/illustrations/scenes/ark-with-nest.webp")} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
+          <Image source={COMPANION_STILLS.sleeping} style={styles.dove} resizeMode="contain" accessible={false} />
+        </View>
+        <View style={styles.top}>
+          {isTest && <Text style={styles.badge}>{t("alarm.ringing.test")}</Text>}
+          <Text style={styles.label} accessibilityRole="header">{t("alarm.ringing.goodMorning")}</Text>
+          <Text style={styles.time} adjustsFontSizeToFit numberOfLines={1}>{time}</Text>
+          {alarmsLoaded && alarm?.name ? <Text numberOfLines={2} style={styles.reference}>{alarm.name}</Text> : null}
+          {canBegin && reference && (
+            <View style={styles.passage}>
+              <Text style={styles.label}>{t("wakeFlow.word")}</Text>
+              <Text style={styles.reference}>{reference} · {alarmVerseEditionLabel()}</Text>
+              <Text style={styles.reference}>{checks.length ? t("wakeFlow.checkFirst") : t("wakeFlow.afterStop")}</Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
-        {action === "recital" && !goodMorning && (
+        {canBegin && !goodMorning && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={alarmType === "verse" ? t("alarm.ringing.sayVerse") : t("alarm.ringing.wakeUpCheck")}
+            accessibilityLabel={checks.length ? t("alarm.ringing.wakeUpCheck") : t("wakeFlow.begin")}
             onPress={() => void beginChallenge.current()}
             style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
             testID="alarm-ringing-recital"
           >
-            <Text style={styles.primaryText}>{alarmType === "verse" ? t("alarm.ringing.sayVerse") : t("alarm.ringing.wakeUpCheck")}</Text>
+            <Text style={styles.primaryText}>{checks.length ? t("alarm.ringing.wakeUpCheck") : t("wakeFlow.begin")}</Text>
           </Pressable>
         )}
 
         {goodMorning ? (
-          <Text style={styles.goodMorning} accessibilityLiveRegion="polite">{t("alarm.ringing.goodMorning")}</Text>
+          <Text style={styles.goodMorning} accessibilityLiveRegion="polite">{isTest ? t("wakeFlow.testComplete") : t("alarm.ringing.goodMorning")}</Text>
         ) : (
           <View style={styles.controls}>
-            {snoozeOffered(ring, engineSnoozes) && (
+            {alarmsLoaded && !!verse && snoozeOffered(ring, engineSnoozes) && (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("alarm.ringing.snoozeFor", { count: minutes })}
@@ -544,7 +567,10 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: C["alarm.night"] },
+  fill: { flex: 1, backgroundColor: L["bg.canvas"] },
+  summary: { flexGrow: 1 },
+  scene: { height: 202, backgroundColor: L["bg.info"], overflow: "hidden" },
+  passage: { alignSelf: "stretch", gap: 6, padding: 16, marginTop: 10, backgroundColor: L["bg.info"], borderRadius: 18 },
   fillPlain: { flex: 1 },
   crash: { alignItems: "center", justifyContent: "center", gap: 24, paddingHorizontal: 24 },
   secondRing: {
@@ -564,40 +590,32 @@ const styles = StyleSheet.create({
     minWidth: 96,
     borderRadius: 32,
     paddingHorizontal: 16,
-    backgroundColor: C["alarm.control"],
+    backgroundColor: C["alarm.dusk"],
     alignItems: "center",
     justifyContent: "center",
   },
-  top: { alignItems: "center", paddingHorizontal: 24, gap: 8 },
-  badge: {
-    color: C["alarm.text"],
-    backgroundColor: C["alarm.surface"],
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-    overflow: "hidden",
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-  },
-  label: { color: C["alarm.textSecondary"], fontSize: 18, fontFamily: "Inter_600SemiBold", letterSpacing: 0.5 },
-  time: { color: C["alarm.text"], fontSize: 88, fontFamily: "Inter_700Bold", letterSpacing: -3 },
-  reference: { color: C["alarm.textSecondary"], fontSize: 18, fontFamily: "Inter_500Medium", textAlign: "center" },
-  dove: { width: 160, height: 120, alignSelf: "center", opacity: 0.95 },
-  bottom: { alignItems: "center", paddingHorizontal: 24, gap: 16 },
+  top: { alignItems: "center", padding: 20, gap: 6, marginTop: -16, backgroundColor: L["bg.canvas"], borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  badge: { color: L["text.accent"], backgroundColor: L["bg.streak"], paddingHorizontal: 14, paddingVertical: 6, borderRadius: 12, overflow: "hidden", fontFamily: "Inter_700Bold" },
+  label: { color: L["text.link"], fontSize: 16, fontFamily: "Inter_700Bold", textAlign: "center" },
+  time: { color: L["text.primary"], fontSize: 72, fontFamily: "Inter_700Bold", letterSpacing: -2 },
+  reference: { color: L["text.secondary"], fontSize: 16, fontFamily: "Inter_500Medium", textAlign: "center" },
+  dove: { width: 110, height: 88, position: "absolute", right: "12%", bottom: 15 },
+  bottom: { alignItems: "center", paddingHorizontal: 16, gap: 10, paddingTop: 10 },
   primary: {
     minHeight: 64,
     alignSelf: "stretch",
-    borderRadius: 32,
-    backgroundColor: C["alarm.control"],
+    borderRadius: 18,
+    backgroundColor: L["fill.brand"],
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
   },
-  primaryText: { color: C["alarm.controlText"], fontSize: 20, fontFamily: "Inter_700Bold", textAlign: "center" },
-  controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 24 },
+  primaryText: { color: L["bg.surface"], fontSize: 20, fontFamily: "Inter_700Bold", textAlign: "center" },
+  controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16, maxWidth: "100%" },
   snooze: {
     minHeight: 64,
-    minWidth: 120,
+    flexShrink: 1,
+    minWidth: 86,
     paddingHorizontal: 20,
     borderRadius: 32,
     backgroundColor: C["alarm.surface"],
@@ -610,12 +628,12 @@ const styles = StyleSheet.create({
     width: HOLD_SIZE - 2 * HOLD_STROKE - 8,
     height: HOLD_SIZE - 2 * HOLD_STROKE - 8,
     borderRadius: HOLD_SIZE,
-    backgroundColor: C["alarm.control"],
+    backgroundColor: C["alarm.dusk"],
     alignItems: "center",
     justifyContent: "center",
   },
-  holdText: { color: C["alarm.controlText"], fontSize: 18, fontFamily: "Inter_700Bold", paddingHorizontal: 6 },
-  holdCaption: { color: C["alarm.textSecondary"], fontSize: 15, fontFamily: "Inter_500Medium" },
-  goodMorning: { color: C["alarm.text"], fontSize: 28, fontFamily: "Inter_700Bold", minHeight: 96, textAlignVertical: "center" },
+  holdText: { color: C["alarm.text"], fontSize: 18, fontFamily: "Inter_700Bold", paddingHorizontal: 6 },
+  holdCaption: { color: L["text.secondary"], fontSize: 15, fontFamily: "Inter_500Medium" },
+  goodMorning: { color: L["text.primary"], fontSize: 28, fontFamily: "Inter_700Bold", minHeight: 96, textAlignVertical: "center" },
   pressed: { opacity: 0.85 },
 });

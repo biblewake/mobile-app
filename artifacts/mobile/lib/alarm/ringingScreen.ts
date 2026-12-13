@@ -18,6 +18,7 @@ export interface RingRouteParams {
   scheduledForUtc?: string;
   kind?: string;
   isTest?: string;
+  fromHelp?: string;
   fromAlarmKit?: string;
   nativeOccurrence?: string;
   type?: string;
@@ -27,7 +28,7 @@ export interface RingRouteParams {
 /** Only string params; expo-router can hand arrays for repeated keys. */
 export function cleanRingParams(raw: Readonly<Record<string, unknown>>): RingRouteParams {
   const out: Record<string, string> = {};
-  for (const key of ["alarmId", "occurrenceId", "scheduledForUtc", "kind", "isTest", "fromAlarmKit", "nativeOccurrence", "type", "snoozeCount"]) {
+  for (const key of ["alarmId", "occurrenceId", "scheduledForUtc", "kind", "isTest", "fromHelp", "fromAlarmKit", "nativeOccurrence", "type", "snoozeCount"]) {
     const value = raw[key];
     if (typeof value === "string" && value !== "") out[key] = value;
   }
@@ -38,6 +39,11 @@ export function cleanRingParams(raw: Readonly<Record<string, unknown>>): RingRou
 export function isTestRing(params: RingRouteParams, ringing: RingingState | null): boolean {
   if (ringing) return ringing.kind === "test";
   return params.isTest === "true" || params.kind === "test";
+}
+
+/** A real alarm interrupting a test cannot count as a successful help test. */
+export function returnToAlarmHelp(params: RingRouteParams, sawRealRing: boolean): boolean {
+  return !sawRealRing && params.fromHelp === "1" && params.isTest === "true";
 }
 
 /** The alarm whose verse and checks the screen uses: native first, then the link. */
