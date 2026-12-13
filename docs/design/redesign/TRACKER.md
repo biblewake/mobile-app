@@ -14,7 +14,7 @@ Each agent updates its rows in its PR.
 | Dove Profile | 04 (19:27) | `app/(tabs)/me/companion.tsx` | A4 | — | |
 | Daily Goals | 06 (25:27) | new | A4 | — | |
 | Milestone celebration | 09 (31:2) | new | A4 | — | Static (no animation) |
-| Memorize Home V2 / Pathway / Pathway Details V2 | 11, 12, 15 | `app/(tabs)/learn` → Memorize | A2 | — | |
+| Memorize Home V2 / Pathway / Pathway Details V2 | 11, 12, 15 | `app/(tabs)/memorize` | A2 | in review | Unit 1 only. Same route for full list and illustrated details. Counts use settled passages, no estimated times or invented topic labels. Explore hidden, My Scriptures waits for its own PR. |
 | Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | — | All 6 step kinds; mic states |
 | Review Home V2 / Review | 18, 19 | `review.tsx` | A2 | — | |
 | Session Results V2 | 21 | `results.tsx` | A2 | — | Only settled rewards |
