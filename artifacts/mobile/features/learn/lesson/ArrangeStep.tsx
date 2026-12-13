@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Button, Card, Text, useTheme } from "@/components/ui";
+import { Button, ScriptureCard, Text, useTheme } from "@/components/ui";
+import { usePassageRef } from "../content";
 import { gradeArrange, type ArrangePhrasesExercise } from "@/lib/learn/exercises";
 
 import { ExerciseFrame, FeedbackPanel } from "./frame";
@@ -16,6 +17,7 @@ import { WordTile } from "./WordTile";
  */
 export function ArrangeStep({ exercise, material, header, reference, onDone }: StepProps<ArrangePhrasesExercise>) {
   const theme = useTheme();
+  const refOf = usePassageRef();
   const { t } = useTranslation();
   const [order, setOrder] = useState<string[]>([]);
   const [checked, setChecked] = useState<boolean | null>(null);
@@ -44,7 +46,7 @@ export function ArrangeStep({ exercise, material, header, reference, onDone }: S
 
   return (
     <ExerciseFrame testID="lesson-step-arrange" header={header} prompt={t("lesson.prompt.arrange")} footer={footer}>
-      <Card tone="bg.sunken">
+      <ScriptureCard reference={refOf(exercise.ref)} aside={t("lesson.phraseCount", { shown: order.length, total: exercise.tiles.length })}>
         <View accessibilityLabel={t("lesson.arrangeAnswer")} style={{ minHeight: 120, gap: theme.space[2] }}>
           {order.length === 0 ? (
             <Text variant="body" color="text.secondary">
@@ -63,7 +65,7 @@ export function ArrangeStep({ exercise, material, header, reference, onDone }: S
             ))
           )}
         </View>
-      </Card>
+      </ScriptureCard>
       <View style={{ gap: theme.space[2] }}>
         {exercise.tiles.map((tile) => (
           <WordTile

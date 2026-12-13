@@ -2,14 +2,15 @@ import React, { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
+import { presentationStage } from "@/lib/learn/lessonPresentation";
 import { buildLesson, passageMaterial, type Exercise } from "@/lib/learn/exercises";
-import { addHint, currentExercise, finishExercise, isFinished, lessonBody, sessionProgress, startSession, type ExerciseOutcome } from "@/lib/learn/session";
+import { addHint, currentExercise, finishExercise, isFinished, lessonBody, startSession, type ExerciseOutcome } from "@/lib/learn/session";
 import { newActivitySessionId, settle } from "@/features/settlement";
 
 import { pendingOutcome, setActivityOutcome, setFinishedActivity } from "../activityStore";
-import { RELEASE_EDITION, usePassageRef } from "../content";
+import { localized, RELEASE_EDITION, usePassageRef } from "../content";
 import { ArrangeStep } from "./ArrangeStep";
-import { LessonHeader } from "./frame";
+import { StageHeader } from "./frame";
 import { MissingWordsStep } from "./MissingWordsStep";
 import { ChunksStep, ReadStep } from "./ReadSteps";
 import { RecitalStep } from "./RecitalStep";
@@ -55,7 +56,7 @@ export function LessonFlow({
   onClose: () => void;
   onFinished: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const refOf = usePassageRef();
   const [sessionId] = useState(newActivitySessionId);
   const [startedAtMs] = useState(() => Date.now());
@@ -105,7 +106,7 @@ export function LessonFlow({
       hints={session.hints}
       onHint={() => setSession((s) => addHint(s))}
       onDone={finish}
-      header={<LessonHeader progress={sessionProgress(session)} onClose={onClose} closeLabel={t("lesson.close")} />}
+      header={<StageHeader stage={presentationStage(exercise, brief)} pathway={localized(bundle.pathway.title, i18n.language)} onClose={onClose} />}
     />
   );
 }
