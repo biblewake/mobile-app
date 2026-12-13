@@ -115,22 +115,24 @@ export default function AlarmsScreen() {
   );
 
   // ── Links into the editor ───────────────────────────────────────────────────
-  const { open } = useLocalSearchParams<{ open?: string }>();
+  const { open, passagePath } = useLocalSearchParams<{ open?: string; passagePath?: string }>();
+  const [initialPassagePath, setInitialPassagePath] = useState<string>();
   useEffect(() => {
     if (!open || !isLoaded || engine === "pending") return;
     if (Platform.OS === "ios" && engine === "unavailable") {
-      router.setParams({ open: undefined });
+      router.setParams({ open: undefined, passagePath: undefined });
       return;
     }
     if (open === "new") {
+      setInitialPassagePath(typeof passagePath === "string" ? passagePath : undefined);
       setNewAlarmType("verse");
     } else {
       const target = alarms.find((a) => a.id === open || a.supabaseId === open);
       if (!target) return; // wait for the alarms to load
       setEditingAlarm(target);
     }
-    router.setParams({ open: undefined });
-  }, [open, alarms, router, engine, isLoaded]);
+    router.setParams({ open: undefined, passagePath: undefined });
+  }, [open, passagePath, alarms, router, engine, isLoaded]);
 
   // ── Actions ─────────────────────────────────────────────────────────────────
   const toggle = (alarm: { id: string }) => {
@@ -173,6 +175,7 @@ export default function AlarmsScreen() {
   };
 
   const startNew = (type: "verse" | "normal") => {
+    setInitialPassagePath(undefined);
     setChoosingType(false);
     setNewAlarmType(type);
   };
@@ -212,7 +215,11 @@ export default function AlarmsScreen() {
 
       <AlarmEditSheet
         visible={newAlarmType !== null}
-        onClose={() => setNewAlarmType(null)}
+        initialPassagePath={initialPassagePath}
+        onClose={() => {
+          setNewAlarmType(null);
+          setInitialPassagePath(undefined);
+        }}
         onSave={(alarm: Omit<Alarm, "id">) => addAlarm(alarm)}
         alarmType={newAlarmType ?? "verse"}
       />
