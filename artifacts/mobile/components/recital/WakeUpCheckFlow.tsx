@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTranslation } from "react-i18next";
-import { useColors } from "@/hooks/useColors";
+import { lightColors as c } from "@/lib/contracts/tokens";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { restoredCheckCount, type WakeUpCheckType } from "@/lib/wakeUpChecks";
 import {
   checkAttemptsFor,
@@ -36,7 +37,8 @@ interface Props {
 
 export default function WakeUpCheckFlow({ checks, difficulty, progressKey, runKey, onComplete, onReturnToRinging, onStop }: Props) {
   const { t } = useTranslation();
-  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const colors = { card:c["bg.info"], foreground:c["text.primary"], background:c["bg.canvas"], accent:c["text.link"], destructive:c["text.retry"] };
   const [index, setIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const pending = useRef(false);
@@ -102,7 +104,7 @@ export default function WakeUpCheckFlow({ checks, difficulty, progressKey, runKe
   };
 
   const stopBar = stopShown && (
-    <View style={{ padding: 16, gap: 8, backgroundColor: colors.card }} testID="wake-up-check-stop-bar">
+    <View style={{ padding: 12, paddingBottom: Math.max(insets.bottom, 12), gap: 8, backgroundColor: colors.card }} testID="wake-up-check-stop-bar">
       <Text style={{ color: colors.foreground, textAlign: "center", fontSize: 15 }}>{t("alarm.checks.stopOffered")}</Text>
       <Pressable
         onPress={onStop}
@@ -134,14 +136,22 @@ export default function WakeUpCheckFlow({ checks, difficulty, progressKey, runKe
   const check = effectiveCheck(checks, index, attempts);
   const switched = check !== checks[index];
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top + 8 }}>
+      <View style={{ gap: 8, paddingHorizontal: 20, paddingBottom: 8 }}>
+        <Text accessibilityRole="header" style={{ color: c["text.link"], fontSize: 15, fontFamily: "Inter_700Bold" }}>
+          {t("wakeFlow.step", {current:index + 1, count:checks.length})}
+        </Text>
+        <View style={{ flexDirection: "row", gap: 5 }}>
+          {checks.map((key, i) => <View key={key} style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: c[i <= index ? "fill.brand" : "fill.track"] }}/>)}
+        </View>
+      </View>
       {switched && (
         <Text accessibilityLiveRegion="polite" testID="wake-up-check-switched"
           style={{ padding: 12, backgroundColor: colors.card, color: colors.foreground, textAlign: "center" }}>
           {t("alarm.checks.switchedToMath")}
         </Text>
       )}
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, overflow: "hidden" }}>
         {check === "math" ? (
           <MathChallenge key={`${index}:math`} difficulty={difficulty} onSuccess={() => void advance()} onFailure={onFailure} />
         ) : check === "typing" ? (

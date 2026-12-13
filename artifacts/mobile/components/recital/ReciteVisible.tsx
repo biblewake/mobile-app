@@ -27,7 +27,7 @@ export default function ReciteVisible({ reference, text, verseMode, onContinue, 
       <Text variant="title.1" accessibilityRole="header">{t(memory ? "wakeFlow.remember" : "wakeFlow.read")}</Text>
       <ScriptureCard reference={reference} text={memory ? undefined : text}
         footnote={t(memory ? "alarmEditor.hidden" : "alarmEditor.declare")}
-        style={{ backgroundColor: theme.colors[memory ? "purple" : "bg.info"] }}>
+        style={{ backgroundColor: theme.colors[memory ? "bg.sunken" : "bg.info"] }}>
         {memory ? [100, 87, 65].map((w) => <View key={w} style={{ width: `${w}%`, height: 10, marginBottom: 8, borderRadius: 5, backgroundColor: theme.colors["fill.purple"], opacity: 0.25 }} />) : null}
       </ScriptureCard>
       {memory && <Button label={t("wakeFlow.switch")} variant="secondary" onPress={onDeclare} />}

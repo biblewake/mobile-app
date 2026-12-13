@@ -55,6 +55,7 @@ interface RecitalFlowProps {
   onDismiss: () => void;
   onReturnToRinging: () => void;
   onAlarmStop?: () => void | Promise<void>;
+  interrupted?: boolean;
   onBeforeRecording?: () => void | Promise<void>;
   completedWakeUpChecks?: WakeUpCheckType[];
   /**
@@ -76,6 +77,7 @@ export default function RecitalFlow({
   onDismiss,
   onReturnToRinging,
   onAlarmStop,
+  interrupted = false,
   onBeforeRecording,
   completedWakeUpChecks = [],
   occurrence = null,
@@ -125,6 +127,12 @@ export default function RecitalFlow({
       recitalStartRef.current = nowMs();
     }
   }, [step]);
+
+  // Unmount only the recorder on a second ring. Require another explicit Start,
+  // retaining every other step (including already submitted attempts).
+  useEffect(() => {
+    if (interrupted && step === "reciteMemory") setStep("reciteVisible");
+  }, [interrupted, step]);
 
   const alarm = alarms.find((a) => a.id === alarmId);
   const effectiveVerseMode = reading ? "declare" : (verseMode ?? alarm?.verseMode ?? "memory");
@@ -248,6 +256,7 @@ export default function RecitalFlow({
           />
         );
       case "reciteMemory":
+        if (interrupted) return null;
         return (
           <ReciteFromMemory
             reference={verseReference}

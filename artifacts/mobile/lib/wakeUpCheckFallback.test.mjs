@@ -113,8 +113,8 @@ test("the math check reports wrong answers; the ringing screen's Stop silences n
   assert.match(screen, /onStop=\{\(\) => void stopAndLeave\(\)\}/);
   // stopAndLeave: native stop first, never waiting on anything else; then the good-morning caption and Home.
   const stop = screen.slice(screen.indexOf("const stopAndLeave = async () => {"));
-  assert.match(stop, /^const stopAndLeave = async \(\) => \{\n\s+await stopAlarm\(\);\n(\s+\/\/.*\n)?\s+setPhase\("ringing"\);/);
-  assert.match(screen, /await nativeAlarm\.stop\(\{ occurrenceId: ring\?\.occurrenceId, reason \}\);/);
+  assert.match(stop, /^const stopAndLeave = async \(\) => \{\n\s+if \(!await stopAlarm\(true\)\.then\(\(\) => stillCurrent\(\), \(\) => false\)\) return;\n(\s+\/\/.*\n)?\s+setPhase\("ringing"\);/);
+  assert.match(screen, /await Promise\.all\(\[\s+nativeAlarm\.stop\(\{ occurrenceId: ring\?\.occurrenceId, reason \}\),/);
 });
 
 // ── Follow-ups after #97's review ─────────────────────────────────────────────

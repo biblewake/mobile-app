@@ -45,6 +45,7 @@ import { markAlarmStopped, useAlarmLayerScreen } from "@/features/shell/alarmSes
 import {
   adoptOccurrenceId,
   cleanRingParams,
+  confirmSilence,
   isTestRing,
   primaryAction,
   recitalVerse,
@@ -142,6 +143,9 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const generation = useRef(0);
+  const lastNativeId = useRef<string | null>(null);
+  const [goodMorning, setGoodMorning] = useState(false);
   const sawRealRing = useRef(false);
 
   const { alarms, isLoaded: alarmsLoaded, markOneTimeAlarmConsumed } = useAlarms();
@@ -158,6 +162,11 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     let signalled = false;
     const observe = (value: RingingState | null) => {
       if (!live) return;
+      if (value && value.occurrenceId !== lastNativeId.current) {
+        generation.current++;
+        lastNativeId.current = value.occurrenceId;
+        setGoodMorning(false);
+      }
       if (value?.kind === "scheduled") sawRealRing.current = true;
       setRinging(value);
     };
@@ -169,10 +178,15 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         signalled = true;
         observe(event.ringing);
       }
-      if (event.type === "stopped" || event.type === "snoozed") setRinging((r) => (r && r.occurrenceId === event.occurrenceId ? null : r));
+      if (event.type === "stopped" || event.type === "snoozed") {
+        signalled = true;
+        if (lastNativeId.current === event.occurrenceId) lastNativeId.current = null;
+        setRinging((r) => (r && r.occurrenceId !== event.occurrenceId ? r : null));
+      }
     });
     return () => {
       live = false;
+      generation.current++;
       sub.remove();
     };
   }, []);
@@ -180,8 +194,10 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
 
   // Keep the active checks and mode stable if another ring arrives or the account changes.
   const [startedAlarm, setStartedAlarm] = useState<(typeof alarms)[number] | null>(null);
-  const alarm = startedAlarm ?? findAlarmByRequestedId(alarms, ringAlarmId(params, ring) ?? undefined);
-  const isTest = isTestRing(params, ring) && !(ring === null && sawRealRing.current);
+  const [startedTest, setStartedTest] = useState<boolean | null>(null);
+  const nativeRecord = findAlarmByRequestedId(alarms, ringAlarmId(params, ring) ?? undefined);
+  const alarm = startedAlarm ?? nativeRecord;
+  const isTest = isTestRing(params, ring);
   const retiredFollowUp = isRetiredAlarmEvent(params);
   const alarmType: "verse" | "normal" = alarm?.alarmType ?? "verse";
   const checks = checksForAlarm(alarm ?? {});
@@ -215,7 +231,6 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   useEffect(() => {
     setCurrentOccurrenceId((current) => adoptOccurrenceId(current, phase, ring));
   }, [phase, ring]);
-  const [goodMorning, setGoodMorning] = useState(false);
   const [occurrence, setOccurrence] = useState<AlarmOccurrence | null>(null);
 
   // Analytics: once per screen (BW-G2-09). Synchronous and never throws.
@@ -238,14 +253,14 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   }, [retiredFollowUp, router]);
 
   useEffect(() => {
-    if (!retiredFollowUp && alarm && shouldConsumeOneTimeAlarm({
-      scheduleType: alarm.scheduleType,
+    if (!retiredFollowUp && nativeRecord && shouldConsumeOneTimeAlarm({
+      scheduleType: nativeRecord.scheduleType,
       isTest,
       isNativeOccurrence: params.nativeOccurrence === "true" || (!!ring && ring.kind === "scheduled"),
     })) {
-      markOneTimeAlarmConsumed(alarm.id);
+      markOneTimeAlarmConsumed(nativeRecord.id);
     }
-  }, [alarm?.id, alarm?.scheduleType, isTest, markOneTimeAlarmConsumed, params.nativeOccurrence, ring, retiredFollowUp]);
+  }, [nativeRecord?.id, nativeRecord?.scheduleType, isTest, markOneTimeAlarmConsumed, params.nativeOccurrence, ring, retiredFollowUp]);
 
   // The system's own Stop already silenced it (AlarmKit launch): go on to the checks or recital.
   const launchStarted = useRef(false);
@@ -259,6 +274,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
       return;
     }
     setStartedAlarm(alarm ?? null);
+    setStartedTest(isTest);
     setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
     if (checks.length) beginCheckRun();
@@ -273,7 +289,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const playbackTaskRef = useRef<Promise<void>>(Promise.resolve());
   const previewSound = isTest && ringing === null && !fromAlarmKit;
   useEffect(() => {
-    if (!previewSound || !alarm) return;
+    if (!previewSound || !alarm || sawRealRing.current) return;
     let mounted = true;
     playbackTaskRef.current = playbackTaskRef.current.then(async () => {
       if (!mounted || stoppedRef.current) return;
@@ -307,39 +323,55 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   }, [previewSound, alarm]);
 
   const [silent, setSilent] = useState(false);
-  /** Silences the alarm. Native first; never throws, never waits on anything but native. */
+  const interrupted = secondRingOffered(phase, ring, currentOccurrenceId);
+  const version = generation.current;
+  // A second ring has its own Stop. Ignore late callbacks, including delayed dismissal.
+  const stillCurrent = () => !interrupted && generation.current === version;
   const stopAlarm = async (requirePause = false, reason: StopReason = "slide") => {
-    stoppedRef.current = true;
-    await nativeAlarm.stop({ occurrenceId: ring?.occurrenceId, reason });
-    await playbackTaskRef.current;
     try {
-      soundRef.current?.pause();
-      soundRef.current?.remove();
-      soundRef.current = null;
+      if (!stillCurrent()) throw new Error("Alarm changed");
+      stoppedRef.current = true;
+      // Start native first. A stalled bridge must never keep a local test ringing.
+      const [result] = await Promise.all([
+        nativeAlarm.stop({ occurrenceId: ring?.occurrenceId, reason }),
+        (async () => {
+          try {
+            soundRef.current?.pause();
+          } finally {
+            soundRef.current?.remove();
+            soundRef.current = null;
+          }
+          await playbackTaskRef.current;
+        })(),
+      ]);
+      await confirmSilence(result, () => nativeAlarm.getRinging(), stillCurrent);
+      if (phase === "recital") setSilent(true);
     } catch (error) {
+      // Background pauses leave Stop on screen. Explicit transitions must abort.
       if (requirePause) throw error;
     }
-    if (phase === "recital") setSilent(true);
   };
 
   // Stop first (D-003, BW-G2-08): a verse recital is rewarded, never enforced, so the sound is
   // silenced as the recital begins, also after wake-up checks (D-024 keeps it ringing only through
   // the checks). Nothing here waits on scoring, transcription, network or access.
   useEffect(() => {
+    if (interrupted) return;
     if (phase === "recital" && alarmType === "verse") void stopAlarm();
     else setSilent(false);
     // stopAlarm is re-created each render; the phase change is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, alarmType]);
+  }, [phase, alarmType, interrupted, version]);
 
   const leave = async () => {
     await completeAlarmDismissal({
       requestUnlock: Platform.OS === "android" ? requestAndroidDeviceUnlock : undefined,
-      stopAlarm,
-      navigateHome: () => router.replace(returnToAlarmHelp(params, sawRealRing.current)
+      stopAlarm: () => stopAlarm(true),
+      navigateHome: () => stillCurrent() && router.replace(returnToAlarmHelp(params, sawRealRing.current)
         ? (hrefForScreen("me.alarmHelp", {}) + "?testFinished=1") as Href
         : "/(tabs)"),
-    });
+    }).catch(() => {});
+    if (!stillCurrent()) return;
     await AsyncStorage.removeItem(checkRun?.progressKey ?? progressKey).catch(() => {});
     if (checkRun) clearCheckAttempts(checkRun.runKey);
   };
@@ -347,7 +379,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   // ── Actions ────────────────────────────────────────────────────────────────
   /** Stop without reciting: silence, a quiet "good morning", then Home. Never shamed (D-003). */
   const stopAndLeave = async () => {
-    await stopAlarm();
+    if (!await stopAlarm(true).then(() => stillCurrent(), () => false)) return;
     // Also the checks' in-app Stop (D-027): back on the ring phase for the good-morning caption.
     setPhase("ringing");
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -367,10 +399,12 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     }
     // Silencing never waits for an unlock (contract §4.6): stop first; the unlock only guards
     // the checks and the recital that follow.
-    if (plan.stopRingingNow) await stopAlarm();
+    if (plan.stopRingingNow && !await stopAlarm(true).then(() => stillCurrent(), () => false)) return;
     if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) return;
+    if (!stillCurrent()) return;
     // The ring's occurrence and snooze count, captured before native forgets the ring.
     setStartedAlarm(alarm ?? null);
+    setStartedTest(isTest);
     setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
     if (plan.nextPhase === "checks") beginCheckRun();
@@ -379,7 +413,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
 
   const snooze = async () => {
     const result = await nativeAlarm.snooze({ occurrenceId: ring?.occurrenceId }).catch(() => null);
-    if (result?.snoozed) {
+    if (result?.snoozed && stillCurrent()) {
       void Haptics.selectionAsync().catch(() => {});
       router.replace("/(tabs)");
     }
@@ -409,14 +443,17 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   /** Another alarm rang during the checks or recital: an in-app Stop for it, over the flow. */
   const withSecondRingStop = (flow: React.ReactElement) => (
     <View style={styles.fillPlain}>
-      {flow}
+      <View style={styles.fillPlain} pointerEvents={interrupted ? "none" : "auto"}
+        accessibilityElementsHidden={interrupted} importantForAccessibility={interrupted ? "no-hide-descendants" : "auto"}>
+        {flow}
+      </View>
       {secondRingOffered(phase, ring, currentOccurrenceId) && (
         <View style={[styles.secondRing, { top: insets.top + 8 }]} testID="alarm-second-ring">
           <Text style={styles.secondRingText}>{t("alarm.ringing.anotherAlarm")}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("alarm.ringing.stop")}
-            onPress={() => void nativeAlarm.stop({ occurrenceId: ring?.occurrenceId, reason: "slide" })}
+            onPress={() => void nativeAlarm.stop({ occurrenceId: ring?.occurrenceId, reason: "slide" }).catch(() => {})}
             style={({ pressed }) => [styles.secondRingStop, pressed && styles.pressed]}
             testID="alarm-second-ring-stop"
           >
@@ -444,6 +481,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
 
   if (phase === "recital" && recital) {
     // Keep a visible Stop while the native silencing promise is still in flight.
+    if (!silent && interrupted) return (withSecondRingStop(<View />));
     if (!silent) return (
       <View style={[styles.fill, styles.crash]}>
         <Pressable accessibilityRole="button" onPress={() => void stopAndLeave()} style={styles.primary}>
@@ -458,7 +496,9 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         verseReference={recital.reference}
         verseText={recital.text}
         verseVersion={alarmVerseEditionLabel()}
-        isTest={isTest || occurrence?.kind === "test"}
+        interrupted={interrupted}
+        verseMode={startedAlarm?.verseMode}
+        isTest={(startedTest ?? isTest) || occurrence?.kind === "test"}
         completedWakeUpChecks={checks}
         occurrence={occurrence}
         onDismiss={leave}

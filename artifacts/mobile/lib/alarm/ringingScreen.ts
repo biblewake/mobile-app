@@ -43,7 +43,7 @@ export function isTestRing(params: RingRouteParams, ringing: RingingState | null
 
 /** A real alarm interrupting a test cannot count as a successful help test. */
 export function returnToAlarmHelp(params: RingRouteParams, sawRealRing: boolean): boolean {
-  return !sawRealRing && params.fromHelp === "1" && params.isTest === "true";
+  return !sawRealRing && !params.occurrenceId && params.kind !== "scheduled" && params.fromHelp === "1" && params.isTest === "true";
 }
 
 /** The alarm whose verse and checks the screen uses: native first, then the link. */
@@ -172,3 +172,15 @@ export function adoptOccurrenceId(
 
 /** Hold-to-stop length (DESIGN_DIRECTION §4.6: about one second, against pocket taps). */
 export const STOP_HOLD_MS = 1000;
+
+// Native stop is idempotent. A false result can mean silence OR emergency fallback.
+// Recheck that ambiguous case before allowing a mic, dismissal or a success caption.
+export async function confirmSilence(
+  result: { wasRinging: boolean },
+  getRinging: () => Promise<RingingState | null>,
+  stillCurrent: () => boolean,
+): Promise<void> {
+  if ((!result.wasRinging && await getRinging()) || !stillCurrent()) {
+    throw new Error("Alarm has not stopped");
+  }
+}

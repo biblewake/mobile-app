@@ -89,7 +89,7 @@ export default function ReciteFromMemory({
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={{ gap: 18 }}>
         <Text accessibilityRole="header" style={styles.title}>{t("wakeFlow.silent")}</Text>
-        <ScriptureCard reference={reference} style={{ backgroundColor: theme.colors[isDeclare ? "bg.info" : "purple"] }}>
+        <ScriptureCard reference={reference} style={{ backgroundColor: theme.colors[isDeclare ? "bg.info" : "bg.sunken"] }}>
           {isDeclare ? <Text style={styles.declareVerseText}>{text}</Text> :
             <Text style={styles.message}>{t("alarmEditor.hidden")}</Text>}
         </ScriptureCard>
