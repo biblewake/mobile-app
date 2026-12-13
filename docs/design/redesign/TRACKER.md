@@ -9,17 +9,17 @@ Each agent updates its rows in its PR.
 | Component kit v2 | all | `components/ui/` | A5 | done (#102) | AnswerFeedbackSheet, states: not in Figma, designed to match |
 | Assets + Companion/Scene stills | 0:1 | `assets/illustrations`, `features/companion` | A4 | done (#100) | |
 | Five tabs | 29:89 | `app/(tabs)` | A5 | done (#104) | |
-| Home V2 | 08 (29:2) | `app/(tabs)/index.tsx` | A5 | in review | Server week and chosen goals only. Confess shows paraphrase and reference. Missing progress has retry/account actions. Tiles stack for small screens and large type. |
-| Journey | 03 (16:27) | `app/journey` | A4 | UI+data | Scripture days (D-031/033), light backing for collectibles, discoveries as chips until celebration ships, CTA opens Memorize |
+| Home V2 | 08 (29:2) | `app/(tabs)/index.tsx` | A5 | merged (#107) | Server week and chosen goals only. Confess shows paraphrase and reference. Missing progress has retry/account actions. Tiles stack for small screens and large type. |
+| Journey | 03 (16:27) | `app/journey` | A4 | merged (#106) | Scripture days (D-031/033), light backing for collectibles, discoveries as chips until celebration ships, CTA opens Memorize |
 | Dove Profile | 04 (19:27) | `app/(tabs)/me/companion.tsx` | A4 | — | |
 | Daily Goals | 06 (25:27) | new | A4 | — | |
 | Milestone celebration | 09 (31:2) | new | A4 | — | Static (no animation) |
-| Memorize Home V2 / Pathway / Pathway Details V2 | 11, 12, 15 | `app/(tabs)/memorize` | A2 | in review | Unit 1 only. Same route for full list and illustrated details. Counts use settled passages, no estimated times or invented topic labels. Explore hidden, My Scriptures waits for its own PR. |
+| Memorize Home V2 / Pathway / Pathway Details V2 | 11, 12, 15 | `app/(tabs)/memorize` | A2 | merged (#109) | Unit 1 only. Same route for full list and illustrated details. Counts use settled passages, no estimated times or invented topic labels. Explore hidden, My Scriptures waits for its own PR. |
 | Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | — | All 6 step kinds; mic states |
 | Review Home V2 / Review | 18, 19 | `review.tsx` | A2 | — | |
 | Session Results V2 | 21 | `results.tsx` | A2 | — | Only settled rewards |
 | Confess Home V2 / Daily / Session / Completion | 26, 27, 32, 33 | Confess tab, `confession/[id]` | A2 | — | No recording; paraphrase label; Aloud/Silently/Read it |
-| Alarms Home V2 | 38 (103:2) | `app/(tabs)/alarms` | A3 | #108 in review | Static Ark and standing dove, editable saved rows under warnings, native-confirmed next time including snooze. Legacy guest schedules marked unverified when unavailable. Web hides test alarms. Existing editor sheet retained. Device and final layout checks pending. |
+| Alarms Home V2 | 38 (103:2) | `app/(tabs)/alarms` | A3 | merged (#108) | Static Ark and standing dove, editable saved rows under warnings, native-confirmed next time including snooze. Legacy guest schedules marked unverified when unavailable. Web hides test alarms. Existing editor sheet retained. Device and final layout checks pending. |
 | Create & Edit Alarm + sub-screens | 37, 39–44 | alarm editor | A3 | — | WEB only; sources from seeded content |
 | Alarm Ringing / Challenge / Recital / Celebration | 45–48 | `app/alarm/ringing.tsx` | A3 | — | Big hold-to-stop; silence before recital; D-027 fallback; no back arrows |
 | Alarm Troubleshooting | 49 | troubleshooting sheet | A3 | — | |
