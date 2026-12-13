@@ -17,7 +17,9 @@ import * as Notifications from "expo-notifications";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Haptics } from "@/lib/haptics";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { hrefForScreen } from "@/features/shell/deepLinks";
 import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
 import { getAlarmSession } from "@/features/shell/alarmSession";
 import Constants from "expo-constants";
@@ -26,11 +28,9 @@ import type RevenueCatUIType from "react-native-purchases-ui";
 import { useColors } from "@/hooks/useColors";
 import { useIsNativeTabs } from "@/hooks/useIsNativeTabs";
 import { useAuth } from "@/context/AuthContext";
-import { useAlarms } from "@/context/AlarmContext";
 import { useSubscription } from "@/lib/revenuecat";
 import { supabase } from "@/lib/supabase";
 import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
-import TroubleshootSheet from "@/components/TroubleshootSheet";
 import i18n from "@/lib/i18n";
 import { useAlarmPermission } from "@/hooks/useAlarmPermission";
 import { openAndroidAppSettings } from "@/lib/androidAlarmPermissions";
@@ -141,14 +141,14 @@ export default function SettingsScreen() {
     isLoading: subscriptionLoading,
     presentRemotePaywall,
   } = useSubscription();
-  const { alarms } = useAlarms();
+  const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const isNativeTabs = useIsNativeTabs();
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
-  const [troubleshootVisible, setTroubleshootVisible] = useState(false);
+  const openHelp = () => router.push(hrefForScreen("me.alarmHelp", {}) as Href);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [openingUpgrade, setOpeningUpgrade] = useState(false);
   const upgradeInFlight = useRef(false);
@@ -375,8 +375,8 @@ export default function SettingsScreen() {
                 color="#FF9500"
               />
             }
-            label="Alarm not working?"
-            onPress={() => setTroubleshootVisible(true)}
+            label={t("nav.me.alarmHelp")}
+            onPress={openHelp}
           />
           {Platform.OS === "android" && (
             <SettingsRow
@@ -402,37 +402,11 @@ export default function SettingsScreen() {
                 color={colors.foreground}
               />
             }
+            isLast
             label="Report a Bug"
             onPress={openSupport}
           />
-          <SettingsRow
-            colors={colors}
-            isLast
-            icon={
-              <Ionicons
-                name="play-circle-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label="Test Alarm"
-            subtitle="Preview the alarm-ringing screen"
-            onPress={() => {
-              const firstActive = alarms.find((a) => a.enabled) ?? alarms[0];
-              if (!firstActive) {
-                alarmSafeAlert("No Alarms", "Add an alarm first to test it.");
-                return;
-              }
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-              router.push({
-                pathname: "/alarm/ringing",
-                params: {
-                  alarmId: firstActive.id,
-                  isTest: "true",
-                },
-              });
-            }}
-          />
+
         </View>
         {Platform.OS === "android" && (
           <Text style={[styles.androidBatteryNote, { color: colors.mutedForeground }]}>
@@ -665,11 +639,6 @@ export default function SettingsScreen() {
         <DeveloperLinks />
 
       </ScrollView>
-
-      <TroubleshootSheet
-        visible={troubleshootVisible}
-        onClose={() => setTroubleshootVisible(false)}
-      />
 
     </View>
   );

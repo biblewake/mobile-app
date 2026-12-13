@@ -6,7 +6,7 @@
  * `alarms.new` and `alarms.edit` (navigation contract §3.2) open the editor sheet here:
  * /alarms/new and /alarms/<id> redirect with `open`.
  */
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Platform } from "react-native";
@@ -18,6 +18,7 @@ import { Alarm, useAlarms } from "@/context/AlarmContext";
 import { alarmBridgeKind, nativeAlarm } from "@/features/alarm";
 import { AlarmsHomeView, AlarmTypeChoices } from "@/features/alarms/AlarmsHomeView";
 import { useAlarmPermissionState } from "@/features/home/AlarmPermissionBanner";
+import { hrefForScreen } from "@/features/shell/deepLinks";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
 import { alarmsHomeView, retryMissingSchedules } from "@/lib/alarm/alarmsHome";
 import { scheduleAlarmKit } from "@/lib/alarmKitScheduler";
@@ -203,6 +204,7 @@ export default function AlarmsScreen() {
         onToggle={toggle}
         onFixPermission={() => setPermissionSheet(true)}
         onRetrySchedule={() => void retrySchedule()}
+        onHelp={() => router.push(hrefForScreen("me.alarmHelp", {}) as Href)}
         onRetryLoad={retryLoadAlarms}
         onTest={Platform.OS !== "web" && alarms.length > 0 ? testAlarm : undefined}
       />
