@@ -22,10 +22,7 @@ export function useAlarmPermissionState(): { issue: boolean; type: AlarmPermissi
 
 /** True when the OS would stop alarms from ringing (never on web). Home's Next Step priority reads it. */
 export function useAlarmPermissionIssue(): boolean {
-  const { hasPermission, hasFullScreenIntentPermission, alarmKitAuthorized } = useAlarmPermission();
-  const fullScreenOff = Platform.OS === "android" && !hasFullScreenIntentPermission;
-  const alarmKitOff = Platform.OS === "ios" && !alarmKitAuthorized;
-  return Platform.OS !== "web" && !(hasPermission && !fullScreenOff && !alarmKitOff);
+  return useAlarmPermissionState().issue;
 }
 
 /**
@@ -36,15 +33,11 @@ export function useAlarmPermissionIssue(): boolean {
 export function AlarmPermissionBanner() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { hasPermission, hasFullScreenIntentPermission, alarmKitAuthorized } = useAlarmPermission();
+  const { issue, type, fullScreen } = useAlarmPermissionState();
   const [sheet, setSheet] = useState<AlarmPermissionType | null>(null);
 
-  const fullScreenOff = Platform.OS === "android" && !hasFullScreenIntentPermission;
-  const alarmKitOff = Platform.OS === "ios" && !alarmKitAuthorized;
-  if (Platform.OS === "web" || (hasPermission && !fullScreenOff && !alarmKitOff)) return null;
-
-  const type: AlarmPermissionType = !hasPermission ? "notification" : fullScreenOff ? "fullScreen" : "alarmKit";
-  const copy = hasPermission && fullScreenOff ? "fullScreen" : "denied";
+  if (!issue) return null;
+  const copy = fullScreen ? "fullScreen" : "denied";
 
   return (
     <>

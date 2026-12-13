@@ -18,6 +18,7 @@ export interface HomeAlarm {
   minute: number;
   isPM: boolean;
   days: readonly boolean[];
+  scheduleType?: "scheduled" | "one-time";
   name: string;
   verseRef: string;
   enabled: boolean;
@@ -113,7 +114,7 @@ export function nextLocalRingMs(alarm: HomeAlarm, now: number): number | null {
   if (!alarm.enabled) return null;
   const start = new Date(now);
   const minutes = alarmMinutes(alarm);
-  const anyDay = !alarm.days.some(Boolean);
+  const anyDay = alarm.scheduleType === "one-time" || !alarm.days.some(Boolean);
   for (let d = 0; d < 8; d++) {
     const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d, Math.floor(minutes / 60), minutes % 60);
     if (day.getTime() <= now) continue;
@@ -127,10 +128,16 @@ const byTimeOfDay = (a: HomeAlarm, b: HomeAlarm) => alarmMinutes(a) - alarmMinut
 export function alarmsHomeView(input: AlarmsHomeInput): AlarmsHomeView {
   const { alarms, scheduled, now } = input;
   if (input.platform === "ios" && input.engine === "unavailable") return { kind: "unsupported" };
-  if (!input.loaded) return { kind: "loading" };
+  if (!input.loaded || input.engine === "pending") return { kind: "loading" };
   if (alarms.length === 0) return input.fetchError ? { kind: "fetchError" } : { kind: "empty" };
 
-  const status = new Map(alarms.map((a) => [a.id, alarmConfirmation(a, scheduled, now)] as const));
+  const status = new Map(alarms.map((a) => {
+    const confirmation = alarmConfirmation(a, scheduled, now);
+    // iOS schedules local guest IDs via the older AlarmKit API. Its alarms aren't in
+    // nativeAlarm.list(), so their absence cannot establish a scheduling failure.
+    const legacy = input.platform === "ios" && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(a.id);
+    return [a.id, legacy && confirmation === "notConfirmed" ? "unknown" : confirmation] as const;
+  }));
   const enabled = alarms.filter((a) => a.enabled);
 
   // The next wake-up: the native schedule's earliest live occurrence of a saved, enabled alarm.
@@ -143,18 +150,18 @@ export function alarmsHomeView(input: AlarmsHomeInput): AlarmsHomeView {
       const at = ringsAtMs(o);
       if (!next || at < next.atMs) next = { alarm, atMs: at, confirmed: true };
     }
-  } else {
-    for (const alarm of enabled) {
-      const at = nextLocalRingMs(alarm, now);
-      if (at !== null && (!next || at < next.atMs)) next = { alarm, atMs: at, confirmed: false };
-    }
+  }
+  for (const alarm of enabled) {
+    if (status.get(alarm.id) !== "unknown") continue;
+    const at = nextLocalRingMs(alarm, now);
+    if (at !== null && (!next || at < next.atMs)) next = { alarm, atMs: at, confirmed: false };
   }
 
   const unconfirmed = enabled.filter((a) => status.get(a.id) === "notConfirmed");
   let hero: AlarmsHero;
   if (input.permissionIssue && enabled.length > 0) {
     hero = { kind: "permission", alarm: next?.alarm ?? [...enabled].sort(byTimeOfDay)[0] ?? null };
-  } else if (input.configureError || unconfirmed.length > 0) {
+  } else if ((input.configureError && enabled.length > 0) || unconfirmed.length > 0) {
     hero = { kind: "schedulingIssue", alarm: [...unconfirmed].sort(byTimeOfDay)[0] ?? null };
   } else if (next) {
     hero = { kind: "next", ...next };
@@ -162,14 +169,22 @@ export function alarmsHomeView(input: AlarmsHomeInput): AlarmsHomeView {
     hero = { kind: "allOff" };
   }
 
-  // The hero's own alarm isn't repeated below, except on the permission warning, whose list is
-  // "Saved alarms" (frame 04) and shows every alarm as not confirmed.
-  const shown = hero.kind === "next" || hero.kind === "schedulingIssue" ? hero.alarm?.id : undefined;
+  // Only the next card has edit and toggle controls. Warnings must leave every row accessible.
+  const shown = hero.kind === "next" ? hero.alarm.id : undefined;
   const rows = [...alarms]
     .filter((a) => a.id !== shown)
     .sort(byTimeOfDay)
-    .map((alarm) => ({ alarm, status: status.get(alarm.id) ?? "unknown" }));
+    .map((alarm): AlarmRow => ({
+      alarm,
+      status: alarm.enabled && input.permissionIssue ? "notConfirmed" : status.get(alarm.id) ?? "unknown",
+    }));
   return { kind: "list", hero, rows, staleBanner: input.fetchError };
+}
+
+/** The next card shows the actual occurrence, including snoozes, not the original alarm time. */
+export function occurrenceClock(atMs: number) {
+  const date = new Date(atMs);
+  return { hour: date.getHours() % 12 || 12, minute: date.getMinutes(), isPM: date.getHours() >= 12 };
 }
 
 /** Which repeat summary a card shows ("Every day", "Mon–Fri", "Sat, Sun", one-time, or the days). */

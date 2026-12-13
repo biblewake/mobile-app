@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, LoadingState, TAB_BAR_CLEARANCE, Text, Toggle, useTheme } from "@/components/ui";
 import { Companion, Scene } from "@/features/companion";
+import { occurrenceClock } from "@/lib/alarm/alarmsHome";
 import type { CompanionTimeOfDay } from "@/lib/contracts/companion";
 import type { AlarmsHomeView as View_, AlarmRow, HomeAlarm } from "@/lib/alarm/alarmsHome";
 
@@ -40,9 +41,9 @@ export interface AlarmsHomeViewProps {
   onTest?: () => void;
 }
 
-const SCENE_HEIGHT = 300;
+const SCENE_HEIGHT = 220;
 /** How far the hero card rises into the scene. */
-const HERO_OVERLAP = 28;
+const HERO_OVERLAP = 18;
 
 export function AlarmsHomeView(props: AlarmsHomeViewProps) {
   const { view, timeOfDay, onAdd } = props;
@@ -61,14 +62,14 @@ export function AlarmsHomeView(props: AlarmsHomeViewProps) {
         {/* The title sits on the sky (Figma 103:56), then the same Ark as Home: backdrop, sky,
             nest and the standing dove (static, D-028). */}
         <View style={{ backgroundColor: theme.colors["bg.info"] }}>
-          <View style={[styles.header, { paddingTop: insets.top + theme.space[4], paddingHorizontal: pad, paddingBottom: theme.space[4] }]}>
+          <View style={[styles.header, { paddingTop: insets.top + theme.space[2], paddingHorizontal: pad, paddingBottom: theme.space[2] }]}>
             <View style={{ flex: 1 }}>
               <Text variant="title.1" accessibilityRole="header" style={styles.title}>
                 {t("alarmsHome.title")}
               </Text>
-              <Text variant="body">{t("alarmsHome.subtitle")}</Text>
+              <Text variant="callout">{t("alarmsHome.subtitle")}</Text>
             </View>
-            {view.kind !== "unsupported" && (
+            {(view.kind === "list" || view.kind === "empty") && (
               <Pressable
                 onPress={onAdd}
                 accessibilityRole="button"
@@ -98,7 +99,7 @@ export function AlarmsHomeView(props: AlarmsHomeViewProps) {
           timeOfDay={timeOfDay}
           height={SCENE_HEIGHT}
           widthHint={width}
-          perch={(w) => <Companion pose="standing" size={w * 1.6} />}
+          perch={(w) => <View style={{ bottom: 10, right: width * 0.1 }}><Companion pose="standing" size={Math.min(130, w * 2)} /></View>}
           testID="alarms-scene"
         />
 
@@ -196,7 +197,7 @@ function ListBody(props: AlarmsHomeViewProps & { view: Extract<View_, { kind: "l
   const section =
     hero.kind === "permission"
       ? { title: t("alarmsHome.sections.saved"), right: t("alarmsHome.sections.notConfirmed"), test: false }
-      : hero.kind === "allOff"
+      : hero.kind === "allOff" || hero.kind === "schedulingIssue"
         ? { title: t("alarmsHome.sections.yours"), right: t("alarmsHome.sections.count", { count: view.rows.length }), test: false }
         : { title: t("alarmsHome.sections.other"), right: null, test: !!props.onTest };
 
@@ -259,10 +260,10 @@ function ListBody(props: AlarmsHomeViewProps & { view: Extract<View_, { kind: "l
         </Pressable>
       )}
 
-      {view.rows.length > 0 && (
+      {(view.rows.length > 0 || section.test) && (
         <View style={styles.sectionHeader}>
           <Text variant="title.2" accessibilityRole="header">
-            {section.title}
+            {view.rows.length > 0 ? section.title : null}
           </Text>
           {section.test ? (
             <Pressable onPress={props.onTest} accessibilityRole="button" hitSlop={10} testID="alarms-test" style={styles.link}>
@@ -283,7 +284,7 @@ function ListBody(props: AlarmsHomeViewProps & { view: Extract<View_, { kind: "l
           key={row.alarm.id}
           alarm={row.alarm}
           status={row.status}
-          busy={props.busyIds?.has(row.alarm.id)}
+          busy={props.retrying || props.busyIds?.has(row.alarm.id)}
           onToggle={() => props.onToggle(row.alarm)}
           onPress={() => props.onEdit(row.alarm)}
         />
@@ -301,12 +302,13 @@ function NextCard(props: AlarmsHomeViewProps & { alarm: HomeAlarm; atMs: number;
   const { alarm, atMs, confirmed, now } = props;
   const theme = useTheme();
   const { t, i18n } = useTranslation();
-  const { time, meridiem } = alarmClock(alarm);
+  const clock = occurrenceClock(atMs);
+  const { time, meridiem } = alarmClock(clock);
   const when = nextWhen(atMs, now, t, i18n.language);
   const detail = alarmDetail(alarm, t);
   const name = alarmName(alarm, t);
   return (
-    <HeroCard testID="alarms-next">
+    <HeroCard testID="alarms-next" compact>
       <View style={styles.nextTop}>
         <Text variant="eyebrow" color="text.link">
           {t("alarmsHome.next.eyebrow")}
@@ -315,19 +317,19 @@ function NextCard(props: AlarmsHomeViewProps & { alarm: HomeAlarm; atMs: number;
           value={alarm.enabled}
           onValueChange={() => props.onToggle(alarm)}
           disabled={props.busyIds?.has(alarm.id)}
-          accessibilityLabel={t("alarmsHome.card.toggle", { time: alarmClockText(alarm), name })}
+          accessibilityLabel={t("alarmsHome.card.toggle", { time: alarmClockText(clock), name })}
           testID={`alarm-toggle-${alarm.id}`}
         />
       </View>
       <View style={styles.nextClock}>
         <View style={styles.clock}>
-          <Text variant="display.time" style={styles.bigTime}>
+          <Text variant="display.time" style={styles.bigTime} numberOfLines={1} adjustsFontSizeToFit>
             {time}
           </Text>
           <Text variant="title.3">{meridiem}</Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="headline" numberOfLines={2} adjustsFontSizeToFit>
+          <Text variant="callout" numberOfLines={2} adjustsFontSizeToFit>
             {when.day}
           </Text>
           <Text variant="callout" color="text.secondary">
@@ -346,7 +348,7 @@ function NextCard(props: AlarmsHomeViewProps & { alarm: HomeAlarm; atMs: number;
         accessibilityLabel={t("alarmsHome.next.open", { name })}
         style={({ pressed }) => [
           styles.nextDetail,
-          { backgroundColor: theme.colors["bg.info"], borderRadius: theme.radius.lg, padding: theme.space[4], opacity: pressed ? 0.9 : 1 },
+          { backgroundColor: theme.colors["bg.info"], borderRadius: theme.radius.lg, padding: theme.space[2], opacity: pressed ? 0.9 : 1 },
         ]}
       >
         <Ionicons
@@ -409,7 +411,7 @@ export function AlarmTypeChoices({ onPick }: { onPick: (type: "verse" | "normal"
   );
 }
 
-function HeroCard({ children, tone, center, testID }: { children: React.ReactNode; tone?: "warn"; center?: boolean; testID?: string }) {
+function HeroCard({ children, tone, center, testID, compact }: { children: React.ReactNode; tone?: "warn"; center?: boolean; testID?: string; compact?: boolean }) {
   const theme = useTheme();
   return (
     <View
@@ -420,8 +422,8 @@ function HeroCard({ children, tone, center, testID }: { children: React.ReactNod
           backgroundColor: theme.colors[tone === "warn" ? "bg.streak" : "bg.surface"],
           borderColor: theme.colors["border.subtle"],
           borderRadius: theme.radius.xl,
-          padding: theme.space[5],
-          gap: theme.space[3],
+          padding: theme.space[3],
+          gap: compact ? theme.space[1] : theme.space[3],
           alignItems: center ? "stretch" : undefined,
           boxShadow: theme.elevation[2],
         },
@@ -435,16 +437,16 @@ function HeroCard({ children, tone, center, testID }: { children: React.ReactNod
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  title: { fontSize: 40, lineHeight: 46, fontWeight: "800" },
-  add: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 56 },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: "800" },
+  add: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 },
   foreground: { paddingTop: 0 },
   hero: { borderWidth: 1.5 },
   nextTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  nextClock: { flexDirection: "row", alignItems: "center", gap: 16 },
-  clock: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  bigTime: { fontSize: 58, lineHeight: 64 },
+  nextClock: { flexDirection: "row", alignItems: "center", gap: 12 },
+  clock: { flexDirection: "row", alignItems: "baseline", gap: 6, maxWidth: "55%" },
+  bigTime: { fontSize: 44, lineHeight: 50, flexShrink: 1 },
   nextDetail: { flexDirection: "row", alignItems: "center", gap: 12 },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 },
+  sectionHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" },
   link: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 44 },
   typeRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64 },
 });

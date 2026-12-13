@@ -7,9 +7,9 @@
  * /alarms/new and /alarms/<id> redirect with `open`.
  */
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import AlarmEditSheet from "@/components/AlarmEditSheet";
 import AlarmPermissionSheet from "@/components/AlarmPermissionSheet";
@@ -20,6 +20,8 @@ import { AlarmsHomeView, AlarmTypeChoices } from "@/features/alarms/AlarmsHomeVi
 import { useAlarmPermissionState } from "@/features/home/AlarmPermissionBanner";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
 import { alarmsHomeView } from "@/lib/alarm/alarmsHome";
+import { scheduleAlarmKit } from "@/lib/alarmKitScheduler";
+import { scheduleAlarmNotifications } from "@/lib/alarmScheduler";
 import { timeOfDayForHour } from "@/lib/companion/companionMachine";
 import type { ScheduledOccurrence } from "@/lib/contracts/alarm";
 import { Haptics } from "@/lib/haptics";
@@ -63,14 +65,30 @@ export default function AlarmsScreen() {
   }, []);
   /** null: the schedule can't be read here (no engine, web), so nothing is claimed as confirmed. */
   const [scheduled, setScheduled] = useState<readonly ScheduledOccurrence[] | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const request = useRef(0);
   const refreshSchedule = useCallback(() => {
+    const id = ++request.current;
+    setNow(Date.now());
     if (engine !== "available" || Platform.OS === "web") {
       setScheduled(null);
       return;
     }
-    void nativeAlarm.list().then(setScheduled, () => setScheduled(null));
+    void nativeAlarm.list().catch(() => null).then((list) => {
+      if (request.current === id) setScheduled(list);
+    });
   }, [engine]);
-  useFocusEffect(refreshSchedule);
+  useFocusEffect(useCallback(() => {
+    refreshSchedule();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshSchedule();
+    });
+    const timer = setInterval(refreshSchedule, 60_000);
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [refreshSchedule]));
   // Saving, switching or deleting reschedules natively: read the schedule again.
   useEffect(refreshSchedule, [refreshSchedule, alarms]);
   useEffect(() => {
@@ -79,13 +97,6 @@ export default function AlarmsScreen() {
     });
     return () => sub.remove();
   }, [refreshSchedule]);
-
-  // The clock for "In 7h 00m" and the scene's light: once a minute.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
-  }, []);
 
   const view = useMemo(
     () =>
@@ -106,7 +117,11 @@ export default function AlarmsScreen() {
   // ── Links into the editor ───────────────────────────────────────────────────
   const { open } = useLocalSearchParams<{ open?: string }>();
   useEffect(() => {
-    if (!open) return;
+    if (!open || !isLoaded || engine === "pending") return;
+    if (Platform.OS === "ios" && engine === "unavailable") {
+      router.setParams({ open: undefined });
+      return;
+    }
     if (open === "new") {
       setNewAlarmType("verse");
     } else {
@@ -115,13 +130,13 @@ export default function AlarmsScreen() {
       setEditingAlarm(target);
     }
     router.setParams({ open: undefined });
-  }, [open, alarms, router]);
+  }, [open, alarms, router, engine, isLoaded]);
 
   // ── Actions ─────────────────────────────────────────────────────────────────
   const toggle = (alarm: { id: string }) => {
     Haptics.selectionAsync();
     setBusyIds((ids) => new Set(ids).add(alarm.id));
-    void toggleAlarm(alarm.id).then((result) => {
+    void toggleAlarm(alarm.id).catch(() => ({ success: false })).then((result) => {
       setBusyIds((ids) => {
         const next = new Set(ids);
         next.delete(alarm.id);
@@ -134,30 +149,26 @@ export default function AlarmsScreen() {
     });
   };
 
-  /** Schedules again every alarm that is on but not confirmed (and clears AlarmKit's configure error). */
+  /** Retry the existing local schedule without rewriting the saved alarm or its cloud record. */
   const retrySchedule = async () => {
-    if (retrying || view.kind !== "list") return;
+    if (retrying || busyIds.size || view.kind !== "list" || view.hero.kind !== "schedulingIssue") return;
     setRetrying(true);
-    if (alarmKitConfigureError) clearAlarmKitConfigureError();
     let failed = false;
     for (const row of view.rows) {
       if (row.status !== "notConfirmed") continue;
       const saved = alarms.find((a) => a.id === row.alarm.id);
-      if (!saved) continue;
-      const { id: _id, ...fields } = saved;
-      const result = await updateAlarm(saved.id, fields).catch(() => ({ success: false }));
-      if (!result.success) failed = true;
-    }
-    const hero = view.hero;
-    if (hero.kind === "schedulingIssue" && hero.alarm) {
-      const heroId = hero.alarm.id;
-      const saved = alarms.find((a) => a.id === heroId);
-      if (saved && !view.rows.some((r) => r.alarm.id === saved.id)) {
-        const { id: _id, ...fields } = saved;
-        const result = await updateAlarm(saved.id, fields).catch(() => ({ success: false }));
-        if (!result.success) failed = true;
+      if (!saved?.enabled) continue;
+      try {
+        if (Platform.OS === "ios") {
+          if (await scheduleAlarmKit(saved) !== "ok") failed = true;
+        } else {
+          await scheduleAlarmNotifications(saved);
+        }
+      } catch {
+        failed = true;
       }
     }
+    if (!failed && alarmKitConfigureError) clearAlarmKitConfigureError();
     setRetrying(false);
     refreshSchedule();
     if (failed) alarmSafeAlert(t("alarmsHome.scheduling.failedTitle"), t("alarmsHome.scheduling.failedBody"));
@@ -198,7 +209,7 @@ export default function AlarmsScreen() {
         onFixPermission={() => setPermissionSheet(true)}
         onRetrySchedule={() => void retrySchedule()}
         onRetryLoad={retryLoadAlarms}
-        onTest={alarms.length > 0 ? testAlarm : undefined}
+        onTest={Platform.OS !== "web" && alarms.length > 0 ? testAlarm : undefined}
       />
 
       <Sheet visible={choosingType} onClose={() => setChoosingType(false)} title={t("alarmsHome.type.choose")} closeLabel={t("actions.close")}>

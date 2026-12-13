@@ -30,7 +30,7 @@ const occ = (alarm: HomeAlarm, d: number, h: number, m: number): ScheduledOccurr
   }) as unknown as ScheduledOccurrence;
 
 const base: AlarmsHomeInput = {
-  platform: "ios",
+  platform: "android",
   engine: "available",
   loaded: true,
   fetchError: false,
@@ -47,7 +47,7 @@ const STATES: Record<string, Partial<AlarmsHomeInput>> = {
   "all-off": { alarms: [{ ...MORNING, enabled: false }, { ...WEEKEND, enabled: false }, BACKUP], scheduled: [] },
   permission: { permissionIssue: true },
   scheduling: { scheduled: [occ(WEEKEND, 12, 7, 45)] },
-  unsupported: { engine: "unavailable" },
+  unsupported: { platform: "ios", engine: "unavailable" },
   "fetch-error": { alarms: [], fetchError: true },
   stale: { fetchError: true },
   loading: { loaded: false },

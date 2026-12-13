@@ -34,7 +34,7 @@ export function repeatText(days: readonly boolean[], t: TFunction, locale?: stri
 
 /** "Morning wake · Mon–Fri" */
 export function alarmSubtitle(alarm: HomeAlarm, t: TFunction, locale?: string): string {
-  return `${alarmName(alarm, t)} · ${repeatText(alarm.days, t, locale)}`;
+  return `${alarmName(alarm, t)} · ${repeatText(alarm.scheduleType === "one-time" ? [] : alarm.days, t, locale)}`;
 }
 
 /** The card's lower row: the verse (or "Normal alarm") and its detail ("Declare · Math" or "No recital"). */

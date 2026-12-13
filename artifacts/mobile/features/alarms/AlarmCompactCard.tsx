@@ -33,6 +33,7 @@ export function AlarmCompactCard({ alarm, status, onToggle, onPress, busy }: Ala
   return (
     <Pressable
       onPress={onPress}
+      disabled={busy}
       accessibilityRole="button"
       accessibilityLabel={t("alarmsHome.card.edit", { time: alarmClockText(alarm), name })}
       testID={`alarm-card-${alarm.id}`}
@@ -42,7 +43,7 @@ export function AlarmCompactCard({ alarm, status, onToggle, onPress, busy }: Ala
           backgroundColor: theme.colors["bg.surface"],
           borderColor: theme.colors["border.subtle"],
           borderRadius: theme.radius.xl,
-          padding: theme.space[4],
+          padding: theme.space[3],
           opacity: pressed ? 0.92 : 1,
         },
       ]}
@@ -60,7 +61,7 @@ export function AlarmCompactCard({ alarm, status, onToggle, onPress, busy }: Ala
           <Text variant="callout" color="text.secondary" numberOfLines={1}>
             {alarmSubtitle(alarm, t, i18n.language)}
           </Text>
-          {status === "notConfirmed" && (
+          {(status === "notConfirmed" || status === "unknown") && (
             <View style={styles.flag} testID={`alarm-card-unconfirmed-${alarm.id}`}>
               <Ionicons name="alert-circle" size={16} color={theme.colors["text.retry"]} />
               <Text variant="footnote" color="text.retry">
@@ -77,7 +78,7 @@ export function AlarmCompactCard({ alarm, status, onToggle, onPress, busy }: Ala
           testID={`alarm-toggle-${alarm.id}`}
         />
       </View>
-      <View style={[styles.lower, { borderTopColor: theme.colors["border.subtle"], paddingTop: theme.space[3], marginTop: theme.space[3] }]}>
+      <View style={[styles.lower, { borderTopColor: theme.colors["border.subtle"], paddingTop: theme.space[2], marginTop: theme.space[2] }]}>
         <Ionicons
           name={detail.scripture ? "book-outline" : "alarm-outline"}
           size={22}
@@ -87,7 +88,7 @@ export function AlarmCompactCard({ alarm, status, onToggle, onPress, busy }: Ala
           {detail.label}
         </Text>
         <View style={{ flex: 1 }} />
-        <Text variant="footnote" color="text.secondary" numberOfLines={1}>
+        <Text variant="footnote" color="text.secondary" numberOfLines={2} style={{ flexShrink: 1 }}>
           {detail.detail}
         </Text>
         <Ionicons name="chevron-forward" size={18} color={theme.colors["fill.toggleOn"]} />
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1.5 },
   top: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   clock: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  time: { fontSize: 44, lineHeight: 50 },
+  time: { fontSize: 30, lineHeight: 36 },
   flag: { flexDirection: "row", alignItems: "center", gap: 4 },
   lower: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1 },
 });

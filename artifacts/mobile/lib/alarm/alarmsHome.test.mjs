@@ -12,6 +12,7 @@ import {
   dayRelation,
   nativeAlarmId,
   nextLocalRingMs,
+  occurrenceClock,
   repeatSummary,
   untilParts,
 } from "./alarmsHome.ts";
@@ -33,7 +34,7 @@ const occ = (alarm, iso, over = {}) => ({
   ...over,
 });
 const base = (over = {}) => ({
-  platform: "ios",
+  platform: "android",
   engine: "available",
   loaded: true,
   fetchError: false,
@@ -69,13 +70,14 @@ test("a snoozed occurrence counts at its re-ring time; tests, past and finished 
   const ok = alarmsHomeView(base({ alarms: [weekend], scheduled }));
   assert.equal(ok.hero.kind, "next");
   assert.equal(ok.hero.atMs, Date.parse(at(10, 23, 5)));
+  assert.deepEqual(occurrenceClock(ok.hero.atMs), { hour: 11, minute: 5, isPM: true });
 });
 
 test("never claims an alarm will ring unless native confirms it: on but unscheduled is a scheduling issue", () => {
   const v = alarmsHomeView(base({ scheduled: [occ(weekend, at(12, 7, 45))] }));
   assert.equal(v.hero.kind, "schedulingIssue");
   assert.equal(v.hero.alarm.id, morning.id);
-  assert.ok(!v.rows.some((r) => r.alarm.id === morning.id), "the hero's alarm isn't repeated");
+  assert.ok(v.rows.some((r) => r.alarm.id === morning.id && r.status === "notConfirmed"), "keep edit and disable available below the warning");
   assert.equal(alarmConfirmation(morning, [], NOW), "notConfirmed");
   assert.equal(alarmConfirmation(backup, [], NOW), "off");
   assert.equal(alarmConfirmation(morning, null, NOW), "unknown");
@@ -95,6 +97,7 @@ test("the permission warning comes first, above the details, and lists every ala
   assert.equal(v.hero.kind, "permission");
   assert.equal(v.hero.alarm.id, morning.id, "names the next alarm");
   assert.equal(v.rows.length, 3, "Saved alarms: every alarm");
+  assert.deepEqual(v.rows.map((row) => row.status), ["notConfirmed", "notConfirmed", "off"]);
   // With every alarm off there's nothing at risk: all off instead.
   const off = alarmsHomeView(base({ permissionIssue: true, alarms: [backup] }));
   assert.equal(off.hero.kind, "allOff");
@@ -108,7 +111,8 @@ test("all off, empty, loading, fetch failed, stale list and iOS below 26", () =>
   assert.deepEqual(alarmsHomeView(base({ loaded: false })), { kind: "loading" });
   assert.deepEqual(alarmsHomeView(base({ alarms: [], fetchError: true })), { kind: "fetchError" });
   assert.equal(alarmsHomeView(base({ fetchError: true })).staleBanner, true);
-  assert.deepEqual(alarmsHomeView(base({ engine: "unavailable" })), { kind: "unsupported" });
+  assert.deepEqual(alarmsHomeView(base({ platform: "ios", engine: "unavailable" })), { kind: "unsupported" });
+  assert.deepEqual(alarmsHomeView(base({ engine: "pending" })), { kind: "loading" });
   // Only iOS: an Android build without the engine (Expo Go) still lists alarms, unconfirmed.
   const android = alarmsHomeView(base({ platform: "android", engine: "unavailable", scheduled: null }));
   assert.equal(android.kind, "list");
@@ -123,7 +127,17 @@ test("no native list (web, no engine): the next alarm comes from its settings an
   assert.ok(v.rows.every((r) => r.status !== "notConfirmed"), "unknown, not a scheduling issue");
 });
 
+test("iOS guest alarms outside the bridge stay unverified, but missing UUID alarms need retry", () => {
+  const ios = { platform: "ios", scheduled: [] };
+  const guest = alarmsHomeView(base({ ...ios, alarms: [morning] }));
+  assert.equal(guest.hero.kind, "next");
+  assert.equal(guest.hero.confirmed, false);
+  const saved = { ...morning, id: "00000000-0000-0000-0000-000000000001" };
+  assert.equal(alarmsHomeView(base({ ...ios, alarms: [saved] })).hero.kind, "schedulingIssue");
+});
+
 test("local next ring: repeat days, one-time, 12 AM and 12 PM", () => {
+  assert.equal(nextLocalRingMs({ ...weekend, scheduleType: "one-time" }, NOW), new Date(2026, 11, 11, 7, 45).getTime());
   assert.equal(alarmMinutes({ hour: 12, minute: 5, isPM: false }), 5);
   assert.equal(alarmMinutes({ hour: 12, minute: 5, isPM: true }), 12 * 60 + 5);
   assert.equal(alarmMinutes({ hour: 6, minute: 30, isPM: true }), 18 * 60 + 30);
