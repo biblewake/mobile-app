@@ -15,11 +15,11 @@ Each agent updates its rows in its PR.
 | Daily Goals | 06 (25:27) | new | A4 | — | |
 | Milestone celebration | 09 (31:2) | new | A4 | — | Static (no animation) |
 | Memorize Home V2 / Pathway / Pathway Details V2 | 11, 12, 15 | `app/(tabs)/memorize` | A2 | merged (#109) | Unit 1 only. Same route for full list and illustrated details. Counts use settled passages, no estimated times or invented topic labels. Explore hidden, My Scriptures waits for its own PR. |
-| Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | — | All 6 step kinds; mic states |
+| Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | 16 in review | WEB cards, four teaching stages, word choices, typed gaps, arrangement, and feedback. Brief onboarding uses arrangement to teach stage 2. No skip or altered scoring. Exit confirmation on the close control. Voice input redesign (17) pending. |
 | Review Home V2 / Review | 18, 19 | `review.tsx` | A2 | — | |
 | Session Results V2 | 21 | `results.tsx` | A2 | — | Only settled rewards |
 | My Scriptures / Scripture Details | 22, 23 | Memorize tab | A2 | in review | D-034, introduced Unit 1 passages only. No Add, Explore or unreviewed context. Uses shared practice and review routes. Read aloud is unrecorded. Native layout pending. |
-| Confess Home V2 / Daily / Session / Completion | 26, 27, 32, 33 | Confess tab, `confession/[id]` | A2 | — | No recording; paraphrase label; Aloud/Silently/Read it |
+| Confess Home V2 / Daily / Session / Completion | 26, 27, 32, 33 | Confess tab, `confession/[confession]` | A2 | in review | Rotating daily set from the current bundle, WEB then labelled paraphrase, no microphone. Settled unique passages per local day across all modes. No Explore, My Confessions or reminders. |
 | Alarms Home V2 | 38 (103:2) | `app/(tabs)/alarms` | A3 | merged (#108) | Static Ark and standing dove, editable saved rows under warnings, native-confirmed next time including snooze. Legacy guest schedules marked unverified when unavailable. Web hides test alarms. Existing editor sheet retained. Device and final layout checks pending. |
 | Create & Edit Alarm + sub-screens | 37, 39–44 | alarm editor | A3 | — | WEB only; sources from seeded content |
 | Alarm Ringing / Challenge / Recital / Celebration | 45–48 | `app/alarm/ringing.tsx` | A3 | — | Big hold-to-stop; silence before recital; D-027 fallback; no back arrows |
