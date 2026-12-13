@@ -22,19 +22,8 @@ function Completion({ entries, onDone }: { entries: Entry[]; onDone: () => void 
   const { t } = useTranslation();
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  const [results, setResults] = useState(entries);
-  useEffect(() => subscribeSettlement(event => {
-    if (event.type === "pending") return;
-    setResults(previous => previous.map(item => {
-      if (item.outcome.status !== "pending" || item.outcome.activitySessionId !== event.response.activitySessionId) return item;
-      const outcome: SettleOutcome = event.type === "settled"
-        ? { status: "settled", firstDelivery: event.firstDelivery, response: event.response }
-        : { status: "rejected", response: event.response };
-      return { ...item, outcome };
-    }));
-  }), []);
-  const view = resultsView(results.map(item => item.outcome));
-  const failed = results.some(item => item.outcome.status === "rejected");
+  const view = resultsView(entries.map(item => item.outcome));
+  const failed = entries.some(item => item.outcome.status === "rejected");
   if (failed || view.xp === null) {
     return (
       <Screen testID="confession-pending" footer={<Button label={t("confession.continue")} onPress={onDone} />}>
@@ -87,6 +76,17 @@ export function ConfessionFlow({ bundle, passages, onClose }: {
   const { t, i18n } = useTranslation();
   const refOf = usePassageRef();
   const [entries, setEntries] = useState<Entry[]>([]);
+  // A queued item can settle while a later passage is on screen.
+  useEffect(() => subscribeSettlement(event => {
+    if (event.type === "pending") return;
+    setEntries(previous => previous.map(item => {
+      if (item.outcome.status !== "pending" || item.outcome.activitySessionId !== event.response.activitySessionId) return item;
+      const outcome: SettleOutcome = event.type === "settled"
+        ? { status: "settled", firstDelivery: event.firstDelivery, response: event.response }
+        : { status: "rejected", response: event.response };
+      return { ...item, outcome };
+    }));
+  }), []);
   const [start, setStart] = useState(beginConfession);
   const [mode, setMode] = useState<ConfessionMode>("spoken");
   const [read, setRead] = useState(false);
