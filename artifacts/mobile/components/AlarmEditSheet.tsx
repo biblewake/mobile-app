@@ -186,6 +186,7 @@ interface AlarmEditSheetProps {
   onSave: (alarm: Omit<Alarm, "id">) => Promise<AlarmEditSheetSaveResult> | void;
   onDelete?: () => void;
   alarmType?: "verse" | "normal";
+  initialPassagePath?: string;
 }
 
 function Row({ title, value, onPress }: { title: string; value: string; onPress?: () => void }) {
@@ -215,6 +216,7 @@ export default function AlarmEditSheet({
   onSave,
   onDelete,
   alarmType: propAlarmType,
+  initialPassagePath,
 }: AlarmEditSheetProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -223,9 +225,11 @@ export default function AlarmEditSheet({
   const alarmUp = useAlarmSession().flow !== "none";
   const verseChoices = useAlarmVerseChoices();
   const choicesRef = useRef(verseChoices);
+  const linkedPath = useRef(initialPassagePath);
   useEffect(() => {
     choicesRef.current = verseChoices;
-  }, [verseChoices]);
+    linkedPath.current = initialPassagePath;
+  }, [verseChoices, initialPassagePath]);
   const [panel, go] = useState<Panel>("editor");
   const [hour, setHour] = useState(7);
   const [minute, setMinute] = useState(0);
@@ -257,8 +261,12 @@ export default function AlarmEditSheet({
     setSound(alarm?.soundId || DEFAULT_SOUND_ID);
     setChecks(alarm ? configuredWakeUpChecks(alarm) : []);
     setDifficulty(clampMathDifficulty(alarm?.mathDifficulty ?? DEFAULT_MATH_DIFFICULTY));
-    const value = resolveAlarmVerse(alarm ?? {}, choicesRef.current, formatPassageRef);
-    setVerse({ ref: value?.verseRef ?? "", text: value?.verseText ?? "" });
+    const targetPath = !alarm && propAlarmType !== "normal" ? linkedPath.current : undefined;
+    const choice = targetPath
+      ? choicesRef.current.find((item) => item.passagePath === targetPath)
+      : resolveAlarmVerse(alarm ?? {}, choicesRef.current, formatPassageRef)?.choice;
+    // Don't silently replace an unavailable deep-linked passage with a different one.
+    setVerse({ ref: choice ? formatPassageRef(choice.ref) : "", text: choice?.text ?? "" });
     setPending(null);
     setQuery("");
     setFailed(false);

@@ -20,7 +20,7 @@ Each agent updates its rows in its PR.
 | Session Results V2 | 21 | `results.tsx` | A2 | — | Only settled rewards |
 | Confess Home V2 / Daily / Session / Completion | 26, 27, 32, 33 | Confess tab, `confession/[id]` | A2 | — | No recording; paraphrase label; Aloud/Silently/Read it |
 | Alarms Home V2 | 38 (103:2) | `app/(tabs)/alarms` | A3 | merged (#108) | Static Ark and standing dove, editable saved rows under warnings, native-confirmed next time including snooze. Legacy guest schedules marked unverified when unavailable. Web hides test alarms. Existing editor sheet retained. Device and final layout checks pending. |
-| Create & Edit Alarm + sub-screens | 37, 39–44 | alarm editor | A3 | — | WEB only; sources from seeded content |
+| Create & Edit Alarm + sub-screens | 37, 39–44 | alarm editor | A3 | in review | Full-screen AlarmSafeModal, seeded WEB lookup and fixed pathway selection. No dynamic pathway binding or snooze changes in the current contract. Test action stays on native Alarms Home. Recital follows silence. Existing editor wheel, actual bundled sounds and math levels. Device tests pending. |
 | Alarm Ringing / Challenge / Recital / Celebration | 45–48 | `app/alarm/ringing.tsx` | A3 | — | Big hold-to-stop; silence before recital; D-027 fallback; no back arrows |
 | Alarm Troubleshooting | 49 | troubleshooting sheet | A3 | — | |
 | Onboarding 01–29 | Onboarding pages | `app/onboarding` | A5 | — (Phase 3) | Guest→account linking needed; test alarm awards nothing |

@@ -1,7 +1,16 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { editorSearch, repeatDays, toggleCheck } from "./editor.ts";
 import { wakeUpCheckSettingsForSave } from "../wakeUpChecks.ts";
+
+test("the new-alarm link clears both parameters and reads only a seeded choice", () => {
+  const screen = readFileSync(new URL("../../app/(tabs)/alarms/index.tsx", import.meta.url), "utf8");
+  const sheet = readFileSync(new URL("../../components/AlarmEditSheet.tsx", import.meta.url), "utf8");
+  assert.match(screen, /open: undefined, passagePath: undefined/);
+  assert.match(sheet, /!alarm && propAlarmType !== "normal"/);
+  assert.match(sheet, /choicesRef.current.find\(\(item\) => item.passagePath === targetPath\)/);
+});
 
 test("repeat defaults to weekdays and a saved one-time alarm never restores stale repeat days", () => {
   const days = repeatDays();
