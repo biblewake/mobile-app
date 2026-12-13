@@ -5,3 +5,5 @@ PR #113 on codex/g35-scripture-library follows #109 with #112 integrated at db85
 The alarm shortcut requires #112. It opens a new alarm with the seeded passage path. Practice opens the existing lesson. No unreviewed context or add flow. Read aloud does not record or settle an activity.
 
 Four library tests cover ordering, search, progress, overdue and recall evidence. The local browser preview was blocked. Before final visual sign-off verify the empty, populated, stale and detail screens, the alarm prefill and switching accounts on a device.
+
+Review pages 18 and 19 can open My Scriptures through /memorize?library=1. The focused tab consumes the request after loading and only opens for the current account with known progress. Verify tab reuse and back navigation on device.

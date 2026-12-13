@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useFocusEffect, useRouter, type Href } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
@@ -45,6 +45,12 @@ export function MemorizePath({ bundle, full = false }: { bundle: ContentBundle; 
   }, [isLoading]));
   const waiting = isLoading || !loaded;
   const known = !waiting && !!userId && source.userId === userId && source.known;
+  const { library } = useLocalSearchParams<{ library?: string }>();
+  useFocusEffect(useCallback(() => {
+    if (full || library !== "1" || waiting) return;
+    if (known) openLibrary(userId);
+    router.setParams({ library: undefined });
+  }, [full, library, waiting, known, userId, router]));
   const back = () => {
     if (details) setDetails(false);
     else if (router.canGoBack()) router.back();
