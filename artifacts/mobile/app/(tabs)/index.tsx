@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, ErrorState, LoadingState, TAB_BAR_CLEARANCE, Text, useTheme } from "@/components/ui";
 import { useAlarms } from "@/context/AlarmContext";
-import { Companion, Scene, useCompanionName } from "@/features/companion";
+import { Companion, Scene } from "@/features/companion";
 import { ILLUSTRATIONS } from "@/features/companion/illustrations";
 import { CompanionStatusRow, HomeHeader, JourneyTile, NextAlarmTile, TodayInTheWord } from "@/features/home/HomeV2Parts";
 import { useChosenPillars } from "@/features/home/pillars";
@@ -24,10 +24,9 @@ export default function HomeScreen() {
   const router = useRouter();
   const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { alarms, isLoaded } = useAlarms();
-  const { home, weekActive, status, retry } = useServerHomeState();
-  const companionName = useCompanionName();
-  const name = home && companionName ? companionName : t("companion.defaultName");
+  const { alarms, isLoaded, alarmsFetchError, retryLoadAlarms } = useAlarms();
+  const { home, companionName, weekActive, status, retry } = useServerHomeState();
+  const name = companionName ?? t("companion.defaultName");
   const pillars = useChosenPillars();
   const rows = todayRows(home?.today, pillars);
   const chapter = home?.journey?.chapter ?? home?.story.unlockedRegions.at(-1) ?? "ark";
@@ -38,7 +37,7 @@ export default function HomeScreen() {
     return () => clearInterval(timer);
   }, []));
   const timeOfDay = timeOfDayForHour(now.getHours());
-  const alarm = nextHomeAlarm(alarms, now);
+  const alarm = isLoaded && !alarmsFetchError ? nextHomeAlarm(alarms, now) : undefined;
   const today = home?.today.localDate;
   const week = homeWeekDates(today ? new Date(today + "T12:00:00") : now);
   const top = Math.max(12, insets.top);
@@ -88,10 +87,11 @@ export default function HomeScreen() {
           </>
         ) : null}
         {status === "unavailable" ? <ErrorState body={t("home.v2.unavailable")} onRetry={retry} /> : null}
-        {isLoaded && rows ? <TodayInTheWord today={rows} nextAlarm={alarm} /> : null}
+        {rows ? <TodayInTheWord today={rows} nextAlarm={alarm} /> : null}
+        {alarmsFetchError ? <ErrorState body={t("home.v2.alarm.unavailable")} onRetry={retryLoadAlarms} /> : null}
         <View style={{ flexDirection: width < 355 || fontScale > 1.2 ? "column" : "row", gap: 10 }}>
           {home?.journey ? <JourneyTile journey={home.journey} /> : null}
-          {isLoaded ? <NextAlarmTile alarm={alarm} /> : null}
+          {alarm !== undefined ? <NextAlarmTile alarm={alarm} /> : null}
         </View>
       </View>
     </ScrollView>

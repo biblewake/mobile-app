@@ -112,7 +112,7 @@ const PILLAR_ICON: Record<GoalPillar, React.ComponentProps<typeof Ionicons>["nam
 };
 
 /** "Today in the Word": n of m, the segmented bar, and one row per chosen pillar. */
-export function TodayInTheWord({ today, nextAlarm }: { today: TodayRows; nextAlarm: Alarm | null }) {
+export function TodayInTheWord({ today, nextAlarm }: { today: TodayRows; nextAlarm: Alarm | null | undefined }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -137,10 +137,10 @@ export function TodayInTheWord({ today, nextAlarm }: { today: TodayRows; nextAla
           title={t("home.v2.rows.wake.title")}
           subtitle={
             nextAlarm
-              ? t("home.v2.rows.wake.subtitle", { time: formatAlarmTime(nextAlarm, i18n.language) })
-              : t("home.v2.rows.wake.subtitleNone")
+              ? t(nextAlarm.alarmType === "normal" ? "home.v2.rows.wake.normal" : "home.v2.rows.wake.subtitle", { time: formatAlarmTime(nextAlarm, i18n.language) })
+              : nextAlarm === null ? t("home.v2.rows.wake.subtitleNone") : t("home.v2.alarm.open")
           }
-          onPress={() => go(hrefForScreen(nextAlarm ? "tabs.alarms" : "alarms.new", {}))}
+          onPress={() => go(hrefForScreen(nextAlarm === null ? "alarms.new" : "tabs.alarms", {}))}
         />
       );
     }

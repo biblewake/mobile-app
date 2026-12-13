@@ -99,6 +99,7 @@
         "wake": {
           "title": "Wake",
           "subtitle": "Scripture alarm · {{time}}",
+          "normal": "Alarm · {{time}}",
           "subtitleNone": "Set a Scripture alarm"
         },
         "memorize": {
@@ -120,6 +121,8 @@
       },
       "alarm": {
         "label": "Next alarm",
+        "open": "Open alarms",
+        "unavailable": "We couldn’t load your alarms. Please try again.",
         "none": "No alarm set",
         "set": "Set an alarm",
         "today": "Today · Edit",

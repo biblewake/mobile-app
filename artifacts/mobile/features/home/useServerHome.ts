@@ -4,6 +4,7 @@ import { useCallback, useReducer, useState } from "react";
 import { AppState } from "react-native";
 
 import { useAuth } from "@/context/AuthContext";
+import { loadCompanionName } from "@/features/companion/sources";
 import { fetchHomeState, subscribeSettlement } from "@/features/settlement";
 import type { HomeState } from "@/lib/contracts/reward-settlement";
 import { homeWeekDates } from "@/lib/home/homeV2";
@@ -13,6 +14,7 @@ export type ServerHomeStatus = "loading" | "ready" | "signedOut" | "unavailable"
 
 export interface ServerHomeState {
   home: HomeState | null;
+  companionName: string | null;
   /** Scripture-active local dates in this Monday-first week, or null when unknown. */
   weekActive: ReadonlySet<string> | null;
   status: ServerHomeStatus;
@@ -21,7 +23,7 @@ export interface ServerHomeState {
 
 type Snapshot = Omit<ServerHomeState, "retry"> & { userId: string | null };
 
-const INITIAL: Snapshot = { userId: null, home: null, weekActive: null, status: "loading" };
+const INITIAL: Snapshot = { userId: null, home: null, companionName: null, weekActive: null, status: "loading" };
 
 export function useServerHomeState(): ServerHomeState {
   const { user, isLoading } = useAuth();
@@ -43,7 +45,12 @@ export function useServerHomeState(): ServerHomeState {
       const home = await fetchHomeState();
       if (!active) return;
       if (!home) return failed();
-      setSnap({ userId, home, weekActive: null, status: "ready" });
+      setSnap({ userId, home, companionName: null, weekActive: null, status: "ready" });
+      // The shared display-name cache is device-wide. Scope the deck label
+      // to the current session just like the streak and goals.
+      void loadCompanionName().then(name => {
+        if (active && name) setSnap(prev => prev.userId === userId ? { ...prev, companionName: name } : prev);
+      }).catch(() => undefined);
 
       // Use the server's local day for the week boundary, including when travelling.
       const week = homeWeekDates(new Date(home.today.localDate + "T12:00:00"));
@@ -55,7 +62,7 @@ export function useServerHomeState(): ServerHomeState {
         .lte("local_date", week[6]);
       if (active && !error && data) {
         const weekActive = new Set<string>(data.map(row => row.local_date));
-        setSnap({ userId, home, weekActive, status: "ready" });
+        setSnap(prev => prev.userId === userId ? { ...prev, weekActive } : prev);
       }
     })().catch(failed);
     const unsubscribe = subscribeSettlement(event => {
