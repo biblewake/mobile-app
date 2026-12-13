@@ -343,6 +343,24 @@
     }
   },
   "lesson": {
+    "progress": "{{number}} of 4",
+    "step": "Step {{number}} · {{stage}}",
+    "stages": {
+      "discover": "Read",
+      "learn": "Learn",
+      "reconstruct": "Rebuild",
+      "recall": "Recall"
+    },
+    "exitTitle": "Leave this lesson?",
+    "exitMessage": "This attempt won’t be saved. You can start again later.",
+    "leave": "Leave lesson",
+    "stay": "Keep practicing",
+    "readTip": "Take it one phrase at a time. You don’t have to remember it all at once.",
+    "wordTip": "Try recalling the words before looking at the choices.",
+    "nearSpelling": "You got the meaning. Check the spelling in the passage.",
+    "phraseCount": "{{shown}} of {{total}}",
+    "choosePrompt": "Recall the phrase, then choose the missing words.",
+    "typePrompt": "Enter the missing words in order.",
     "close": "Close lesson",
     "check": "Check",
     "continue": "Continue",
@@ -358,7 +376,7 @@
       "recall": "Now from memory",
       "review": "Recite it from memory"
     },
-    "readDone": "I've read it",
+    "readDone": "I’m ready to practice",
     "nextPhrase": "Next phrase",
     "explanations": "Words to know",
     "context": "Background",

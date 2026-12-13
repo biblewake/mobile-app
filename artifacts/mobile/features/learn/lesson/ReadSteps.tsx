@@ -2,32 +2,18 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Button, Card, Text, useTheme } from "@/components/ui";
+import { Button, Card, ScriptureCard, Text, useTheme } from "@/components/ui";
 import type { ChunkRevealExercise, ReadAloudExercise } from "@/lib/learn/exercises";
 
-import { localized } from "../content";
-import { ExerciseFrame } from "./frame";
+import { localized, usePassageRef } from "../content";
+import { ExerciseFrame, LessonTip } from "./frame";
 import type { StepProps } from "./types";
 
-/** The passage with its reference, as live text (never an image). */
-export function VerseCard({ text, reference }: { text: string; reference: string }) {
-  const theme = useTheme();
-  return (
-    <Card>
-      <View style={{ gap: theme.space[3] }}>
-        <Text variant="scripture.lg">{text}</Text>
-        <Text variant="scripture.ref" color="text.accent">
-          {reference}
-        </Text>
-      </View>
-    </Card>
-  );
-}
-
 /** Discover: read the passage, with its words to know and optional background. Never scored. */
-export function ReadStep({ exercise, material, header, reference, onDone }: StepProps<ReadAloudExercise>) {
+export function ReadStep({ exercise, material, header, onDone }: StepProps<ReadAloudExercise>) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
+  const refOf = usePassageRef();
   const explanations = material.passage.explanations[i18n.language] ?? material.passage.explanations.en ?? [];
   const context = material.passage.context ? localized(material.passage.context, i18n.language) : "";
   return (
@@ -40,7 +26,8 @@ export function ReadStep({ exercise, material, header, reference, onDone }: Step
       <Text variant="body" color="text.secondary">
         {t("lesson.prompt.readBody")}
       </Text>
-      <VerseCard text={exercise.text} reference={reference} />
+      <ScriptureCard text={exercise.text} reference={refOf(exercise.ref)} />
+      <LessonTip text={t("lesson.readTip")} />
       {explanations.length > 0 ? (
         <Card tone="bg.sunken">
           <View style={{ gap: theme.space[2] }}>
@@ -70,9 +57,10 @@ export function ReadStep({ exercise, material, header, reference, onDone }: Step
 }
 
 /** Learn: the passage a phrase at a time, each new phrase added under the last. Never scored. */
-export function ChunksStep({ exercise, header, reference, onDone }: StepProps<ChunkRevealExercise>) {
+export function ChunksStep({ exercise, header, onDone }: StepProps<ChunkRevealExercise>) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const refOf = usePassageRef();
   const [shown, setShown] = useState(1);
   const all = shown >= exercise.chunks.length;
   return (
@@ -88,18 +76,15 @@ export function ChunksStep({ exercise, header, reference, onDone }: StepProps<Ch
         )
       }
     >
-      <Card>
+      <ScriptureCard reference={refOf(exercise.ref)} aside={t("lesson.phraseCount", { shown, total: exercise.chunks.length })}>
         <View style={{ gap: theme.space[3] }} accessibilityLiveRegion="polite">
           {exercise.chunks.slice(0, shown).map((chunk, i) => (
             <Text key={i} variant="scripture.lg" color={i === shown - 1 ? "text.primary" : "text.secondary"}>
               {chunk}
             </Text>
           ))}
-          <Text variant="scripture.ref" color="text.accent">
-            {reference}
-          </Text>
         </View>
-      </Card>
+      </ScriptureCard>
     </ExerciseFrame>
   );
 }

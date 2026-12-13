@@ -82,7 +82,7 @@ export function RecitalStep({ exercise, material, header, reference, hints, onHi
       .slice(0, PRACTISE_WORDS_MAX);
     footer = (
       <FeedbackPanel
-        tone={result.passed ? "success" : "retry"}
+        tone={!result.passed ? "retry" : slips > 0 ? "close" : "success"}
         title={result.passed ? (slips === 0 ? t("lesson.feedback.correct") : t("lesson.feedback.passedWithSlips")) : t("lesson.feedback.miss")}
         actionLabel={result.passed ? t("lesson.continue") : t("lesson.gotIt")}
         onAction={() => onDone({ score: result.score, passed: result.passed })}

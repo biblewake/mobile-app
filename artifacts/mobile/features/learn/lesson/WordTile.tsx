@@ -12,12 +12,14 @@ export function WordTile({
   accessibilityLabel,
   onPress,
   used = false,
+  selected,
   testID,
 }: {
   label: string;
   accessibilityLabel: string;
   onPress: () => void;
   used?: boolean;
+  selected?: boolean;
   testID?: string;
 }) {
   const theme = useTheme();
@@ -29,7 +31,7 @@ export function WordTile({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: used }}
+      accessibilityState={{ disabled: used, selected }}
       disabled={used}
       onPress={onPress}
       onPressIn={onPressIn}
@@ -38,18 +40,18 @@ export function WordTile({
       <Animated.View style={{ transform: [{ translateY }] }}>
         <View
           style={{
-            minHeight: theme.touchTarget.min,
+            minHeight: Math.max(theme.touchTarget.min, 52),
             justifyContent: "center",
             paddingHorizontal: theme.space[3],
             paddingVertical: theme.space[2],
             borderRadius: theme.radius.md,
             borderWidth: 2,
             borderBottomWidth: used ? 2 : 4,
-            borderColor: theme.colors["border.subtle"],
-            backgroundColor: used ? theme.colors["bg.sunken"] : theme.colors["bg.surface"],
+            borderColor: theme.colors[selected ? "fill.brandBright" : "border.subtle"],
+            backgroundColor: theme.colors[used ? "bg.sunken" : selected ? "bg.info" : "bg.surface"],
           }}
         >
-          <Text variant="scripture.md" color={used ? "text.secondary" : "text.primary"} style={{ opacity: used ? 0.35 : 1 }}>
+          <Text variant={selected === undefined ? "scripture.md" : "headline"} color={used ? "text.secondary" : "text.primary"}>
             {label}
           </Text>
         </View>
