@@ -1,108 +1,99 @@
-/**
- * Home (`tabs.home`, DESIGN_DIRECTION §4.1): the Ark deck scene with the
- * dove, its caption and the flight chip (A4's `CompanionScene`), then one
- * Next Step card chosen by the Home priority, then today's Scripture goals
- * (Wake / Memorize / Confess rings), then the next-alarm card.
- *
- * The streak pill and the goal rings come only from the server's Home state
- * (`HomeState.streak`, `HomeState.today`): before it loads, or signed out,
- * neither shows (never a made-up number).
- */
-import { Ionicons } from "@expo/vector-icons";
-import { useRouter, type Href } from "expo-router";
-import React from "react";
+/** Home V2, Figma 29:3. The scene scrolls with the daily goals. */
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { useFocusEffect, useRouter, type Href } from "expo-router";
+import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, Card, Pill, Screen, Text, useTheme } from "@/components/ui";
+import { Button, ErrorState, LoadingState, TAB_BAR_CLEARANCE, Text, useTheme } from "@/components/ui";
 import { useAlarms } from "@/context/AlarmContext";
-import { CompanionScene, useCompanionName } from "@/features/companion";
-import { GoalRings } from "@/features/home/GoalRings";
-import { NextStepCard } from "@/features/home/NextStepCard";
-import { formatAlarmTime } from "@/features/home/nextAlarm";
+import { Companion, Scene } from "@/features/companion";
+import { ILLUSTRATIONS } from "@/features/companion/illustrations";
+import { CompanionStatusRow, HomeHeader, JourneyTile, NextAlarmTile, TodayInTheWord } from "@/features/home/HomeV2Parts";
 import { useChosenPillars } from "@/features/home/pillars";
-import { useServerHome } from "@/features/home/useServerHome";
+import { useServerHomeState } from "@/features/home/useServerHome";
 import { hrefForScreen } from "@/features/shell/deepLinks";
-import { scriptureDoneToday } from "@/lib/home/nextStep";
-import { homeSceneHeight } from "@/lib/home/sceneHeight";
+import { timeOfDayForHour } from "@/lib/companion/companionMachine";
+import { homeWeekDates, nextHomeAlarm, todayRows } from "@/lib/home/homeV2";
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const theme = useTheme();
-  const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { height } = useWindowDimensions();
-  const companionName = useCompanionName();
-  const home = useServerHome();
+  const { width, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { alarms, isLoaded, alarmsFetchError, retryLoadAlarms } = useAlarms();
+  const { home, companionName, weekActive, status, retry } = useServerHomeState();
   const name = companionName ?? t("companion.defaultName");
-  const { getNextAlarm } = useAlarms();
-  const nextAlarm = getNextAlarm();
   const pillars = useChosenPillars();
-  // A Wake user with no alarm already sees "Set alarm" as the Next Step: offer it once (§4.1).
-  const offerAlarm = !nextAlarm && pillars !== null && !pillars.includes("wake");
-  const open = (screen: "tabs.alarms" | "alarms.new") => router.push(hrefForScreen(screen, {}) as Href);
+  const rows = todayRows(home?.today, pillars);
+  const chapter = home?.journey?.chapter ?? home?.story.unlockedRegions.at(-1) ?? "ark";
+  const [now, setNow] = useState(() => new Date());
+  useFocusEffect(useCallback(() => {
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []));
+  const timeOfDay = timeOfDayForHour(now.getHours());
+  const alarm = isLoaded && !alarmsFetchError ? nextHomeAlarm(alarms, now) : undefined;
+  const today = home?.today.localDate;
+  const week = homeWeekDates(today ? new Date(today + "T12:00:00") : now);
+  const top = Math.max(12, insets.top);
+  const [headerHeight, setHeaderHeight] = useState(114);
+  const height = top + Math.max(headerHeight, 114) + 211;
+  const canvas = theme.colors["bg.canvas"];
+  const padding = theme.layout.screenPadding;
 
   return (
-    <Screen
-      inTabs
+    <ScrollView
       testID="home-screen"
-      headerRight={
-        home ? (
-          <Pill
-            testID="home-streak"
-            tone="streak"
-            icon="flame"
-            label={String(home.streak.current)}
-            accessibilityLabel={t("home.streak.a11y", { count: home.streak.current })}
-          />
-        ) : undefined
-      }
+      style={{ flex: 1, backgroundColor: canvas }}
+      contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }}
+      showsVerticalScrollIndicator={false}
     >
-      <CompanionScene testID="home-scene" height={homeSceneHeight(height)} name={companionName} />
-
-      {/* The Journey opens from Home (DESIGN_DIRECTION §3): a push, not a tab. */}
-      <View style={{ alignItems: "flex-end", marginTop: -theme.space[2] }}>
-        <Pill
-          testID="home-open-journey"
-          icon="map"
-          tone="brand"
-          label={t("journey.title")}
-          accessibilityLabel={t("journey.open")}
-          onPress={() => router.push(hrefForScreen("journey", {}) as Href)}
+      <Scene testID="home-scene" chapter={chapter} timeOfDay={timeOfDay} height={height} widthHint={width} showProps={chapter !== "ark"}>
+        <LinearGradient
+          colors={["rgba(241,249,255,0.98)", "rgba(220,242,255,0.9)", "rgba(220,242,255,0)"]}
+          locations={[0, 0.53, 1]}
+          style={{ position: "absolute", width: "100%", height: top + Math.max(headerHeight, 114) + 24 }}
         />
+        <View style={{ marginTop: top, marginHorizontal: padding }} onLayout={e => setHeaderHeight(e.nativeEvent.layout.height)}>
+          <HomeHeader timeOfDay={timeOfDay} streak={home?.streak.current ?? null} week={week} weekActive={weekActive} today={today ?? ""} />
+        </View>
+        <View style={{ position: "absolute", bottom: 70, alignSelf: "center", width: 94, height: 12, borderRadius: 47, backgroundColor: "rgba(90,51,15,0.22)" }} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("home.v2.companion.open", { name })}
+          onPress={() => router.push(hrefForScreen("me.companion", {}) as Href)}
+          style={{ position: "absolute", bottom: 78, alignSelf: "center" }}
+        >
+          <Companion pose="standing" expression="neutral" size={120} />
+        </Pressable>
+        {chapter === "ark" ? (
+          <Image source={ILLUSTRATIONS.nest} contentFit="contain" style={{ position: "absolute", bottom: 68, left: "67%", width: 68, height: 35 }} />
+        ) : null}
+        <View style={{ position: "absolute", bottom: 30, left: padding, right: padding }}>
+          <CompanionStatusRow chapter={chapter} name={name} level={home?.balances.level ?? null} />
+        </View>
+      </Scene>
+      <View style={{ marginTop: -19, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: padding, paddingVertical: 16, gap: 16, backgroundColor: canvas }}>
+        {status === "loading" || !isLoaded ? <LoadingState /> : null}
+        {status === "signedOut" ? (
+          <>
+            <Text variant="callout">{t("home.v2.signedOut")}</Text>
+            <Button variant="secondary" label={t("home.v2.account")} onPress={() => router.push(hrefForScreen("tabs.me", {}) as Href)} />
+          </>
+        ) : null}
+        {status === "unavailable" ? <ErrorState body={t("home.v2.unavailable")} onRetry={retry} /> : null}
+        {rows ? <TodayInTheWord today={rows} nextAlarm={alarm} /> : null}
+        {alarmsFetchError ? <ErrorState body={t("home.v2.alarm.unavailable")} onRetry={retryLoadAlarms} /> : null}
+        <View style={{ flexDirection: width < 355 || fontScale > 1.2 ? "column" : "row", gap: 10 }}>
+          {home?.journey ? <JourneyTile journey={home.journey} /> : null}
+          {alarm !== undefined ? <NextAlarmTile alarm={alarm} /> : null}
+        </View>
       </View>
-
-      <NextStepCard name={name} scriptureDoneToday={scriptureDoneToday(home?.streak)} confessedToday={home?.today?.confess ?? null} />
-
-      <GoalRings today={home?.today} />
-
-      {nextAlarm ? (
-        <Card testID="home-next-alarm" onPress={() => open("tabs.alarms")} accessibilityLabel={t("home.nextAlarm.open")}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[3] }}>
-            <View style={{ flex: 1 }}>
-              <Text variant="footnote" color="text.secondary">
-                {t("home.nextAlarm.title")}
-              </Text>
-              <Text variant="display.time">{formatAlarmTime(nextAlarm, i18n.language)}</Text>
-              {nextAlarm.name ? (
-                <Text variant="callout" color="text.secondary" numberOfLines={1}>
-                  {nextAlarm.name}
-                </Text>
-              ) : null}
-            </View>
-            <Ionicons name="chevron-forward" size={24} color={theme.colors["text.secondary"]} />
-          </View>
-        </Card>
-      ) : offerAlarm ? (
-        <Card testID="home-next-alarm">
-          <View style={{ gap: theme.space[3] }}>
-            <Text variant="footnote" color="text.secondary">
-              {t("home.nextAlarm.title")}
-            </Text>
-            <Text variant="title.2">{t("home.nextAlarm.none")}</Text>
-            <Button variant="secondary" label={t("home.nextAlarm.setOne")} icon="alarm" onPress={() => open("alarms.new")} />
-          </View>
-        </Card>
-      ) : null}
-    </Screen>
+    </ScrollView>
   );
 }

@@ -129,6 +129,62 @@
     "badge": "Coming soon"
   },
   "home": {
+    "v2": {
+      "appTitle": "Bible Wake",
+      "greeting": {
+        "morning": "Good morning",
+        "day": "Good afternoon",
+        "evening": "Good evening",
+        "night": "Good evening"
+      },
+      "companion": {
+        "status": "{{name}} · Level {{level}}",
+        "open": "Open the profile for {{name}}"
+      },
+      "location": { "open": "See your journey in {{place}}" },
+      "today": {
+        "title": "Today in the Word",
+        "count": "{{done}} of {{count}}",
+        "progressA11y": "{{done}} of {{count}} daily goals completed"
+      },
+      "rows": {
+        "wake": {
+          "title": "Wake",
+          "subtitle": "Scripture alarm · {{time}}",
+          "normal": "Alarm · {{time}}",
+          "subtitleNone": "Set a Scripture alarm"
+        },
+        "memorize": {
+          "title": "Memorize",
+          "subtitle": "{{ref}} · {{pathway}}",
+          "meta": "CONTINUE · 3 MIN"
+        },
+        "confess": {
+          "title": "Confess",
+          "subtitle": "Paraphrase of {{ref}} · 2 min",
+          "meta": "CONTINUE"
+        }
+      },
+      "journey": {
+        "label": "Journey",
+        "allReached": "First Shore",
+        "allReachedBody": "Coming soon",
+        "days": "{{done}} of {{required}} Scripture days"
+      },
+      "alarm": {
+        "label": "Next alarm",
+        "open": "Open alarms",
+        "unavailable": "We couldn’t load your alarms. Please try again.",
+        "none": "No alarm set",
+        "set": "Set an alarm",
+        "today": "Today · Edit",
+        "tomorrow": "Tomorrow · Edit",
+        "onDay": "{{day}} · Edit"
+      },
+      "signedOut": "Sign in to see your daily goals and Journey.",
+      "account": "Open Me",
+      "unavailable": "We couldn’t refresh your goals. Check your connection and try again."
+    },
     "sceneCaption": "Your dove is watching the water",
     "nextAlarm": {
       "title": "Next alarm",
