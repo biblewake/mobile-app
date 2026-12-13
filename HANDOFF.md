@@ -1,9 +1,17 @@
 # A0 is now Codex, since 2026-12-13 01:56 CST
 
 The founder confirmed all Claude agents are paused. Keep their worktrees intact.
-Codex is reviewing Journey #105 and resuming the Phase 2 work in separate branches
-`codex/g35-home-v2`, `codex/g35-memorize-home` and `codex/g35-alarms-home`.
-Section 3 records the original Claude checkpoints. #91 remains held for the next native build.
+The Phase 2 checkpoint below supersedes the paused work in section 3. #91 remains held for the next native build.
+
+## Codex checkpoint, 2026-12-13
+
+- Journey #106 (54820b7) includes #105, which was closed. The CTA goes to Memorize. The offline fallback checks account ownership. See `docs/handoff/agent-notes/a0-journey.md`.
+- Alarms Home #108 (c2f7630) passed independent review after the configuration retry fix. Next for A3 is the editor and troubleshooting (37, 39–44, 49), then the ringing flow with the safety overrides. Test iOS guest retries and confirmed snoozes on device. See `a3-alarms-home.md`.
+- Home #107 (41c8b51) adds the weekly tracker, goals, Journey and alarm shortcuts. The muted gallery uses sample data. Check the native layout and account changes on device. See `a5-home-v2.md`.
+- Memorize Home, full path and passage previews #109 (3b68fd1) merged after the signed-out header fix. See `a2-memorize-home.md`. All four checks passed on each of #106–109.
+- The second Phase 2 group is `codex/g35-lesson-steps` (A2), `codex/g35-confess` (A5 delegated the Confess flow), and `codex/g35-alarm-editor` (A3). Verify their status with GitHub before resuming.
+- No native or database changes. A0 checked the new project's migration history through 027, security advisor (no findings) and auth user count (zero) on 2026-12-13.
+- Start subsequent PRs from current main. Keep the old Claude branches as reference only. Leave onboarding until Phase 3 and companion extras until Phase 4.
 
 ## 1. Read first
 1. **`docs/product/DECISIONS.md`.** Newest first. The latest are **D-028 to D-034**: the redesign. Older rules still matter: D-008 (WEB only), D-010 (NEW project only), D-011 (all free), D-024 and D-027 (wake-up checks).
@@ -25,7 +33,7 @@ Section 3 records the original Claude checkpoints. #91 remains held for the next
     - **#102:** component kit v2, including BottomSheet, AnswerFeedbackSheet, CelebrationLayout and loading, offline and error states
     - **#103:** escapes in `lib/contracts/companion.ts`
     - **#104:** five tabs, navigation 2.0.0 (D-029), tokens 2.0.1 (Scripture in Inter Bold)
-  - **Phase 2 (core screens) had just started** when work was paused; see §3.
+  - **Phase 2 (core screens) is in progress.** See the Codex checkpoint above.
 - **Database (NEW project `jxyevrzlzyekmbqyiloq`):**
   - migrations 001–027 are applied
   - the security advisor is clean
@@ -39,7 +47,7 @@ Section 3 records the original Claude checkpoints. #91 remains held for the next
   - **#91** (QA-10, the old associated domain)
   - removing the unused `expo-video` package and plugin
 
-## 3. Paused work: resume each from its branch
+## 3. Historical Claude checkpoints from 2026-12-12
 
 All the work below was saved and pushed by A0 at the pause. **Review a WIP commit before continuing it.**
 
