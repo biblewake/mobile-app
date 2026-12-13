@@ -1,4 +1,7 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/context/AuthContext";
+import type { WordResult } from "@/lib/learn/recital";
+import { recallFeedback, type RecallFeedback } from "@/lib/learn/sessionResults";
 import { useTranslation } from "react-i18next";
 
 import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
@@ -16,7 +19,7 @@ import {
   type ExerciseOutcome,
   type LearningSession,
 } from "@/lib/learn/session";
-import { newActivitySessionId, settle, type SettleOutcome } from "@/features/settlement";
+import { newActivitySessionId, settle, subscribeSettlement, type SettleOutcome } from "@/features/settlement";
 
 import { pendingOutcome, setActivityOutcome, setFinishedActivity } from "../activityStore";
 import { RELEASE_EDITION, usePassageRef } from "../content";
@@ -60,7 +63,17 @@ export function ReviewFlow({
     [assignments, bundle],
   );
   const [firstStartedAt] = useState(() => Date.now());
-  const finished = useRef<{ sessionId: string; passage: Passage; outcome: SettleOutcome | null; completedAtUtc: string }[]>([]);
+  const { user } = useAuth();
+  const finished = useRef<{ sessionId: string; passage: Passage; outcome: SettleOutcome | null; completedAtUtc: string; recall: RecallFeedback }[]>([]);
+  // An earlier review may finish syncing while another passage is still open.
+  useEffect(() => subscribeSettlement(event => {
+    if (event.type === "pending") return;
+    const record = finished.current.find(d => d.sessionId === event.response.activitySessionId);
+    if (!record) return;
+    record.outcome = event.type === "settled"
+      ? { status: "settled", response: event.response, firstDelivery: event.firstDelivery }
+      : { status: "rejected", response: event.response };
+  }), []);
 
   const makeLeg = (index: number): Leg | null => {
     const passage = passages[index];
@@ -86,7 +99,8 @@ export function ReviewFlow({
     setFinishedActivity({
       activitySessionId: done[0].sessionId,
       kind: "review",
-      passages: done.map((d) => ({ passagePath: d.passage.path, ref: d.passage.ref })),
+      owner: user?.id ?? null,
+      passages: done.map((d) => ({ passagePath: d.passage.path, ref: d.passage.ref, ...d.recall })),
       durationMs: Date.now() - firstStartedAt,
       outcomes: done.map((d) => ({
         activitySessionId: d.sessionId,
@@ -95,7 +109,7 @@ export function ReviewFlow({
     });
   };
 
-  const finish = (outcome: ExerciseOutcome) => {
+  const finish = (outcome: ExerciseOutcome, words?: readonly WordResult[]) => {
     if (!leg || ending.current) return;
     const next = finishExercise(leg.session, outcome);
     if (!isFinished(next)) {
@@ -105,12 +119,12 @@ export function ReviewFlow({
     // This passage's review is done: settle it now.
     const completedAtUtc = new Date().toISOString();
     const body = reviewBody(next, { activitySessionId: leg.sessionId, startedAtUtc: new Date(leg.startedAtMs).toISOString(), completedAtUtc }, true);
-    const record = { sessionId: leg.sessionId, passage: leg.passage, outcome: null as SettleOutcome | null, completedAtUtc };
+    const record = { sessionId: leg.sessionId, passage: leg.passage, outcome: null as SettleOutcome | null, completedAtUtc, recall: recallFeedback(body.recallScore, words) };
     finished.current = [...finished.current, record];
     void settle("review", body)
       .then((o) => {
         // Kept here too, in case it answers before the results are published.
-        record.outcome = o;
+        if (!record.outcome || o.status !== "pending") record.outcome = o;
         setActivityOutcome(leg.sessionId, o);
       })
       .catch(() => {

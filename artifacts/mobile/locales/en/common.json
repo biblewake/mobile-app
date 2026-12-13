@@ -731,6 +731,35 @@
     "typeLabel": "Your verse",
     "check": "Check"
   },
+  "sessionResults": {
+    "complete": "SCRIPTURE SESSION COMPLETE",
+    "strong": "You remembered it!",
+    "reinforce": "Keep practising!",
+    "streakTitle": "YOUR STREAK GREW",
+    "streak_one": "day of Scripture",
+    "streak_other": "day streak!",
+    "streakBody": "You’ve made time for Scripture today.",
+    "back": "Back to Memorize",
+    "unavailable": "Unavailable",
+    "rejected": "Some progress couldn’t be saved.",
+    "level": "Level {{level}}",
+    "total": "{{xp}} total XP",
+    "next": "Level {{level}} at {{xp}} XP",
+    "match": "Recall match",
+    "percent": "{{percent}}%",
+    "exact": "{{done}} of {{count}} exact",
+    "details": "See recital details",
+    "status": "{{ref}} · {{status}}",
+    "due": "Next review · {{date}}",
+    "legend": "Underlined words are worth another look. Close answers can earn partial credit.",
+    "word": {
+      "correct": "{{word}}, correct",
+      "near_miss": "{{word}}, different wording",
+      "close": "{{word}}, close",
+      "wrong": "{{word}}, try again",
+      "missed": "{{word}}, missed"
+    }
+  },
   "results": {
     "title": {
       "lesson": "Lesson complete",
