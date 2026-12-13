@@ -1,8 +1,9 @@
-# Coordinator hand-off (A0): 2026-12-12, 5:30am CST
+# A0 is now Codex, since 2026-12-13 01:56 CST
 
-You are taking over as **A0, the lead coordinator** of the Bible Wake rebuild. The founder's profile coordinated
-from 2026-12-10 1:40pm until now and has **paused every agent**. This file is the starting point. The repo,
-`docs/product/` and the decision log are the source of truth.
+The founder confirmed all Claude agents are paused. Keep their worktrees intact.
+Codex is reviewing Journey #105 and resuming the Phase 2 work in separate branches
+`codex/g35-home-v2`, `codex/g35-memorize-home` and `codex/g35-alarms-home`.
+Section 3 records the original Claude checkpoints. #91 remains held for the next native build.
 
 ## 1. Read first
 1. **`docs/product/DECISIONS.md`.** Newest first. The latest are **D-028 to D-034**: the redesign. Older rules still matter: D-008 (WEB only), D-010 (NEW project only), D-011 (all free), D-024 and D-027 (wake-up checks).
