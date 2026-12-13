@@ -18,7 +18,7 @@ Each agent updates its rows in its PR.
 | Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | — | All 6 step kinds; mic states |
 | Review Home V2 / Review | 18, 19 | `review.tsx` | A2 | — | |
 | Session Results V2 | 21 | `results.tsx` | A2 | — | Only settled rewards |
-| Confess Home V2 / Daily / Session / Completion | 26, 27, 32, 33 | Confess tab, `confession/[id]` | A2 | — | No recording; paraphrase label; Aloud/Silently/Read it |
+| Confess Home V2 / Daily / Session / Completion | 26, 27, 32, 33 | Confess tab, `confession/[confession]` | A2 | in review | Rotating daily set from the current bundle, WEB then labelled paraphrase, no microphone. Settled unique passages per local day across all modes. No Explore, My Confessions or reminders. |
 | Alarms Home V2 | 38 (103:2) | `app/(tabs)/alarms` | A3 | #108 in review | Static Ark and standing dove, editable saved rows under warnings, native-confirmed next time including snooze. Legacy guest schedules marked unverified when unavailable. Web hides test alarms. Existing editor sheet retained. Device and final layout checks pending. |
 | Create & Edit Alarm + sub-screens | 37, 39–44 | alarm editor | A3 | — | WEB only; sources from seeded content |
 | Alarm Ringing / Challenge / Recital / Celebration | 45–48 | `app/alarm/ringing.tsx` | A3 | — | Big hold-to-stop; silence before recital; D-027 fallback; no back arrows |

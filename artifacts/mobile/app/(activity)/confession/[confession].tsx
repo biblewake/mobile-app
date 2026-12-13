@@ -13,11 +13,14 @@ import { contentStore } from "@/features/learn/contentStore";
 import { LessonHeader } from "@/features/learn/lesson/frame";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import { findConfession } from "@/lib/learn/confession";
+import { sessionItems } from "@/lib/learn/dailyConfessions";
+import { useAuth } from "@/context/AuthContext";
 
 export default function ConfessionScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { confession } = useLocalSearchParams<{ confession: string }>();
+  const { confession, more } = useLocalSearchParams<{ confession: string; more?: string }>();
+  const { user } = useAuth();
   useCurrentBundle(); // re-render when content loads
   const found = findConfession(contentStore.list(), confession ?? "");
 
@@ -34,5 +37,6 @@ export default function ConfessionScreen() {
       </Screen>
     );
   }
-  return <ConfessionFlow bundle={found.bundle} passage={found.passage} onClose={close} onDone={close} />;
+  const passages = sessionItems(found.passage, found.bundle.passages, more);
+  return <ConfessionFlow key={[user?.id, confession, more].join(":")} bundle={found.bundle} passages={passages} onClose={close} />;
 }
