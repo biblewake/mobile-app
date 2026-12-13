@@ -10,15 +10,17 @@
 import { useSyncExternalStore } from "react";
 
 import type { ActivitySessionId, PassageRef } from "@/lib/contracts/ids";
+import type { RecallFeedback } from "@/lib/learn/sessionResults";
 import type { PendingSettlement } from "@/lib/contracts/reward-settlement";
 import type { SettleOutcome } from "@/features/settlement";
 import { subscribeSettlement } from "@/features/settlement";
 
 export interface FinishedActivity {
+  owner: string | null;
   activitySessionId: string;
   kind: "lesson" | "review";
   /** One entry per passage practised (a review session can cover several). */
-  passages: { passagePath: string; ref: PassageRef }[];
+  passages: ({ passagePath: string; ref: PassageRef } & RecallFeedback)[];
   durationMs: number;
   /** One outcome per settled activity session, in the order they finished. */
   outcomes: { activitySessionId: string; outcome: SettleOutcome }[];
