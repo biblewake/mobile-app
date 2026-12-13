@@ -50,9 +50,7 @@ All the work below was saved and pushed by A0 at the pause. **Review a WIP commi
 | A3 Native alarm ("G2-02 Native alarm module (A3), resumed") | `g2-native-alarm-135d73` | `claude/g35-alarms-home` (WIP 94b917b) | Alarms Home V2 started: `features/alarms/*`, `lib/alarm/alarmsHome.ts` plus tests and a dev screen. **Cut before #104**, so merge main | Alarms Home V2, then the editor sub-screens (Figma 37, 39–44, 49), then the ringing flow (45–48) with the **mandatory safety deviations** in PLAN.md |
 | A7 Access | `g2-analytics-8d85c9` | none | BW-G2-09 done (#70, #72, #74, #76, #77) | Idle |
 
-The agents' hand-over notes live in the founder profile's notes folder:
-`C:\Users\tinot\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_9f5fa942-023e-403b-be05-7877c58213fa\`.
-If you can't open it, the commits and PR descriptions carry the same information.
+The agents' hand-over notes are in the repo at `docs/handoff/agent-notes/`, copied there on 2026-12-13. **All agent rules, including for Codex, are in `AGENTS.md`.**
 
 **Phases after Phase 2** (PLAN.md):
 - 3: onboarding. The 29-step Figma flow. Guest-to-account linking is needed (sign-in currently can't keep guest progress). The test alarm awards nothing.
