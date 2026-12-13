@@ -19,6 +19,8 @@ function harness({ checks = ["math"], runKey = "run-1", clock, stored = null } =
   const source = ts.transpileModule(readFileSync(new URL("../components/recital/WakeUpCheckFlow.tsx", import.meta.url), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const modules = {
+    "@/lib/contracts/tokens": {lightColors:{}},
+    "react-native-safe-area-context": {useSafeAreaInsets: () => ({top:0,bottom:0})},
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     react: {
       useState: (initial) => {

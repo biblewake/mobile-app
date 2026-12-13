@@ -1,14 +1,15 @@
 import React, { useState } from "react";
 import {
   Pressable,
-  StatusBar,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColors } from "@/hooks/useColors";
+import { lightColors as c } from "@/lib/contracts/tokens";
+import { useTranslation } from "react-i18next";
 import {
   generateMathChallengeProblem,
   type MathChallengeProblem,
@@ -49,7 +50,7 @@ export default function MathChallenge({
   onSuccess,
   onFailure,
 }: MathChallengeProps) {
-  const colors = useColors();
+  const {t}=useTranslation();
   const insets = useSafeAreaInsets();
   const [problem] = useState<MathChallengeProblem>(() =>
     generateMathChallengeProblem(difficulty),
@@ -85,224 +86,37 @@ export default function MathChallenge({
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.foreground }]}>
-      <StatusBar
-        hidden={false}
-        barStyle="light-content"
-        backgroundColor={colors.foreground}
-      />
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <View style={styles.topBarSpacer} />
-        <Text style={[styles.progress, { color: colors.primaryForeground }]}>
-          1 / 2
-        </Text>
-        <View style={styles.alarmIndicator}>
-          <Ionicons
-            name="volume-high"
-            size={18}
-            color={colors.primaryForeground}
-          />
-          <Text
-            style={[
-              styles.alarmIndicatorText,
-              { color: colors.primaryForeground },
-            ]}
-          >
-            Alarm on
-          </Text>
-        </View>
+    <ScrollView contentContainerStyle={[styles.screen, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <Text accessibilityRole="header" style={styles.title}>{t("wakeFlow.math")}</Text>
+      <View style={styles.problem}>
+        <Text style={styles.equation} numberOfLines={1} adjustsFontSizeToFit>{problem.first} {problem.symbol} {problem.second} =</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.answer}>{answer || "…"}</Text>
+        {hasError && <Text accessibilityRole="alert" style={{ color: c["text.retry"] }}>{t("wakeFlow.incorrect")}</Text>}
       </View>
-
-      <View style={styles.problemArea}>
-        <Text
-          accessibilityLabel={`What is ${problem.first} ${problem.operation} ${problem.second}?`}
-          style={[styles.equation, { color: colors.primaryForeground }]}
-        >
-          {problem.first} {problem.symbol} {problem.second} =
-        </Text>
-        <View
-          accessibilityLabel={`Answer: ${answer || "empty"}`}
-          accessibilityRole="text"
-          style={[
-            styles.answerBox,
-            {
-              backgroundColor: `${colors.blue}24`,
-              borderColor: colors.blue,
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.answerText,
-              { color: colors.primaryForeground },
-            ]}
-          >
-            {answer}
-            <Text style={[styles.caret, { color: colors.blue }]}>|</Text>
-          </Text>
-        </View>
-        {hasError ? (
-          <Text style={[styles.errorText, { color: colors.destructive }]}>
-            Not quite. Try again.
-          </Text>
-        ) : (
-          <Text style={styles.errorPlaceholder}> </Text>
-        )}
-      </View>
-
-      <View
-        style={[
-          styles.keypad,
-          { paddingBottom: Math.max(insets.bottom, 12) + 8 },
-        ]}
-      >
-        {KEYPAD.map((row, rowIndex) => (
-          <View key={rowIndex} style={styles.keypadRow}>
-            {row.map((key) => {
-              const isSubmit = key.action === "submit";
-              const isDelete = key.action === "delete";
-              const disabled = isSubmit && !answer;
-              return (
-                <Pressable
-                  key={key.label}
-                  onPress={() => pressKey(key)}
-                  disabled={disabled}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    isSubmit
-                      ? "Check answer"
-                      : isDelete
-                        ? "Delete last digit"
-                        : key.label
-                  }
-                  testID={`math-key-${key.label}`}
-                  style={({ pressed }) => [
-                    styles.key,
-                    {
-                      backgroundColor: isSubmit
-                        ? colors.destructive
-                        : `${colors.mutedForeground}35`,
-                      opacity: disabled ? 0.45 : pressed ? 0.72 : 1,
-                    },
-                  ]}
-                >
-                  {isDelete ? (
-                    <Ionicons
-                      name="backspace"
-                      size={25}
-                      color={colors.primaryForeground}
-                    />
-                  ) : isSubmit ? (
-                    <Ionicons
-                      name="checkmark"
-                      size={29}
-                      color={colors.primaryForeground}
-                    />
-                  ) : (
-                    <Text
-                      style={[
-                        styles.keyText,
-                        { color: colors.primaryForeground },
-                      ]}
-                    >
-                      {key.label}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
-      </View>
-    </View>
+      {KEYPAD.map((row, i) => <View key={i} style={styles.row}>
+        {row.map(key => {
+          const submit = key.action === "submit";
+          const erase = key.action === "delete";
+          const disabled = submit && !answer;
+          return <Pressable key={key.label} testID={`math-key-${key.label}`} disabled={disabled}
+            accessibilityRole="button" accessibilityState={{disabled}}
+            accessibilityLabel={submit ? t("alarmRecital.check") : erase ? t("wakeFlow.erase") : key.label}
+            onPress={()=>pressKey(key)} style={({pressed})=>[styles.key, {backgroundColor:c[submit ? "fill.brand":"bg.surface"], opacity:disabled ? 0.5:pressed?0.8:1}]}>
+            {submit || erase ? <Ionicons size={26} name={submit?"checkmark":"backspace-outline"} color={c[submit?"bg.surface":"text.link"]} /> :
+            <Text style={styles.digit}>{key.label}</Text>}
+          </Pressable>
+        })}
+      </View>)}
+    </ScrollView>
   );
 }
-
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    justifyContent: "space-between",
-  },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 24,
-  },
-  topBarSpacer: {
-    width: 76,
-  },
-  progress: {
-    fontSize: 18,
-    fontFamily: "Inter_600SemiBold",
-  },
-  alarmIndicator: {
-    width: 76,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: 5,
-  },
-  alarmIndicatorText: {
-    fontSize: 10,
-    fontFamily: "Inter_500Medium",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  problemArea: {
-    alignItems: "center",
-    paddingHorizontal: 28,
-    gap: 20,
-  },
-  equation: {
-    fontSize: 48,
-    lineHeight: 58,
-    fontFamily: "Inter_700Bold",
-    textAlign: "center",
-  },
-  answerBox: {
-    width: "88%",
-    minHeight: 96,
-    borderRadius: 28,
-    borderWidth: 2,
-    alignItems: "flex-end",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-  },
-  answerText: {
-    fontSize: 46,
-    lineHeight: 56,
-    fontFamily: "Inter_700Bold",
-    textAlign: "right",
-  },
-  caret: {
-    fontFamily: "Inter_400Regular",
-  },
-  errorText: {
-    height: 20,
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-  },
-  errorPlaceholder: {
-    height: 20,
-  },
-  keypad: {
-    paddingHorizontal: 18,
-    gap: 8,
-  },
-  keypadRow: {
-    flexDirection: "row",
-    gap: 6,
-  },
-  key: {
-    flex: 1,
-    height: 78,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  keyText: {
-    fontSize: 30,
-    fontFamily: "Inter_600SemiBold",
-  },
+  screen:{flexGrow:1,padding:20,gap:12,backgroundColor:c["bg.canvas"]},
+  title:{fontSize:26,fontFamily:"Inter_700Bold",color:c["text.primary"]},
+  equation:{fontSize:36,fontFamily:"Inter_700Bold",color:c["text.primary"]},
+  problem:{flexGrow:1,gap:14,alignItems:"center",justifyContent:"center",backgroundColor:c["bg.info"],padding:20,borderRadius:24},
+  answer:{backgroundColor:c["bg.surface"],borderRadius:14,minWidth:132,textAlign:"center",padding:10,color:c["text.link"],fontSize:32,fontFamily:"Inter_700Bold"},
+  row:{flexDirection:"row",gap:10},
+  key:{flex:1,minHeight:58,alignItems:"center",justifyContent:"center",borderRadius:16,borderWidth:1,borderColor:c["border.subtle"]},
+  digit:{fontSize:24,fontFamily:"Inter_700Bold",color:c["text.primary"]},
 });

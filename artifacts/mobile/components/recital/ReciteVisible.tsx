@@ -1,173 +1,42 @@
-import React, { useEffect } from "react";
-import {
-  Image,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { Haptics } from "@/lib/haptics";
-import { requestRecordingPermissionsAsync } from "expo-audio";
-import { CameraView, useCameraPermissions } from "expo-camera";
+import React from "react";
+import { ScrollView, View } from "react-native";
+import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { Button, ScriptureCard, Text, useTheme } from "@/components/ui";
 
-interface ReciteVisibleProps {
+interface Props {
   reference: string;
   text: string;
-  verseMode?: "memory" | "declare";
+  verseMode: "memory" | "declare";
   onContinue: () => void;
+  onType: () => void;
+  onDeclare: () => void;
 }
 
-export default function ReciteVisible({
-  reference,
-  text,
-  verseMode = "memory",
-  onContinue,
-}: ReciteVisibleProps) {
+// The recorder mounts only after the deliberate Start action. This screen requests no permissions.
+export default function ReciteVisible({ reference, text, verseMode, onContinue, onType, onDeclare }: Props) {
+  const { t } = useTranslation();
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const [permission, requestPermission] = useCameraPermissions();
-
-  useEffect(() => {
-    if (Platform.OS !== "web" && permission && !permission.granted && permission.canAskAgain) {
-      requestPermission();
-    }
-  }, [permission]);
-
-  const subtitle =
-    verseMode === "declare"
-      ? "Read the bible verse at your own pace, then tap Start"
-      : "Recite the bible verse from memory, then tap Start";
-
-  const handleStart = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    await requestRecordingPermissionsAsync();
-    onContinue();
-  };
-
-  const cameraReady = Platform.OS !== "web" && permission?.granted;
-  const isDeclare = verseMode === "declare";
-
+  const memory = verseMode === "memory";
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]}>
-      <StatusBar style="dark" />
-
-      <Text style={styles.appTitle}>Bible Wake</Text>
-
-      <View style={[styles.container, isDeclare && styles.declareContainer]}>
-        {cameraReady && !isDeclare && (
-          <CameraView style={StyleSheet.absoluteFill} facing="front" mirror />
-        )}
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            isDeclare ? styles.declareOverlay : styles.overlay,
-          ]}
-        />
-
-        <View style={styles.content}>
-          <Image
-            source={require("@/assets/images/3d_bible.png")}
-            style={styles.bibleImage}
-            resizeMode="contain"
-          />
-          <Text style={[styles.heading, isDeclare && styles.declareText]}>
-            Bible Verse
-          </Text>
-          <Text style={[styles.subtitle, isDeclare && styles.declareText]}>
-            {subtitle}
-          </Text>
-          <Text style={[styles.reference, isDeclare && styles.declareText]}>
-            {reference}
-          </Text>
-        </View>
+    <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 16, paddingHorizontal: 20, paddingTop: insets.top + 22 }}>
+      <Text variant="eyebrow" color="text.success">{t("wakeFlow.silent")}</Text>
+      <View style={{ height: 6, borderRadius: 6, backgroundColor: theme.colors["fill.success"] }} />
+      <Text variant="title.1" accessibilityRole="header">{t(memory ? "wakeFlow.remember" : "wakeFlow.read")}</Text>
+      <ScriptureCard reference={reference} text={memory ? undefined : text}
+        footnote={t(memory ? "alarmEditor.hidden" : "alarmEditor.declare")}
+        style={{ backgroundColor: theme.colors[memory ? "bg.sunken" : "bg.info"] }}>
+        {memory ? [100, 87, 65].map((w) => <View key={w} style={{ width: `${w}%`, height: 10, marginBottom: 8, borderRadius: 5, backgroundColor: theme.colors["fill.purple"], opacity: 0.25 }} />) : null}
+      </ScriptureCard>
+      {memory && <Button label={t("wakeFlow.switch")} variant="secondary" onPress={onDeclare} />}
+      <View style={{ flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 12 }}>
+        <Ionicons name="mic-outline" size={48} color={theme.colors["text.link"]} />
+        <Text align="center" variant="callout" color="text.secondary">{t("wakeFlow.mic")}</Text>
       </View>
-
-      <Pressable style={styles.startBtn} onPress={handleStart}>
-        <Text style={styles.startBtnText}>Start</Text>
-      </Pressable>
-    </View>
+      <Button label={t("wakeFlow.start")} onPress={onContinue} fullWidth testID="wake-start-recital" />
+      <Button label={t("alarmRecital.typeInstead")} variant="ghost" size="md" onPress={onType} />
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 24,
-    gap: 16,
-  },
-  appTitle: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-    color: "#1C1C1E",
-    textAlign: "center",
-    letterSpacing: 0.3,
-  },
-  container: {
-    flex: 1,
-    borderRadius: 28,
-    overflow: "hidden",
-    backgroundColor: "#0D0D0D",
-  },
-  declareContainer: {
-    backgroundColor: "white",
-    borderColor: "black",
-    borderWidth: 1,
-  },
-  overlay: {
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
-  declareOverlay: {
-    backgroundColor: "transparent",
-  },
-  declareText: {
-    color: "black",
-  },
-  content: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 28,
-    gap: 14,
-  },
-  bibleImage: {
-    width: 100,
-    height: 100,
-    marginBottom: 8,
-  },
-  heading: {
-    fontSize: 26,
-    fontFamily: "Inter_700Bold",
-    color: "#FFFFFF",
-    textAlign: "center",
-  },
-  subtitle: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.78)",
-    textAlign: "center",
-    lineHeight: 22,
-    paddingHorizontal: 8,
-  },
-  reference: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: "rgba(255,255,255,0.55)",
-    textAlign: "center",
-    letterSpacing: 0.5,
-    marginTop: 4,
-  },
-  startBtn: {
-    backgroundColor: "#FF9000",
-    borderRadius: 100,
-    paddingVertical: 18,
-    alignItems: "center",
-  },
-  startBtnText: {
-    fontSize: 17,
-    fontFamily: "Inter_600SemiBold",
-    color: "#FFFFFF",
-  },
-});

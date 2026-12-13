@@ -11,6 +11,8 @@ function harness({ phrase = "I am God's", requireDone = true } = {}) {
   const jsx = (type, props) => ({ type, props: props ?? {} });
   class AnimatedValue { setValue() {} }
   const modules = {
+    "@/lib/contracts/tokens": {lightColors:{}},
+    "react-i18next": {useTranslation:()=>({t:key=>key})},
     "react/jsx-runtime": { jsx, jsxs: jsx },
     react: {
       useState: initial => {
