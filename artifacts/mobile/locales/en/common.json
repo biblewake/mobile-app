@@ -1,4 +1,56 @@
 {
+  "memorize": {
+    "full": "Memorization pathway",
+    "details": "Pathway details",
+    "list": "Show path",
+    "back": "Back",
+    "foundation": "Foundational pathway",
+    "progress": "{{introduced}} of {{total}} passages introduced",
+    "empty": "There are no passages in this pathway yet.",
+    "guest": "Sign in to see your progress. You can still practice here.",
+    "stale": "Couldn’t refresh your path. Showing the last saved progress.",
+    "unavailable": "Progress unavailable. You can still practice the first passage.",
+    "retry": "Try again",
+    "sync": "Lesson saved, syncing progress.",
+    "due_one": "{{count}} passage due for review",
+    "due_other": "{{count}} passages due for review",
+    "review": "Review",
+    "keep": "Keep what you’ve learned",
+    "heading": "Your Scripture path",
+    "viewAll": "View all ›",
+    "preview": "Tap a card to preview the Scripture.",
+    "status": {
+      "new": "Not started",
+      "learning": "Learning",
+      "practicing": "Familiar",
+      "memorized": "Memorized",
+      "retained": "Retained"
+    },
+    "sheet": {
+      "review": "Start due reviews",
+      "practice": "Practice again",
+      "confess": "Confess it",
+      "start": "Start lesson",
+      "upcoming": "Complete {{ref}} first to unlock this lesson.",
+      "position": "Passage {{position}} of {{count}}"
+    },
+    "row": {
+      "current": "Up next",
+      "upcomingNext": "Coming up next",
+      "upcoming": "Upcoming",
+      "review": "Review due",
+      "memorized": "Memorized",
+      "retained": "Retained",
+      "learning": "Learning · practice anytime",
+      "practicing": "Familiar",
+      "a11y": "{{ref}}, passage {{position}} of {{count}}, {{detail}}"
+    },
+    "path": {
+      "nextUp": "Next up",
+      "continue": "Continue memorizing",
+      "begin": "Start memorizing"
+    }
+  },
   "app": {
     "name": "Bible Wake"
   },
