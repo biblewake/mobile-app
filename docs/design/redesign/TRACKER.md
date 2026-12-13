@@ -22,7 +22,7 @@ Each agent updates its rows in its PR.
 | Alarms Home V2 | 38 (103:2) | `app/(tabs)/alarms` | A3 | merged (#108) | Static Ark and standing dove, editable saved rows under warnings, native-confirmed next time including snooze. Legacy guest schedules marked unverified when unavailable. Web hides test alarms. Existing editor sheet retained. Device and final layout checks pending. |
 | Create & Edit Alarm + sub-screens | 37, 39–44 | alarm editor | A3 | merged (#112) | Full-screen AlarmSafeModal, seeded WEB lookup and fixed pathway selection. No dynamic pathway binding or snooze changes in the current contract. Test action stays on native Alarms Home. Recital follows silence. Existing editor wheel, actual bundled sounds and math levels. Device tests pending. |
 | Alarm Ringing / Challenge / Recital / Celebration | 45–48 | `app/alarm/ringing.tsx` | A3 | — | Big hold-to-stop; silence before recital; D-027 fallback; no back arrows |
-| Alarm Troubleshooting | 49 | troubleshooting sheet | A3 | — | |
+| Alarm Troubleshooting | 49 | me/settings/alarm | A3 | UI+data (#116) | Native-only test and optional self-report. Passive diagnostics, no permission prompts or invented status. Return requires pages 45–48. |
 | Onboarding 01–29 | Onboarding pages | `app/onboarding` | A5 | — (Phase 3) | Guest→account linking needed; test alarm awards nothing |
 | Me / Streak / Activity History | 63, 65, 71 | `app/(tabs)/me` | A5 | — (Phase 4/5) | |
 | Settings (R1 parts) | 76–91 | `me/settings` | A5 | — (Phase 5) | Translation: WEB only |
