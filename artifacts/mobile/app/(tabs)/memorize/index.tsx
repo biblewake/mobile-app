@@ -2,8 +2,8 @@
 import React from "react";
 
 import { useCurrentBundle } from "@/features/learn/content";
-import { UnitPath } from "@/features/learn/UnitPath";
+import { MemorizePath } from "@/features/memorize/MemorizePath";
 
 export default function MemorizeScreen() {
-  return <UnitPath bundle={useCurrentBundle()} />;
+  return <MemorizePath bundle={useCurrentBundle()} />;
 }
