@@ -126,3 +126,8 @@ export function journeyView(state: JourneyState): JourneyView {
 export function daysToGo(next: Pick<MilestoneView, "daysDone" | "daysRequired"> | null): number {
   return next ? Math.max(0, next.daysRequired - next.daysDone) : 0;
 }
+
+/** A failed fetch must never show progress belonging to another account. */
+export function savedJourney(userId: string | null, saved: { userId?: string; journey?: JourneyState } | null): JourneyState | null {
+  return userId && userId === saved?.userId ? saved.journey ?? null : null;
+}

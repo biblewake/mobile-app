@@ -35,14 +35,18 @@ import { useServerHome } from "@/features/home/useServerHome";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import { CHAPTER_THUMB, daysToGo, journeyView, type ChapterView, type MilestoneView } from "@/lib/journey/journeyView";
 
-import { useJourney } from "./useJourney";
+import { useJourney, type JourneyFetch } from "./useJourney";
 
-export function JourneyScreen() {
+function JourneyStreak() {
+  const home = useServerHome();
+  return home ? <StreakPill days={home.streak.current} testID="journey-streak" /> : null;
+}
+
+export function JourneyScreen({ preview }: { preview?: () => Promise<JourneyFetch> }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
-  const home = useServerHome();
-  const { status, journey, stale, reload } = useJourney();
+  const { status, journey, stale, reload } = useJourney(preview);
   const view = journey ? journeyView(journey) : null;
   // Story keys come from the server's rows (checked against the locale in lib/journey tests).
   const tk = (key: string, values?: Record<string, unknown>) => t(key as never, values as never) as unknown as string;
@@ -64,7 +68,7 @@ export function JourneyScreen() {
           {t("journey.subtitle")}
         </Text>
       </View>
-      {home ? <StreakPill days={home.streak.current} testID="journey-streak" /> : null}
+      {view && !preview && !stale ? <JourneyStreak /> : null}
     </View>
   );
 

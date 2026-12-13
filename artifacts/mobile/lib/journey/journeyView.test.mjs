@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { CHAPTER_THUMB, collectibleArtId, daysToGo, journeyView, milestoneView } from "./journeyView.ts";
+import { savedJourney, CHAPTER_THUMB, collectibleArtId, daysToGo, journeyView, milestoneView } from "./journeyView.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const manifest = JSON.parse(readFileSync(`${root}assets/illustrations/manifest.json`, "utf8"));
@@ -116,4 +116,12 @@ test("every seeded milestone has a title key in the locale and collectible art",
 test("chapter thumbnails are library assets", () => {
   for (const id of Object.values(CHAPTER_THUMB)) assert.ok(ids.has(id), id);
   assert.equal(collectibleArtId("collectible.golden-drop"), "golden-drop");
+});
+
+test("offline Journey is only visible to the account that saved it", () => {
+  const saved = { userId: "first", journey: { activeDaysTotal: 3 } };
+  assert.equal(savedJourney("first", saved), saved.journey);
+  assert.equal(savedJourney("other", saved), null);
+  assert.equal(savedJourney(null, saved), null);
+  assert.equal(savedJourney("first", null), null);
 });

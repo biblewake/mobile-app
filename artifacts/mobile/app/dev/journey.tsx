@@ -4,12 +4,12 @@
  * Release builds redirect to Home. Labels are sample text, not product copy.
  */
 import { Redirect } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
 
 import { Chip, useTheme } from "@/components/ui";
 import { JourneyScreen } from "@/features/journey/JourneyScreen";
-import { setJourneySource, type JourneyFetch } from "@/features/journey/useJourney";
+import { type JourneyFetch } from "@/features/journey/useJourney";
 import type { JourneyMilestone, JourneyState } from "@/lib/contracts/reward-settlement";
 
 const m = (milestone: string, position: number, daysRequired: number, daysDone: number, reached: boolean, reward: string): JourneyMilestone => ({
@@ -77,25 +77,16 @@ export default function DevJourney() {
 
 function Playground() {
   const theme = useTheme();
-  // The fake is installed before the screen mounts (its focus effect loads first).
-  const [which, setWhich] = useState(() => {
-    setJourneySource(CASES["2 days"]);
-    return "2 days";
-  });
-  useEffect(() => () => setJourneySource(), []);
-  const pick = (c: string) => {
-    setJourneySource(CASES[c]);
-    setWhich(c);
-  };
+  const [which, setWhich] = useState("2 days");
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[1], padding: theme.space[2], paddingTop: theme.space[8] }}>
         {Object.keys(CASES).map((c) => (
-          <Chip key={c} label={c} selected={c === which} onPress={() => pick(c)} />
+          <Chip key={c} label={c} selected={c === which} onPress={() => setWhich(c)} />
         ))}
       </View>
       <View style={{ flex: 1 }} key={which}>
-        <JourneyScreen />
+        <JourneyScreen preview={CASES[which]} />
       </View>
     </View>
   );

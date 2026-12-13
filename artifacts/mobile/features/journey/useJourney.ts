@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { subscribeSettlement } from "@/features/settlement";
 import { JOURNEY_FUNCTIONS, type JourneyState } from "@/lib/contracts/reward-settlement";
+import { savedJourney } from "@/lib/journey/journeyView";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
 const CACHE_KEY = "journey.lastState.v1";
@@ -48,12 +49,6 @@ async function fetchFromServer(): Promise<Fetched> {
   }
 }
 
-let source: () => Promise<Fetched> = fetchFromServer;
-
-/** Development only: answer with a fake (the /dev/journey states); no argument restores the server. */
-export function setJourneySource(fake?: () => Promise<Fetched>): void {
-  source = fake ?? fetchFromServer;
-}
 export type JourneyFetch = Fetched;
 
 async function readCache(userId: string | null): Promise<JourneyState | null> {
@@ -62,40 +57,54 @@ async function readCache(userId: string | null): Promise<JourneyState | null> {
     const raw = await AsyncStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw) as { userId?: string; journey?: JourneyState };
-    return saved.userId === userId && saved.journey ? saved.journey : null;
+    return savedJourney(userId, saved);
   } catch {
     return null;
   }
 }
 
-export function useJourney(): JourneyResult {
+export function useJourney(preview?: () => Promise<JourneyFetch>): JourneyResult {
   const [result, setResult] = useState<Omit<JourneyResult, "reload">>({ status: "loading", journey: null, stale: false });
   const generation = useRef(0);
 
   const load = useCallback(() => {
     const mine = ++generation.current;
     void (async () => {
-      const fetched = await source();
+      const fetched = await (preview ?? fetchFromServer)();
       if (mine !== generation.current) return;
       if (fetched.kind === "ok") {
         setResult({ status: "ready", journey: fetched.journey, stale: false });
-        void AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ userId: fetched.userId, journey: fetched.journey })).catch(() => {});
+        if (!preview) void AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ userId: fetched.userId, journey: fetched.journey })).catch(() => {});
         return;
       }
       if (fetched.kind === "signedOut") {
         setResult({ status: "signedOut", journey: null, stale: false });
         return;
       }
-      const saved = await readCache(fetched.userId);
+      const journey = preview ? null : await readCache(fetched.userId);
       if (mine !== generation.current) return;
-      setResult((prev) => {
-        const journey = prev.journey ?? saved;
-        return journey ? { status: "ready", journey, stale: true } : { status: fetched.kind, journey: null, stale: false };
-      });
+      setResult(journey ? { status: "ready", journey, stale: true } : { status: fetched.kind, journey: null, stale: false });
     })();
-  }, []);
+  }, [preview]);
 
   useFocusEffect(load);
+  useEffect(() => {
+    if (preview || !isSupabaseConfigured) return;
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_OUT" && event !== "SIGNED_IN") return;
+      generation.current++;
+      setResult({ status: "loading", journey: null, stale: false });
+      // Wait until the auth callback releases its lock before reading the session.
+      clearTimeout(pending);
+      pending = setTimeout(load, 0);
+    });
+    return () => {
+      clearTimeout(pending);
+      data.subscription.unsubscribe();
+      generation.current++;
+    };
+  }, [load, preview]);
   useEffect(() => subscribeSettlement((e) => e.type === "settled" && load()), [load]);
 
   const reload = useCallback(() => {
