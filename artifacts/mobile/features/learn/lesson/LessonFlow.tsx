@@ -1,5 +1,8 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/context/AuthContext";
+import type { WordResult } from "@/lib/learn/recital";
+import { recallFeedback } from "@/lib/learn/sessionResults";
 
 import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
 import { presentationStage } from "@/lib/learn/lessonPresentation";
@@ -59,6 +62,7 @@ export function LessonFlow({
   const { t, i18n } = useTranslation();
   const refOf = usePassageRef();
   const [sessionId] = useState(newActivitySessionId);
+  const { user } = useAuth();
   const [startedAtMs] = useState(() => Date.now());
   const material = useMemo(() => passageMaterial(bundle, passage.slug, RELEASE_EDITION), [bundle, passage.slug]);
   const [session, setSession] = useState(() => startSession("lesson", buildLesson(bundle, passage.slug, { edition: RELEASE_EDITION, seed: sessionId, brief })));
@@ -68,7 +72,7 @@ export function LessonFlow({
     edition: t(`bible.editionShort.${RELEASE_EDITION}` as "bible.editionShort.engwebp"),
   });
 
-  const finish = (outcome: ExerciseOutcome) => {
+  const finish = (outcome: ExerciseOutcome, words?: readonly WordResult[]) => {
     const next = finishExercise(session, outcome);
     setSession(next);
     if (!isFinished(next) || finishing.current) return;
@@ -82,7 +86,8 @@ export function LessonFlow({
     setFinishedActivity({
       activitySessionId: sessionId,
       kind: "lesson",
-      passages: [{ passagePath: passage.path, ref: passage.ref }],
+      owner: user?.id ?? null,
+      passages: [{ passagePath: passage.path, ref: passage.ref, ...recallFeedback(body.unaidedRecallScore, words) }],
       durationMs: completedMs - startedAtMs,
       outcomes: [{ activitySessionId: sessionId, outcome: pendingOutcome(sessionId, "lesson", body.completedAtUtc) }],
     });
