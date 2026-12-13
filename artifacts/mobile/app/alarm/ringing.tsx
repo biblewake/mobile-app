@@ -363,10 +363,11 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, alarmType, interrupted, version]);
 
-  const leave = async () => {
+  const leave = async (alreadyStopped = false) => {
+    if (!stillCurrent()) return;
     await completeAlarmDismissal({
       requestUnlock: Platform.OS === "android" ? requestAndroidDeviceUnlock : undefined,
-      stopAlarm: () => stopAlarm(true),
+      stopAlarm: () => alreadyStopped ? Promise.resolve() : stopAlarm(true),
       navigateHome: () => stillCurrent() && router.replace(returnToAlarmHelp(params, sawRealRing.current)
         ? (hrefForScreen("me.alarmHelp", {}) + "?testFinished=1") as Href
         : "/(tabs)"),
@@ -384,7 +385,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     setPhase("ringing");
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setGoodMorning(true);
-    setTimeout(() => void leave(), 900);
+    setTimeout(() => void leave(true), 900);
   };
 
   /** "Say today's verse": wake-up checks first while it rings (D-024), then the recital. */
@@ -501,7 +502,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         isTest={(startedTest ?? isTest) || occurrence?.kind === "test"}
         completedWakeUpChecks={checks}
         occurrence={occurrence}
-        onDismiss={leave}
+        onDismiss={() => void leave()}
         onReturnToRinging={handleReturnToRinging}
         onAlarmStop={stopAlarm}
         onBeforeRecording={() => stopAlarm(true)}
