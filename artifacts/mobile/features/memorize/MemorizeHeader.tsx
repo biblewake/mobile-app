@@ -32,7 +32,7 @@ export function MemorizeHeader({ title, titleRight, back, eyebrow, heading, prog
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View testID={testID} style={{ paddingTop: insets.top + theme.space[3], paddingBottom: theme.space[8] }}>
+    <View testID={testID} style={{ minHeight: insets.top + 196, paddingTop: insets.top + theme.space[3], paddingBottom: theme.space[8] }}>
       <Image
         source={ILLUSTRATIONS.mountains}
         style={StyleSheet.absoluteFill}
@@ -50,7 +50,7 @@ export function MemorizeHeader({ title, titleRight, back, eyebrow, heading, prog
       />
       <Image
         source={ILLUSTRATIONS["dove-waving"]}
-        style={[styles.dove, { bottom: theme.space[8] }]}
+        style={[styles.dove, { bottom: theme.space[8], height: progressLabel ? 148 : 116 }]}
         contentFit="contain"
         accessible={false}
         accessibilityIgnoresInvertColors
@@ -108,8 +108,8 @@ const styles = StyleSheet.create({
   dove: {
     position: "absolute",
     right: 12,
-    width: 112,
-    height: 164,
+    width: "29%",
+    maxWidth: 112,
   },
   progressCard: {
     alignSelf: "flex-start",
