@@ -79,13 +79,14 @@ export function CompanionStatusRow({ name, level, chapter }: { name: string; lev
         alignItems: "center",
         gap: theme.space[2],
         height: 32,
+        flexShrink: 1,
         paddingHorizontal: theme.space[3],
         borderRadius: theme.radius.pill,
         backgroundColor: GLASS,
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <Text variant="label" color="text.link" numberOfLines={1}>
+      <Text variant="label" color="text.link" numberOfLines={1} style={{ flexShrink: 1 }}>
         {label}
       </Text>
       <Ionicons name="chevron-forward" size={14} color={theme.colors["text.link"]} />
@@ -174,7 +175,7 @@ export function TodayInTheWord({ today, nextAlarm }: { today: TodayRows; nextAla
 
   return (
     <View testID="home-today" style={{ gap: theme.space[3] }}>
-      <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between" }}>
         <Text variant="title.2" accessibilityRole="header">
           {t("home.v2.today.title")}
         </Text>
@@ -219,7 +220,7 @@ export function JourneyTile({ journey }: { journey: JourneySummary }) {
           </Text>
           <Ionicons name="chevron-forward" size={15} color={theme.colors["text.success"]} />
         </View>
-        <Text variant="headline" numberOfLines={1}>
+        <Text variant="headline">
           {title}
         </Text>
         <Text variant="footnote" color="text.secondary">
@@ -262,14 +263,16 @@ export function NextAlarmTile({ alarm }: { alarm: Alarm | null }) {
       </Card>
     );
   }
-  const days = nextAlarmDay(alarm, new Date());
+  const date = new Date();
+  const days = nextAlarmDay(alarm, date);
+  date.setDate(date.getDate() + days);
   const when =
     days === 0
       ? t("home.v2.alarm.today")
       : days === 1
         ? t("home.v2.alarm.tomorrow")
         : t("home.v2.alarm.onDay", {
-            day: new Intl.DateTimeFormat(i18n.language, { weekday: "long" }).format(new Date(Date.now() + days * 86_400_000)),
+            day: new Intl.DateTimeFormat(i18n.language, { weekday: "long" }).format(date),
           });
   const time = formatAlarmTime(alarm, i18n.language);
   return (

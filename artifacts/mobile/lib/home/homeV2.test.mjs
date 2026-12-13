@@ -2,7 +2,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { homeWeekDates, nextAlarmDay, todayRows } from "./homeV2.ts";
+import { homeWeekDates, nextAlarmDay, nextHomeAlarm, todayRows } from "./homeV2.ts";
+
+test("Home picks the nearest enabled alarm, including a repeat next week", () => {
+  const now = new Date(2026, 11, 13, 8);
+  const weekly = { enabled: true, hour: 7, minute: 15, isPM: false, days: [true, false, false, false, false, false, false] };
+  const laterToday = { ...weekly, isPM: true };
+  const disabled = { ...laterToday, enabled: false, hour: 6 };
+  assert.equal(nextHomeAlarm([disabled], now), null);
+  assert.equal(nextHomeAlarm([disabled, weekly], now), weekly);
+  assert.equal(nextHomeAlarm([weekly, disabled, laterToday], now), laterToday);
+});
 
 test("no server state: no rows (loading or offline, never a guess)", () => {
   assert.equal(todayRows(null, null), null);

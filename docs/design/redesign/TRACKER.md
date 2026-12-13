@@ -9,7 +9,7 @@ Each agent updates its rows in its PR.
 | Component kit v2 | all | `components/ui/` | A5 | done (#102) | AnswerFeedbackSheet, states: not in Figma, designed to match |
 | Assets + Companion/Scene stills | 0:1 | `assets/illustrations`, `features/companion` | A4 | done (#100) | |
 | Five tabs | 29:89 | `app/(tabs)` | A5 | in progress | |
-| Home V2 | 08 (29:2) | `app/(tabs)/index.tsx` | A5 | — | |
+| Home V2 | 08 (29:2) | `app/(tabs)/index.tsx` | A5 | in review | Server week and chosen goals only. Confess shows paraphrase and reference. Missing progress has retry/account actions. Tiles stack for small screens and large type. |
 | Journey | 03 (16:27) | `app/journey` | A4 | — | Scripture days (D-031/033) |
 | Dove Profile | 04 (19:27) | `app/(tabs)/me/companion.tsx` | A4 | — | |
 | Daily Goals | 06 (25:27) | new | A4 | — | |

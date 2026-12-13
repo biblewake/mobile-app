@@ -70,3 +70,18 @@ export function nextAlarmDay(alarm: AlarmSchedule, now: Date): number {
   }
   return 7;
 }
+
+/** Includes an enabled weekly alarm which next rings seven days from now. */
+export function nextHomeAlarm<T extends AlarmSchedule & { enabled: boolean }>(alarms: readonly T[], now: Date): T | null {
+  let first: T | null = null;
+  let earliest = Infinity;
+  for (const alarm of alarms) {
+    if (!alarm.enabled) continue;
+    const minutes = nextAlarmDay(alarm, now) * 1440 + ((alarm.hour % 12) + (alarm.isPM ? 12 : 0)) * 60 + alarm.minute;
+    if (minutes < earliest) {
+      first = alarm;
+      earliest = minutes;
+    }
+  }
+  return first;
+}
