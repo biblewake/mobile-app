@@ -291,3 +291,9 @@ test("ambiguous native results require silence and stale callbacks cannot advanc
   await confirmSilence({wasRinging:false}, async () => null, () => true);
   assert.match(screen, /await confirmSilence[\s\S]*setSilent\(true\)[\s\S]*if \(requirePause\) throw error/);
 });
+
+test("the confirmed Stop caption never waits for a second stop or dismisses a new ring", () => {
+  assert.match(screen, /setTimeout\(\(\) => void leave\(true\), 900\)/);
+  assert.match(screen, /alreadyStopped \? Promise.resolve\(\) : stopAlarm\(true\)/);
+  assert.match(screen, /navigateHome: \(\) => stillCurrent\(\) && router.replace/);
+});
