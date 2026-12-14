@@ -1,3 +1,4 @@
+import { questions } from "./introChapter.ts";
 import { ONBOARDING_PAGES } from "../contracts/navigation.ts";
 
 export interface Answers {
@@ -18,30 +19,41 @@ export interface Journey {
 }
 
 const legacy: Record<string, number> = {
-  "onboarding.welcome": 1, "onboarding.pillars": 2, "onboarding.meetCompanion": 7,
-  "onboarding.nameCompanion": 8, "onboarding.yourName": 9, "onboarding.firstLesson": 10,
-  "onboarding.firstConfession": 13, "onboarding.results": 15, "onboarding.introFlight": 18,
-  "onboarding.alarm": 19, "onboarding.alarmPermission": 23, "onboarding.notifications": 26,
+  "onboarding.welcome": 1,
+  "onboarding.pillars": 2,
+  "onboarding.meetCompanion": 7,
+  "onboarding.nameCompanion": 8,
+  "onboarding.yourName": 9,
+  "onboarding.firstLesson": 10,
+  "onboarding.firstConfession": 13,
+  "onboarding.results": 15,
+  "onboarding.introFlight": 18,
+  "onboarding.alarm": 19,
+  "onboarding.alarmPermission": 23,
+  "onboarding.notifications": 26,
 };
-const valid = (page: unknown): page is number => typeof page === "number" && Number.isInteger(page) && page >= 1 && page <= ONBOARDING_PAGES.length;
-const pages = (input: unknown) => Array.isArray(input) ? [...new Set(input.filter(valid))] : [];
-const slug = (s: unknown) => typeof s === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(s) ? s : undefined;
+const valid = (page: unknown): page is number =>
+  typeof page === "number" && Number.isInteger(page) && page >= 1 && page <= ONBOARDING_PAGES.length;
+const pages = (input: unknown) => (Array.isArray(input) ? [...new Set(input.filter(valid))] : []);
+const slug = (s: unknown) => (typeof s === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(s) ? s : undefined);
 
 /** Persist only bounded choices. No credentials, raw form input, or media. */
 export function resumeJourney(raw: unknown, last: string | null = null): Journey {
   const value = (raw && typeof raw === "object" ? raw : {}) as Partial<Journey>;
   const answers = value.answers;
   const preparedFor = slug(value.preparedFor);
-  let page = valid(value.page) ? value.page : (last && Object.hasOwn(legacy, last) ? legacy[last] : 1);
+  let page = valid(value.page) ? value.page : last && Object.hasOwn(legacy, last) ? legacy[last] : 1;
   if (page >= 28 && !preparedFor) page = 27;
   return {
     page,
-    history: pages(value.history).filter(p => p < page),
+    history: pages(value.history).filter((p) => p < page),
     skipped: pages(value.skipped),
     answers: {
-      reason: slug(answers?.reason),
-      familiarity: slug(answers?.familiarity),
-      obstacles: Array.isArray(answers?.obstacles) ? answers.obstacles.filter(v => slug(v)).slice(0,12) : undefined,
+      reason: questions[2].choices.find((v) => v === answers?.reason),
+      familiarity: questions[4].choices.find((v) => v === answers?.familiarity),
+      obstacles: Array.isArray(answers?.obstacles)
+        ? answers.obstacles.filter((v) => questions[3].choices.some((choice) => choice === v)).slice(0, 4)
+        : undefined,
     },
     savingAlarm: value.savingAlarm === true,
     preparedFor,
@@ -52,9 +64,9 @@ export function resumeJourney(raw: unknown, last: string | null = null): Journey
 export function advance(state: Journey, next: number, skip = false): Journey {
   if (!valid(next) || next === state.page) return state;
   if (next < state.page) {
-    return { ...state, page: next, history: state.history.filter(n => n < next) };
+    return { ...state, page: next, history: state.history.filter((n) => n < next) };
   }
-  const skipped = state.skipped.filter(p => p !== state.page);
+  const skipped = state.skipped.filter((p) => p !== state.page);
   if (skip) skipped.push(state.page);
   // The first lesson and confession have already been submitted by their summaries.
   // Back cannot submit either activity a second time.
@@ -65,7 +77,7 @@ export function advance(state: Journey, next: number, skip = false): Journey {
 export function previous(state: Journey): Journey {
   const to = state.history.at(-1);
   if (!to || state.page >= 28) return state;
-  return { ...state, page: to, history: state.history.slice(0,-1) };
+  return { ...state, page: to, history: state.history.slice(0, -1) };
 }
 
 export function reminderAction(platform: string, permission: string, canAsk: boolean) {
@@ -73,4 +85,26 @@ export function reminderAction(platform: string, permission: string, canAsk: boo
   if (permission === "granted" || permission === "limited") return "enabled";
   if (!canAsk || (platform === "android" && permission === "denied")) return "settings";
   return "request";
+}
+
+export function alarmAction(
+  state: Pick<Journey, "savingAlarm" | "alarmId">,
+  selected: boolean,
+  returning: boolean,
+) {
+  if (returning || !selected || state.alarmId) return "skip";
+  return state.savingAlarm ? "reconcile" : "add";
+}
+export function verifiedGuest(
+  user: { id: string; email_confirmed_at?: string; email?: string; is_anonymous?: boolean } | null,
+  owner: string | null,
+  email: string,
+) {
+  return (
+    !!user &&
+    user.id === owner &&
+    !!user.email_confirmed_at &&
+    !user.is_anonymous &&
+    user.email?.toLowerCase() === email.toLowerCase()
+  );
 }

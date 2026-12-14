@@ -74,7 +74,7 @@ function Rhythm() {
         const selected = pillars.includes(pillar);
         return (
           <SelectionCard key={pillar} testID={`pillar-${pillar}`} mode="multiple"
-            title={t(`nav.tabs.${pillar}`)} subtitle={t(`introChapter.${pillar}`)}
+            title={t(`home.goals.pillar.${pillar}`)} subtitle={t(`introChapter.${pillar}`)}
             icon={icon} tone={tone} selected={selected}
             style={{ minHeight: 116, backgroundColor: selected ? washes[pillar] : colors["bg.surface"] }}
             onPress={() => updateOnboardingDraft({
