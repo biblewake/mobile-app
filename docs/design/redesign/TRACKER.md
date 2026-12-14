@@ -4,7 +4,6 @@ Status: — not started · UI · UI+data · tested (muted preview) · device-che
 Each agent updates its rows in its PR.
 
 Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Scriptures #113, Voice Recital #114, Results #115, Review #117, ringing through celebration #118 and Alarm Help #116. See [device checks](../../qa/PHASE_2_DEVICE_CHECKS.md). Detailed rows are on the respective branches.
-
 | Screen | Figma page | Route | Owner | Status | Deviations |
 |---|---|---|---|---|---|
 | Tokens 2.0 | all | `constants/tokens.ts` | A5 | done (#99) | Brand blue behind white text is `#147DB7` (contrast) |
@@ -24,7 +23,7 @@ Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Script
 | Alarms Home V2 | 38 (103:2) | `app/(tabs)/alarms` | A3 | merged (#108) | Static Ark and standing dove, editable saved rows under warnings, native-confirmed next time including snooze. Legacy guest schedules marked unverified when unavailable. Web hides test alarms. Existing editor sheet retained. Device and final layout checks pending. |
 | Create & Edit Alarm + sub-screens | 37, 39–44 | alarm editor | A3 | merged (#112) | Full-screen AlarmSafeModal, seeded WEB lookup and fixed pathway selection. No dynamic pathway binding or snooze changes in the current contract. Test action stays on native Alarms Home. Recital follows silence. Existing editor wheel, actual bundled sounds and math levels. Device tests pending. |
 | Alarm Ringing / Challenge / Recital / Celebration | 45–48 | `app/alarm/ringing.tsx` | A3 | — | Big hold-to-stop; silence before recital; D-027 fallback; no back arrows |
-| Alarm Troubleshooting | 49 | troubleshooting sheet | A3 | — | |
+| Alarm Troubleshooting | 49 | me/settings/alarm | A3 | UI+data (#116) | Native-only test and optional self-report. Passive diagnostics, no permission prompts or invented status. Return requires pages 45–48. |
 | Onboarding 01–29 | Onboarding pages | `app/onboarding` | A5 | — (Phase 3) | Guest voice practice starts a session before transcription (#119). Guest→account linking still needed. Test alarms award nothing. |
 | Me / Streak / Activity History | 63, 65, 71 | `app/(tabs)/me` | A5 | — (Phase 4/5) | |
 | Settings (R1 parts) | 76–91 | `me/settings` | A5 | — (Phase 5) | Translation: WEB only |
