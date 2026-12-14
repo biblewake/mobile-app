@@ -27,5 +27,5 @@ Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Script
 | Alarm Troubleshooting | 49 | troubleshooting sheet | A3 | — | |
 | Onboarding 01–29 | Onboarding pages | `app/onboarding` | A5 | — (Phase 3) | Guest voice practice starts a session before transcription (#119). Guest→account linking still needed. Test alarms award nothing. |
 | Me / Streak / Activity History | 63, 65, 71 | `app/(tabs)/me` | A5 | — (Phase 4/5) | |
-| Settings (R1 parts) | 76–91 | `me/settings` | A5 | — (Phase 5) | Translation: WEB only |
+| Settings (R1 parts) | 76–91 | `me/settings` | A5 | Phase 5 integration | Internal panels for profile, WEB, device permissions, alarms, accessibility, account, help, email bug draft, about and legal. Companion and goals use Me routes. OS motion/text values are read-only. No unsupported social, billing, appearance, reminder schedules, receipt or diagnostics. Native test and troubleshooting preserved. Device checks pending. |
 | P1/P2 (Flock, Insights, stats, Achievements, Collections, Recap, Notifications, Evening, Shop, Premium) | | | | later (D-028) | |

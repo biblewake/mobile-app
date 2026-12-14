@@ -14,6 +14,7 @@ import { Companion, useCompanionName } from "@/features/companion";
 import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
 import { getAlarmSession, useAlarmSession } from "@/features/shell/alarmSession";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
+import { notificationState, reportDraft, canDelete } from "@/features/settings/panelRules";
 import { Group, Header, Hero, Row } from "@/features/settings/Rows";
 import { isBillingActive } from "@/lib/access";
 import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
@@ -43,6 +44,8 @@ function Settings() {
   const [deleting, setDeleting] = useState(false);
   const [report, setReport] = useState("");
   const [permission, setPermission] = useState<"checking" | "unknown" | "on" | "off">("checking");
+  const [canRequest, setCanRequest] = useState(false);
+  const revision = useRef(0);
   const native = Platform.OS === "android" || Platform.OS === "ios";
   const safe = () => getAlarmSession().flow === "none";
   const go = (to: Page) => () => setStack(s => [...s, to]);
@@ -61,15 +64,18 @@ function Settings() {
   }, [back, stack.length]));
   useEffect(() => {
     if (!native) return;
-    let sequence = 0;
     const refresh = async () => {
-      const token = ++sequence;
+      const token = ++revision.current;
       const p = await Notifications.getPermissionsAsync().catch(() => null);
-      if (token === sequence) setPermission(!p ? "unknown" : p.granted ? "on" : "off");
+      if (token === revision.current) {
+        const state = notificationState(p);
+        setPermission(state.label);
+        setCanRequest(state.canRequest);
+      }
     };
     void refresh();
     const sub = AppState.addEventListener("change", state => { if (state === "active") void refresh(); });
-    return () => { sequence++; sub.remove(); };
+    return () => { revision.current++; sub.remove(); };
   }, [native]);
   const fail = () => alarmSafeAlert(t("settingsV2.hub"), t("settingsV2.failed"));
   const open = (url?: string) => () => {
@@ -77,8 +83,13 @@ function Settings() {
   };
   const request = async () => {
     if (!safe()) return;
+    const token = ++revision.current;
+    setCanRequest(false);
     const permission = await Notifications.requestPermissionsAsync().catch(() => null);
-    setPermission(!permission ? "unknown" : permission.granted ? "on" : "off");
+    if (token !== revision.current) return;
+    const state = notificationState(permission);
+    setPermission(state.label);
+    setCanRequest(state.canRequest);
     if (!permission) fail();
   };
   const test = () => {
@@ -98,7 +109,7 @@ function Settings() {
     setDeleting(true);
     try {
       const { data } = await supabase.auth.getSession();
-      if (data.session?.user.id !== user.id || !safe()) return;
+      if (!canDelete(user.id, data.session?.user.id, safe())) return;
       const { error } = await supabase.rpc("delete_user");
       if (error) throw error;
       await signOut();
@@ -156,7 +167,7 @@ function Settings() {
       <Hero title={t("settingsV2.reminder")} detail={t("settingsV2.separate")} />
       {native ? <Group>
         <Row title={t("settingsV2.permission")} value={t(`settingsV2.${permission}`)} />
-        {permission === "off" && <Row title={t("settingsV2.allow")} onPress={request} />}
+        {canRequest && <Row title={t("settingsV2.allow")} onPress={request} />}
         <Row title={t("settingsV2.settings")} onPress={open()} />
       </Group> : <Text>{t("settingsV2.deviceOnly")}</Text>}
     </>}
@@ -192,9 +203,13 @@ function Settings() {
     </>}
     {page === "bug" && <>
       <Hero title={t("settingsV2.bugTitle")} detail={t("settingsV2.bugText")} />
-      <TextField label={t("settingsV2.details")} multiline numberOfLines={5} maxLength={900} value={report} onChangeText={setReport} />
-      <Button label={t("settingsV2.compose")} disabled={!report.trim()} onPress={open(support + "?subject=" +
-        encodeURIComponent(t("settingsV2.bug")) + "&body=" + encodeURIComponent(report))} />
+      <Text variant="headline">{t("settingsV2.details")}</Text>
+      <TextField label={t("settingsV2.details")} placeholder={t("settingsV2.details")} multiline numberOfLines={5} maxLength={900} value={report} onChangeText={setReport} />
+      <Button label={t("settingsV2.compose")} disabled={!report.trim()} onPress={() => {
+        const url = reportDraft(t("settingsV2.bug"), report);
+        if (url) open(url)();
+        else fail();
+      }} />
       <Text align="center">{t("settingsV2.supportMail")}</Text>
     </>}
     {page === "about" && <>
@@ -241,7 +256,8 @@ function Profile({ owner, display }: { owner?: string; display: string }) {
   };
   return <>
     {owner ? <>
-      <TextField label={t("settingsV2.name")} value={text ?? display} maxLength={40} editable={!saving}
+      <Text variant="headline">{t("settingsV2.name")}</Text>
+      <TextField label={t("settingsV2.name")} placeholder={t("settingsV2.name")} value={text ?? display} maxLength={40} editable={!saving}
         onChangeText={v => { setText(v); setStatus(null); }} />
       {status && <Text accessibilityLiveRegion="polite">{t(`settingsV2.${status}`)}</Text>}
       <Button label={t("settingsV2.save")} disabled={!value || saving} loading={saving} onPress={save} />
