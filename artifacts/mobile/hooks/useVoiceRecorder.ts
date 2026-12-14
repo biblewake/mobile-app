@@ -8,7 +8,7 @@ import {
 } from "expo-audio";
 import { fetch as expoFetch } from "expo/fetch";
 import { File } from "expo-file-system";
-import { supabase, supabaseConfig } from "../lib/supabase";
+import { guestSession, supabase, supabaseConfig } from "../lib/supabase";
 import { safeRecordingError, startVoiceRecording, type RecordingStartResult } from "../lib/voiceRecordingStartup";
 import { deleteVoiceRecording } from "./voiceRecordingFiles";
 
@@ -314,11 +314,14 @@ export function useVoiceRecorder({
             signal: abort.signal,
           });
 
+          if (!(await guestSession.waitForPending())) throw new TranscriptionFailure("session");
+          if (abort.signal.aborted || isCancelled()) return "";
           const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
           if (sessionError || !sessionData.session?.access_token) {
             throw new TranscriptionFailure("session");
           }
 
+          if (abort.signal.aborted || isCancelled()) return "";
           let response = await request(sessionData.session.access_token);
           if (response.status === 401) {
             const { data: refreshedData, error: refreshError } = await supabase.auth.refreshSession();

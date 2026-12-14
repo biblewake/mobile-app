@@ -1,8 +1,8 @@
 /**
  * `onboarding.firstLesson` (§4.2 step 6): a real lesson on the first passage of the foundational
  * unit, the same flow as `activity.lesson` (navigation contract §3.2). It settles through the
- * same function; before sign-in the lesson waits in the settlement queue and settles once a
- * session exists. Full screen, so it remembers the step itself.
+ * same function; a guest session starts in the background for speech. Offline work can still
+ * wait in the settlement queue. Full screen, so it remembers the step itself.
  */
 import { useRouter } from "expo-router";
 import React from "react";

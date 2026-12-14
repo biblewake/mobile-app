@@ -86,6 +86,7 @@ function harness(overrides = {}) {
     },
     "expo-file-system": { File: MockFile },
     "../lib/supabase": {
+      guestSession: { waitForPending: overrides.waitForPending ?? (async () => true) },
       supabase: {
         auth: {
           getSession: overrides.getSession ?? (async () => ({
@@ -352,4 +353,35 @@ test("unmount cancels transcription and ignores its late response", async () => 
   release({ ok: true, json: async () => ({ transcript: "late response" }) });
   assert.equal(await done, null);
   assert.equal(h.updatesAfterUnmount, 0);
+});
+
+test("recital waits for the in-flight guest session before uploading", async () => {
+  let resolveGuest;
+  const pending = new Promise(resolve => { resolveGuest = resolve; });
+  const h = harness({ waitForPending: () => pending });
+  await h.hook.start();
+  const done = h.hook.stop();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.requests.length, 0);
+  resolveGuest(true);
+  assert.ok(await done);
+  assert.equal(h.requests.length, 1);
+  h.unmount();
+});
+
+test("a stalled sign-in or discarded recording never uploads", async () => {
+  for (const discard of [false, true]) {
+    let resolveGuest;
+    const pending = new Promise(resolve => { resolveGuest = resolve; });
+    const h = harness({ waitForPending: () => pending });
+    await h.hook.start();
+    const done = h.hook.stop();
+    await new Promise(resolve => setImmediate(resolve));
+    if (discard) h.hook.reset();
+    resolveGuest(discard);
+    assert.equal(await done, null);
+    assert.equal(h.requests.length, 0);
+    if (!discard) assert.match(h.values[2], /session could not be verified/i);
+    h.unmount();
+  }
 });

@@ -360,7 +360,7 @@ export interface RecitalInputPlan {
    */
   scoredOffline: boolean;
   /** Why this method was picked, for the UI copy (an i18n key suffix, never shown raw). */
-  reason: "speech" | "prefers_typing" | "no_microphone" | "offline" | "transcription_unavailable" | "retry_speech" | "too_many_tries";
+  reason: "speech" | "prefers_typing" | "no_microphone" | "offline" | "session_unavailable" | "transcription_unavailable" | "retry_speech" | "too_many_tries";
   /** True when a spoken retry is still worth offering alongside the plan's method. */
   speechAvailable: boolean;
 }
@@ -380,6 +380,9 @@ export function planRecitalInput(state: RecitalInputState): RecitalInputPlan {
   if (state.prefersTyping) return { method: "typed", scoredOffline: false, reason: "prefers_typing", speechAvailable };
   if (state.microphone === "denied") return { method: "typed", scoredOffline: false, reason: "no_microphone", speechAvailable: false };
   if (offline) return { method: "typed", scoredOffline: true, reason: "offline", speechAvailable: false };
+  if (last === "session" || last === "unauthorized") {
+    return { method: "typed", scoredOffline: true, reason: "session_unavailable", speechAvailable: false };
+  }
   if (networkDown) return { method: "typed", scoredOffline: true, reason: "transcription_unavailable", speechAvailable: false };
   if (last !== undefined && speechTries < MAX_SPEECH_TRIES && RETRY_SPEECH.has(last)) {
     return { method: "speech", scoredOffline: false, reason: "retry_speech", speechAvailable: true };

@@ -462,6 +462,7 @@
       "heardNothing": "We didn't hear any words. Try once more.",
       "reason": {
         "offline": "You're offline, so type it instead. It counts the same.",
+        "session_unavailable": "We couldn’t verify your session. Check your connection or type the verse. Typing counts the same.",
         "transcription_unavailable": "We couldn't listen right now. Type it instead; it counts the same.",
         "no_microphone": "The microphone is off for Bible Wake. You can type instead.",
         "too_many_tries": "Let's type this one. It counts the same.",

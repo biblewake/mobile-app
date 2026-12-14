@@ -29,7 +29,7 @@ import * as WebBrowser from "expo-web-browser";
 import * as AppleAuthentication from "expo-apple-authentication";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { guestSession, supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { wakeUpCheckRowSettings } from "@/lib/wakeUpChecks";
 import { syncOnboardingAnswers } from "@/services/onboardingSync";
 import { createGoogleOAuthOptions } from "@/lib/authFlow";
@@ -777,8 +777,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const { error } = await supabase.auth.signInAnonymously();
-      if (error) throw error;
+      if (!(await guestSession.ensure())) throw new Error("Guest session unavailable");
     } catch (error) {
       console.error("[BibleWake] Anonymous sign-in error:", error);
       alarmSafeAlert(
