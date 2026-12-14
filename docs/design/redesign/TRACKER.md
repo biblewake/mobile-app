@@ -14,7 +14,7 @@ Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Script
 | Home V2 | 08 (29:2) | `app/(tabs)/index.tsx` | A5 | merged (#107) | Server week and chosen goals only. Confess shows paraphrase and reference. Missing progress has retry/account actions. Tiles stack for small screens and large type. |
 | Journey | 03 (16:27) | `app/journey` | A4 | merged (#106) | Scripture days (D-031/033), light backing for collectibles, discoveries as chips until celebration ships, CTA opens Memorize |
 | Dove Profile | 04 (19:27) | `app/(tabs)/me/companion.tsx` | A4 | — | |
-| Daily Goals | 06 (25:27) | new | A4 | — | |
+| Daily Goals | 06 (25:27), 80 | /me/goals | A0 | Device QA pending | Shared Home activity cards and server streak. Local routine editor, one qualifying activity per pillar. Review optional. Evening routine hidden. |
 | Milestone celebration | 09 (31:2) | new | A4 | — | Static (no animation) |
 | Memorize Home V2 / Pathway / Pathway Details V2 | 11, 12, 15 | `app/(tabs)/memorize` | A2 | merged (#109) | Unit 1 only. Same route for full list and illustrated details. Counts use settled passages, no estimated times or invented topic labels. Explore hidden, My Scriptures is in draft #113. |
 | Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | 16 merged (#111), 17 pending | WEB cards, four teaching stages, word choices, typed gaps, arrangement, and feedback. Brief onboarding uses arrangement to teach stage 2. No skip or altered scoring. Exit confirmation on the close control. Voice input redesign (17) pending. |

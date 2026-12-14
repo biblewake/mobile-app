@@ -38,3 +38,10 @@ export function goalRings(today: TodayPillars | null | undefined, chosen: readon
     : GOAL_PILLARS;
   return shown.map((pillar) => ({ pillar, done: today[pillar] === true }));
 }
+
+export function toggleGoal(chosen:readonly GoalPillar[], pillar:GoalPillar){
+ return GOAL_PILLARS.filter(p=>p===pillar?!chosen.includes(p):chosen.includes(p));
+}
+export function safeStreak(date:string,streak:{current:number;lastActiveLocalDate:string|null}){
+ return streak.lastActiveLocalDate===date&&streak.current>0?streak.current:null;
+}

@@ -112,7 +112,7 @@ const PILLAR_ICON: Record<GoalPillar, React.ComponentProps<typeof Ionicons>["nam
 };
 
 /** "Today in the Word": n of m, the segmented bar, and one row per chosen pillar. */
-export function TodayInTheWord({ today, nextAlarm }: { today: TodayRows; nextAlarm: Alarm | null | undefined }) {
+export function TodayInTheWord({ today, nextAlarm, detail = false }: { detail?:boolean; today: TodayRows; nextAlarm: Alarm | null | undefined }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -177,17 +177,19 @@ export function TodayInTheWord({ today, nextAlarm }: { today: TodayRows; nextAla
     <View testID="home-today" style={{ gap: theme.space[3] }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between" }}>
         <Text variant="title.2" accessibilityRole="header">
-          {t("home.v2.today.title")}
+          {t(detail?"dailyGoals.routine":"home.v2.today.title")}
         </Text>
-        <Text variant="callout" color="text.success">
-          {t("home.v2.today.count", { done: today.done, count: today.count })}
-        </Text>
+        {detail?<Text variant="callout" color="text.success">{t("home.v2.today.count", { done: today.done, count: today.count })}</Text>:
+          <Pressable accessibilityRole="button" accessibilityLabel={t("dailyGoals.title")} hitSlop={10} onPress={()=>go(hrefForScreen("me.goals",{}))} style={{flexDirection:"row",alignItems:"center",gap:4}}>
+            <Text variant="callout" color="text.success">{t("home.v2.today.count", { done: today.done, count: today.count })}</Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.colors["text.success"]}/>
+          </Pressable>}
       </View>
-      <SegmentedProgress
+      {!detail && <SegmentedProgress
         count={today.count}
         done={today.done}
         accessibilityLabel={t("home.v2.today.progressA11y", { done: today.done, count: today.count })}
-      />
+      />}
       <View style={{ gap: theme.layout.cardGap }}>{today.rows.map((r) => row(r.pillar, r.state))}</View>
     </View>
   );
