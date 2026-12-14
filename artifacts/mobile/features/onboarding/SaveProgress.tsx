@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Companion } from "@/features/companion";
 import { pendingSettlements } from "@/features/settlement";
 import { guestSession, isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { useOnboardingDraft, updateOnboardingDraft } from "./draft";
 import { ChapterBar } from "./FinalPages";
 import { useDoveName } from "./useDoveName";
 
@@ -25,14 +26,27 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
   const { t } = useTranslation();
   const name = useDoveName();
   const { user } = useAuth();
-  const [mode, setMode] = useState<Mode>(fromWelcome ? (user?.is_anonymous ? "switch" : "login") : "options");
-  const [email, setEmail] = useState("");
+  const draft = useOnboardingDraft();
+  const pending = !!user && draft.pendingUpgrade === user.id && !fromWelcome;
+  const resume = pending && !!user?.email && !!user.email_confirmed_at && !user.is_anonymous;
+  const [mode, setMode] = useState<Mode>(
+    resume
+      ? "password"
+      : pending
+        ? "verify"
+        : fromWelcome
+          ? user?.is_anonymous
+            ? "switch"
+            : "login"
+          : "options",
+  );
+  const [email, setEmail] = useState(resume ? (user.email ?? "") : "");
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
   const active = useRef(false);
-  const owner = useRef<string | null>(null);
+  const owner = useRef<string | null>(pending ? user.id : null);
   const permanent = !!user && !user.is_anonymous;
   const locked = busy || disabled;
   const go = (to: Mode) => {
@@ -95,14 +109,16 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
           return !result.error && result.data.user?.id === owner.current;
         });
         if (!ok) throw new Error();
+        updateOnboardingDraft({ pendingUpgrade: owner.current ?? undefined });
         go("verify");
       } else if (mode === "verify") {
         const { data } = await supabase.auth.refreshSession();
         const verified = data.user;
-        if (!verifiedGuest(verified, owner.current, address)) {
+        if (!verifiedGuest(verified, owner.current, address || verified?.email || "")) {
           setProblem("stillWaiting");
           return;
         }
+        setEmail(verified?.email ?? address);
         go("password");
       } else if (mode === "password") {
         const ok = await guestSession.changeIdentity(async () => {
@@ -113,6 +129,7 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
         });
         if (!ok) throw new Error();
         setPassword("");
+        updateOnboardingDraft({ pendingUpgrade: undefined });
         proceed(false);
       }
     } catch {
@@ -154,7 +171,7 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
             <Button
               label={t(permanent ? "actions.continue" : "makeYours.guest")}
               disabled={locked}
-              onPress={() => proceed(false)}
+              onPress={() => proceed(draft.returning && permanent)}
             />
           ) : (
             <Button
@@ -194,6 +211,14 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
           </View>
         </View>
       </Card>
+      {mode === "options" && pending && (
+        <Button
+          variant="secondary"
+          label={t("makeYours.check")}
+          onPress={() => go("verify")}
+          disabled={locked}
+        />
+      )}
       {mode === "options" && !permanent && (
         <Button
           variant="secondary"

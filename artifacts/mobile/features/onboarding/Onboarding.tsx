@@ -116,7 +116,7 @@ function Host() {
   }, [page, flow, owner, isLoading]);
 
   const prepare = (returning: boolean) => {
-    if (!canAct() || saving.current || preparing) return;
+    if (!canAct() || saving.current || preparing || getOnboardingDraft().journey?.page !== page) return;
     setLogin(false);
     setProblem(null);
     const current = getOnboardingDraft();
@@ -153,7 +153,7 @@ function Host() {
   // account's closure or while another alarm is on screen.
   useEffect(() => {
     if (!preparing || isLoading || !owner || saving.current || flow !== "none") return;
-    if (draft.returning && user?.is_anonymous) return;
+    if (draft.returning && (!user || user.is_anonymous)) return;
     const selected = draft.returning ? null : draft.alarm;
     if (selected && !isLoaded) return;
     saving.current = true;

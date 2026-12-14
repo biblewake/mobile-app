@@ -17,6 +17,8 @@ export { DEFAULT_ALARM, onboardingAlarmSettings, type AlarmDraft } from "@/lib/a
 
 export interface OnboardingDraft {
   journey?: Journey;
+  /** Resume a guest upgrade without storing any credentials. */
+  pendingUpgrade?: string;
   pillars: Pillar[];
   companionName: string | null;
   /** Device clock when the name was chosen (set_companion_name's chosenAtUtc). */
@@ -61,6 +63,7 @@ async function readDraft(): Promise<OnboardingDraft> {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<OnboardingDraft>;
       draft = {
+        pendingUpgrade: typeof parsed.pendingUpgrade === 'string' ? parsed.pendingUpgrade : undefined,
         journey: resumeJourney(parsed.journey, parsed.lastStep ?? null),
         pillars: Array.isArray(parsed.pillars) ? parsed.pillars.filter((p): p is Pillar => PILLARS.includes(p as Pillar)) : EMPTY.pillars,
         companionName: typeof parsed.companionName === "string" ? parsed.companionName : null,
