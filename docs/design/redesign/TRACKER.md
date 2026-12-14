@@ -17,7 +17,7 @@ Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Script
 | Daily Goals | 06 (25:27) | new | A4 | — | |
 | Milestone celebration | 09 (31:2) | new | A4 | — | Static (no animation) |
 | Memorize Home V2 / Pathway / Pathway Details V2 | 11, 12, 15 | `app/(tabs)/memorize` | A2 | merged (#109) | Unit 1 only. Same route for full list and illustrated details. Counts use settled passages, no estimated times or invented topic labels. Explore hidden, My Scriptures is in draft #113. |
-| Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | 16 merged (#111), 17 pending | WEB cards, four teaching stages, word choices, typed gaps, arrangement, and feedback. Brief onboarding uses arrangement to teach stage 2. No skip or altered scoring. Exit confirmation on the close control. Voice input redesign (17) pending. |
+| Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | 16 merged (#111), 17 in review | WEB cards and four stages. Brief onboarding teaches phrases via arrangement. Recital uses actual meter samples, inline feedback, and typed fallback. Hints stay counted after dismissal. First-letter practice remains scored, independent capture hides cues. No skip, mastery shortcut or scoring change. |
 | Review Home V2 / Review | 18, 19 | `review.tsx` | A2 | — | |
 | Session Results V2 | 21 | `results.tsx` | A2 | — | Only settled rewards |
 | Confess Home V2 / Daily / Session / Completion | 26, 27, 32, 33 | Confess tab, `confession/[confession]` | A2 | merged (#110) | Rotating daily set from the current bundle, WEB then labelled paraphrase, no microphone. Settled unique passages per local day across all modes. No Explore, My Confessions or reminders. |
