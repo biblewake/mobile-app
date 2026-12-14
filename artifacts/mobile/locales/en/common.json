@@ -1,5 +1,7 @@
 {
   "profileHub": {
+    "best": "Best streak",
+    "days": "Scripture days",
     "fallback": "My profile",
     "view": "{{name}} · View companion",
     "target": "{{total}} / {{target}} XP",
@@ -148,6 +150,7 @@
       "edit": "Edit alarm"
     },
     "me": {
+      "goals": "Daily goals",
       "progress": "Progress",
       "journal": "Journal",
       "companion": "Your dove",

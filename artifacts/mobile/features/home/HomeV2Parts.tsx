@@ -180,7 +180,7 @@ export function TodayInTheWord({ today, nextAlarm, detail = false }: { detail?:b
           {t(detail?"dailyGoals.routine":"home.v2.today.title")}
         </Text>
         {detail?<Text variant="callout" color="text.success">{t("home.v2.today.count", { done: today.done, count: today.count })}</Text>:
-          <Pressable accessibilityRole="button" accessibilityLabel={t("dailyGoals.title")} hitSlop={10} onPress={()=>go(hrefForScreen("me.goals",{}))} style={{flexDirection:"row",alignItems:"center",gap:4}}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("dailyGoals.title")} hitSlop={12} onPress={()=>go(hrefForScreen("me.goals",{}))} style={{flexDirection:"row",alignItems:"center",gap:4}}>
             <Text variant="callout" color="text.success">{t("home.v2.today.count", { done: today.done, count: today.count })}</Text>
             <Ionicons name="chevron-forward" size={18} color={theme.colors["text.success"]}/>
           </Pressable>}

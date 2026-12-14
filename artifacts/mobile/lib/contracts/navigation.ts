@@ -438,7 +438,7 @@ export const SCREENS: readonly ScreenSpec[] = [
     params: NO_PARAMS,
     presentation: "push",
     deepLink: true,
-    titleKey: "dailyGoals.title",
+    titleKey: "nav.me.goals",
   },
   {
     id: "me.progress",

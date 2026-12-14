@@ -29,13 +29,15 @@ export function saveChosenPillars(next: readonly Pillar[]): void {
 }
 
 /** Apply an edit only after storage accepts it. An older initial read cannot undo it. */
-export async function editChosenPillars(next:readonly Pillar[]){
- if(!next.length)return false;
- try{
- await AsyncStorage.setItem(KEY,JSON.stringify(next));
- set([...next]);
- return true;
- }catch{return false;}
+export async function editChosenPillars(next: readonly Pillar[]) {
+  if (!next.length) return false;
+  try {
+    await AsyncStorage.setItem(KEY, JSON.stringify(next));
+    set([...next]);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function load() {
@@ -44,7 +46,8 @@ async function load() {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (pillars === null && Array.isArray(parsed)) set(parsed.filter((p): p is Pillar => PILLARS.includes(p as Pillar)));
+    if (pillars === null && Array.isArray(parsed))
+      set(parsed.filter((p): p is Pillar => PILLARS.includes(p as Pillar)));
   } catch {
     // Unknown: Home treats it as all three.
   }

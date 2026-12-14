@@ -131,7 +131,43 @@ export default function MeScreen() {
         {status === "loading" && <LoadingState />}
         {status === "signedOut" && <Text color="text.secondary">{t("home.v2.signedOut")}</Text>}
         {status === "unavailable" && <ErrorState body={t("home.v2.unavailable")} onRetry={retry} />}
-        {home?.journey && <JourneyTile journey={home.journey} />}
+        {home && (
+          <Card>
+            <View style={{ flexDirection: compact ? "column" : "row", gap: 10 }}>
+              {(
+                [
+                  ["flame-outline", "profileHub.streak", home.streak.current, "text.accent"],
+                  ["ribbon-outline", "profileHub.best", home.streak.longest, "text.link"],
+                  ["book-outline", "profileHub.days", home.streak.activeDaysTotal, "text.success"],
+                ] as const
+              ).map(([icon, key, value, color]) => (
+                <View
+                  key={key}
+                  accessible
+                  style={{
+                    flex: compact ? undefined : 1,
+                    alignItems: "center",
+                    gap: 4,
+                    flexDirection: compact ? "row" : "column",
+                  }}
+                >
+                  <Ionicons name={icon} size={22} color={colors[color]} />
+                  <Text variant="title.1" color={color}>
+                    {value}
+                  </Text>
+                  <Text variant="footnote" color="text.secondary" align="center">
+                    {t(key)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </Card>
+        )}
+        {home?.journey && (
+          <View style={{ flexDirection: "row" }}>
+            <JourneyTile journey={home.journey} />
+          </View>
+        )}
         <Text variant="title.2" accessibilityRole="header">
           {t("profileHub.account")}
         </Text>
