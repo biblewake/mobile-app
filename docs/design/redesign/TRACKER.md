@@ -3,6 +3,8 @@
 Status: — not started · UI · UI+data · tested (muted preview) · device-checked. Figma frames: `docs/private/figma-export/` (private) and the audit files.
 Each agent updates its rows in its PR.
 
+Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Scriptures #113, Voice Recital #114, Results #115, Review #117, ringing through celebration #118 and Alarm Help #116. See [device checks](../../qa/PHASE_2_DEVICE_CHECKS.md). Detailed rows are on the respective branches.
+
 | Screen | Figma page | Route | Owner | Status | Deviations |
 |---|---|---|---|---|---|
 | Tokens 2.0 | all | `constants/tokens.ts` | A5 | done (#99) | Brand blue behind white text is `#147DB7` (contrast) |

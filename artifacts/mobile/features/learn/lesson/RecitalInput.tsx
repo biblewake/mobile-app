@@ -170,7 +170,7 @@ export function RecitalInput({ exercise, material, header, reference, hints, onH
     : starting ? t("lesson.recital.starting") : serviceRetry ? t("lesson.recital.serviceRetry") : retry ? t("lesson.recital.unclear")
     : practice ? t("lesson.prompt.firstLetters") : t("lesson.recital.ready");
   const micLabel = recording ? t("lesson.recital.finish") : retry ? t("lesson.recital.retry") : t("lesson.recital.start");
-  const fallback = plan.reason === "offline" || plan.reason === "no_microphone" || plan.reason === "too_many_tries" || plan.reason === "transcription_unavailable" ? plan.reason : null;
+  const fallback = plan.reason === "prefers_typing" || plan.reason === "speech" || plan.reason === "retry_speech" ? null : plan.reason;
   const allowHelp = !practice && !checking && !starting && !help;
   const footer = (
     <View style={{ gap: space[1] }}>
