@@ -453,7 +453,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         );
         const { data, error } = await supabase
           .from("alarms")
-          .insert(registration ? {...row, id:registration.id} : row)
+          .insert({ ...row, ...(registration ? { id: registration.id } : {}) })
           .select()
           .single();
 
