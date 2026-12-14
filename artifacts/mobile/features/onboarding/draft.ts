@@ -8,25 +8,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
 import { resumeJourney, type Journey } from "@/lib/onboarding/journey";
+import { validAlarm, type AlarmDraft } from "@/lib/alarm/onboarding";
 
 export type Pillar = "wake" | "memorize" | "confess";
 export const PILLARS: readonly Pillar[] = ["wake", "memorize", "confess"];
 
-/** The morning alarm offered in onboarding, in the alarm store's 12-hour form. */
-export interface AlarmDraft {
-  hour: number;
-  minute: number;
-  isPM: boolean;
-  /** Sunday first, as the alarm store keeps them. */
-  days: boolean[];
-}
-
-export const DEFAULT_ALARM: AlarmDraft = {
-  hour: 6,
-  minute: 30,
-  isPM: false,
-  days: [false, true, true, true, true, true, false],
-};
+export { DEFAULT_ALARM, onboardingAlarmSettings, type AlarmDraft } from "@/lib/alarm/onboarding";
 
 export interface OnboardingDraft {
   journey?: Journey;
@@ -49,7 +36,7 @@ export interface OnboardingDraft {
 }
 
 const KEY = "@bible_wake_onboarding_v2";
-const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: DEFAULT_ALARM, returning: false, lastStep: null, completedSteps: [], skippedSteps: [] };
+const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: null, returning: false, lastStep: null, completedSteps: [], skippedSteps: [] };
 
 let draft: OnboardingDraft = EMPTY;
 let loaded = false;
@@ -97,21 +84,6 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
-function validAlarm(value: unknown): AlarmDraft | null {
-  if (value === null) return null;
-  const a = value as Partial<AlarmDraft> | undefined;
-  if (
-    a &&
-    Number.isInteger(a.hour) && a.hour! >= 1 && a.hour! <= 12 &&
-    Number.isInteger(a.minute) && a.minute! >= 0 && a.minute! <= 59 &&
-    typeof a.isPM === "boolean" &&
-    Array.isArray(a.days) && a.days.length === 7
-  ) {
-    return { hour: a.hour!, minute: a.minute!, isPM: a.isPM, days: a.days.map(Boolean) };
-  }
-  return DEFAULT_ALARM;
-}
-
 export function getOnboardingDraft(): OnboardingDraft {
   return draft;
 }
@@ -120,7 +92,9 @@ export function updateOnboardingDraft(patch: Partial<OnboardingDraft>) {
   draft = { ...draft, ...patch };
   emit();
   const snapshot = JSON.stringify(draft);
-  writes = writes.then(() => AsyncStorage.setItem(KEY, snapshot)).catch(() => {});
+  const write = writes.then(() => AsyncStorage.setItem(KEY, snapshot));
+  writes = write.catch(() => {});
+  return write.then(() => true, () => false);
 }
 
 /** Clears the draft once onboarding is finished. */

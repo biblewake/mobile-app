@@ -130,7 +130,7 @@ function Host() {
             alarmId=alarms.find(a=>a.enabled&&a.hour===options.hour&&a.minute===options.minute&&a.isPM===options.isPM&&a.days.join()===options.days.join()&&a.verseRef===verse.ref&&a.verseMode===options.verseMode)?.id;
             if(!alarmId)throw new Error();
           }else{
-            save({...state,savingAlarm:true});
+            if(!await save({...state,savingAlarm:true})||!canAct()){save({...state,savingAlarm:false});throw new Error();}
             const result=await addAlarm({...options,enabled:true,name:t("makeYours.morning"),verseRef:verse.ref,verseText:verse.text});
             if(!result.success){
               save({...state,savingAlarm:false});
