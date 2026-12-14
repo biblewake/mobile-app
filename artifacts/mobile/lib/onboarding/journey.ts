@@ -117,3 +117,11 @@ export function verifiedGuest(
 export function recoverRegistration(state: Journey, owner: string) {
   return state.savingAlarm && state.registrationOwner === owner ? state.registrationId : undefined;
 }
+
+/** Keep a failed attempt bound to its owner until explicitly starting over. */
+export function differentOwner(state: Journey, owner: string | null) {
+  if (state.page >= 28) return state.preparedFor !== owner;
+  return (
+    state.page === 27 && !!(state.savingAlarm || state.registrationOwner) && state.registrationOwner !== owner
+  );
+}

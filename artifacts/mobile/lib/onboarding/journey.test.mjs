@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ONBOARDING_PAGES } from "../contracts/navigation.ts";
 import {
+  differentOwner,
   recoverRegistration,
   advance,
   previous,
@@ -88,4 +89,12 @@ test("interrupted registration is tied to the exact alarm and account", () => {
   assert.equal(recoverRegistration(j, "second"), undefined);
   assert.equal(recoverRegistration({ ...j, savingAlarm: false }, "first"), undefined);
   assert.equal(recoverRegistration({ ...j, registrationId: undefined }, "first"), undefined);
+});
+
+test("failed alarm saves remain bound to the first user even on retry", () => {
+  const failed = resumeJourney({ page: 27, savingAlarm: false, registrationOwner: "first" });
+  assert.equal(differentOwner(failed, "second"), true);
+  assert.equal(differentOwner(failed, null), true);
+  assert.equal(differentOwner(failed, "first"), false);
+  assert.equal(differentOwner(resumeJourney({ page: 27 }), "second"), false);
 });

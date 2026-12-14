@@ -9,6 +9,7 @@ import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { getAlarmSession, useAlarmSession } from "@/features/shell/alarmSession";
 import {
+  differentOwner,
   recoverRegistration,
   alarmAction,
   advance,
@@ -26,6 +27,7 @@ import { SaveProgress } from "./SaveProgress";
 import { trackPage } from "./analytics";
 import { alarmVerse, useFinishOnboarding } from "./finish";
 import {
+  clearOnboardingDraft,
   getOnboardingDraft,
   loadOnboardingDraft,
   onboardingAlarmSettings,
@@ -88,14 +90,15 @@ function Host() {
   };
   const back = useCallback(() => {
     if (page === 24 && draft.alarm?.testAt && Date.now() - draft.alarm.testAt < 9000) return;
-    if (locked || state.savingAlarm || getAlarmSession().flow !== "none") return;
+    if (locked || differentOwner(state, owner) || state.savingAlarm || getAlarmSession().flow !== "none")
+      return;
     if (login) {
       setLogin(false);
       return;
     }
     const current = getOnboardingDraft().journey;
     if (current && current.page === page) updateOnboardingDraft({ journey: previous(current) });
-  }, [page, login, locked, state.savingAlarm, draft.alarm?.testAt]);
+  }, [page, login, locked, state, owner, draft.alarm]);
 
   useFocusEffect(
     useCallback(() => {
@@ -158,7 +161,7 @@ function Host() {
     if (!preparing || isLoading || !owner || saving.current || flow !== "none") return;
     if (draft.returning && (!user || user.is_anonymous)) return;
     const selected = draft.returning ? null : draft.alarm;
-    if (state.savingAlarm && state.registrationOwner !== owner) return;
+    if (differentOwner(state, owner)) return;
     if (selected && !isLoaded) return;
     saving.current = true;
     const complete = async () => {
@@ -185,7 +188,7 @@ function Host() {
               })) ||
               !canAct()
             ) {
-              save({ ...state, savingAlarm: false });
+              save({ ...state, registrationOwner: owner, savingAlarm: false });
               throw new Error();
             }
             const result = await addAlarm(
@@ -199,7 +202,7 @@ function Host() {
               registration,
             );
             if (!result.success) {
-              save({ ...state, savingAlarm: false });
+              save({ ...state, registrationOwner: owner, savingAlarm: false });
               throw new Error();
             }
             alarmId = result.alarmId;
@@ -219,9 +222,7 @@ function Host() {
     void complete();
   }, [preparing, isLoading, owner, flow, draft, alarmsFetchError, isLoaded, user, addAlarm, state, t]);
 
-  const mismatch =
-    (page >= 28 && state.preparedFor !== owner) ||
-    (page === 27 && !!state.savingAlarm && state.registrationOwner !== owner);
+  const mismatch = differentOwner(state, owner);
   if (isLoading || preparing)
     return (
       <Screen>
@@ -246,7 +247,8 @@ function Host() {
           <Button
             label={t("makeYours.startOver")}
             onPress={() => {
-              updateOnboardingDraft({ alarm: null, returning: false, journey: resumeJourney({ page: 27 }) });
+              clearOnboardingDraft();
+              updateOnboardingDraft({ journey: resumeJourney(null) });
               setProblem(null);
             }}
           />
