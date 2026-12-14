@@ -1,0 +1,76 @@
+import { ONBOARDING_PAGES } from "../contracts/navigation.ts";
+
+export interface Answers {
+  reason?: string;
+  obstacles?: string[];
+  familiarity?: string;
+}
+
+export interface Journey {
+  page: number;
+  history: number[];
+  skipped: number[];
+  answers: Answers;
+  /** An in-flight save must be reconciled with the alarm store after a restart. */
+  savingAlarm?: boolean;
+  preparedFor?: string;
+  alarmId?: string;
+}
+
+const legacy: Record<string, number> = {
+  "onboarding.welcome": 1, "onboarding.pillars": 2, "onboarding.meetCompanion": 7,
+  "onboarding.nameCompanion": 8, "onboarding.yourName": 9, "onboarding.firstLesson": 10,
+  "onboarding.firstConfession": 13, "onboarding.results": 15, "onboarding.introFlight": 18,
+  "onboarding.alarm": 19, "onboarding.alarmPermission": 23, "onboarding.notifications": 26,
+};
+const valid = (page: unknown): page is number => typeof page === "number" && Number.isInteger(page) && page >= 1 && page <= ONBOARDING_PAGES.length;
+const pages = (input: unknown) => Array.isArray(input) ? [...new Set(input.filter(valid))] : [];
+const slug = (s: unknown) => typeof s === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(s) ? s : undefined;
+
+/** Persist only bounded choices. No credentials, raw form input, or media. */
+export function resumeJourney(raw: unknown, last: string | null = null): Journey {
+  const value = (raw && typeof raw === "object" ? raw : {}) as Partial<Journey>;
+  const answers = value.answers;
+  const preparedFor = slug(value.preparedFor);
+  let page = valid(value.page) ? value.page : (last && Object.hasOwn(legacy, last) ? legacy[last] : 1);
+  if (page >= 28 && !preparedFor) page = 27;
+  return {
+    page,
+    history: pages(value.history).filter(p => p < page),
+    skipped: pages(value.skipped),
+    answers: {
+      reason: slug(answers?.reason),
+      familiarity: slug(answers?.familiarity),
+      obstacles: Array.isArray(answers?.obstacles) ? answers.obstacles.filter(v => slug(v)).slice(0,12) : undefined,
+    },
+    savingAlarm: value.savingAlarm === true,
+    preparedFor,
+    alarmId: slug(value.alarmId),
+  };
+}
+
+export function advance(state: Journey, next: number, skip = false): Journey {
+  if (!valid(next) || next === state.page) return state;
+  if (next < state.page) {
+    return { ...state, page: next, history: state.history.filter(n => n < next) };
+  }
+  const skipped = state.skipped.filter(p => p !== state.page);
+  if (skip) skipped.push(state.page);
+  // The first lesson and confession have already been submitted by their summaries.
+  // Back cannot submit either activity a second time.
+  const boundary = next === 12 || next === 15 || next === 28;
+  return { ...state, page: next, skipped, history: boundary ? [] : [...state.history, state.page] };
+}
+
+export function previous(state: Journey): Journey {
+  const to = state.history.at(-1);
+  if (!to || state.page >= 28) return state;
+  return { ...state, page: to, history: state.history.slice(0,-1) };
+}
+
+export function reminderAction(platform: string, permission: string, canAsk: boolean) {
+  if (platform === "web") return "unsupported";
+  if (permission === "granted" || permission === "limited") return "enabled";
+  if (!canAsk || (platform === "android" && permission === "denied")) return "settings";
+  return "request";
+}

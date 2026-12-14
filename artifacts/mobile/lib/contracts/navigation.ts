@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "2.0.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "2.1.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -481,7 +481,10 @@ export const SCREENS: readonly ScreenSpec[] = [
   },
 ];
 
-/** The onboarding steps, in order (design direction v2 §4.2). Returning users see a short version: meet, name, intro flight. */
+/** Phase 3 internal page ids at /onboarding. Never accepted as external link targets. */
+export const ONBOARDING_PAGES = ["welcome","reason","obstacles","familiarity","translation","story","meet-companion","name-companion","rhythm","passage","recall","feedback","declaration","confession","milestone","streak","week","alarm-intro","wake-time","repeat","recital-mode","checks","alarm-permission","test-alarm","commitment","reminders","save-progress","plan","handoff"] as const;
+
+/** The legacy onboarding routes, in order (design direction v2 §4.2). Returning users see a short version: meet, name, intro flight. */
 export const ONBOARDING_STEPS = [
   "onboarding.welcome",
   "onboarding.pillars",

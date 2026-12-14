@@ -7,6 +7,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
+import { resumeJourney, type Journey } from "@/lib/onboarding/journey";
+
 export type Pillar = "wake" | "memorize" | "confess";
 export const PILLARS: readonly Pillar[] = ["wake", "memorize", "confess"];
 
@@ -27,6 +29,7 @@ export const DEFAULT_ALARM: AlarmDraft = {
 };
 
 export interface OnboardingDraft {
+  journey?: Journey;
   pillars: Pillar[];
   companionName: string | null;
   /** Device clock when the name was chosen (set_companion_name's chosenAtUtc). */
@@ -50,6 +53,8 @@ const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, com
 
 let draft: OnboardingDraft = EMPTY;
 let loaded = false;
+let loading: Promise<OnboardingDraft> | undefined;
+let writes = Promise.resolve();
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -57,14 +62,19 @@ function emit() {
 }
 
 /** Reads the saved draft once per launch. Never throws: a broken draft starts over. */
-export async function loadOnboardingDraft(): Promise<OnboardingDraft> {
-  if (loaded) return draft;
-  loaded = true;
+export function loadOnboardingDraft(): Promise<OnboardingDraft> {
+  if (loaded) return Promise.resolve(draft);
+  loading ??= readDraft().finally(() => { loaded = true; loading = undefined; });
+  return loading;
+}
+
+async function readDraft(): Promise<OnboardingDraft> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<OnboardingDraft>;
       draft = {
+        journey: resumeJourney(parsed.journey, parsed.lastStep ?? null),
         pillars: Array.isArray(parsed.pillars) ? parsed.pillars.filter((p): p is Pillar => PILLARS.includes(p as Pillar)) : EMPTY.pillars,
         companionName: typeof parsed.companionName === "string" ? parsed.companionName : null,
         companionNameChosenAtUtc: typeof parsed.companionNameChosenAtUtc === "string" ? parsed.companionNameChosenAtUtc : null,
@@ -109,14 +119,15 @@ export function getOnboardingDraft(): OnboardingDraft {
 export function updateOnboardingDraft(patch: Partial<OnboardingDraft>) {
   draft = { ...draft, ...patch };
   emit();
-  AsyncStorage.setItem(KEY, JSON.stringify(draft)).catch(() => {});
+  const snapshot = JSON.stringify(draft);
+  writes = writes.then(() => AsyncStorage.setItem(KEY, snapshot)).catch(() => {});
 }
 
 /** Clears the draft once onboarding is finished. */
 export function clearOnboardingDraft() {
   draft = EMPTY;
   emit();
-  AsyncStorage.removeItem(KEY).catch(() => {});
+  writes = writes.then(() => AsyncStorage.removeItem(KEY)).catch(() => {});
 }
 
 function subscribe(listener: () => void) {

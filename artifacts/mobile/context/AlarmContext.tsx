@@ -72,6 +72,7 @@ function generateId(): string {
 
 
 export interface AddAlarmResult {
+  alarmId?: string;
   success: boolean;
   error?: string;
 }
@@ -452,7 +453,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
             return { success: false, error: scheduled.error };
           }
           setAlarms((prev) => [...prev, newAlarm]);
-          return { success: true };
+          return { success: true, alarmId: newAlarm.id };
         }
       }
 
@@ -463,7 +464,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: scheduled.error };
       }
       setAlarms((prev) => [...prev, newAlarm]);
-      return { success: true };
+      return { success: true, alarmId: newAlarm.id };
     },
     [userId, scheduleOnPlatform]
   );
