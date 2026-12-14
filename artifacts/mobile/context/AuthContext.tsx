@@ -29,6 +29,7 @@ import * as WebBrowser from "expo-web-browser";
 import * as AppleAuthentication from "expo-apple-authentication";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import i18n from "@/lib/i18n";
 import { guestSession, supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { wakeUpCheckRowSettings } from "@/lib/wakeUpChecks";
 import { syncOnboardingAnswers } from "@/services/onboardingSync";
@@ -665,7 +666,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    *      → paste the Client ID and Secret from step 2
    * ────────────────────────────────────────────────────────────────────────────
    */
-  const signInWithGoogle = useCallback(async () => {
+  const signInWithGoogle = useCallback(() => guestSession.changeIdentity(async () => {
     if (!isSupabaseConfigured) {
       alarmSafeAlert("Sign-in unavailable", "Supabase is not configured in this build.");
       return false;
@@ -710,7 +711,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       alarmSafeAlert("Sign-in failed", message);
       return false;
     }
-  }, []);
+  }), []);
 
   /**
    * APPLE SIGN-IN — uses the native iOS identity token flow.
@@ -725,7 +726,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    *   (No Service ID or Secret Key needed for the native id_token flow)
    * ────────────────────────────────────────────────────────────────────────────
    */
-  const signInWithApple = useCallback(async () => {
+  const signInWithApple = useCallback(() => guestSession.changeIdentity(async () => {
     if (Platform.OS !== "ios") return false; // Apple Sign-In is iOS-only
 
     if (!isSupabaseConfigured) {
@@ -764,7 +765,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       alarmSafeAlert("Sign-in failed", message);
       return false;
     }
-  }, []);
+  }), []);
 
   const signInAnonymously = useCallback(async () => {
     // When Supabase is not configured (e.g. Expo Go without secrets), skip the
@@ -801,7 +802,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user]);
 
-  const signOut = useCallback(async () => {
+  const clearIdentity = useCallback(async () => {
     // Clear session/user/profile SYNCHRONOUSLY (in the same batched update as
     // onboardingComplete=false) instead of waiting for the async
     // onAuthStateChange listener to catch up after `await
@@ -840,6 +841,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // non-fatal — in-memory flag is already false
     }
   }, []);
+
+  const signOut = useCallback(async () => {
+    const done = await guestSession.changeIdentity(async () => {
+      await clearIdentity();
+      return true;
+    });
+    if (!done) alarmSafeAlert(i18n.t("actions.tryAgain"), i18n.t("actions.sessionBusy"));
+  }, [clearIdentity]);
 
   const isAnonymous = isGuest || (user?.is_anonymous === true);
   const trialSubjectId = user?.id ?? (isGuest ? "guest" : null);

@@ -10,6 +10,7 @@ interface GuestAuth {
 
 /** One shared request for the first lesson and onboarding finish. Never cache a token. */
 export function guestSessionManager(auth: GuestAuth) {
+  let changingIdentity = false;
   let pending: Promise<boolean> | undefined;
 
   async function prepare(): Promise<boolean> {
@@ -22,6 +23,7 @@ export function guestSessionManager(auth: GuestAuth) {
   }
 
   function ensure() {
+    if (changingIdentity) return Promise.resolve(false);
     pending ??= prepare().catch(() => false).finally(() => { pending = undefined; });
     return pending;
   }
@@ -41,5 +43,21 @@ export function guestSessionManager(auth: GuestAuth) {
     }
   }
 
-  return { ensure, waitForPending };
+  // Supabase persists a guest session before its signup promise resolves. A late
+  // response must never overwrite a provider session or undo a sign-out.
+  async function changeIdentity(action: () => Promise<boolean>, ms = 5000) {
+    if (changingIdentity) return false;
+    changingIdentity = true;
+    try {
+      if (pending) {
+        await waitForPending(ms);
+        if (pending) return false;
+      }
+      return await action();
+    } finally {
+      changingIdentity = false;
+    }
+  }
+
+  return { ensure, waitForPending, changeIdentity };
 }

@@ -324,9 +324,14 @@ export function useVoiceRecorder({
           if (abort.signal.aborted || isCancelled()) return "";
           let response = await request(sessionData.session.access_token);
           if (response.status === 401) {
+            if (abort.signal.aborted || isCancelled()) return "";
             const { data: refreshedData, error: refreshError } = await supabase.auth.refreshSession();
             const refreshedToken = refreshedData.session?.access_token;
-            if (refreshError || !refreshedToken) throw new TranscriptionFailure("unauthorized", 401);
+            if (abort.signal.aborted || isCancelled()) return "";
+            if (refreshError || !refreshedToken || !sessionData.session.user.id ||
+                refreshedData.session?.user.id !== sessionData.session.user.id) {
+              throw new TranscriptionFailure("unauthorized", 401);
+            }
             response = await request(refreshedToken);
           }
 

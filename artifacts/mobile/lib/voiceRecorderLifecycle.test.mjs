@@ -37,7 +37,7 @@ function harness(overrides = {}) {
     json: async () => ({ transcript: "The Lord is my shepherd" }),
   }));
   const session = overrides.session === undefined
-    ? { access_token: "user-session-token" }
+    ? { user: { id: "owner" }, access_token: "user-session-token" }
     : overrides.session;
   const formDataParts = [];
   class MockFormData {
@@ -94,7 +94,7 @@ function harness(overrides = {}) {
             error: null,
           })),
           refreshSession: overrides.refreshSession ?? (async () => ({
-            data: { session: { access_token: "refreshed-session-token" } },
+            data: { session: { user: { id: "owner" }, access_token: "refreshed-session-token" } },
             error: null,
           })),
         },
@@ -209,7 +209,7 @@ test("401 refreshes the session once and retries with the refreshed bearer token
   const h = harness({
     refreshSession: async () => {
       refreshes++;
-      return { data: { session: { access_token: "fresh-access-token" } }, error: null };
+      return { data: { session: { user: { id: "owner" }, access_token: "fresh-access-token" } }, error: null };
     },
     fetch: async (_url, options, attempt) => attempt === 1
       ? { ok: false, status: 401 }
@@ -384,4 +384,17 @@ test("a stalled sign-in or discarded recording never uploads", async () => {
     if (!discard) assert.match(h.values[2], /session could not be verified/i);
     h.unmount();
   }
+});
+
+test("401 retry never sends audio to a different account", async () => {
+  const h = harness({
+    fetch: async () => ({ ok: false, status: 401 }),
+    refreshSession: async () => ({
+      data: { session: { access_token: "other", user: { id: "other" } } }, error: null,
+    }),
+  });
+  await h.hook.start();
+  assert.equal(await h.hook.stop(), null);
+  assert.equal(h.requests.length, 1);
+  h.unmount();
 });

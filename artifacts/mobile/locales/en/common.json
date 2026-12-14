@@ -92,6 +92,7 @@
     "continue": "Continue",
     "done": "Done",
     "save": "Save",
+    "sessionBusy": "Your session is still connecting. Please try again in a moment.",
     "tryAgain": "Try again"
   },
   "nav": {

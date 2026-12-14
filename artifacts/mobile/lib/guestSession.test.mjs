@@ -56,3 +56,42 @@ test("failed session reads never trigger signup, network failures can recover", 
   assert.equal(await manager.ensure(), false);
   assert.equal(await manager.ensure(), true);
 });
+
+test("a late guest cannot replace a provider or undo sign-out", async () => {
+  let finish;
+  const events = [];
+  const manager = guestSessionManager({
+    getSession: async () => empty,
+    signInAnonymously: async () => {
+      await new Promise(resolve => { finish = resolve; });
+      events.push("guest");
+      return signedIn;
+    },
+  });
+  const first = manager.ensure();
+  const provider = manager.changeIdentity(async () => {
+    assert.equal(await manager.ensure(), false);
+    events.push("provider");
+    return true;
+  });
+  await Promise.resolve();
+  assert.equal(await manager.ensure(), false);
+  assert.deepEqual(events, []);
+  finish();
+  assert.equal(await first, true);
+  assert.equal(await provider, true);
+  assert.deepEqual(events, ["guest", "provider"]);
+});
+
+test("identity changes fail closed on timeout and can be retried after signup", async () => {
+  let finish;
+  const manager = guestSessionManager({
+    getSession: async () => empty,
+    signInAnonymously: () => new Promise(resolve => { finish = resolve; }),
+  });
+  const first = manager.ensure();
+  assert.equal(await manager.changeIdentity(() => assert.fail("too early"), 5), false);
+  finish(empty);
+  await first;
+  assert.equal(await manager.changeIdentity(async () => true), true);
+});
