@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, BackHandler, Linking, NativeModules, Platform, View, useWindowDimensions } from "react-native";
-import { useFocusEffect, useRouter, type Href } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
@@ -10,7 +10,8 @@ import { Button, Card, Screen, Text, TextField, useTheme } from "@/components/ui
 import TroubleshootSheet from "@/components/TroubleshootSheet";
 import { useAuth } from "@/context/AuthContext";
 import { useAlarms } from "@/context/AlarmContext";
-import { Companion, useCompanionName } from "@/features/companion";
+import { Companion } from "@/features/companion";
+import { useServerHomeState } from "@/features/home/useServerHome";
 import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
 import { getAlarmSession, useAlarmSession } from "@/features/shell/alarmSession";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
@@ -34,11 +35,12 @@ function Settings() {
   const { reducedMotion } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { user, profile, signOut, isAnonymous, isGuest } = useAuth();
-  const { alarms, isLoaded } = useAlarms();
+  const { alarms, isLoaded, alarmsFetchError, retryLoadAlarms } = useAlarms();
   const { flow } = useAlarmSession();
   const router = useRouter();
-  const dove = useCompanionName();
-  const [stack, setStack] = useState<Page[]>(["hub"]);
+  const { companionName: dove } = useServerHomeState();
+  const { panel } = useLocalSearchParams<{panel?:string}>();
+  const [stack, setStack] = useState<Page[]>(panel==="profile"?["profile"]:["hub"]);
   const page = stack[stack.length - 1];
   const [sheet, setSheet] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -94,6 +96,7 @@ function Settings() {
   };
   const test = () => {
     if (!native || !safe() || !isLoaded) return;
+    if (alarmsFetchError) return;
     const alarm = alarms.find(a => a.enabled) ?? alarms[0];
     if (!alarm) return alarmSafeAlert(t("settingsV2.test"), t("settingsV2.needAlarm"));
     router.push({ pathname: "/alarm/ringing", params: { alarmId: alarm.id, isTest: "true" } });
@@ -104,8 +107,10 @@ function Settings() {
       { text: action, style: "destructive", onPress: () => { if (safe()) run(); } },
     ]);
   };
+  const removalLock=useRef(false);
   const remove = async () => {
-    if (!user || deleting || !safe()) return;
+    if (!user || deleting || removalLock.current || !safe()) return;
+    removalLock.current=true;
     setDeleting(true);
     try {
       const { data } = await supabase.auth.getSession();
@@ -114,7 +119,7 @@ function Settings() {
       if (error) throw error;
       await signOut();
     } catch { fail(); }
-    finally { setDeleting(false); }
+    finally { removalLock.current=false; setDeleting(false); }
   };
   const confirmDelete = () => ask(t("settingsV2.remove"), t("settingsV2.removeBody"), t("settingsV2.continue"), () =>
     ask(t("settingsV2.final"), t("settingsV2.warning"), t("settingsV2.forever"), remove));
@@ -179,8 +184,8 @@ function Settings() {
         {Platform.OS === "android" && <Row title={t("settingsV2.battery")} detail={t("settingsV2.batteryText")}
           onPress={() => { if (safe()) void requestBatteryOptimizationExemption().catch(fail); }} />}
         <Row title={t("settingsV2.troubleshoot")} onPress={() => setSheet(true)} />
-        <Row title={t("settingsV2.test")} detail={t(isLoaded ? "settingsV2.testInfo" : "settingsV2.checking")}
-          onPress={isLoaded ? test : undefined} />
+        {alarmsFetchError ? <Row title={t("home.v2.alarm.unavailable")} detail={t("actions.tryAgain")} onPress={retryLoadAlarms}/> : <Row title={t("settingsV2.test")} detail={t(isLoaded ? "settingsV2.testInfo" : "settingsV2.checking")}
+          onPress={isLoaded ? test : undefined} />}
       </Group> : <Text>{t("settingsV2.deviceOnly")}</Text>}
       {sheet && flow === "none" && <TroubleshootSheet visible onClose={() => setSheet(false)} />}
     </>}

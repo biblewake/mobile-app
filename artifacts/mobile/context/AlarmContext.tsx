@@ -258,6 +258,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   /** The user (null: guest) whose load last finished; isLoaded is only true for the current one. */
   const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined);
+  const ownerRef = useRef(userId);
   const [alarmKitDenied, setAlarmKitDenied] = useState(false);
   const [alarmKitConfigureError, setAlarmKitConfigureError] = useState(false);
   const [alarmsFetchError, setAlarmsFetchError] = useState(false);
@@ -288,6 +289,10 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       setLoaded(true);
       setLoadedFor(userId);
     };
+    if (ownerRef.current !== userId) {
+      ownerRef.current = userId;
+      setAlarms([]);
+    }
     setLoaded(false);
     setAlarmsFetchError(false);
 
@@ -338,10 +343,10 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
   // ── Persist to AsyncStorage when in guest mode ───────────────────────────────
   useEffect(() => {
-    if (loaded && !userId) {
+    if (loaded && !authLoading && !alarmsFetchError && loadedFor === userId && !userId) {
       AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(alarms)).catch(() => {});
     }
-  }, [alarms, loaded, userId]);
+  }, [alarms, loaded, userId, loadedFor, authLoading, alarmsFetchError]);
 
   // Streaks and the week row are the server's (settlement is the only writer,
   // streak contract rule 1; QA-03): this context keeps no streak of its own.
@@ -350,10 +355,10 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // The background fetch task reads from ALARM_CACHE_KEY since authenticated
   // users don't have their alarms persisted to STORAGE_KEY.
   useEffect(() => {
-    if (loaded) {
+    if (loaded && !authLoading && !alarmsFetchError && loadedFor === userId) {
       AsyncStorage.setItem(ALARM_CACHE_KEY, JSON.stringify(alarms)).catch(() => {});
     }
-  }, [alarms, loaded]);
+  }, [alarms, loaded, userId, loadedFor, authLoading, alarmsFetchError]);
 
 
   // ── Unified platform scheduling (inside provider — can access setAlarmKitDenied) ──

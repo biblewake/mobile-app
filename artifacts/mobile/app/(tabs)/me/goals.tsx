@@ -27,7 +27,7 @@ import { useCurrentBundle } from "@/features/learn/content";
 import { useDueReviews } from "@/features/learn/review/useDueReviews";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import { GOAL_PILLARS, safeStreak, toggleGoal, type GoalPillar } from "@/lib/home/goals";
-import { nextHomeAlarm, todayRows } from "@/lib/home/homeV2";
+import { hasScriptureAlarmToday, nextHomeAlarm, todayRows } from "@/lib/home/homeV2";
 
 export default function DailyGoals() {
   const { t, i18n } = useTranslation();
@@ -38,9 +38,19 @@ export default function DailyGoals() {
   const { home, status, retry } = useServerHomeState();
   const { alarms, isLoaded, alarmsFetchError, retryLoadAlarms } = useAlarms();
   const chosen = useChosenPillars();
-  const today = todayRows(home?.today, chosen);
+  const today = todayRows(
+    home?.today,
+    chosen,
+    isLoaded && !alarmsFetchError && hasScriptureAlarmToday(alarms, home?.today.localDate),
+  );
   const streak = home ? safeStreak(home.today.localDate, home.streak) : null;
-  const alarm = isLoaded && !alarmsFetchError ? nextHomeAlarm(alarms, new Date()) : undefined;
+  const alarm =
+    isLoaded && !alarmsFetchError
+      ? nextHomeAlarm(
+          alarms.filter((a) => a.alarmType !== "normal"),
+          new Date(),
+        )
+      : undefined;
   const { loaded, due } = useDueReviews(useCurrentBundle());
   const [selection, setSelection] = useState<GoalPillar[] | null>(null);
   const [saving, setSaving] = useState(false);
@@ -56,7 +66,9 @@ export default function DailyGoals() {
     setFailed(!ok);
     if (ok) setSelection(null);
   };
-  const progress = today ? t("dailyGoals.progress", { done: today.done, total: today.count }) : "";
+  const progress = today?.count
+    ? t("dailyGoals.progress", { done: today.done, total: today.count })
+    : t(alarm === undefined ? "home.v2.alarm.open" : "dailyGoals.optionalWake");
   return (
     <Screen inTabs testID="daily-goals">
       <View style={{ flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -112,7 +124,9 @@ export default function DailyGoals() {
                 </Text>
                 <Text variant="title.2">
                   {t(
-                    today.done === today.count
+                    today.count > 0 &&
+                      (!today.wakeOptional || alarm !== undefined) &&
+                      today.done === today.count
                       ? "dailyGoals.done"
                       : today.done
                         ? "dailyGoals.started"
@@ -122,7 +136,9 @@ export default function DailyGoals() {
                 <Text variant="headline" color="text.link">
                   {progress}
                 </Text>
-                <SegmentedProgress count={today.count} done={today.done} accessibilityLabel={progress} />
+                {today.count > 0 && (
+                  <SegmentedProgress count={today.count} done={today.done} accessibilityLabel={progress} />
+                )}
                 <Text variant="footnote" color="text.secondary">
                   {streak ? t("dailyGoals.safe", { count: streak }) : t("dailyGoals.note")}
                 </Text>

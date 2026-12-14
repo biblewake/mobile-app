@@ -138,7 +138,7 @@ export function TodayInTheWord({ today, nextAlarm, detail = false }: {
           testID="home-row-wake"
           state={state}
           icon={PILLAR_ICON.wake}
-          title={t("home.v2.rows.wake.title")}
+          title={t(today.wakeOptional && nextAlarm !== undefined ? "dailyGoals.wakeTitle" : "home.v2.rows.wake.title")}
           subtitle={
             nextAlarm
               ? t(nextAlarm.alarmType === "normal" ? "home.v2.rows.wake.normal" : "home.v2.rows.wake.subtitle", { time: formatAlarmTime(nextAlarm, i18n.language) })
@@ -177,7 +177,7 @@ export function TodayInTheWord({ today, nextAlarm, detail = false }: {
     );
   };
 
-  const countLabel = t("home.v2.today.count", { done: today.done, count: today.count });
+  const countLabel = !today.count ? t("dailyGoals.title") : t("home.v2.today.count", { done: today.done, count: today.count });
   return (
     <View testID="home-today" style={{ gap: theme.space[3] }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between" }}>
@@ -199,7 +199,7 @@ export function TodayInTheWord({ today, nextAlarm, detail = false }: {
           </Pressable>
         )}
       </View>
-      {!detail && <SegmentedProgress
+      {!detail && today.count>0 && <SegmentedProgress
         count={today.count}
         done={today.done}
         accessibilityLabel={t("home.v2.today.progressA11y", { done: today.done, count: today.count })}

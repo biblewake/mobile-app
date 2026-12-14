@@ -99,19 +99,34 @@ export default function MeScreen() {
           gap: 14,
         }}
       >
-        <Card
-          testID="me-tile-me.companion"
-          accessibilityLabel={t("profileHub.view", { name: dove })}
-          onPress={() => go("me.companion")}
-          style={{ marginTop: -38 }}
-        >
+        <Card testID="me-tile-me.companion" style={{ marginTop: -38 }}>
           <View style={{ flexDirection: compact ? "column" : "row", gap: 14, alignItems: "center" }}>
             <View style={{ borderRadius: 52, backgroundColor: colors["bg.success"], padding: 6 }}>
               <Companion pose="waving" expression="neutral" size={78} />
             </View>
             <View style={{ flex: compact ? undefined : 1, alignSelf: "stretch", gap: 6 }}>
-              <Text variant="title.1">{name || t("profileHub.fallback")}</Text>
-              <Text color="text.secondary">{t("profileHub.view", { name: dove })}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
+                <Text variant="title.1" style={{ flexShrink: 1 }}>
+                  {name || t("profileHub.fallback")}
+                </Text>
+                {user && (
+                  <Button
+                    size="md"
+                    fullWidth={false}
+                    variant="ghost"
+                    label={t("dailyGoals.edit")}
+                    onPress={() =>
+                      router.push({ pathname: "/me/settings", params: { panel: "profile" } } as Href)
+                    }
+                  />
+                )}
+              </View>
+              <Button
+                variant="ghost"
+                size="md"
+                label={t("profileHub.view", { name: dove })}
+                onPress={() => go("me.companion")}
+              />
               {home && (
                 <>
                   <Text variant="headline" color="text.link">

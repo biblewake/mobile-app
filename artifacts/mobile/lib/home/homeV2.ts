@@ -22,18 +22,22 @@ export interface TodayRows {
   rows: TodayRow[];
   done: number;
   count: number;
+  wakeOptional: boolean;
 }
 
 /** Pillars that can be started from Home right now, in the order they are suggested. */
 const ON_DEMAND: readonly GoalPillar[] = ["memorize", "confess"];
 
 /** The rows, or null with no server state (render a loading or offline state, never a guess). */
-export function todayRows(today: TodayPillars | null | undefined, chosen: readonly string[] | null): TodayRows | null {
+export function todayRows(today: TodayPillars | null | undefined, chosen: readonly string[] | null, wakeScheduled = true): TodayRows | null {
   const rings = goalRings(today, chosen);
   if (!rings) return null;
   const next = ON_DEMAND.find((p) => rings.some((r) => r.pillar === p && !r.done));
   const rows = rings.map(({ pillar, done }): TodayRow => ({ pillar, state: done ? "done" : pillar === next ? "next" : "pending" }));
-  return { rows, done: rings.filter((r) => r.done).length, count: rings.length };
+  // Keep the setup shortcut visible even on days without a Scripture alarm.
+  // A settled wake always counts, including a consumed one-time alarm.
+  const wakeOptional = !wakeScheduled && rings.some(r => r.pillar === "wake" && !r.done);
+  return { rows, done: rings.filter(r => r.done).length, count: rings.length - Number(wakeOptional), wakeOptional };
 }
 
 /** `YYYY-MM-DD` for a local date. */
@@ -84,4 +88,13 @@ export function nextHomeAlarm<T extends AlarmSchedule & { enabled: boolean }>(al
     }
   }
   return first;
+}
+
+export function hasScriptureAlarmToday(
+  alarms: readonly (AlarmSchedule & { enabled: boolean; alarmType?: "verse" | "normal" })[],
+  localDate: string | undefined,
+) {
+  if (!localDate) return false;
+  const weekday = new Date(localDate + "T12:00:00").getDay();
+  return alarms.some(a => a.enabled && a.alarmType !== "normal" && (!a.days.some(Boolean) || a.days[weekday]));
 }
