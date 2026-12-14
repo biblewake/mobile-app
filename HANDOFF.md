@@ -3,6 +3,12 @@
 The founder confirmed all Claude agents are paused. Keep their worktrees intact.
 The Phase 2 checkpoint below supersedes the paused work in section 3. #91 remains held for the next native build.
 
+## Guest voice practice, 2026-12-14
+
+- #119 (e1c52b1) merged after independent review and all four checks. #114 now at f51963b supports the new session fallback. The combined device checkout at a0da4f6 includes all six UI drafts and #119. All 1,027 tests and typecheck passed. The iOS bundle was served over the development tunnel. Verify actual speech on device.
+- New project only. Anonymous sign-in is enabled and the founder added the Deepgram secret. Guest authentication and no-audio validation worked. The temporary guest was removed and the count returned to zero before device testing. Expect legitimate guest accounts after testing starts. No schema or native changes.
+- Supabase now reports 29 anonymous access policy warnings. Reviewed owner checks for personal public-table rows. Revisit guest abuse controls before launch. See [guest recital handoff](docs/handoff/agent-notes/a0-guest-recital.md).
+
 ## Codex checkpoint, 2026-12-13
 
 - Journey #106 (54820b7) includes #105, which was closed. The CTA goes to Memorize. The offline fallback checks account ownership. See `docs/handoff/agent-notes/a0-journey.md`.
@@ -10,8 +16,11 @@ The Phase 2 checkpoint below supersedes the paused work in section 3. #91 remain
 - Home #107 (41c8b51) adds the weekly tracker, goals, Journey and alarm shortcuts. The muted gallery uses sample data. Check the native layout and account changes on device. See `a5-home-v2.md`.
 - Memorize Home, full path and passage previews #109 (3b68fd1) merged after the signed-out header fix. See `a2-memorize-home.md`. All four checks passed on each of #106–109.
 - Lesson steps #111 (30b7cdf), Confess #110 (1f6eb5d), and the alarm editor #112 (eaac505) merged after all four CI checks. A5 and A0 reviewed the alarm path. The editor stores a fixed seeded passage and displays the shared snooze duration. Changing checks applies the editor's fixed order. Hardware checks remain, particularly sound interruption, keyboard and wheel gestures, and scheduling.
-- Draft #113, `codex/g35-scripture-library` at 022dd7d, includes #112 and the latest tracker changes. All four CI checks passed. The integrated local suite passed 1,000 tests, with no lint errors and 138 warnings. My Scriptures and Scripture Details use settled history and the Unit 1 bundle. The browser denied the preview. Obtain visual evidence before merging. See `docs/handoff/agent-notes/a2-scripture-library.md`. Its worktree is `~/.codex/worktrees/g35-memorize-home/biblewake`.
-- Next on fresh branches from main: A2 recital (17), then Review (18–19) and Results (21). A3 troubleshooting (49) and ringing (45–48) must retain all alarm overrides. No browser previews of ringing or test alarms.
+- Remaining Phase 2 UI is in drafts. Keep them separate and collect muted visual evidence before merge. The local browser preview was denied. No web ringing or test alarm previews. Device work is listed in [the Phase 2 checklist](docs/qa/PHASE_2_DEVICE_CHECKS.md).
+- A0 review order for Memorize is #113 My Scriptures (24de979), #114 Voice recital (4af97de), #115 Session Results (24e9fa6), then #117 Review (44ea7e9). All four checks passed on each. Review uses the library=1 shortcut from #113. Results can show expected WEB word marks from #114 without retaining a transcript. The shared ReviewFlow edits combine cleanly. Preserve adjacent tracker rows when merging main into each branch.
+- Alarm Help #116 (e05e4ce) passed all four checks. Land the ringing changes first so only uninterrupted native tests from Help return to the sound question. A5 reviewed both sides of that interaction. No real alarm, permission prompts or device hardware exercised.
+- A3 #118 (7959ec8) passed all four checks after A0 and independent review. Confirmed stops avoid a redundant request. Stale callbacks cannot dismiss a new ring. Interruptions unmount the recorder and bind one-time consumption to the live alarm. Read `docs/handoff/agent-notes/a3-alarm-flow.md`.
+- Combined all six draft revisions locally on bebc926 for QA. Only TRACKER.md needed manual resolution. Final typecheck and all 1,019 tests passed at three workers. Lint had 119 warnings and zero errors before the last dismissal guard, and final CI passed. The static scan found all 338 literal translation calls in changed screens. No combined feature branch was published. Individual revisions and notes are pushed.
 - No native or database changes. A0 checked the new project's migration history through 027, security advisor (no findings) and auth user count (zero) on 2026-12-13.
 - Start subsequent PRs from current main. Keep the old Claude branches as reference only. Leave onboarding until Phase 3 and companion extras until Phase 4.
 

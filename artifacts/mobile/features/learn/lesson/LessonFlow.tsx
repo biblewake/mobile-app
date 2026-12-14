@@ -9,6 +9,7 @@ import { newActivitySessionId, settle } from "@/features/settlement";
 
 import { pendingOutcome, setActivityOutcome, setFinishedActivity } from "../activityStore";
 import { localized, RELEASE_EDITION, usePassageRef } from "../content";
+import { useLessonGuest } from "./useLessonGuest";
 import { ArrangeStep } from "./ArrangeStep";
 import { StageHeader } from "./frame";
 import { MissingWordsStep } from "./MissingWordsStep";
@@ -95,6 +96,7 @@ export function LessonFlow({
   };
 
   const exercise: Exercise | null = currentExercise(session);
+  useLessonGuest(exercise?.kind === "first_letters" || exercise?.kind === "recall");
   if (!exercise) return null;
   return (
     <ExerciseStep
