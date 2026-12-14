@@ -474,6 +474,30 @@
     "backToLearn": "Back to Memorize",
     "saving": "Saving…"
   },
+  "doveProfileV2": {
+    "subtitle": "A companion for your journey",
+    "rename": "Rename",
+    "failed": "Couldn’t save the name. Check your connection and try again.",
+    "young": "Fledgling",
+    "adult": "Dove",
+    "level": "Level {{level}} · Growing with you",
+    "xp": "{{xp}} / {{target}} XP",
+    "cap": "{{xp}} XP",
+    "together": "Scripture days together",
+    "days_one": "{{count}} Scripture day",
+    "days_other": "{{count}} Scripture days",
+    "unlocked": "Milestone unlocked",
+    "found": "Look what your dove discovered.",
+    "resume": "Continue journey",
+    "home": "Back to Home",
+    "leaf": "Olive leaf",
+    "white-feather": "White feather",
+    "golden-drop": "Golden drop",
+    "locked": "Not yet found",
+    "earned": "Discovered",
+    "tip": "Every day in Scripture is a step together.",
+    "refresh": "Couldn’t load your profile. Try again."
+  },
   "companion": {
     "name": {
       "error": {

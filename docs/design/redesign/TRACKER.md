@@ -12,10 +12,10 @@ Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Script
 | Assets + Companion/Scene stills | 0:1 | `assets/illustrations`, `features/companion` | A4 | done (#100) | |
 | Five tabs | 29:89 | `app/(tabs)` | A5 | done (#104) | |
 | Home V2 | 08 (29:2) | `app/(tabs)/index.tsx` | A5 | merged (#107) | Server week and chosen goals only. Confess shows paraphrase and reference. Missing progress has retry/account actions. Tiles stack for small screens and large type. |
-| Journey | 03 (16:27) | `app/journey` | A4 | merged (#106) | Scripture days (D-031/033), light backing for collectibles, discoveries as chips until celebration ships, CTA opens Memorize |
-| Dove Profile | 04 (19:27) | `app/(tabs)/me/companion.tsx` | A4 | — | |
+| Journey | 03 (16:27) | `app/journey` | A4 | merged (#106), chips updated | Reached discovery chips open a replay without awarding anything. |
+| Dove Profile | 04 (19:27) | `app/(tabs)/me/companion.tsx` | A4 | integration | Server XP, active days, discoveries and validated inline rename. No invented traits, wardrobe or collection page. |
 | Daily Goals | 06 (25:27) | new | A4 | — | |
-| Milestone celebration | 09 (31:2) | new | A4 | — | Static (no animation) |
+| Milestone celebration | 09 (31:2) | Journey | A4 | integration | Static replay of earned milestones. Cumulative thresholds, no sample KJV or unreviewed story. |
 | Memorize Home V2 / Pathway / Pathway Details V2 | 11, 12, 15 | `app/(tabs)/memorize` | A2 | merged (#109) | Unit 1 only. Same route for full list and illustrated details. Counts use settled passages, no estimated times or invented topic labels. Explore hidden, My Scriptures is in draft #113. |
 | Learning session steps + recital | 16, 17 | `app/(activity)/lesson` | A2 | 16 merged (#111), 17 pending | WEB cards, four teaching stages, word choices, typed gaps, arrangement, and feedback. Brief onboarding uses arrangement to teach stage 2. No skip or altered scoring. Exit confirmation on the close control. Voice input redesign (17) pending. |
 | Review Home V2 / Review | 18, 19 | `review.tsx` | A2 | — | |
