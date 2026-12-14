@@ -49,10 +49,8 @@ export function guestSessionManager(auth: GuestAuth) {
     if (changingIdentity) return false;
     changingIdentity = true;
     try {
-      if (pending) {
-        await waitForPending(ms);
-        if (pending) return false;
-      }
+      await waitForPending(ms);
+      if (pending !== undefined) return false;
       return await action();
     } finally {
       changingIdentity = false;
