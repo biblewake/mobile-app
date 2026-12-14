@@ -82,7 +82,7 @@ export function Reminders({ next, back }: { next:(page:number,skip?:boolean)=>vo
     if(Platform.OS==="web"){setState("unsupported");return;}
     try{
       const permission=await Notifications.getPermissionsAsync();
-      if(id===generation.current)setState(reminderAction(Platform.OS,notificationPermissionResult(permission),permission.canAskAgain));
+      if(id===generation.current)setState(reminderAction(Platform.OS,notificationPermissionResult(permission) ?? 'not_asked',permission.canAskAgain));
     }catch{if(id===generation.current)setState("error");}
   },[]);
   useFocusEffect(useCallback(()=>{
