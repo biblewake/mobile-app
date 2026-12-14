@@ -86,6 +86,110 @@
       "saveError": "Couldn't save your progress. Tap to retry."
     }
   },
+  "introChapter": {
+    "story": "01 / Your story",
+    "dove": "02 / Meet your dove",
+    "rhythm": "02 / Your daily rhythm",
+    "welcome": "Wake with\nthe Word.",
+    "welcomeBody": "Start with Scripture. Carry it with you all day.",
+    "signIn": "I already have an account",
+    "skip": "Skip for now",
+    "reason": "What brings you here?",
+    "reasonTalk": "Let’s find your reason to grow!",
+    "obstacles": "What gets in the way?",
+    "obstaclesTalk": "Mornings can be hard. I get it!",
+    "familiarity": "How well do you know Scripture?",
+    "familiarityTalk": "Everyone starts somewhere!",
+    "reasonReply": {
+      "wake": "What makes mornings tricky for you?",
+      "memorize": "What makes it hard to learn a verse?",
+      "confess": "What gets in the way of speaking the Word?",
+      "consistent": "What gets in the way of a daily habit?"
+    },
+    "obstacleReply": {
+      "snooze": "Sleepy mornings happen. Let’s start small.",
+      "phone": "Let’s make a little room for Scripture.",
+      "forget": "We can take it one verse at a time.",
+      "none": "Great! Let’s get to know each other."
+    },
+    "editionReply": {
+      "new": "We’ll read in everyday English.",
+      "few": "You might recognize a favorite verse!",
+      "regular": "Let’s meet the translation we’ll use."
+    },
+    "choices": {
+      "wake": [
+        "Start mornings with God",
+        "Wake up with Scripture"
+      ],
+      "memorize": [
+        "Know Scripture by heart",
+        "Build my memory"
+      ],
+      "confess": [
+        "Speak the Word daily",
+        "Practice faith confessions"
+      ],
+      "consistent": [
+        "Build consistency",
+        "Make time for Scripture"
+      ],
+      "snooze": [
+        "I hit snooze",
+        "I need a better wake-up routine"
+      ],
+      "phone": [
+        "I reach for my phone",
+        "I want a different first habit"
+      ],
+      "forget": [
+        "I forget to read Scripture",
+        "I need a simple reminder"
+      ],
+      "none": [
+        "Nothing in particular",
+        "I’m ready to begin"
+      ],
+      "new": [
+        "I’m just getting started",
+        "Begin with a short passage"
+      ],
+      "few": [
+        "I know a few verses",
+        "Practice remembering them"
+      ],
+      "regular": [
+        "I memorize regularly",
+        "Try independent recall"
+      ]
+    },
+    "editionTalk": "Here’s the Bible we’ll read together.",
+    "editionTitle": "Our Bible translation",
+    "edition": "World English Bible",
+    "editionBody": "Bible Wake uses the World English Bible (WEB) for every Scripture passage.",
+    "arkTalk": "I’m looking for a place to call home.",
+    "arkTitle": "Every journey starts somewhere.",
+    "arkBody": "Our story is inspired by the dove Noah sent out in Genesis 8. Together, we’ll explore one day at a time.",
+    "begin": "Let’s begin",
+    "skipStory": "Skip story",
+    "meetTitle": "Meet your little companion!",
+    "meetTalk": "Hi! I’ll grow alongside you.",
+    "meetBody": "Your Scripture practice powers our journey.",
+    "meet": "Meet my dove",
+    "nameTalk": "What will you call me?",
+    "nameTitle": "Give me a name.",
+    "nameBody": "This is your companion for the journey.",
+    "ideas": "A few ideas",
+    "suggested": "Use suggested name",
+    "named": "Meet {{name}}",
+    "rhythmTalk": "We’ll grow in three simple ways!",
+    "goals": "Choose at least one daily goal.",
+    "try": "Try my first Scripture",
+    "skipAlarm": "Skip to alarm setup",
+    "wake": "Start with Scripture",
+    "memorize": "Keep the Word in your heart",
+    "confess": "Speak biblical truth"
+  },
   "actions": {
     "cancel": "Cancel",
     "close": "Close",
