@@ -26,7 +26,7 @@ Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Script
 | Create & Edit Alarm + sub-screens | 37, 39–44 | alarm editor | A3 | merged (#112) | Full-screen AlarmSafeModal, seeded WEB lookup and fixed pathway selection. No dynamic pathway binding or snooze changes in the current contract. Test action stays on native Alarms Home. Recital follows silence. Existing editor wheel, actual bundled sounds and math levels. Device tests pending. |
 | Alarm Ringing / Challenge / Recital / Celebration | 45–48 | `app/alarm/ringing.tsx` | A3 | in review #118 | Static dawn art, large hold-to-stop and no back arrows. Stop alone while loading. Checks retain D-027 fallback. Confirm silence before optional WEB recital, explicit voice start and typing alternative. Only settled rewards. No rating prompt or camera during recital. Device verification pending. |
 | Alarm Troubleshooting | 49 | me/settings/alarm | A3 | UI+data (#116) | Native-only test and optional self-report. Passive diagnostics, no permission prompts or invented status. Return requires pages 45–48. |
-| Onboarding 01–29 | Onboarding pages | `app/onboarding` | A5 | — (Phase 3) | Guest→account linking needed; test alarm awards nothing |
+| Onboarding 01–29 | Onboarding pages | `app/onboarding` | A5 | — (Phase 3) | Guest voice practice starts a session before transcription (#119). Guest→account linking still needed. Test alarms award nothing. |
 | Me / Streak / Activity History | 63, 65, 71 | `app/(tabs)/me` | A5 | — (Phase 4/5) | |
 | Settings (R1 parts) | 76–91 | `me/settings` | A5 | — (Phase 5) | Translation: WEB only |
 | P1/P2 (Flock, Insights, stats, Achievements, Collections, Recap, Notifications, Evening, Shop, Premium) | | | | later (D-028) | |
