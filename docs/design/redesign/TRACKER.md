@@ -27,5 +27,6 @@ Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Script
 | Alarm Troubleshooting | 49 | troubleshooting sheet | A3 | — | |
 | Onboarding 01–29 | Onboarding pages | `app/onboarding` | A5 | — (Phase 3) | Guest voice practice starts a session before transcription (#119). Guest→account linking still needed. Test alarms award nothing. |
 | Me / Streak / Activity History | 63, 65, 71 | `app/(tabs)/me` | A5 | — (Phase 4/5) | |
+| Streak and Activity History | 65, 71 | `me/progress`, `me/journal` | A5 | integration review | Owner-only settled history, explicit older-page button and inline detail. Server calendar uses Monday-first rows. No private media, test alarms, inferred scores or P1 stats. |
 | Settings (R1 parts) | 76–91 | `me/settings` | A5 | — (Phase 5) | Translation: WEB only |
 | P1/P2 (Flock, Insights, stats, Achievements, Collections, Recap, Notifications, Evening, Shop, Premium) | | | | later (D-028) | |
