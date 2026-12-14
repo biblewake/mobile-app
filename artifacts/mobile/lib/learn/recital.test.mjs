@@ -306,7 +306,7 @@ test("fallback: session, auth or a missing function means typed now", () => {
     const plan = planRecitalInput({ ...online, failures: [failure] });
     assert.equal(plan.method, "typed", failure);
     assert.equal(plan.scoredOffline, true);
-    assert.equal(plan.reason, "transcription_unavailable");
+    assert.equal(plan.reason, ["session", "unauthorized"].includes(failure) ? "session_unavailable" : "transcription_unavailable");
   }
 });
 

@@ -41,6 +41,7 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { guestSessionManager } from "./guestSession";
 import { resolveSupabaseConfig } from "./supabaseConfig";
 
 // ── Resolve environment variables ─────────────────────────────────────────────
@@ -150,3 +151,5 @@ export const supabase: SupabaseClient = isSupabaseConfigured
         upsert: () => Promise.resolve({ data: null, error: new Error("Supabase not configured") }),
       }),
     } as unknown as SupabaseClient);
+
+export const guestSession = guestSessionManager(supabase.auth);
