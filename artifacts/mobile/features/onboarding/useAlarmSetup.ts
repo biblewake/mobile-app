@@ -86,6 +86,7 @@ export function useAlarmSetup(page: number, alarm: AlarmDraft) {
       const status = await nativeAlarm.getPermissionStatus();
       if (!status.canRing) { setAccess("denied"); return; }
       const current = await nativeAlarm.getRinging();
+      if (getOnboardingDraft().journey && getOnboardingDraft().journey?.page !== 24) return;
       if (current || token !== revision.current || !ready() || getOnboardingDraft().alarm !== selection) return;
       // Use a fresh ID with no matching stored alarm. Sound and native Stop only,
       // no scheduled alarm, recital, snooze or settlement.

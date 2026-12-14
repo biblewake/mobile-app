@@ -270,7 +270,7 @@
     "see": "You’re on your way!",
     "path": "Your first pathway",
     "scheduled": "Alarm scheduled",
-    "unconfirmed": "Alarm saved. Check the schedule in Alarms and use a backup.",
+    "unconfirmed": "Schedule unconfirmed. Check Alarms and use a backup alarm.",
     "noAlarm": "No new alarm set",
     "noAlarmBody": "You can set one anytime in Alarms.",
     "kept": "Your existing alarms are unchanged.",

@@ -17,6 +17,8 @@ import React, {
   useContext,
   useEffect,
   useRef,
+  useLayoutEffect,
+  useMemo,
   useState,
 } from "react";
 import { Platform } from "react-native";
@@ -84,7 +86,7 @@ export interface AlarmScheduleResult {
 
 interface AlarmContextType {
   alarms: Alarm[];
-  addAlarm: (alarm: Omit<Alarm, "id">) => Promise<AddAlarmResult>;
+  addAlarm: (alarm: Omit<Alarm, "id">, registration?: { id: string; owner: string }) => Promise<AddAlarmResult>;
   updateAlarm: (id: string, updates: Partial<Alarm>) => Promise<AddAlarmResult>;
   deleteAlarm: (id: string) => void;
   toggleAlarm: (id: string) => Promise<AddAlarmResult>;
@@ -254,6 +256,12 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // second independent listener could resolve late or inconsistently.
   const { user, isLoading: authLoading } = useAuth();
   const userId = user?.id ?? null;
+  const generation = useMemo(() => ({userId}), [userId]);
+  const currentGeneration = useRef<typeof generation | null>(generation);
+  useLayoutEffect(() => {
+    currentGeneration.current = generation;
+    return () => { currentGeneration.current = null; };
+  }, [generation]);
 
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -400,7 +408,9 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // ── CRUD operations ───────────────────────────────────────────────────────────
 
   const addAlarm = useCallback(
-    async (input: Omit<Alarm, "id">): Promise<AddAlarmResult> => {
+    async (input: Omit<Alarm, "id">, registration?: { id: string; owner: string }): Promise<AddAlarmResult> => {
+      const valid = () => generation === currentGeneration.current && (!registration || registration.owner === (userId ?? "local"));
+      if (!valid()) return {success:false};
       const alarm = withWebVerse(input);
       // ── Permission gate ──────────────────────────────────────────────────────
       // Check before persisting: a denied permission means the alarm would
@@ -426,6 +436,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      if (!valid()) return {success:false};
       let newAlarm: Alarm;
 
       if (userId) {
@@ -435,20 +446,22 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           verseBackgroundImageId = await pickRandomVerseBackground();
         }
 
+        if (!valid()) return {success:false};
         const row = alarmToRow(
           { ...alarm, verseBackgroundImageId },
           userId
         );
         const { data, error } = await supabase
           .from("alarms")
-          .insert(row)
+          .insert(registration ? {...row, id:registration.id} : row)
           .select()
           .single();
 
         if (!error && data) {
           newAlarm = rowToAlarm(data);
-          const scheduled = await scheduleOnPlatform(newAlarm);
-          if (!scheduled.success) {
+          const scheduled = valid() ? await scheduleOnPlatform(newAlarm) : {success:false, error:undefined};
+          if (!valid() && scheduled.success) await cancelForPlatform(newAlarm.id);
+          if (!valid() || !scheduled.success) {
             await supabase.from("alarms").delete().eq("id", newAlarm.id).eq("user_id", userId);
             return { success: false, error: scheduled.error };
           }
@@ -458,15 +471,17 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Guest mode or Supabase error — local only
-      newAlarm = { ...alarm, id: generateId() };
+      if (!valid() || (registration && userId)) return {success:false};
+      newAlarm = { ...alarm, id: registration?.id ?? generateId() };
       const scheduled = await scheduleOnPlatform(newAlarm);
       if (!scheduled.success) {
         return { success: false, error: scheduled.error };
       }
+      if (!valid()) { await cancelForPlatform(newAlarm.id); return {success:false}; }
       setAlarms((prev) => [...prev, newAlarm]);
       return { success: true, alarmId: newAlarm.id };
     },
-    [userId, scheduleOnPlatform]
+    [userId, generation, scheduleOnPlatform]
   );
 
   const updateAlarm = useCallback(

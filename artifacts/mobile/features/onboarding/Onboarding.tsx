@@ -1,3 +1,4 @@
+import { randomUUID } from "expo-crypto";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,6 +9,7 @@ import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { getAlarmSession, useAlarmSession } from "@/features/shell/alarmSession";
 import {
+  recoverRegistration,
   alarmAction,
   advance,
   previous,
@@ -60,7 +62,7 @@ function Host() {
   const state = draft.journey ?? resumeJourney(null);
   const { page, skipped, answers } = state;
   const { user, isLoading, isGuest, signInAnonymously } = useAuth();
-  const { alarms, isLoaded, alarmsFetchError, addAlarm, retryLoadAlarms } = useAlarms();
+  const { isLoaded, alarmsFetchError, addAlarm, retryLoadAlarms } = useAlarms();
   const owner = user?.id ?? (isGuest ? "local" : null);
   const { flow } = useAlarmSession();
   const { finish, status } = useFinishOnboarding();
@@ -85,14 +87,15 @@ function Host() {
     save(advance(current, target, skip));
   };
   const back = useCallback(() => {
-    if (locked || getAlarmSession().flow !== "none") return;
+    if (page === 24 && draft.alarm?.testAt && Date.now() - draft.alarm.testAt < 9000) return;
+    if (locked || state.savingAlarm || getAlarmSession().flow !== "none") return;
     if (login) {
       setLogin(false);
       return;
     }
     const current = getOnboardingDraft().journey;
     if (current && current.page === page) updateOnboardingDraft({ journey: previous(current) });
-  }, [page, login, locked]);
+  }, [page, login, locked, state.savingAlarm, draft.alarm?.testAt]);
 
   useFocusEffect(
     useCallback(() => {
@@ -155,12 +158,13 @@ function Host() {
     if (!preparing || isLoading || !owner || saving.current || flow !== "none") return;
     if (draft.returning && (!user || user.is_anonymous)) return;
     const selected = draft.returning ? null : draft.alarm;
+    if (state.savingAlarm && state.registrationOwner !== owner) return;
     if (selected && !isLoaded) return;
     saving.current = true;
     const complete = async () => {
       try {
         if (selected && alarmsFetchError) throw new Error();
-        let alarmId = state.alarmId;
+        let alarmId = draft.returning ? undefined : (state.alarmId ?? recoverRegistration(state, owner));
         const action = alarmAction(state, !!selected, draft.returning);
         if (selected && action !== "skip") {
           const options = onboardingAlarmSettings(selected);
@@ -168,29 +172,32 @@ function Host() {
           // A restart may have happened between native registration and saving its id.
           // Never issue a second add for an unresolved attempt.
           if (action === "reconcile") {
-            alarmId = alarms.find(
-              (a) =>
-                a.enabled &&
-                a.hour === options.hour &&
-                a.minute === options.minute &&
-                a.isPM === options.isPM &&
-                a.days.join() === options.days.join() &&
-                a.verseRef === verse.ref &&
-                a.verseMode === options.verseMode,
-            )?.id;
+            alarmId = recoverRegistration(state, owner);
             if (!alarmId) throw new Error();
           } else {
-            if (!(await save({ ...state, savingAlarm: true })) || !canAct()) {
+            const registration = { id: randomUUID(), owner };
+            if (
+              !(await save({
+                ...state,
+                savingAlarm: true,
+                registrationId: registration.id,
+                registrationOwner: owner,
+              })) ||
+              !canAct()
+            ) {
               save({ ...state, savingAlarm: false });
               throw new Error();
             }
-            const result = await addAlarm({
-              ...options,
-              enabled: true,
-              name: t("makeYours.morning"),
-              verseRef: verse.ref,
-              verseText: verse.text,
-            });
+            const result = await addAlarm(
+              {
+                ...options,
+                enabled: true,
+                name: t("makeYours.morning"),
+                verseRef: verse.ref,
+                verseText: verse.text,
+              },
+              registration,
+            );
             if (!result.success) {
               save({ ...state, savingAlarm: false });
               throw new Error();
@@ -210,22 +217,11 @@ function Host() {
       }
     };
     void complete();
-  }, [
-    preparing,
-    isLoading,
-    owner,
-    flow,
-    draft,
-    alarms,
-    alarmsFetchError,
-    isLoaded,
-    user,
-    addAlarm,
-    state,
-    t,
-  ]);
+  }, [preparing, isLoading, owner, flow, draft, alarmsFetchError, isLoaded, user, addAlarm, state, t]);
 
-  const mismatch = page >= 28 && state.preparedFor !== owner;
+  const mismatch =
+    (page >= 28 && state.preparedFor !== owner) ||
+    (page === 27 && !!state.savingAlarm && state.registrationOwner !== owner);
   if (isLoading || preparing)
     return (
       <Screen>

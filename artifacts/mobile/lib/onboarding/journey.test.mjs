@@ -1,7 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ONBOARDING_PAGES } from "../contracts/navigation.ts";
-import { advance, previous, resumeJourney, reminderAction, alarmAction, verifiedGuest } from "./journey.ts";
+import {
+  recoverRegistration,
+  advance,
+  previous,
+  resumeJourney,
+  reminderAction,
+  alarmAction,
+  verifiedGuest,
+} from "./journey.ts";
 
 test("all 29 pages are distinct and the old draft resumes at its corresponding chapter", () => {
   assert.equal(new Set(ONBOARDING_PAGES).size, 29);
@@ -67,4 +75,17 @@ test("Android notification denial after alarm setup goes to settings without a s
   assert.equal(reminderAction("ios", "not_asked", true), "request");
   assert.equal(reminderAction("ios", "granted", false), "enabled");
   assert.equal(reminderAction("web", "granted", true), "unsupported");
+});
+
+test("interrupted registration is tied to the exact alarm and account", () => {
+  const j = resumeJourney({
+    page: 27,
+    savingAlarm: true,
+    registrationId: "unique-id",
+    registrationOwner: "first",
+  });
+  assert.equal(recoverRegistration(j, "first"), "unique-id");
+  assert.equal(recoverRegistration(j, "second"), undefined);
+  assert.equal(recoverRegistration({ ...j, savingAlarm: false }, "first"), undefined);
+  assert.equal(recoverRegistration({ ...j, registrationId: undefined }, "first"), undefined);
 });

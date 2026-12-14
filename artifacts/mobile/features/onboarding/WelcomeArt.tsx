@@ -47,4 +47,3 @@ export function WelcomeArt({ reveal = false }: { reveal?: boolean }) {
     </View>
   );
 }
-

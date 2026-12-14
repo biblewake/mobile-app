@@ -314,13 +314,14 @@ export function AlarmChapter({ page, next, back }: ChapterProps) {
       primary = t("alarmChapter.run");
       action = () => void setup.test();
       disabled = waiting;
+      if (waiting || setup.busy) secondary = "";
     }
   }
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 6, backgroundColor: c["bg.canvas"] }}>
       <View style={[styles.row, { paddingHorizontal: 18 }]}>
-        <Pressable onPress={back} accessibilityRole="button" accessibilityLabel={t("onboarding.back")}
+        <Pressable disabled={setup.busy || (page === 24 && setup.phase === "waiting")} onPress={back} accessibilityRole="button" accessibilityLabel={t("onboarding.back")}
           style={[styles.back, { backgroundColor: c["bg.surface"] }]}>
           <Ionicons name="chevron-back" size={23} color={c["text.primary"]} />
         </Pressable>

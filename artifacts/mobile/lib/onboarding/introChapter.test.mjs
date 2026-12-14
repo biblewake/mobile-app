@@ -31,4 +31,3 @@ test("optional answers personalize the next bubble only and unknown restored ans
     }
   }
 });
-

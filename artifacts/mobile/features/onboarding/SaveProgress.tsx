@@ -129,7 +129,7 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
         });
         if (!ok) throw new Error();
         setPassword("");
-        updateOnboardingDraft({ pendingUpgrade: undefined });
+
         proceed(false);
       }
     } catch {
@@ -171,7 +171,7 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
             <Button
               label={t(permanent ? "actions.continue" : "makeYours.guest")}
               disabled={locked}
-              onPress={() => proceed(draft.returning && permanent)}
+              onPress={() => proceed(permanent && !pending)}
             />
           ) : (
             <Button

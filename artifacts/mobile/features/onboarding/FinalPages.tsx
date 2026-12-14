@@ -350,7 +350,8 @@ export function Plan({
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      const check = async () => {
+      let revision = 0;
+      const check = async (token: number) => {
         const platform = Platform.OS;
         if (
           !journey.alarmId ||
@@ -362,7 +363,10 @@ export function Plan({
           return;
         const bridge = await alarmBridgeKind();
         if (bridge !== "ios-alarmkit" && bridge !== "android-contract") return;
-        const scheduled = await nativeAlarm.list();
+        const [scheduled, permission] = await Promise.all([
+          nativeAlarm.list(),
+          nativeAlarm.getPermissionStatus(),
+        ]);
         const view = alarmsHomeView({
           alarms: alarms.filter((a) => a.id === journey.alarmId),
           loaded: true,
@@ -371,17 +375,17 @@ export function Plan({
           scheduled,
           configureError: false,
           fetchError: false,
-          permissionIssue: false,
+          permissionIssue: !permission.canRing,
           now: Date.now(),
         });
-        if (live)
+        if (live && token === revision)
           setAt(
             view.kind === "list" && view.hero.kind === "next" && view.hero.confirmed ? view.hero.atMs : null,
           );
       };
       const refresh = () => {
         setAt(null);
-        void check().catch(() => {});
+        void check(++revision).catch(() => {});
       };
       refresh();
       const listener = AppState.addEventListener("change", (s) => {

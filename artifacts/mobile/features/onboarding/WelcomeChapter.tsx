@@ -167,10 +167,7 @@ function ChapterActions({ page, answers, saveAnswers, next }: Props) {
     secondary={t("introChapter.skipStory")} onSecondary={() => next(8, true)} />;
   if (page === 7) return <Actions label={t("introChapter.meet")} onPress={() => next(8)} />;
   if (page === 9) return <Actions label={t("introChapter.try")} disabled={!pillars.length} onPress={() => next(10)}
-    secondary={t("introChapter.skipAlarm")} onSecondary={() => {
-      if (!pillars.length) updateOnboardingDraft({ pillars: ["wake"] });
-      next(18, true);
-    }} />;
+    secondary={pillars.length ? t("introChapter.skipAlarm") : undefined} onSecondary={() => next(18, true)} />;
   return <Actions label={t("actions.continue")} onPress={() => next(6)} />;
 }
 
@@ -257,4 +254,3 @@ export function WelcomeChapter(props: Props) {
     </KeyboardAvoidingView>
   );
 }
-

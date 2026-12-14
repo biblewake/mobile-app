@@ -14,6 +14,8 @@ export interface Journey {
   answers: Answers;
   /** An in-flight save must be reconciled with the alarm store after a restart. */
   savingAlarm?: boolean;
+  registrationId?: string;
+  registrationOwner?: string;
   preparedFor?: string;
   alarmId?: string;
 }
@@ -55,6 +57,8 @@ export function resumeJourney(raw: unknown, last: string | null = null): Journey
         ? answers.obstacles.filter((v) => questions[3].choices.some((choice) => choice === v)).slice(0, 4)
         : undefined,
     },
+    registrationId: slug(value.registrationId),
+    registrationOwner: slug(value.registrationOwner),
     savingAlarm: value.savingAlarm === true,
     preparedFor,
     alarmId: slug(value.alarmId),
@@ -107,4 +111,9 @@ export function verifiedGuest(
     !user.is_anonymous &&
     user.email?.toLowerCase() === email.toLowerCase()
   );
+}
+
+/** Never infer ownership from a matching time or passage. The plan still checks native state. */
+export function recoverRegistration(state: Journey, owner: string) {
+  return state.savingAlarm && state.registrationOwner === owner ? state.registrationId : undefined;
 }
