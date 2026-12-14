@@ -1,66 +1,170 @@
-/**
- * Me (`tabs.me`): the hub (DESIGN_DIRECTION §4.11). Tiles open Progress,
- * the journal, the dove and Settings. Progress and Settings are the current
- * Insights and Settings screens until BW-G2-07 replaces them, so Test Alarm
- * and "Alarm not working?" stay one tap away.
- */
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Card, Screen, Text, useTheme } from "@/components/ui";
+import {
+  Button,
+  Card,
+  ErrorState,
+  LoadingState,
+  ProgressBar,
+  Text,
+  TAB_BAR_CLEARANCE,
+  useTheme,
+} from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { Companion, Scene } from "@/features/companion";
+import { JourneyTile } from "@/features/home/HomeV2Parts";
+import { useServerHomeState } from "@/features/home/useServerHome";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import type { ScreenId } from "@/lib/contracts/navigation";
+import { xpForLevel } from "@/lib/contracts/reward-settlement";
 
-type Tile = {
-  screen: ScreenId;
-  labelKey: "me.tiles.progress" | "me.tiles.journal" | "me.tiles.companion" | "me.tiles.settings";
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-};
-
-const TILES: readonly Tile[] = [
-  { screen: "me.progress", labelKey: "me.tiles.progress", icon: "stats-chart" },
-  { screen: "me.journal", labelKey: "me.tiles.journal", icon: "journal" },
-  { screen: "me.companion", labelKey: "me.tiles.companion", icon: "leaf" },
-  { screen: "me.settings", labelKey: "me.tiles.settings", icon: "settings" },
-];
+const links = [
+  ["me.goals", "checkmark-circle-outline", "dailyGoals.title"],
+  ["me.progress", "flame-outline", "profileHub.streak"],
+  ["me.journal", "calendar-outline", "profileHub.history"],
+  ["me.settings", "settings-outline", "me.tiles.settings"],
+] as const;
 
 export default function MeScreen() {
-  const theme = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
-
+  const { width, fontScale } = useWindowDimensions();
+  const { top, bottom } = useSafeAreaInsets();
+  const { colors, layout } = useTheme();
+  const { user, profile } = useAuth();
+  const { home, companionName, status, retry } = useServerHomeState();
+  const name = user && profile?.id === user.id ? profile.display_name?.trim() : null;
+  const dove = companionName ?? t("companion.defaultName");
+  const total = home?.balances.xpTotal;
+  const target = home ? xpForLevel(home.balances.level + 1) : 0;
+  const xp =
+    total === undefined
+      ? ""
+      : total < target
+        ? t("profileHub.target", { total, target })
+        : t("profileHub.xp", { total });
+  const go = (id: ScreenId) => router.push(hrefForScreen(id, {}) as Href);
+  const compact = width < 350 || fontScale > 1.25;
+  const inset = layout.screenPadding;
+  const height = top + 180 + Math.max(0, fontScale - 1) * 48;
   return (
-    <Screen inTabs title={t("me.title")} testID="me-screen">
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.layout.cardGap }}>
-        {TILES.map((tile) => (
-          <Card
-            key={tile.screen}
-            testID={`me-tile-${tile.screen}`}
-            onPress={() => router.push(hrefForScreen(tile.screen, {}) as Href)}
-            accessibilityLabel={t(tile.labelKey)}
-            style={{ flexBasis: "47%", flexGrow: 1 }}
-          >
-            <View style={{ gap: theme.space[3], minHeight: 88, justifyContent: "space-between" }}>
-              <View
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: theme.radius.md,
-                  backgroundColor: theme.colors["bg.info"],
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Ionicons name={tile.icon} size={24} color={theme.colors["text.link"]} />
-              </View>
-              <Text variant="headline">{t(tile.labelKey)}</Text>
+    <ScrollView
+      testID="me-screen"
+      style={{ flex: 1, backgroundColor: colors["bg.canvas"] }}
+      contentContainerStyle={{ paddingBottom: bottom + TAB_BAR_CLEARANCE }}
+    >
+      <Scene chapter={home?.journey?.chapter ?? "ark"} timeOfDay="morning" height={height} widthHint={width}>
+        <LinearGradient
+          colors={["rgba(241,249,255,1)", "rgba(241,249,255,0)"]}
+          style={{ position: "absolute", width: "100%", height: height - 40 }}
+        />
+        <View
+          style={{
+            paddingTop: top + 6,
+            paddingHorizontal: inset,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <Text variant="title.1" accessibilityRole="header">
+            {t("me.title")}
+          </Text>
+          <Button
+            variant="ghost"
+            size="md"
+            fullWidth={false}
+            label={t("me.tiles.settings")}
+            onPress={() => go("me.settings")}
+          />
+        </View>
+        <View style={{ position: "absolute", right: inset + 16, bottom: 12 }}>
+          <Companion pose="standing" expression="neutral" size={100} />
+        </View>
+      </Scene>
+      <View
+        style={{
+          paddingHorizontal: inset,
+          paddingTop: 16,
+          marginTop: -24,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          backgroundColor: colors["bg.canvas"],
+          gap: 14,
+        }}
+      >
+        <Card
+          testID="me-tile-me.companion"
+          accessibilityLabel={t("profileHub.view", { name: dove })}
+          onPress={() => go("me.companion")}
+          style={{ marginTop: -38 }}
+        >
+          <View style={{ flexDirection: compact ? "column" : "row", gap: 14, alignItems: "center" }}>
+            <View style={{ borderRadius: 52, backgroundColor: colors["bg.success"], padding: 6 }}>
+              <Companion pose="waving" expression="neutral" size={78} />
             </View>
-          </Card>
-        ))}
+            <View style={{ flex: compact ? undefined : 1, alignSelf: "stretch", gap: 6 }}>
+              <Text variant="title.1">{name || t("profileHub.fallback")}</Text>
+              <Text color="text.secondary">{t("profileHub.view", { name: dove })}</Text>
+              {home && (
+                <>
+                  <Text variant="headline" color="text.link">
+                    {t("profileHub.level", { level: home.balances.level })}
+                  </Text>
+                  <Text variant="footnote" color="text.link">
+                    {xp}
+                  </Text>
+                  {total !== undefined && target > total && (
+                    <ProgressBar progress={total / target} accessibilityLabel={xp} />
+                  )}
+                </>
+              )}
+            </View>
+          </View>
+        </Card>
+        {status === "loading" && <LoadingState />}
+        {status === "signedOut" && <Text color="text.secondary">{t("home.v2.signedOut")}</Text>}
+        {status === "unavailable" && <ErrorState body={t("home.v2.unavailable")} onRetry={retry} />}
+        {home?.journey && <JourneyTile journey={home.journey} />}
+        <Text variant="title.2" accessibilityRole="header">
+          {t("profileHub.account")}
+        </Text>
+        {links.map(([id, icon, key]) => {
+          const label =
+            id === "me.progress" && home
+              ? t("profileHub.streakDays", { count: home.streak.current })
+              : t(key);
+          return (
+            <Card key={id} testID={`me-tile-${id}`} accessibilityLabel={label} onPress={() => go(id)}>
+              <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+                <View
+                  style={{
+                    padding: 10,
+                    borderRadius: 14,
+                    backgroundColor: colors[id === "me.progress" ? "bg.streak" : "bg.info"],
+                  }}
+                >
+                  <Ionicons
+                    name={icon}
+                    size={22}
+                    color={colors[id === "me.progress" ? "text.accent" : "text.link"]}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text variant="headline">{label}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={19} color={colors["text.link"]} />
+              </View>
+            </Card>
+          );
+        })}
       </View>
-    </Screen>
+    </ScrollView>
   );
 }

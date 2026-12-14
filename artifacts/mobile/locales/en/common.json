@@ -1,4 +1,16 @@
 {
+  "profileHub": {
+    "fallback": "My profile",
+    "view": "{{name}} · View companion",
+    "target": "{{total}} / {{target}} XP",
+    "xp": "{{total}} XP",
+    "level": "Level {{level}}",
+    "streak": "Streak",
+    "history": "Activity history",
+    "account": "Your account",
+    "streakDays_one": "Streak · {{count}} day",
+    "streakDays_other": "Streak · {{count}} days"
+  },
   "dailyGoals": {
     "title": "Daily goals",
     "edit": "Edit",
