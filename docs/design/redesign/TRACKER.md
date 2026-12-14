@@ -29,5 +29,5 @@ Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Script
 | Me hub | 63 | /me | A0 | Device QA pending | Server level and XP, Journey and Release 1 links. P1 achievements and unsupported totals omitted. |
 | Me / Streak / Activity History | 63, 65, 71 | `app/(tabs)/me` | A5 | — (Phase 4/5) | |
 | Streak and Activity History | 65, 71 | `me/progress`, `me/journal` | A5 | integration review | Owner-only settled history, explicit older-page button and inline detail. Server calendar uses Monday-first rows. No private media, test alarms, inferred scores or P1 stats. |
-| Settings (R1 parts) | 76–91 | `me/settings` | A5 | — (Phase 5) | Translation: WEB only |
+| Settings (R1 parts) | 76–91 | `me/settings` | A5 | Phase 5 integration | Internal panels for profile, WEB, device permissions, alarms, accessibility, account, help, email bug draft, about and legal. Companion and goals use Me routes. OS motion/text values are read-only. No unsupported social, billing, appearance, reminder schedules, receipt or diagnostics. Native test and troubleshooting preserved. Device checks pending. |
 | P1/P2 (Flock, Insights, stats, Achievements, Collections, Recap, Notifications, Evening, Shop, Premium) | | | | later (D-028) | |
