@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "2.0.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "2.2.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -115,6 +115,7 @@ export type ScreenId =
   | "alarms.new"
   | "alarms.edit"
   | "tabs.me"
+  | "me.goals"
   | "me.progress"
   | "me.journal"
   | "me.companion"
@@ -428,6 +429,16 @@ export const SCREENS: readonly ScreenSpec[] = [
     presentation: "tab",
     deepLink: true,
     titleKey: "nav.tabs.me",
+  },
+  {
+    id: "me.goals",
+    layer: "tabs",
+    file: "(tabs)/me/goals.tsx",
+    path: "/me/goals",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: true,
+    titleKey: "nav.me.goals",
   },
   {
     id: "me.progress",

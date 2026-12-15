@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 2.0.0 |
+| **Version** | 2.2.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -78,7 +78,7 @@ matching, so links sent before 2.0.0 keep working: `/learn` opens `tabs.memorize
 | tabs | `memorize.unit` | `/memorize/:pathway/:unit` | pathway and unit slugs | push | yes |
 | tabs | `alarms.new` | `/alarms/new` | — | sheet | yes |
 | tabs | `alarms.edit` | `/alarms/:alarmId` | alarm UUID | sheet | yes |
-| tabs | `me.progress`, `me.journal`, `me.companion`, `me.settings` | `/me/<name>` | — | push | yes |
+| tabs | `me.goals`, `me.progress`, `me.journal`, `me.companion`, `me.settings` | `/me/<name>` | — | push | yes |
 | tabs | `me.alarmHelp` | `/me/settings/alarm` | — | push | yes |
 
 The onboarding steps follow DESIGN_DIRECTION.md §4.2, in this order (`ONBOARDING_STEPS`):
@@ -328,6 +328,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 2.2.0 | 2026-12-14 | Daily Goals at /me/goals. Version 2.1.0 reserved for the onboarding draft. |
 | 2.0.0 | 2026-12-12 | **Breaking: five tabs (D-029), G3.5 Phase 1.** Home, Memorize, Confess, Alarms, Me. `tabs.learn` → `tabs.memorize` (`/memorize`, file `(tabs)/memorize/index.tsx`); `learn.unit` → `memorize.unit` (`/memorize/:pathway/:unit`); new `tabs.confess` (`/confess`, file `(tabs)/confess/index.tsx`, a confession list until Phase 2). `LEGACY_PATH_ALIASES` keeps `/learn` links working. The tab bar follows Figma `29:89`. **Alarm links and the gating rule are unchanged.** |
 | 1.4.1 | 2026-12-10 | Text only: §6 names the access switch (`lib/access.ts`, BW-G2-09) as what produces `AccessState`, replacing `lib/accessGate.ts`. No interface change. |
 | 1.4.0 | 2026-12-09 | Adds `journey` (`/journey`, file `journey/index.tsx`): the Journey as a pathway (D-020), a full-screen push from Home, linkable. No other change. |

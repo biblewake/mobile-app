@@ -31,10 +31,21 @@ export interface TodayPillars {
  * `chosen` is the onboarding choice; null (never chosen, e.g. a returning
  * user) or an empty list shows all three.
  */
-export function goalRings(today: TodayPillars | null | undefined, chosen: readonly string[] | null): GoalRing[] | null {
+export function goalRings(
+  today: TodayPillars | null | undefined,
+  chosen: readonly string[] | null,
+): GoalRing[] | null {
   if (!today) return null;
-  const shown = chosen && chosen.some((p) => GOAL_PILLARS.includes(p as GoalPillar))
-    ? GOAL_PILLARS.filter((p) => chosen.includes(p))
-    : GOAL_PILLARS;
+  const shown =
+    chosen && chosen.some((p) => GOAL_PILLARS.includes(p as GoalPillar))
+      ? GOAL_PILLARS.filter((p) => chosen.includes(p))
+      : GOAL_PILLARS;
   return shown.map((pillar) => ({ pillar, done: today[pillar] === true }));
+}
+
+export function toggleGoal(chosen: readonly GoalPillar[], pillar: GoalPillar) {
+  return GOAL_PILLARS.filter((p) => (p === pillar ? !chosen.includes(p) : chosen.includes(p)));
+}
+export function safeStreak(date: string, streak: { current: number; lastActiveLocalDate: string | null }) {
+  return streak.lastActiveLocalDate === date && streak.current > 0 ? streak.current : null;
 }
