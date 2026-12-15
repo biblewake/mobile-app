@@ -27,10 +27,12 @@ type Page = "hub" | "profile" | "translation" | "notifications" | "alarms" | "ac
 
 export default function SettingsScreen() {
   const { user } = useAuth();
-  return <Settings key={user?.id ?? "guest"} />;
+  const { panel } = useLocalSearchParams<{ panel?: string }>();
+  const initial = panel === "alarms" || panel === "profile" ? panel : "hub";
+  return <Settings key={JSON.stringify([user?.id, initial])} initial={initial} />;
 }
 
-function Settings() {
+function Settings({ initial }: { initial: Page }) {
   const { t } = useTranslation();
   const { reducedMotion } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -39,8 +41,7 @@ function Settings() {
   const { flow } = useAlarmSession();
   const router = useRouter();
   const { companionName: dove } = useServerHomeState();
-  const { panel } = useLocalSearchParams<{panel?:string}>();
-  const [stack, setStack] = useState<Page[]>(panel==="profile"?["profile"]:["hub"]);
+  const [stack, setStack] = useState<Page[]>([initial]);
   const page = stack[stack.length - 1];
   const [sheet, setSheet] = useState(false);
   const [deleting, setDeleting] = useState(false);

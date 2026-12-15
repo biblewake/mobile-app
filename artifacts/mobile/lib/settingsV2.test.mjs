@@ -58,3 +58,9 @@ test("guest and background writes require the loaded owner and a successful alar
     assert.match(guard, /!authLoading/);
   }
 });
+
+test("the existing alarm help link enters settings without triggering an alarm", () => {
+  const route = readFileSync(new URL("../app/(tabs)/me/settings/alarm.tsx", import.meta.url), "utf8");
+  assert.match(route, /panel: "alarms"/);
+  assert.doesNotMatch(route, /PlaceholderScreen|ringTest|isTest|ringing/);
+});

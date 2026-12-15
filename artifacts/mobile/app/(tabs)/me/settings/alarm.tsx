@@ -1,18 +1,7 @@
-/** `me.alarmHelp`. Placeholder until it is built (BW-G2-07). */
+/** Existing links open the same native-only alarm settings as the Settings hub. */
+import { Redirect } from "expo-router";
 import React from "react";
-import { useTranslation } from "react-i18next";
 
-import { PlaceholderScreen } from "@/features/shell/PlaceholderScreen";
-
-export default function PlaceholderRoute() {
-  const { t } = useTranslation();
-  return (
-    <PlaceholderScreen
-      title={t("nav.me.alarmHelp")}
-      icon="alarm"
-      heading={t("me.placeholder.title")}
-      body={t("me.placeholder.body")}
-      next={{ screen: "me.settings", label: t("nav.me.settings") }}
-    />
-  );
+export default function AlarmSettingsRoute() {
+  return <Redirect href={{ pathname: "/me/settings", params: { panel: "alarms" } }} />;
 }
