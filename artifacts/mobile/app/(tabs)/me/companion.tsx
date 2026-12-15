@@ -32,11 +32,14 @@ function Rename({ name, owner, close }: { name: string; owner: string; close: (s
     try {
       const session = (await supabase.auth.getSession()).data.session;
       if (session?.user.id === owner) {
+        // Pin the request to the checked session even if the app switches accounts
+        // while the client resolves its default authorization header.
         const { data, error } = await supabase.rpc(COMPANION_FUNCTIONS.setCompanionName, {
           request: { name: check.name, chosenAtUtc: new Date().toISOString() },
-        });
+        }).setHeader("Authorization", `Bearer ${session.access_token}`);
         const result = data as unknown as SetCompanionNameResponse | null;
-        if (!error && result?.status === "saved" && (await supabase.auth.getSession()).data.session?.user.id === owner) {
+        if (!error && result?.status === "saved" && result.companion.userId === owner &&
+          (await supabase.auth.getSession()).data.session?.user.id === owner) {
           setCompanionNameCache(result.companion.name);
           close(result.companion.name);
           return;
@@ -88,7 +91,7 @@ function Profile({ owner }: { owner?: string }) {
   );
   if (!stats || !home || !journey || !owner) {
     return (
-      <Screen>
+      <Screen inTabs>
         {header}
         <View style={{ alignItems: "center" }}><Companion pose="waving" size={156} /></View>
         {status === "loading" || journeyStatus === "loading" ? <LoadingState /> :
@@ -99,7 +102,7 @@ function Profile({ owner }: { owner?: string }) {
   }
   const found = items.filter(item => item.reached).length;
   return (
-    <Screen testID="dove-profile">
+    <Screen inTabs testID="dove-profile">
       {header}
       {stale ? <Button label={t("actions.tryAgain")} variant="secondary" onPress={reload} /> : null}
       <Card tone="bg.info">

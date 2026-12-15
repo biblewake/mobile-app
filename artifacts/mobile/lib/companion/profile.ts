@@ -3,11 +3,11 @@ import type { JourneyState } from "../contracts/reward-settlement.ts";
 
 export function portraitStats(xp: number, days: number) {
   const level = levelForXp(xp);
-  const floor = xpForLevel(level);
   const ceiling = xpForLevel(level + 1);
   const stage = ([3, 2, 1, 0] as const).find(i => days >= COMPANION_GROWTH_STAGE_MIN_ACTIVE_DAYS[i]) ?? 0;
-  return { stage, level, target: ceiling > floor ? ceiling : null,
-    progress: ceiling > floor ? (xp - floor) / (ceiling - floor) : 1 };
+  // The label and Me both show lifetime XP against the next threshold.
+  return { stage, level, target: ceiling > xp ? ceiling : null,
+    progress: ceiling > xp ? xp / ceiling : 1 };
 }
 
 /** Thresholds are cumulative. Each individual server row carries only that step's cost. */
