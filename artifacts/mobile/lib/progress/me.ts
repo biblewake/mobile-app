@@ -13,3 +13,11 @@ export function recallPercent(value: unknown) {
   return typeof value === "number" && value >= 0 && value <= 1 ? Math.round(value * 100) : null;
 }
 
+/** Re-entering the screen always gets a new read, even if React batches the
+ * background and foreground events. Paging doesn't change this generation. */
+export function visitChange(visit: { active: boolean; version: number }, event: "enter" | "leave" | "settled") {
+  if (event === "leave") return { ...visit, active: false };
+  if (event === "settled" && !visit.active) return visit;
+  return { active: true, version: visit.version + 1 };
+}
+

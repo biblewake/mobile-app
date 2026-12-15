@@ -1,14 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "expo-router";
-import React, { useCallback, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { Button, Card, Chip, LoadingState, OfflineState, Text, useTheme } from "@/components/ui";
 import { orderedPassages, useCurrentBundle, usePassageRef } from "@/features/learn/content";
 import { PersonalPage } from "@/features/me/PersonalPage";
-import { subscribeSettlement } from "@/features/settlement";
 import { recallPercent } from "@/lib/progress/me";
+import { useFreshVisit } from "@/lib/progress/useFreshVisit";
 import { supabase } from "@/lib/supabase";
 
 const types = {
@@ -66,7 +65,7 @@ function Timeline({ owner, filter, open }: { owner: string; filter: Filter; open
   const [cursor, setCursor] = useState<Entry>();
   const [status, setStatus] = useState<"loading" | "failed" | "more" | "done">("loading");
   const [refresh, update] = useState(0);
-  useFocusEffect(useCallback(() => {
+  useEffect(() => {
     let live = true;
     setStatus("loading");
     void entries(owner, filter, cursor).then(page => {
@@ -75,11 +74,8 @@ function Timeline({ owner, filter, open }: { owner: string; filter: Filter; open
       setRows(old => cursor ? [...old.slice(0, old.findIndex(r => r.activity_session_id === cursor.activity_session_id) + 1), ...chunk] : chunk);
       setStatus(page.length > 20 ? "more" : "done");
     }).catch(() => { if (live) setStatus("failed"); });
-    const off = subscribeSettlement(event => {
-      if (event.type === "settled") { setCursor(undefined); update(n => n + 1); }
-    });
-    return () => { live = false; off(); };
-  }, [owner, filter, cursor, refresh]));
+    return () => { live = false; };
+  }, [owner, filter, cursor, refresh]);
   return <>
     {rows.map((row, i) => {
       const kind = row.activity_type;
@@ -127,6 +123,13 @@ function Detail({ row, close }: { row: Entry; close: () => void }) {
 }
 
 export default function Journal() {
+  const visit = useFreshVisit();
+  // Only a genuine visit or settlement resets the cursor. The page fetch
+  // effect can change independently without resetting the current visit.
+  return visit === null ? <LoadingState /> : <History key={visit} />;
+}
+
+function History() {
   const { t } = useTranslation();
   const [filter, select] = useState<Filter>("all");
   const [detail, open] = useState<{ owner: string; row: Entry }>();

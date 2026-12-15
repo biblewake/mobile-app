@@ -8,6 +8,7 @@ import { Companion } from "@/features/companion";
 import { PersonalPage } from "@/features/me/PersonalPage";
 import { useServerProgress } from "@/features/progress/serverProgress";
 import { monthGrid } from "@/lib/progress/me";
+import { useFreshVisit } from "@/lib/progress/useFreshVisit";
 import { supabase } from "@/lib/supabase";
 
 function Calendar({ today, owner }: { today: string; owner: string }) {
@@ -103,5 +104,10 @@ function Streak({ owner }: { owner: string }) {
 
 export default function ProgressScreen() {
   const { t } = useTranslation();
-  return <PersonalPage title={t("meV2.streak")}>{id => <Streak owner={id} />}</PersonalPage>;
+  // Clear the old server hook's cached "active today" before each new read,
+  // including when only the calendar (not the total day count) has changed.
+  const visit = useFreshVisit();
+  return <PersonalPage title={t("meV2.streak")}>
+    {id => visit === null ? <LoadingState /> : <Streak key={visit} owner={id} />}
+  </PersonalPage>;
 }
