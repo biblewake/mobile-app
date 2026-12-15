@@ -19,4 +19,3 @@ export function PersonalPage({ title, children, back }: { title: string; childre
       <><Text>{t("meV2.signedOut")}</Text><Button label={t("meV2.account")} onPress={() => router.push("/me/settings")} /></>}
   </Screen>;
 }
-

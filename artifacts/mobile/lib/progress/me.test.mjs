@@ -23,4 +23,3 @@ test("a genuine return or settlement starts a fresh read, while hidden screens s
   assert.ok(returned.version > opened.version);
   assert.ok(visitChange(returned, "settled").version > returned.version);
 });
-

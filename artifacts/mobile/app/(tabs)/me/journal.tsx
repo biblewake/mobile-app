@@ -67,7 +67,6 @@ function Timeline({ owner, filter, open }: { owner: string; filter: Filter; open
   const [refresh, update] = useState(0);
   useEffect(() => {
     let live = true;
-    setStatus("loading");
     void entries(owner, filter, cursor).then(page => {
       if (!live) return;
       const chunk = page.slice(0, 20);
@@ -96,8 +95,8 @@ function Timeline({ owner, filter, open }: { owner: string; filter: Filter; open
         </Card>
       </React.Fragment>;
     })}
-    {status === "loading" ? <LoadingState /> : status === "failed" ? <OfflineState onRetry={() => update(n => n + 1)} /> :
-      status === "more" ? <Button variant="secondary" label={t("meV2.more")} onPress={() => setCursor(rows[rows.length - 1])} /> :
+    {status === "loading" ? <LoadingState /> : status === "failed" ? <OfflineState onRetry={() => { setStatus("loading"); update(n => n + 1); }} /> :
+      status === "more" ? <Button variant="secondary" label={t("meV2.more")} onPress={() => { setStatus("loading"); setCursor(rows[rows.length - 1]); }} /> :
       !rows.length && <Text align="center">{t("meV2.none")}</Text>}
   </>;
 }

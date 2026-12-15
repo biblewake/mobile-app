@@ -20,4 +20,3 @@ export function visitChange(visit: { active: boolean; version: number }, event: 
   if (event === "settled" && !visit.active) return visit;
   return { active: true, version: visit.version + 1 };
 }
-
