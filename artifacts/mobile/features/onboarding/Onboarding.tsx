@@ -271,7 +271,7 @@ function Host() {
                 }}
               />
             )}
-            <Button label={t("actions.cancel")} variant="ghost" onPress={() => setProblem(null)} />
+            <Button haptic="none" label={t("actions.cancel")} variant="ghost" onPress={() => setProblem(null)} />
           </>
         )}
       </Screen>

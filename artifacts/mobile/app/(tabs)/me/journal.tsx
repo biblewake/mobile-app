@@ -117,7 +117,7 @@ function Detail({ row, close }: { row: Entry; close: () => void }) {
     <Card><Text variant="headline">{t("meV2.completed")}</Text><Text>{date(row.local_date)} {time(row)}</Text></Card>
     {row.mode && <Card><Text variant="headline">{t("meV2.mode")}</Text><Text>{t(`meV2.${row.mode}`)}</Text></Card>}
     <Card><Text variant="headline">{t("meV2.result")}</Text><Text>{t(`meV2.${result}`)}</Text></Card>
-    <Button label={t("meV2.back")} onPress={close} />
+    <Button haptic="none" label={t("meV2.back")} onPress={close} />
   </>;
 }
 

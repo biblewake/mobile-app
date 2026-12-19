@@ -64,7 +64,7 @@ function Playground() {
   if (mode === "gallery") {
     return (
       <Screen title="Illustrations">
-        <Button label="Back" variant="secondary" size="md" onPress={() => setMode("home")} />
+        <Button haptic="none" label="Back" variant="secondary" size="md" onPress={() => setMode("home")} />
         <IllustrationGallery />
       </Screen>
     );

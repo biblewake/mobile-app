@@ -230,7 +230,7 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
               onPress={() => go(user ? "switch" : "login")}
             />
           ) : mode !== "options" ? (
-            <Button variant="ghost" label={t("actions.cancel")} disabled={locked} onPress={leave} />
+            <Button haptic="none" variant="ghost" label={t("actions.cancel")} disabled={locked} onPress={leave} />
           ) : null}
         </View>
       }

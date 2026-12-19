@@ -3,7 +3,8 @@ import * as Notifications from "expo-notifications";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Linking, Platform, Pressable, View, useWindowDimensions } from "react-native";
+import { AppState, Linking, Platform, View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Button, Card, IconButton, Screen, Text, useTheme } from "@/components/ui";
 import { useAlarms } from "@/context/AlarmContext";

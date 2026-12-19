@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Animated, Dimensions, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Dimensions, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { AlarmSafeModal } from "../AlarmSafeModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -68,7 +69,7 @@ export function Sheet({ visible, onClose, title, closeLabel, children, testID }:
     <AlarmSafeModal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.root} testID={testID}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: progress }]}>
-          <Pressable
+          <Pressable haptic="none"
             style={StyleSheet.absoluteFill}
             onPress={onClose}
             accessibilityRole="button"

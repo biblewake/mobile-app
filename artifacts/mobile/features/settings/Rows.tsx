@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { Card, Text, useTheme } from "@/components/ui";
 import { Companion } from "@/features/companion";
 
@@ -9,7 +10,7 @@ export function Header({ title, back }: { title: string; back: () => void }) {
   const c = useTheme().colors;
   const { t } = useTranslation();
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={t("onboarding.back")} onPress={back}
+    <Pressable haptic="none" accessibilityRole="button" accessibilityLabel={t("onboarding.back")} onPress={back}
       style={{ width: 44, height: 44, backgroundColor: c["bg.surface"], borderRadius: 14, alignItems: "center", justifyContent: "center" }}>
       <Ionicons name="chevron-back" size={22} color={c["text.primary"]} />
     </Pressable>

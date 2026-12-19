@@ -1,13 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Animated,
-  Dimensions,
-  Easing,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Animated, Dimensions, Easing, Platform, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { AlarmSafeModal } from "@/components/AlarmSafeModal";
 import { BlurView } from "expo-blur";
@@ -103,7 +96,7 @@ export default function BottomSheet({
         <Animated.View
           style={[styles.backdrop, { opacity: backdropOpacity }]}
         />
-        <Pressable style={styles.backdropPress} onPress={onClose} />
+        <Pressable haptic="none" style={styles.backdropPress} onPress={onClose} />
         <Animated.View
           style={[
             styles.sheet,
@@ -117,7 +110,7 @@ export default function BottomSheet({
           <View style={styles.topRow}>
             <View style={styles.grabber} />
             {showCloseButton && (
-              <Pressable onPress={onClose} hitSlop={8} style={styles.glassCloseWrap}>
+              <Pressable haptic="none" onPress={onClose} hitSlop={8} style={styles.glassCloseWrap}>
                 <BlurView intensity={65} tint="light" style={styles.glassClose}>
                   <Ionicons name="close" size={20} color="rgba(0,0,0,0.55)" />
                 </BlurView>

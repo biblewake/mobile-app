@@ -58,7 +58,7 @@ function Rename({ name, owner, close }: { name: string; owner: string; close: (s
         error={!check.ok ? t(COMPANION_NAME_ERROR_KEYS[check.error] as "companion.name.error.empty")
           : status === "failed" ? t("doveProfileV2.failed") : null} />
       <Button disabled={!check.ok || saving} label={t(saving ? "lesson.saving" : "actions.save")} onPress={save} />
-      <Button variant="ghost" label={t("actions.cancel")} disabled={saving} onPress={() => close()} />
+      <Button haptic="none" variant="ghost" label={t("actions.cancel")} disabled={saving} onPress={() => close()} />
     </Card>
   );
 }

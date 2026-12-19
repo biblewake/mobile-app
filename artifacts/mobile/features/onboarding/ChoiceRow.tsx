@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Text, usePressMotion, useTheme } from "@/components/ui";
 

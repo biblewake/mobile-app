@@ -6,7 +6,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Text, Toggle, useTheme } from "@/components/ui";
 import type { AlarmConfirmation, HomeAlarm } from "@/lib/alarm/alarmsHome";

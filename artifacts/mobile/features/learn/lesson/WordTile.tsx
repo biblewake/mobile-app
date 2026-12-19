@@ -1,5 +1,6 @@
 import React from "react";
-import { Animated, Pressable, View } from "react-native";
+import { Animated, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Text, usePressMotion, useReducedMotionSetting, useTheme } from "@/components/ui";
 
@@ -24,7 +25,7 @@ export function WordTile({
 }) {
   const theme = useTheme();
   const reducedMotion = useReducedMotionSetting();
-  const { pressed, onPressIn, onPressOut } = usePressMotion({ reducedMotion, haptic: "selection", disabled: used });
+  const { pressed, onPressIn, onPressOut } = usePressMotion({ reducedMotion, disabled: used });
   const translateY = pressed.interpolate({ inputRange: [0, 1], outputRange: [0, 2] });
   return (
     <Pressable

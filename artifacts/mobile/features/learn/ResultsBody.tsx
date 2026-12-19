@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { BottomSheet, Button, CelebrationLayout, Pill, ProgressBar, Text, WeekDots, useTheme } from "@/components/ui";
 import { Companion } from "@/features/companion";
@@ -196,7 +197,7 @@ export function ResultsBody({ activity, onDone, onMemorize }: {
             </>
           ) : null}
         </ScrollView>
-        <Button label={t("lesson.close")} onPress={close} />
+        <Button haptic="none" label={t("lesson.close")} onPress={close} />
       </BottomSheet>
     </>
   );

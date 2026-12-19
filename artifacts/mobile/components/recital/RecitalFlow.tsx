@@ -338,7 +338,7 @@ export default function RecitalFlow({
       {renderStep()}
       {(step === "reciteVisible" || step === "reciteMemory" || step === "reciteTyped" || step === "tryAgain") && (
         <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 8) }}>
-          <Button fullWidth variant="ghost" size="md" label={t("wakeFlow.leave")} onPress={onDismiss} />
+          <Button haptic="none" fullWidth variant="ghost" size="md" label={t("wakeFlow.leave")} onPress={onDismiss} />
         </View>
       )}
     </View>

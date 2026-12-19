@@ -12,7 +12,8 @@ import { Image } from "expo-image";
 import { useRouter, type Href } from "expo-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import {
   Badge,

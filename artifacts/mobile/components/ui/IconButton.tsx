@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Pressable, type StyleProp, type ViewStyle } from "react-native";
+import { type StyleProp, type ViewStyle } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { useTheme } from "./theme";
 
@@ -34,6 +35,7 @@ export function IconButton({ icon, accessibilityLabel, onPress, variant = "outli
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
+      haptic={/^(?:chevron-back|arrow-back|close)(?:-|$)/.test(icon) ? "none" : "medium"}
       hitSlop={slop}
       style={({ pressed }) => [
         {

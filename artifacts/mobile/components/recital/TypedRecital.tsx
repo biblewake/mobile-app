@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { lightColors as L } from "@/lib/contracts/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 

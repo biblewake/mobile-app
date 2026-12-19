@@ -1,12 +1,6 @@
 import React from "react";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 import BottomSheet from "@/components/BottomSheet";
@@ -54,7 +48,7 @@ export default function MilestonesSheet({
       >
         {/* Header row */}
         <View style={styles.headerRow}>
-          <Pressable
+          <Pressable haptic="none"
             onPress={onClose}
             hitSlop={4}
           >

@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { getRecordingPermissionsAsync } from "expo-audio";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Keyboard, Linking, Pressable, View } from "react-native";
+import { ActivityIndicator, AppState, Keyboard, Linking, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { useTranslation } from "react-i18next";
 
 import { Button, Card, ConfirmDialog, Screen, Text, TextField, useTheme } from "@/components/ui";

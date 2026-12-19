@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator, BackHandler, NativeModules, Platform,
-  Pressable, StyleSheet, Text, View,
-} from "react-native";
+import { ActivityIndicator, BackHandler, NativeModules, Platform, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type RevenueCatUIType from "react-native-purchases-ui";

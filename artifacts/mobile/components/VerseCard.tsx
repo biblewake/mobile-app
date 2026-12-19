@@ -1,19 +1,11 @@
 import React, { useEffect, useRef } from "react";
-import {
-  Animated,
-  Platform,
-  Pressable,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, Platform, Share, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { Image as ExpoImage } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import * as Sharing from "expo-sharing";
-import { Haptics } from "@/lib/haptics";
 import { captureRef } from "react-native-view-shot";
 import { alarmVerseEditionLabel } from "@/features/learn/alarmVerses";
 
@@ -68,7 +60,6 @@ export default function VerseCard({
   }, []);
 
   const handleShare = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (Platform.OS === "web") {
       await Share.share({ message: `"${text}" — ${reference} (${version})` });
       return;
@@ -87,7 +78,6 @@ export default function VerseCard({
   };
 
   const handleContinue = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onContinue?.();
   };
 

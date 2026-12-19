@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Button, ProgressBar, Screen, Text, useTheme } from "@/components/ui";
 import { ONBOARDING_STEPS, screenById, type ScreenId } from "@/lib/contracts/navigation";
@@ -94,7 +95,7 @@ export function StepFrame({ step, title, subtitle, children, primary, secondary,
         {hideBack ? (
           <View style={{ width: theme.touchTarget.min }} />
         ) : (
-          <Pressable
+          <Pressable haptic="none"
             accessibilityRole="button"
             accessibilityLabel={t("onboarding.back")}
             onPress={() => router.back()}

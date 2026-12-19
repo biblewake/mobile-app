@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useCalendars } from "expo-localization";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, Text, useTheme } from "@/components/ui";
@@ -321,7 +322,7 @@ export function AlarmChapter({ page, next, back }: ChapterProps) {
   return (
     <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 6, backgroundColor: c["bg.canvas"] }}>
       <View style={[styles.row, { paddingHorizontal: 18 }]}>
-        <Pressable disabled={setup.busy || (page === 24 && setup.phase === "waiting")} onPress={back} accessibilityRole="button" accessibilityLabel={t("onboarding.back")}
+        <Pressable haptic="none" disabled={setup.busy || (page === 24 && setup.phase === "waiting")} onPress={back} accessibilityRole="button" accessibilityLabel={t("onboarding.back")}
           style={[styles.back, { backgroundColor: c["bg.surface"] }]}>
           <Ionicons name="chevron-back" size={23} color={c["text.primary"]} />
         </Pressable>

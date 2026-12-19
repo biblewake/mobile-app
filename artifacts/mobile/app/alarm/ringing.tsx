@@ -26,7 +26,8 @@ import { hrefForScreen } from "@/features/shell/deepLinks";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, Easing, Image, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Image, Platform, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 
@@ -415,7 +416,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const snooze = async () => {
     const result = await nativeAlarm.snooze({ occurrenceId: ring?.occurrenceId }).catch(() => null);
     if (result?.snoozed && stillCurrent()) {
-      void Haptics.selectionAsync().catch(() => {});
+
       router.replace("/(tabs)");
     }
   };
@@ -426,7 +427,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const hold = useRef(new Animated.Value(0)).current;
   const holding = useRef<Animated.CompositeAnimation | null>(null);
   const onHoldStart = () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     holding.current = Animated.timing(hold, { toValue: 1, duration: STOP_HOLD_MS, easing: Easing.linear, useNativeDriver: false });
     holding.current.start(({ finished }) => {
       if (finished) void stopAndLeave();

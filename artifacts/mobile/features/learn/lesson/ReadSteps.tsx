@@ -72,7 +72,7 @@ export function ChunksStep({ exercise, header, onDone }: StepProps<ChunkRevealEx
         all ? (
           <Button testID="lesson-chunks-done" label={t("lesson.continue")} onPress={() => onDone({ score: null, passed: true })} />
         ) : (
-          <Button testID="lesson-chunks-next" label={t("lesson.nextPhrase")} variant="secondary" haptic="selection" onPress={() => setShown((n) => n + 1)} />
+          <Button testID="lesson-chunks-next" label={t("lesson.nextPhrase")} variant="secondary"  onPress={() => setShown((n) => n + 1)} />
         )
       }
     >

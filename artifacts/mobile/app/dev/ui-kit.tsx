@@ -196,7 +196,7 @@ export default function UiKitScreen() {
         <Section title="Feedback, sheets, dialogs" testID="kit-overlays">
           <View style={row}>
             <Button size="md" label="Correct" onPress={() => setFeedback("correct")} testID="kit-show-correct" />
-            <Button size="md" label="Close" onPress={() => setFeedback("close")} testID="kit-show-close" />
+            <Button haptic="none" size="md" label="Close" onPress={() => setFeedback("close")} testID="kit-show-close" />
             <Button size="md" label="Try again" onPress={() => setFeedback("tryAgain")} testID="kit-show-try" />
           </View>
           <View style={row}>

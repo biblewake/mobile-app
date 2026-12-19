@@ -1,16 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { StatusBar } from "expo-status-bar";
-import { Haptics } from "@/lib/haptics";
 import { Button, ScriptureCard, useTheme } from "@/components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
@@ -67,7 +59,6 @@ export default function ReciteFromMemory({
     if (submittingRef.current) return;
     submittingRef.current = true;
     try {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       const transcript = await stop();
       if (mountedRef.current && transcript !== null) onTranscript(transcript);
     } finally {
@@ -76,7 +67,6 @@ export default function ReciteFromMemory({
   };
 
   const handleManualStart = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     await start();
   };
 
