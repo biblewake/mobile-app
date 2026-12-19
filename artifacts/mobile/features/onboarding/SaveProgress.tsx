@@ -1,7 +1,7 @@
 import { verifiedGuest } from "@/lib/onboarding/journey";
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, View } from "react-native";
+import { Linking, Platform, View } from "react-native";
 
 import { Button, Card, Screen, Text, TextField } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
@@ -21,11 +21,13 @@ type Props = {
   disabled: boolean;
 };
 
-/** Only email and guests are enabled in this environment. Credentials never enter the draft. */
+type Provider = "apple" | "google";
+
+/** Provider sign-in switches accounts. Email upgrade preserves the guest identity. */
 export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
   const { t } = useTranslation();
   const name = useDoveName();
-  const { user } = useAuth();
+  const { user, signInWithApple, signInWithGoogle } = useAuth();
   const draft = useOnboardingDraft();
   const pending = !!user && draft.pendingUpgrade === user.id && !fromWelcome;
   const resume = pending && !!user?.email && !!user.email_confirmed_at && !user.is_anonymous;
@@ -45,6 +47,7 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
   const [agreed, setAgreed] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
+  const [switchProvider, setSwitchProvider] = useState<Provider | null>(null);
   const active = useRef(false);
   const owner = useRef<string | null>(pending ? user.id : null);
   const permanent = !!user && !user.is_anonymous;
@@ -52,6 +55,7 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
   const go = (to: Mode) => {
     setPassword("");
     setProblem(null);
+    setSwitchProvider(null);
     setMode(to);
   };
   const leave = () => {
@@ -139,6 +143,39 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
       setBusy(false);
     }
   };
+  const signIn = async (provider: Provider) => {
+    if (active.current || locked || !isSupabaseConfigured) return;
+    active.current = true;
+    setBusy(true);
+    setProblem(null);
+    try {
+      if ((await pendingSettlements()).length) {
+        setProblem("queued");
+        return;
+      }
+      const success = await (provider === "apple" ? signInWithApple() : signInWithGoogle());
+      if (!success) {
+        setProblem("accountError");
+        return;
+      }
+      setPassword("");
+      proceed(true);
+    } catch {
+      setProblem("accountError");
+    } finally {
+      active.current = false;
+      setBusy(false);
+    }
+  };
+  const chooseProvider = (provider: Provider) => {
+    if (mode === "options" && user?.is_anonymous) {
+      go("switch");
+      setSwitchProvider(provider);
+      return;
+    }
+    void signIn(provider);
+  };
+  const showProviders = isSupabaseConfigured && !permanent && (mode === "login" || mode === "options");
   const fields = mode === "login" || mode === "create" || mode === "forgot";
   const passwordField = mode === "login" || mode === "password";
   const heading = {
@@ -179,7 +216,8 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
               loading={busy}
               disabled={disabled || (mode === "create" && !agreed) || (mode === "login" && !password)}
               onPress={() => {
-                if (mode === "sent" || mode === "switch") go("login");
+                if (mode === "switch" && switchProvider) void signIn(switchProvider);
+                else if (mode === "sent" || mode === "switch") go("login");
                 else void submit();
               }}
             />
@@ -227,6 +265,28 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
           onPress={() => go("create")}
           disabled={locked}
         />
+      )}
+      {showProviders && (
+        <>
+          {Platform.OS === "ios" && (
+            <Button
+              variant="secondary"
+              icon="logo-apple"
+              label={t("onboarding.signIn.apple")}
+              testID="onboarding-apple-sign-in"
+              disabled={locked}
+              onPress={() => chooseProvider("apple")}
+            />
+          )}
+          <Button
+            variant="secondary"
+            icon="logo-google"
+            label={t("onboarding.signIn.google")}
+            testID="onboarding-google-sign-in"
+            disabled={locked}
+            onPress={() => chooseProvider("google")}
+          />
+        </>
       )}
       {fields && (
         <TextField
