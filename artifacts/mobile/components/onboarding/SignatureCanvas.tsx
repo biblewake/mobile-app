@@ -3,7 +3,6 @@ import { GestureResponderEvent, PanResponder, StyleSheet, Text, View } from "rea
 import { Pressable } from "@/components/ui/TapTarget";
 import Svg, { Path } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
-import { Haptics } from "@/lib/haptics";
 import { ONBOARDING_ORANGE } from "@/components/onboarding/primitives";
 
 /**
@@ -59,7 +58,6 @@ export function SignatureCanvas({
   ).current;
 
   const clear = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     committedPaths.current = [];
     currentPath.current = "";
     onStrokeChangeRef.current(false);
