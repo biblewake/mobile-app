@@ -18,16 +18,26 @@ export const Pressable = React.forwardRef<
 >(function Pressable({ haptic = "medium", disabled, onPress, onLongPress, ...props }, ref) {
   const enabled = haptic === "medium" && !disabled;
   return (
-    <NativePressable {...props} ref={ref} disabled={disabled}
-      onPress={withTapFeedback(onPress, enabled, mediumImpact)} onLongPress={withTapFeedback(onLongPress, enabled, mediumImpact)} />
+    <NativePressable
+      {...props}
+      ref={ref}
+      disabled={disabled}
+      onPress={withTapFeedback(onPress, enabled, mediumImpact)}
+      onLongPress={withTapFeedback(onLongPress, enabled, mediumImpact)}
+    />
   );
 });
-
-
 
 export const Switch = React.forwardRef<
   React.ComponentRef<typeof NativeSwitch>,
   React.ComponentPropsWithoutRef<typeof NativeSwitch>
 >(function Switch({ onValueChange, disabled, ...props }, ref) {
-  return <NativeSwitch {...props} ref={ref} disabled={disabled} onValueChange={withTapFeedback(onValueChange, !disabled, mediumImpact)} />;
+  return (
+    <NativeSwitch
+      {...props}
+      ref={ref}
+      disabled={disabled}
+      onValueChange={withTapFeedback(onValueChange, !disabled, mediumImpact)}
+    />
+  );
 });
