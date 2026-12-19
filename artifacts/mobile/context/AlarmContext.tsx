@@ -23,6 +23,7 @@ import React, {
 } from "react";
 import { Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
+import { encodeRecoveryCache } from "@/lib/alarm/recoveryCache";
 import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
 import { withWebVerse } from "@/features/learn/alarmVerses";
@@ -267,6 +268,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   /** The user (null: guest) whose load last finished; isLoaded is only true for the current one. */
   const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined);
+  const ownerRef = useRef(userId);
   const [alarmKitDenied, setAlarmKitDenied] = useState(false);
   const [alarmKitConfigureError, setAlarmKitConfigureError] = useState(false);
   const [alarmsFetchError, setAlarmsFetchError] = useState(false);
@@ -297,6 +299,10 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       setLoaded(true);
       setLoadedFor(userId);
     };
+    if (ownerRef.current !== userId) {
+      ownerRef.current = userId;
+      setAlarms([]);
+    }
     setLoaded(false);
     setAlarmsFetchError(false);
 
@@ -329,10 +335,15 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       // Guest mode — AsyncStorage
       AsyncStorage.getItem(STORAGE_KEY)
         .then((data) => {
-          if (live) setAlarms(data ? (JSON.parse(data) as Alarm[]).map((a) => withWebVerse(normalizeAlarmChecks(a))) : []);
+          if (data === null) {
+            if (live) setAlarms([]);
+            return;
+          }
+          const restored = (JSON.parse(data) as Alarm[]).map((a) => withWebVerse(normalizeAlarmChecks(a)));
+          if (live) setAlarms(restored);
         })
         .catch(() => {
-          if (live) setAlarms([]);
+          if (live) setAlarmsFetchError(true);
         })
         .finally(finish);
     }
@@ -347,10 +358,10 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
   // ── Persist to AsyncStorage when in guest mode ───────────────────────────────
   useEffect(() => {
-    if (loaded && !userId) {
+    if (loaded && !authLoading && !alarmsFetchError && loadedFor === userId && !userId) {
       AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(alarms)).catch(() => {});
     }
-  }, [alarms, loaded, userId]);
+  }, [alarms, loaded, userId, loadedFor, authLoading, alarmsFetchError]);
 
   // Streaks and the week row are the server's (settlement is the only writer,
   // streak contract rule 1; QA-03): this context keeps no streak of its own.
@@ -359,10 +370,10 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   // The background fetch task reads from ALARM_CACHE_KEY since authenticated
   // users don't have their alarms persisted to STORAGE_KEY.
   useEffect(() => {
-    if (loaded) {
-      AsyncStorage.setItem(ALARM_CACHE_KEY, JSON.stringify(alarms)).catch(() => {});
+    if (loaded && !authLoading && !alarmsFetchError && loadedFor === userId) {
+      AsyncStorage.setItem(ALARM_CACHE_KEY, encodeRecoveryCache(userId, alarms)).catch(() => {});
     }
-  }, [alarms, loaded]);
+  }, [alarms, loaded, userId, loadedFor, authLoading, alarmsFetchError]);
 
 
   // ── Unified platform scheduling (inside provider — can access setAlarmKitDenied) ──
@@ -508,6 +519,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      if (currentGeneration.current !== generation) return { success: false };
       const existing = alarms.find((a) => a.id === id);
       if (!existing) return { success: false, error: "Alarm no longer exists." };
       const alarmToSchedule = normalizeAlarmChecks({ ...existing, ...updates });
@@ -546,16 +558,17 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
               .single();
             if (error) throw error;
           } catch {
-            await scheduleOnPlatform(existing);
+            if (currentGeneration.current === generation) await scheduleOnPlatform(existing);
             return { success: false, error: "Couldn't save your alarm changes. Check your connection and database migrations, then try again." };
           }
         }
       }
 
+      if (currentGeneration.current !== generation) return { success: false };
       setAlarms((prev) => prev.map((a) => (a.id === id ? alarmToSchedule : a)));
       return { success: true };
     },
-    [alarms, userId, scheduleOnPlatform]
+    [alarms, userId, generation, scheduleOnPlatform]
   );
 
   const deleteAlarm = useCallback(
@@ -578,11 +591,13 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
   const toggleAlarm = useCallback(
     async (id: string): Promise<AddAlarmResult> => {
+      if (currentGeneration.current !== generation) return { success: false };
       const existing = alarms.find((a) => a.id === id);
       if (!existing) return { success: false, error: "Alarm no longer exists." };
       const alarmToSchedule = { ...existing, enabled: !existing.enabled };
       const scheduled = await scheduleOnPlatform(alarmToSchedule);
       if (!scheduled.success) return { success: false, error: scheduled.error };
+      if (currentGeneration.current !== generation) return { success: false };
       setAlarms((prev) => prev.map((a) => (a.id === id ? alarmToSchedule : a)));
       if (alarmToSchedule) {
         if (userId) {
@@ -597,7 +612,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       }
       return { success: true };
     },
-    [alarms, userId, scheduleOnPlatform]
+    [alarms, userId, generation, scheduleOnPlatform]
   );
 
   const markOneTimeAlarmConsumed = useCallback(

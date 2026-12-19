@@ -1,198 +1,113 @@
-/**
- * Me → Progress (`me.progress`). Everything here is the server's (QA-03):
- * settlement is the only writer of streaks and stats, so this screen reads
- * - the streak from `get_streak()`,
- * - this week's Scripture-active days from `user_daily_activity`,
- * - alarm recitals from `alarm_insight_summary` (the rate bounded to 0..1),
- * - each passage's state from the learning history (`get_learning_history`).
- * Before the first read, or signed out, it shows nothing made up: an empty
- * state with one next step.
- */
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, type Href } from "expo-router";
-import React, { useMemo } from "react";
+import { useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, View } from "react-native";
-
-import { Card, EmptyState, Pill, Screen, Text, useTheme } from "@/components/ui";
-import { orderedPassages, useCurrentBundle, usePassageRef } from "@/features/learn/content";
-import { useLearnProgressView } from "@/features/learn/progress";
+import { View } from "react-native";
+import { Button, Card, IconButton, LoadingState, OfflineState, Text, useTheme } from "@/components/ui";
+import { Companion } from "@/features/companion";
+import { PersonalPage } from "@/features/me/PersonalPage";
 import { useServerProgress } from "@/features/progress/serverProgress";
-import { hrefForScreen } from "@/features/shell/deepLinks";
-import { successPercent, weekDates } from "@/lib/progress/week";
+import { monthGrid } from "@/lib/progress/me";
+import { useFreshVisit } from "@/lib/progress/useFreshVisit";
+import { supabase } from "@/lib/supabase";
 
-export default function ProgressScreen() {
-  const theme = useTheme();
-  const { t, i18n } = useTranslation();
-  const router = useRouter();
-  const { streak, weekActiveDays, insights, loaded, status, retry } = useServerProgress();
-  const bundle = useCurrentBundle();
-  const learn = useLearnProgressView();
-  const refOf = usePassageRef();
-  const passages = useMemo(() => orderedPassages(bundle), [bundle]);
-
-  const dayNames = useMemo(() => {
-    const fmt = new Intl.DateTimeFormat(i18n.language, { weekday: "narrow" });
-    const long = new Intl.DateTimeFormat(i18n.language, { weekday: "long" });
-    return weekDates(new Date()).map((d) => {
-      const date = new Date(`${d}T12:00:00`);
-      return { short: fmt.format(date), long: long.format(date) };
-    });
-  }, [i18n.language]);
-
-  if (!loaded) {
-    return (
-      <Screen inTabs title={t("nav.me.progress")} testID="progress-screen">
-        <ActivityIndicator color={theme.colors["fill.brand"]} accessibilityLabel={t("gate.loading")} />
-      </Screen>
-    );
+function Calendar({ today, owner }: { today: string; owner: string }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const [offset, change] = useState(0);
+  const [retry, refresh] = useState(0);
+  const [active, setActive] = useState<string[] | null>();
+  const { first, days, blanks } = monthGrid(today, offset);
+  const from = days[0], to = days[days.length - 1];
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from("user_daily_activity").select("local_date")
+          .eq("user_id", owner).gte("local_date", from).lte("local_date", to);
+        if (live) setActive(error || !data ? null : data.map(row => row.local_date));
+      } catch { if (live) setActive(null); }
+    })();
+    return () => { live = false; };
+  }, [owner, from, to, retry]);
+  function move(delta: number) {
+    setActive(undefined);
+    change(offset + delta);
   }
-
-  // Signed in, but the server couldn't be read and nothing is cached (offline on first load):
-  // say so and offer a retry. Never the "Learn a passage" empty state, which is for no activity.
-  if (status === "unavailable") {
-    return (
-      <Screen inTabs title={t("nav.me.progress")} testID="progress-screen">
-        <EmptyState
-          testID="progress-unavailable"
-          icon="cloud-offline-outline"
-          title={t("progress.unavailable.title")}
-          body={t("progress.unavailable.body")}
-          actionLabel={t("progress.unavailable.retry")}
-          onAction={retry}
-        />
-      </Screen>
-    );
-  }
-
-  if (!streak) {
-    return (
-      <Screen inTabs title={t("nav.me.progress")} testID="progress-screen">
-        <EmptyState
-          icon="stats-chart"
-          title={t("progress.empty.title")}
-          body={t("progress.empty.body")}
-          actionLabel={t("progress.empty.action")}
-          onAction={() => router.push(hrefForScreen("tabs.memorize", {}) as Href)}
-        />
-      </Screen>
-    );
-  }
-
-  const learnedCount = passages.filter((p) => learn.finished.has(p.path)).length;
-  const rate = successPercent(insights?.recitalSuccessRate);
-
-  const stat = (label: string, value: string, testID: string) => (
-    <View style={{ flex: 1, alignItems: "center", gap: 2 }} testID={testID}>
-      <Text variant="title.2">{value}</Text>
-      <Text variant="footnote" color="text.secondary" align="center">
-        {label}
-      </Text>
+  return <>
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Text variant="headline" style={{ flex: 1 }}>{first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</Text>
+      <IconButton icon="chevron-back" accessibilityLabel={t("meV2.prev")} onPress={() => move(-1)} />
+      <IconButton icon="chevron-forward" accessibilityLabel={t("meV2.next")} disabled={!offset} onPress={() => move(1)} />
     </View>
-  );
-
-  return (
-    <Screen inTabs title={t("nav.me.progress")} testID="progress-screen">
-      <Card testID="progress-streak">
-        <View style={{ gap: theme.space[4] }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[3] }}>
-            <Ionicons name="flame" size={36} color={theme.colors["fill.streak"]} />
-            <View style={{ flex: 1 }}>
-              <Text variant="footnote" color="text.secondary">
-                {t("progress.streak.title")}
-              </Text>
-              <Text variant="title.1">{t("progress.streak.current", { count: streak.current })}</Text>
-            </View>
-          </View>
-          <View style={{ flexDirection: "row" }}>
-            {stat(t("progress.streak.longest"), String(streak.longest), "progress-longest")}
-            {stat(t("progress.streak.totalDays"), String(streak.activeDaysTotal), "progress-total-days")}
-          </View>
-          {weekActiveDays ? (
-            <View style={{ gap: theme.space[2] }}>
-              <Text variant="footnote" color="text.secondary">
-                {t("progress.streak.thisWeek")}
-              </Text>
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                {dayNames.map((day, i) => {
-                  const done = weekActiveDays.includes(i);
-                  return (
-                    <View
-                      key={day.long}
-                      accessible
-                      accessibilityLabel={done ? t("progress.streak.dayActive", { day: day.long }) : t("progress.streak.dayInactive", { day: day.long })}
-                      style={{ alignItems: "center", gap: theme.space[1] }}
-                    >
-                      <View
-                        style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: 17,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          backgroundColor: done ? theme.colors["bg.success"] : theme.colors["bg.sunken"],
-                          borderWidth: 2,
-                          borderColor: done ? theme.colors["fill.brand"] : theme.colors["border.subtle"],
-                        }}
-                      >
-                        {done ? <Ionicons name="checkmark" size={18} color={theme.colors["text.success"]} /> : null}
-                      </View>
-                      <Text variant="caption" color="text.secondary">
-                        {day.short}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          ) : null}
-        </View>
-      </Card>
-
-      {insights ? (
-        <Card testID="progress-alarms">
-          <View style={{ gap: theme.space[3] }}>
-            <Text variant="headline">{t("progress.alarms.title")}</Text>
-            <View style={{ flexDirection: "row" }}>
-              {stat(t("progress.alarms.rung"), String(insights.scheduledOccurrences), "progress-alarms-rung")}
-              {stat(t("progress.alarms.recited"), String(insights.recitalsPassed), "progress-recitals-passed")}
-              {stat(t("progress.alarms.rate"), rate === null ? "—" : `${rate}%`, "progress-recital-rate")}
-            </View>
-            {insights.recitalAttempts === 0 ? (
-              <Text variant="footnote" color="text.secondary" align="center">
-                {t("progress.alarms.noAttempts")}
-              </Text>
-            ) : null}
-          </View>
-        </Card>
-      ) : null}
-
-      <Card testID="progress-passages">
-        <View style={{ gap: theme.space[3] }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space[2] }}>
-            <Text variant="headline">{t("progress.passages.title")}</Text>
-            <Text variant="footnote" color="text.secondary">
-              {t("progress.passages.learnedOf", { count: learnedCount, total: passages.length })}
-            </Text>
-          </View>
-          {passages.map((passage) => {
-            const progress = learn.byPath.get(passage.path);
-            const state = progress?.masteredOn ? "mastered" : learn.finished.has(passage.path) ? "learning" : "notStarted";
-            return (
-              <View key={passage.slug} style={{ flexDirection: "row", alignItems: "center", gap: theme.space[3] }}>
-                <Text variant="callout" style={{ flex: 1 }}>
-                  {refOf(passage.ref)}
+    {active === undefined ? <LoadingState /> : !active ? <OfflineState onRetry={() => refresh(retry + 1)} /> :
+      <Card padding={10}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+          {Array.from({ length: 7 }, (_, i) => <View key={i} style={{ width: "14.285%", paddingVertical: 6 }}>
+            <Text variant="caption" align="center">{new Date(2024, 0, i + 1).toLocaleDateString(undefined, { weekday: "narrow" })}</Text>
+          </View>)}
+          {Array.from({ length: blanks }, (_, i) => <View key={i + 10} style={{ width: "14.285%" }} />)}
+          {days.map((day, i) => {
+            const done = active.includes(day);
+            return <View key={day} style={{ width: "14.285%", padding: 2 }}>
+              <View style={{ borderRadius: 8, paddingVertical: 8, borderWidth: 2,
+                borderColor: day === today ? colors["fill.success"] : "transparent",
+                backgroundColor: colors[done ? "bg.streak" : "bg.sunken"] }}>
+                <Text variant={done ? "label" : "caption"} align="center" color={done ? "text.accent" : "text.secondary"}
+                  accessibilityLabel={[day, done && t("meV2.activeDay"), day === today && t("meV2.today")].filter(Boolean).join(", ")}>
+                  {i + 1}
                 </Text>
-                <Pill
-                  icon={state === "mastered" ? "trophy" : state === "learning" ? "book" : "ellipse-outline"}
-                  tone={state === "mastered" ? "milestone" : state === "learning" ? "brand" : "neutral"}
-                  label={t(`progress.passages.${state}`)}
-                />
               </View>
-            );
+            </View>;
           })}
         </View>
-      </Card>
-    </Screen>
-  );
+        <View style={{ flexDirection: "row", gap: 16, padding: 8 }}>
+          <Text variant="caption" color="text.accent">{t("meV2.activeDay")}</Text>
+          <Text variant="caption" color="text.success">{t("meV2.today")}</Text>
+        </View>
+      </Card>}
+  </>;
+}
+
+function Streak({ owner }: { owner: string }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { colors } = useTheme();
+  const { loaded, streak, retry } = useServerProgress();
+  if (!loaded) return <LoadingState />;
+  if (!streak) return <OfflineState onRetry={retry} />;
+  return <>
+    {streak.current > 0 ? <Card tone="bg.streak" testID="progress-streak">
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <View style={{ flex: 1 }}>
+          <Ionicons name="flame" size={38} color={colors["fill.streak"]} />
+          <Text variant="display.time" color="text.accent">{streak.current}</Text>
+          <Text variant="title.3" color="text.accent">{t("meV2.day")}</Text>
+          {streak.status === "active_today" && <Text color="text.success">{t("meV2.active")}</Text>}
+        </View>
+        <Companion pose="wingsOpen" expression="happy" size={86} />
+      </View>
+    </Card> : <View style={{ alignItems: "center", gap: 12 }}>
+      <Companion pose="holdingBranch" size={160} />
+      <Text variant="display.headline" align="center">{t(streak.activeDaysTotal ? "meV2.fresh" : "meV2.start")}</Text>
+      <Text align="center" color="text.secondary">{t(streak.activeDaysTotal ? "meV2.again" : "meV2.first")}</Text>
+    </View>}
+    {!!streak.activeDaysTotal && <Calendar key={streak.asOfLocalDate + streak.activeDaysTotal} owner={owner} today={streak.asOfLocalDate} />}
+    <View style={{ flexDirection: "row", gap: 10 }}>
+      <Card style={{ flex: 1 }}><Text variant="caption" color="text.accent">{t("meV2.longest")}</Text><Text variant="display.stat">{streak.longest}</Text></Card>
+      <Card style={{ flex: 1 }}><Text variant="caption" color="text.success">{t("meV2.total")}</Text><Text variant="display.stat">{streak.activeDaysTotal}</Text></Card>
+    </View>
+    <Text align="center" color="text.secondary">{t("meV2.tip")}</Text>
+    <Button label={t("meV2.practice")} onPress={() => router.push("/memorize")} />
+  </>;
+}
+
+export default function ProgressScreen() {
+  const { t } = useTranslation();
+  // Clear the old server hook's cached "active today" before each new read,
+  // including when only the calendar (not the total day count) has changed.
+  const visit = useFreshVisit();
+  return <PersonalPage title={t("meV2.streak")}>
+    {id => visit === null ? <LoadingState /> : <Streak key={visit} owner={id} />}
+  </PersonalPage>;
 }
