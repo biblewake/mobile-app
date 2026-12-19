@@ -15,7 +15,6 @@
  *    the user's first name to the profile (`display_name`).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
 
 import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
@@ -36,7 +35,7 @@ const SIGN_IN_WAIT_MS = 15_000;
 export type FinishStatus = "idle" | "signingIn" | "running" | "failed";
 
 /** The alarm verse: the first passage of Unit 1, in the WEB text (D-008, never generated text). */
-function alarmVerse(): { ref: string; text: string } {
+export function alarmVerse(): { ref: string; text: string } {
   const bundle = currentBundle();
   const first = orderedPassages(bundle)[0];
   const book = i18n.t(`bible.books.${first.ref.book}` as "bible.books.JHN");
@@ -55,7 +54,7 @@ export function useFinishOnboarding() {
   const complete = useCallback(async () => {
     const draft = getOnboardingDraft();
     try {
-      if (draft.alarm && !draft.returning && !alarmCreatedRef.current) {
+      if (draft.alarm && !draft.returning && !draft.journey?.preparedFor && !alarmCreatedRef.current) {
         const verse = alarmVerse();
         const result = await addAlarm({
           hour: draft.alarm.hour,
@@ -70,7 +69,7 @@ export function useFinishOnboarding() {
           scheduleType: "scheduled",
           verseMode: "memory",
         });
-        if (!result.success && Platform.OS === "android") {
+        if (!result.success) {
           setError(result.error ?? null);
           setStatus(onboardingCompletionStatusAfterAttempt(false));
           return;
@@ -78,7 +77,7 @@ export function useFinishOnboarding() {
         alarmCreatedRef.current = result.success;
       }
       await startFreeTrial();
-      if (draft.companionName && user && isSupabaseConfigured) {
+      if (!draft.returning && draft.companionName && user && isSupabaseConfigured) {
         const request: SetCompanionNameRequest = {
           name: draft.companionName,
           chosenAtUtc: draft.companionNameChosenAtUtc ?? new Date().toISOString(),
@@ -89,7 +88,7 @@ export function useFinishOnboarding() {
           () => {},
         );
       }
-      if (draft.userName && user) void updateProfile({ display_name: draft.userName }).catch(() => {});
+      if (!draft.returning && draft.userName && user) void updateProfile({ display_name: draft.userName }).catch(() => {});
       if (!draft.returning) saveChosenPillars(draft.pillars);
       await completeOnboarding();
       trackOnboardingCompleted();

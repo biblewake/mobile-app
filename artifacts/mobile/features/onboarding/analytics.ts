@@ -4,6 +4,7 @@
  * which), so going back and forth never inflates the funnel. Never sends a
  * user id or a name.
  */
+import { ONBOARDING_PAGES } from "@/lib/contracts/navigation";
 import { track } from "@/features/analytics";
 import { isNewlyCreatedAccount, type SignUpMethod } from "@/lib/analytics/accountEvents";
 import { supabase } from "@/lib/supabase";
@@ -48,4 +49,16 @@ export function trackProviderSignUp(method: Extract<SignUpMethod, "apple" | "goo
 /** Onboarding finished; call before the draft is cleared. */
 export function trackOnboardingCompleted(): void {
   send(onboardingCompletedEvent(getOnboardingDraft().skippedSteps));
+}
+
+/** Only the contract slug and ordinal, never the questionnaire answers. */
+export function trackPage(page: number, skipped: boolean) {
+  const step = ONBOARDING_PAGES[page - 1];
+  if (!step) return;
+  const id = "page." + step;
+  const { skippedSteps, completedSteps } = getOnboardingDraft();
+  if (skipped && !skippedSteps.includes(id)) updateOnboardingDraft({ skippedSteps: [...skippedSteps, id] });
+  if (completedSteps.includes(id)) return;
+  updateOnboardingDraft({ completedSteps: [...completedSteps, id] });
+  track("onboarding_step_completed", { step, step_index: page - 1 });
 }

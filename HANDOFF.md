@@ -3,6 +3,12 @@
 The founder confirmed all Claude agents are paused. Keep their worktrees intact.
 The Phase 2 checkpoint below supersedes the paused work in section 3. #91 remains held for the next native build.
 
+## Guest voice practice, 2026-12-14
+
+- #119 (e1c52b1) merged after independent review and all four checks. #114 now at f51963b supports the new session fallback. The combined device checkout at a0da4f6 includes all six UI drafts and #119. All 1,027 tests and typecheck passed. The iOS bundle was served over the development tunnel. Verify actual speech on device.
+- New project only. Anonymous sign-in is enabled and the founder added the Deepgram secret. Guest authentication and no-audio validation worked. The temporary guest was removed and the count returned to zero before device testing. Expect legitimate guest accounts after testing starts. No schema or native changes.
+- Supabase now reports 29 anonymous access policy warnings. Reviewed owner checks for personal public-table rows. Revisit guest abuse controls before launch. See [guest recital handoff](docs/handoff/agent-notes/a0-guest-recital.md).
+
 ## Codex checkpoint, 2026-12-13
 
 - Journey #106 (54820b7) includes #105, which was closed. The CTA goes to Memorize. The offline fallback checks account ownership. See `docs/handoff/agent-notes/a0-journey.md`.

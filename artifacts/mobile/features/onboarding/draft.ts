@@ -7,26 +7,18 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
+import { resumeJourney, type Journey } from "@/lib/onboarding/journey";
+import { validAlarm, type AlarmDraft } from "@/lib/alarm/onboarding";
+
 export type Pillar = "wake" | "memorize" | "confess";
 export const PILLARS: readonly Pillar[] = ["wake", "memorize", "confess"];
 
-/** The morning alarm offered in onboarding, in the alarm store's 12-hour form. */
-export interface AlarmDraft {
-  hour: number;
-  minute: number;
-  isPM: boolean;
-  /** Sunday first, as the alarm store keeps them. */
-  days: boolean[];
-}
-
-export const DEFAULT_ALARM: AlarmDraft = {
-  hour: 6,
-  minute: 30,
-  isPM: false,
-  days: [false, true, true, true, true, true, false],
-};
+export { DEFAULT_ALARM, onboardingAlarmSettings, type AlarmDraft } from "@/lib/alarm/onboarding";
 
 export interface OnboardingDraft {
+  journey?: Journey;
+  /** Resume a guest upgrade without storing any credentials. */
+  pendingUpgrade?: string;
   pillars: Pillar[];
   companionName: string | null;
   /** Device clock when the name was chosen (set_companion_name's chosenAtUtc). */
@@ -46,10 +38,12 @@ export interface OnboardingDraft {
 }
 
 const KEY = "@bible_wake_onboarding_v2";
-const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: DEFAULT_ALARM, returning: false, lastStep: null, completedSteps: [], skippedSteps: [] };
+const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: null, returning: false, lastStep: null, completedSteps: [], skippedSteps: [] };
 
 let draft: OnboardingDraft = EMPTY;
 let loaded = false;
+let loading: Promise<OnboardingDraft> | undefined;
+let writes = Promise.resolve();
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -57,14 +51,20 @@ function emit() {
 }
 
 /** Reads the saved draft once per launch. Never throws: a broken draft starts over. */
-export async function loadOnboardingDraft(): Promise<OnboardingDraft> {
-  if (loaded) return draft;
-  loaded = true;
+export function loadOnboardingDraft(): Promise<OnboardingDraft> {
+  if (loaded) return Promise.resolve(draft);
+  loading ??= readDraft().finally(() => { loaded = true; loading = undefined; });
+  return loading;
+}
+
+async function readDraft(): Promise<OnboardingDraft> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<OnboardingDraft>;
       draft = {
+        pendingUpgrade: typeof parsed.pendingUpgrade === 'string' ? parsed.pendingUpgrade : undefined,
+        journey: resumeJourney(parsed.journey, parsed.lastStep ?? null),
         pillars: Array.isArray(parsed.pillars) ? parsed.pillars.filter((p): p is Pillar => PILLARS.includes(p as Pillar)) : EMPTY.pillars,
         companionName: typeof parsed.companionName === "string" ? parsed.companionName : null,
         companionNameChosenAtUtc: typeof parsed.companionNameChosenAtUtc === "string" ? parsed.companionNameChosenAtUtc : null,
@@ -87,21 +87,6 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
-function validAlarm(value: unknown): AlarmDraft | null {
-  if (value === null) return null;
-  const a = value as Partial<AlarmDraft> | undefined;
-  if (
-    a &&
-    Number.isInteger(a.hour) && a.hour! >= 1 && a.hour! <= 12 &&
-    Number.isInteger(a.minute) && a.minute! >= 0 && a.minute! <= 59 &&
-    typeof a.isPM === "boolean" &&
-    Array.isArray(a.days) && a.days.length === 7
-  ) {
-    return { hour: a.hour!, minute: a.minute!, isPM: a.isPM, days: a.days.map(Boolean) };
-  }
-  return DEFAULT_ALARM;
-}
-
 export function getOnboardingDraft(): OnboardingDraft {
   return draft;
 }
@@ -109,14 +94,17 @@ export function getOnboardingDraft(): OnboardingDraft {
 export function updateOnboardingDraft(patch: Partial<OnboardingDraft>) {
   draft = { ...draft, ...patch };
   emit();
-  AsyncStorage.setItem(KEY, JSON.stringify(draft)).catch(() => {});
+  const snapshot = JSON.stringify(draft);
+  const write = writes.then(() => AsyncStorage.setItem(KEY, snapshot));
+  writes = write.catch(() => {});
+  return write.then(() => true, () => false);
 }
 
 /** Clears the draft once onboarding is finished. */
 export function clearOnboardingDraft() {
   draft = EMPTY;
   emit();
-  AsyncStorage.removeItem(KEY).catch(() => {});
+  writes = writes.then(() => AsyncStorage.removeItem(KEY)).catch(() => {});
 }
 
 function subscribe(listener: () => void) {
