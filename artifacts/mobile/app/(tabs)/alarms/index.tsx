@@ -24,7 +24,6 @@ import { scheduleAlarmKit } from "@/lib/alarmKitScheduler";
 import { scheduleAlarmNotifications } from "@/lib/alarmScheduler";
 import { timeOfDayForHour } from "@/lib/companion/companionMachine";
 import type { ScheduledOccurrence } from "@/lib/contracts/alarm";
-import { Haptics } from "@/lib/haptics";
 
 type Engine = "available" | "unavailable" | "pending";
 
@@ -136,7 +135,6 @@ export default function AlarmsScreen() {
 
   // ── Actions ─────────────────────────────────────────────────────────────────
   const toggle = (alarm: { id: string }) => {
-    Haptics.selectionAsync();
     setBusyIds((ids) => new Set(ids).add(alarm.id));
     void toggleAlarm(alarm.id).catch(() => ({ success: false })).then((result) => {
       setBusyIds((ids) => {
@@ -169,7 +167,6 @@ export default function AlarmsScreen() {
   };
 
   const edit = (alarm: { id: string }) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const saved = alarms.find((a) => a.id === alarm.id);
     if (saved) setEditingAlarm(saved);
   };
@@ -184,7 +181,6 @@ export default function AlarmsScreen() {
   const testAlarm = () => {
     const target = view.kind === "list" && view.hero.kind === "next" ? view.hero.alarm : alarms.find((a) => a.enabled) ?? alarms[0];
     if (!target) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     router.push({ pathname: "/alarm/ringing", params: { alarmId: target.id, isTest: "true" } });
   };
 

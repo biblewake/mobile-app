@@ -27,3 +27,19 @@ export function createHapticsAdapter(
       disabled ? Promise.resolve() : nativeHaptics.selectionAsync(),
   };
 }
+/** A confirmed tap dispatches immediately. Feedback never gates the action. */
+export function withTapFeedback<T>(
+  handler: ((value: T) => void) | null | undefined,
+  enabled: boolean,
+  impact: () => Promise<void>,
+) {
+  if (!handler || !enabled) return handler;
+  return (value: T) => {
+    handler(value);
+    try {
+      void impact().catch(() => {});
+    } catch {
+      // The device may not support the feedback module.
+    }
+  };
+}

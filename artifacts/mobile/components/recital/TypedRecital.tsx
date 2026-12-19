@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface TypedRecitalProps {

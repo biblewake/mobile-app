@@ -1,22 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  AppState,
-  AppStateStatus,
-  Linking,
-  NativeModules,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, AppState, AppStateStatus, Linking, NativeModules, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, Switch } from "@/components/ui/TapTarget";
 import * as Notifications from "expo-notifications";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { Haptics } from "@/lib/haptics";
 import { useRouter } from "expo-router";
 import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
 import { getAlarmSession } from "@/features/shell/alarmSession";
@@ -72,7 +59,6 @@ function SettingsRow({
 }: SettingsRowProps) {
   const handlePress = () => {
     if (onPress) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       onPress();
     }
   };
@@ -193,12 +179,10 @@ export default function SettingsScreen() {
     Linking.openURL("mailto:support@trybiblewake.com");
 
   const handleBatteryOptimization = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     requestBatteryOptimizationExemption();
   };
 
   const handleSignOut = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     alarmSafeAlert("Sign Out", "Are you sure you want to sign out?", [
       { text: "Cancel", style: "cancel" },
       {
@@ -265,7 +249,6 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteAccount = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     alarmSafeAlert(
       "Delete Account",
       "Are you sure you want to delete your account?",
@@ -423,7 +406,6 @@ export default function SettingsScreen() {
                 alarmSafeAlert("No Alarms", "Add an alarm first to test it.");
                 return;
               }
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
               router.push({
                 pathname: "/alarm/ringing",
                 params: {
@@ -486,7 +468,6 @@ export default function SettingsScreen() {
               <Switch
                 value={Platform.OS === "android" ? liveNotificationPermission : notificationsEnabled}
                 onValueChange={(v) => {
-                  Haptics.selectionAsync();
                   setNotificationsEnabled(v);
                   if (!v) {
                     Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});

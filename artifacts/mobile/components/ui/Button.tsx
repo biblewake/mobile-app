@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { ActivityIndicator, Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Animated, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, type TapHaptic } from "@/components/ui/TapTarget";
 
-import { usePressMotion, type PressHaptic } from "./motion";
+import { usePressMotion } from "./motion";
 import { Text } from "./Text";
 import { useTheme, type Theme } from "./theme";
 
@@ -21,7 +22,7 @@ export interface ButtonProps {
   loading?: boolean;
   /** Stretch to the container's width (the default for `lg`). */
   fullWidth?: boolean;
-  haptic?: PressHaptic;
+  haptic?: TapHaptic;
   accessibilityHint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
@@ -48,7 +49,7 @@ function palette(theme: Theme, variant: ButtonVariant, disabled: boolean) {
 /**
  * The game button (Figma "Primary / Continue"): a face sitting on a darker
  * 6 pt lip (`pressLip`, Figma "Button depth") that pushes down onto it under
- * the finger, with a light haptic. `lg` is the 49 + 6 pt footer button, `md`
+ * the finger, with a medium haptic. `lg` is the 49 + 6 pt footer button, `md`
  * the inline one inside a card. Primary is the one obvious next step on a
  * screen; secondary (white, outlined, blue label) and ghost (a text link) are
  * for everything else.
@@ -62,7 +63,7 @@ export function Button({
   disabled = false,
   loading = false,
   fullWidth,
-  haptic = "light",
+  haptic = "medium",
   accessibilityHint,
   testID,
   style,
@@ -73,7 +74,6 @@ export function Button({
   const lip = variant === "ghost" || variant === "danger" ? 0 : theme.pressLip.height;
   const { pressed, onPressIn, onPressOut } = usePressMotion({
     reducedMotion: theme.reducedMotion,
-    haptic,
     disabled: inactive,
   });
   // Figma: footer button 49 + 6 lip; inline 36, raised to 40 with a 4 pt hit slop (48 pt target).
@@ -92,6 +92,7 @@ export function Button({
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
+      haptic={haptic}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       hitSlop={size === "md" ? 4 : 0}

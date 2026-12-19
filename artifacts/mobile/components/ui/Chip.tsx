@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { usePressMotion } from "./motion";
 import { Text } from "./Text";
@@ -26,7 +27,6 @@ export function Chip({ label, selected = false, onPress, icon, disabled = false,
   const theme = useTheme();
   const { pressed, onPressIn, onPressOut } = usePressMotion({
     reducedMotion: theme.reducedMotion,
-    haptic: "selection",
     disabled: disabled || !onPress,
   });
   const lip = 3;

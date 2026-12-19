@@ -13,7 +13,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
 import React, { useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Button, Card, Screen, Text, useTheme } from "@/components/ui";
 import { usePassageRef } from "@/features/learn/content";
@@ -118,7 +119,7 @@ export function FlightReturnScreen({ name = null }: FlightReturnScreenProps) {
   }, [beat]);
 
   const header = (
-    <Pressable
+    <Pressable haptic="none"
       testID="return-close"
       accessibilityRole="button"
       accessibilityLabel={t("actions.close")}

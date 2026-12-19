@@ -1,12 +1,6 @@
 import React, { useRef, useState } from "react";
-import {
-  GestureResponderEvent,
-  PanResponder,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { GestureResponderEvent, PanResponder, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import Svg, { Path } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { Haptics } from "@/lib/haptics";

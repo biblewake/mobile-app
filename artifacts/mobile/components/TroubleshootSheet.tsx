@@ -1,16 +1,8 @@
 import React from "react";
-import {
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
-import { Haptics } from "@/lib/haptics";
 
 import BottomSheet from "@/components/BottomSheet";
 import { useColors } from "@/hooks/useColors";
@@ -112,7 +104,6 @@ export default function TroubleshootSheet({
   const colors = useColors();
 
   const openAppSettings = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (Platform.OS === "android") {
       void openAndroidAppSettings();
     } else {
@@ -121,21 +112,18 @@ export default function TroubleshootSheet({
   };
 
   const openSupport = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Linking.openURL("mailto:support@trybiblewake.com");
   };
 
   const handleBatteryOptimization = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     requestBatteryOptimizationExemption();
   };
 
   return (
     <BottomSheet visible={visible} onClose={onClose} height="auto" showCloseButton={false}>
       <View style={styles.header}>
-        <Pressable
+        <Pressable haptic="none"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onClose();
           }}
           hitSlop={4}

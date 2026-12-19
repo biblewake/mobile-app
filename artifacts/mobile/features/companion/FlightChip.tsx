@@ -7,7 +7,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Button, ProgressBar, Sheet, Text, useTheme } from "@/components/ui";
 import { hrefForScreen } from "@/features/shell/deepLinks";

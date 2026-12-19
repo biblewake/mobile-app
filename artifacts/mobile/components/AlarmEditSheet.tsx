@@ -1,15 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  AppState,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from "react-native";
+import { AppState, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -376,7 +367,7 @@ export default function AlarmEditSheet({
         { paddingHorizontal: theme.layout.screenPadding, paddingVertical: 8, paddingTop: insets.top + 8 },
       ]}
     >
-      <Pressable
+      <Pressable haptic="none"
         disabled={saving}
         accessibilityRole="button"
         accessibilityLabel={t("alarmEditor.back")}

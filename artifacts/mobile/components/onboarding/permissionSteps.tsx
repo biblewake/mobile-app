@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Haptics } from "@/lib/haptics";
 import * as Notifications from "expo-notifications";
 import * as StoreReview from "expo-store-review";
 import { Camera } from "expo-camera";
@@ -58,7 +58,6 @@ export function PermissionScreen({
   const [busy, setBusy] = useState(false);
 
   const request = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setBusy(true);
     try {
       if (kind === "notifications") {

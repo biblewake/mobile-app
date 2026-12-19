@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import LottieView from "lottie-react-native";
 
 interface AlarmSuccessProps {
