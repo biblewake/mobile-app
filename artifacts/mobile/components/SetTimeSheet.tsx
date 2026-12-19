@@ -98,7 +98,6 @@ function WheelColumn({
               key={i}
               style={styles.wheelItem}
               onPress={() => {
-                if (Platform.OS === "ios") Haptics.selectionAsync();
                 onSelect(i);
                 scrollRef.current?.scrollTo({
                   y: i * ITEM_HEIGHT,

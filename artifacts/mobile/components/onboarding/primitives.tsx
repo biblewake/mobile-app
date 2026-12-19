@@ -207,7 +207,7 @@ export function ContinueButton({
  * ────────────────────────────────────────────────────────────────────────── */
 export function BackArrow({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable
+    <Pressable haptic="none"
       onPress={() => {
         onPress();
       }}
