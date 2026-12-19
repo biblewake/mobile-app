@@ -10,6 +10,7 @@ import { pendingSettlements } from "@/features/settlement";
 import { guestSession, isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { useOnboardingDraft, updateOnboardingDraft } from "./draft";
 import { ChapterBar } from "./FinalPages";
+import { nativeGoogleConfigured, signInWithNativeGoogle } from "./nativeGoogle";
 import { useDoveName } from "./useDoveName";
 
 type Mode = "options" | "login" | "create" | "verify" | "password" | "forgot" | "sent" | "switch";
@@ -27,7 +28,7 @@ type Provider = "apple" | "google";
 export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
   const { t } = useTranslation();
   const name = useDoveName();
-  const { user, signInWithApple, signInWithGoogle } = useAuth();
+  const { user, signInWithApple } = useAuth();
   const draft = useOnboardingDraft();
   const pending = !!user && draft.pendingUpgrade === user.id && !fromWelcome;
   const resume = pending && !!user?.email && !!user.email_confirmed_at && !user.is_anonymous;
@@ -153,7 +154,14 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
         setProblem("queued");
         return;
       }
-      const success = await (provider === "apple" ? signInWithApple() : signInWithGoogle());
+      let success: boolean;
+      if (provider === "apple") {
+        success = await signInWithApple();
+      } else {
+        const result = await signInWithNativeGoogle();
+        if (result === "cancelled") return;
+        success = result === "signedIn";
+      }
       if (!success) {
         setProblem("accountError");
         return;
@@ -278,14 +286,16 @@ export function SaveProgress({ fromWelcome, back, proceed, disabled }: Props) {
               onPress={() => chooseProvider("apple")}
             />
           )}
-          <Button
-            variant="secondary"
-            icon="logo-google"
-            label={t("onboarding.signIn.google")}
-            testID="onboarding-google-sign-in"
-            disabled={locked}
-            onPress={() => chooseProvider("google")}
-          />
+          {nativeGoogleConfigured && (
+            <Button
+              variant="secondary"
+              icon="logo-google"
+              label={t("onboarding.signIn.google")}
+              testID="onboarding-google-sign-in"
+              disabled={locked}
+              onPress={() => chooseProvider("google")}
+            />
+          )}
         </>
       )}
       {fields && (
