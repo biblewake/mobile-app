@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useTheme } from "@/components/ui";
 import { GameTabBar } from "@/features/shell/TabBar";
+import { Haptics } from "@/lib/haptics";
 import { useIsNativeTabs } from "@/hooks/useIsNativeTabs";
 
 const destinations = [
@@ -21,7 +22,14 @@ export default function TabLayout() {
 
   if (useIsNativeTabs()) {
     return (
-      <NativeTabs tintColor={colors["text.link"]}>
+      <NativeTabs
+        tintColor={colors["text.link"]}
+        screenListeners={{
+          tabPress: () => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+          },
+        }}
+      >
         {destinations.map(({ route, icon, selected, label }) => (
           <NativeTabs.Trigger key={route} name={route} disableAutomaticContentInsets>
             <NativeTabs.Trigger.Icon sf={{ default: icon, selected }} />
