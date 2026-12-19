@@ -1,14 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { NativeScrollEvent, NativeSyntheticEvent, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Haptics } from "@/lib/haptics";
 import { useColors } from "@/hooks/useColors";
@@ -106,7 +98,6 @@ function WheelColumn({
               key={i}
               style={styles.wheelItem}
               onPress={() => {
-                if (Platform.OS === "ios") Haptics.selectionAsync();
                 onSelect(i);
                 scrollRef.current?.scrollTo({
                   y: i * ITEM_HEIGHT,

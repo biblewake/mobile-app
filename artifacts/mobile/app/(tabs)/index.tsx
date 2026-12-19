@@ -4,7 +4,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, ErrorState, LoadingState, TAB_BAR_CLEARANCE, Text, useTheme } from "@/components/ui";

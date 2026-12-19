@@ -1,14 +1,7 @@
 import React, { useEffect, useRef } from "react";
-import {
-  Animated,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, Platform, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { Ionicons } from "@expo/vector-icons";
-import { Haptics } from "@/lib/haptics";
 
 /** Bible Wake onboarding accent color. */
 export const ONBOARDING_ORANGE = "#FF9000";
@@ -94,7 +87,6 @@ export function SelectionCard({
   return (
     <Pressable
       onPress={() => {
-        Haptics.selectionAsync();
         onPress();
       }}
       style={({ pressed }) => [
@@ -195,7 +187,6 @@ export function ContinueButton({
     <Pressable
       disabled={disabled}
       onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         onPress();
       }}
       style={({ pressed }) => [
@@ -216,9 +207,8 @@ export function ContinueButton({
  * ────────────────────────────────────────────────────────────────────────── */
 export function BackArrow({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable
+    <Pressable haptic="none"
       onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress();
       }}
       hitSlop={12}

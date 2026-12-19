@@ -34,6 +34,7 @@ function harness({ phrase = "I am God's", requireDone = true } = {}) {
         }
       },
     },
+    "@/components/ui/TapTarget": { Pressable: "Pressable" },
     "react-native": {
       Keyboard: { dismiss: () => { dismissed++; } },
       Platform: { OS: "ios", select: options => options.ios },

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Button, Card, CelebrationLayout, Chip, Screen, ScriptureCard, SegmentedProgress, Text, useTheme } from "@/components/ui";
@@ -130,7 +131,7 @@ export function ConfessionFlow({ bundle, passages, onClose }: {
         onPress={read ? confirm : () => setRead(true)} />}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <Pressable accessibilityLabel={t("lesson.close")} accessibilityRole="button" onPress={onClose}
+        <Pressable haptic="none" accessibilityLabel={t("lesson.close")} accessibilityRole="button" onPress={onClose}
           style={{ padding: 10, borderWidth: 1, borderColor: theme.colors["border.subtle"], borderRadius: 14 }}>
           <Ionicons name="close" color={theme.colors["text.secondary"]} size={24} />
         </Pressable>

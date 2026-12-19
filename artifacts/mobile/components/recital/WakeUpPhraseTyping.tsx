@@ -1,15 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import {
-  Animated,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Animated, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getRandomWakeUpPhrase } from "@/lib/wakeUpTyping";
@@ -75,7 +66,7 @@ export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = f
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={[styles.topBar, { paddingTop: insets.top + 12 }]}>
-        <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={10}>
+        <Pressable haptic="none" onPress={onClose} style={styles.closeBtn} hitSlop={10}>
           <Ionicons name="close" size={22} color="rgba(255,255,255,0.7)" />
         </Pressable>
       </View>

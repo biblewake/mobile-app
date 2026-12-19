@@ -1,14 +1,8 @@
 import React from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Pressable, Switch } from "@/components/ui/TapTarget";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Haptics } from "@/lib/haptics";
 import { useColors } from "@/hooks/useColors";
 import BottomSheet from "@/components/BottomSheet";
 
@@ -82,7 +76,6 @@ export default function WakeUpCheckSheet({
         <Pressable
           style={[styles.toggleRow, { backgroundColor: colors.secondary }]}
           onPress={() => {
-            Haptics.selectionAsync();
             onToggle(!enabled);
           }}
         >
@@ -93,7 +86,6 @@ export default function WakeUpCheckSheet({
           <Switch
             value={enabled}
             onValueChange={(val) => {
-              Haptics.selectionAsync();
               onToggle(val);
             }}
             trackColor={{ false: colors.border, true: colors.success }}
@@ -101,10 +93,9 @@ export default function WakeUpCheckSheet({
           />
         </Pressable>
 
-        <Pressable
+        <Pressable haptic="none"
           style={[styles.doneBtn, { marginBottom: Math.max(insets.bottom, 16) + 4 }]}
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             onClose();
           }}
         >

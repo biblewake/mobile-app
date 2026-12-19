@@ -1,5 +1,6 @@
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { AlarmSafeModal } from "../AlarmSafeModal";
 
@@ -31,7 +32,7 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLab
   return (
     <AlarmSafeModal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <View style={[styles.root, { padding: theme.layout.screenPadding }]} testID={testID}>
-        <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} onPress={onCancel} accessibilityRole="button" accessibilityLabel={cancelLabel} />
+        <Pressable haptic="none" style={[StyleSheet.absoluteFill, styles.backdrop]} onPress={onCancel} accessibilityRole="button" accessibilityLabel={cancelLabel} />
         <View
           accessibilityViewIsModal
           style={{
@@ -56,13 +57,13 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLab
           </View>
           {destructive ? (
             <View style={{ gap: theme.space[2] }}>
-              <Button variant="secondary" label={cancelLabel} onPress={onCancel} fullWidth testID={testID ? `${testID}-cancel` : undefined} />
+              <Button haptic="none" variant="secondary" label={cancelLabel} onPress={onCancel} fullWidth testID={testID ? `${testID}-cancel` : undefined} />
               <Button variant="danger" label={confirmLabel} onPress={onConfirm} fullWidth testID={testID ? `${testID}-confirm` : undefined} />
             </View>
           ) : (
             <View style={{ gap: theme.space[2] }}>
               <Button label={confirmLabel} onPress={onConfirm} testID={testID ? `${testID}-confirm` : undefined} />
-              <Button variant="ghost" label={cancelLabel} onPress={onCancel} fullWidth testID={testID ? `${testID}-cancel` : undefined} />
+              <Button haptic="none" variant="ghost" label={cancelLabel} onPress={onCancel} fullWidth testID={testID ? `${testID}-cancel` : undefined} />
             </View>
           )}
         </View>

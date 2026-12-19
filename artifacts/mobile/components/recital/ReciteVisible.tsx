@@ -1,14 +1,7 @@
 import React, { useEffect } from "react";
-import {
-  Image,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, Platform, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { StatusBar } from "expo-status-bar";
-import { Haptics } from "@/lib/haptics";
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,7 +34,6 @@ export default function ReciteVisible({
       : "Recite the bible verse from memory, then tap Start";
 
   const handleStart = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await requestRecordingPermissionsAsync();
     onContinue();
   };

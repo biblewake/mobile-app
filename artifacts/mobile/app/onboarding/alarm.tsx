@@ -8,7 +8,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Card, Chip, Text, useTheme } from "@/components/ui";
 import { trackStepCompleted } from "@/features/onboarding/analytics";

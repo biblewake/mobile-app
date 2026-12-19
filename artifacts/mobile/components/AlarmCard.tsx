@@ -1,12 +1,6 @@
 import React from "react";
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
+import { Pressable, Switch } from "@/components/ui/TapTarget";
 import { useColors } from "@/hooks/useColors";
 import { Alarm } from "@/context/AlarmContext";
 

@@ -40,6 +40,7 @@ function harness({ checks = ["math"], runKey = "run-1", clock, stored = null } =
         }
       },
     },
+    "@/components/ui/TapTarget": { Pressable: "Pressable" },
     "react-native": { ActivityIndicator: "ActivityIndicator", Pressable: "Pressable", Text: "Text", View: "View" },
     "@react-native-async-storage/async-storage": {
       __esModule: true,

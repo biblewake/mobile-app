@@ -15,7 +15,6 @@ import { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform } from "react-native";
 
 import { motion } from "@/lib/contracts/tokens";
-import { Haptics } from "@/lib/haptics";
 
 /** The JS driver is the only one on web. */
 export const NATIVE_DRIVER = Platform.OS !== "web";
@@ -49,25 +48,13 @@ export function useReducedMotionSetting(): boolean {
   return reduced;
 }
 
-export type PressHaptic = "none" | "selection" | "light" | "medium";
-
-function firePressHaptic(kind: PressHaptic) {
-  if (kind === "none") return;
-  const run =
-    kind === "selection"
-      ? Haptics.selectionAsync()
-      : Haptics.impactAsync(kind === "light" ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium);
-  run.catch(() => {});
-}
-
 /**
  * Press state for a pressable: `pressed` goes 0 → 1 on press-in and back on
  * release. Components map it to a push-down (`translateY` by the press lip)
  * or a small scale.
  */
-export function usePressMotion({ reducedMotion, haptic = "light", disabled = false }: {
+export function usePressMotion({ reducedMotion, disabled = false }: {
   reducedMotion: boolean;
-  haptic?: PressHaptic;
   disabled?: boolean;
 }) {
   const pressed = useState(() => new Animated.Value(0))[0];
@@ -84,12 +71,11 @@ export function usePressMotion({ reducedMotion, haptic = "light", disabled = fal
       pressed,
       onPressIn: () => {
         if (disabled) return;
-        firePressHaptic(haptic);
         to(1);
       },
       onPressOut: () => to(0),
     };
-  }, [pressed, reducedMotion, haptic, disabled]);
+  }, [pressed, reducedMotion, disabled]);
 }
 
 /**

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { StatusBar } from "expo-status-bar";
 import LottieView from "lottie-react-native";
 import { Haptics } from "@/lib/haptics";
@@ -74,7 +75,6 @@ export default function StreakCelebration({ streak, onContinue }: StreakCelebrat
   }, []);
 
   const handleContinue = async () => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onContinue();
   };
 
