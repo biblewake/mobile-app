@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 2.1.0 |
+| **Version** | 2.3.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -39,9 +39,7 @@ wins and this document is fixed.
 
 ### 3.1 Tabs
 
-Five tabs (D-029), labelled with words and icons; labels come from i18n keys. The bar is
-Figma's `29:89`: white, 74 pt plus the safe area, five equal tabs with Figma's line icons, and
-the selected tab in an info-blue pill with a bold label.
+Five tabs (D-029) use localized labels and icons. On iOS 26 and later, the previous app’s native Liquid Glass tab bar uses SF Symbols and the redesign’s blue tint (D-035). Other platforms use the Figma bar from `29:89` with a blue pill for the selected tab.
 
 | Order | Screen id | Path | Title key |
 |---|---|---|---|
@@ -330,6 +328,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 2.3.0 | 2026-12-19 | Native Liquid Glass on iOS 26 and later. The five routes and alarm precedence are unchanged. Versions 2.1 and 2.2 are reserved for onboarding and Daily Goals. |
 | 2.1.0 | 2026-12-14 | Add the internal onboarding sequence, preserve legacy routes and alarm precedence. |
 | 2.0.0 | 2026-12-12 | **Breaking: five tabs (D-029), G3.5 Phase 1.** Home, Memorize, Confess, Alarms, Me. `tabs.learn` → `tabs.memorize` (`/memorize`, file `(tabs)/memorize/index.tsx`); `learn.unit` → `memorize.unit` (`/memorize/:pathway/:unit`); new `tabs.confess` (`/confess`, file `(tabs)/confess/index.tsx`, a confession list until Phase 2). `LEGACY_PATH_ALIASES` keeps `/learn` links working. The tab bar follows Figma `29:89`. **Alarm links and the gating rule are unchanged.** |
 | 1.4.1 | 2026-12-10 | Text only: §6 names the access switch (`lib/access.ts`, BW-G2-09) as what produces `AccessState`, replacing `lib/accessGate.ts`. No interface change. |
