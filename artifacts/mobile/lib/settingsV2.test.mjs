@@ -38,13 +38,13 @@ test("settings deletion checks identity and the alarm layer after confirmation",
   assert.equal(canDelete("a", "a", true), true);
 });
 
-test("settings test alarms are native-only, explicit, and always flagged as tests", () => {
+test("Settings delegates test alarms to Alarm Help", () => {
   const page = readFileSync(new URL("../app/(tabs)/me/settings/index.tsx", import.meta.url), "utf8");
-  assert.match(page, /if \(!native \|\| !safe\(\) \|\| !isLoaded\) return/);
-  assert.match(page, /pathname: "\/alarm\/ringing", params: \{ alarmId: alarm.id, isTest: "true" \}/);
-  assert.match(page, /if \(alarmsFetchError\) return/);
-  assert.match(page, /sheet && flow === "none"/);
-  assert.match(page, /bible.editions.engwebp/);
+  const help = readFileSync(new URL("../features/alarms/AlarmHelp.tsx", import.meta.url), "utf8");
+  assert.ok(page.includes('/me/settings/alarm'));
+  assert.ok(!page.includes('/alarm/ringing'));
+  assert.match(help, /isTest: "true", fromHelp: "1"/);
+  assert.ok(help.includes('nativeAlarm.getRinging()'));
 });
 
 test("guest and background writes require the loaded owner and a successful alarm read", () => {
@@ -59,8 +59,10 @@ test("guest and background writes require the loaded owner and a successful alar
   }
 });
 
-test("the existing alarm help link enters settings without triggering an alarm", () => {
+test("the alarm help link opens the checkup, with tests requiring a separate action", () => {
   const route = readFileSync(new URL("../app/(tabs)/me/settings/alarm.tsx", import.meta.url), "utf8");
-  assert.match(route, /panel: "alarms"/);
-  assert.doesNotMatch(route, /PlaceholderScreen|ringTest|isTest|ringing/);
+  const help = readFileSync(new URL("../features/alarms/AlarmHelp.tsx", import.meta.url), "utf8");
+  assert.ok(route.includes('@/features/alarms/AlarmHelp'));
+  assert.ok(!route.includes('/alarm/ringing'));
+  assert.ok(help.includes('testID="help-run-test"'));
 });
