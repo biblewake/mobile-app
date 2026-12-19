@@ -64,6 +64,7 @@ function harness(overrides = {}) {
         }
       },
     },
+    "@/components/ui/TapTarget": { Pressable: "Pressable" },
     "react-native": {
       ActivityIndicator: "ActivityIndicator", Image: "Image", Pressable: "Pressable",
       Text: "Text", View: "View", Linking: { openSettings: async () => {} },
