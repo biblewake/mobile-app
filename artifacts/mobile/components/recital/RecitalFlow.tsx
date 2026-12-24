@@ -19,6 +19,7 @@ import {
   scoreAlarmRecital,
   type AlarmOccurrence,
 } from "@/lib/alarmRecital";
+import type { WakeUpCheckType } from "@/lib/wakeUpChecks";
 import type { RecitalMethod } from "@/lib/learn/recital";
 import { newActivitySessionId, settle, type SettleOutcome } from "@/features/settlement";
 
@@ -51,6 +52,8 @@ interface RecitalFlowProps {
   onAlarmStop?: () => void | Promise<void>;
   interrupted?: boolean;
   onBeforeRecording?: () => void | Promise<void>;
+  /** The checks done before the recital, in order. */
+  completedWakeUpChecks?: WakeUpCheckType[];
   /**
    * The ring's occurrence, when it carried one: each scored attempt is settled against it
    * (scores only). Null: the recital still runs, it just isn't settled.

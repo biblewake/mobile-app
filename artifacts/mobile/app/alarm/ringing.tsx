@@ -513,6 +513,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         interrupted={interrupted}
         verseMode={startedAlarm?.verseMode}
         isTest={(startedTest ?? isTest) || occurrence?.kind === "test"}
+        completedWakeUpChecks={checks}
         occurrence={occurrence}
         onDismiss={() => void leave()}
         // Confirms silence once more, then the result opens on its own route, after this screen has gone.
@@ -567,9 +568,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
           </Pressable>
         )}
 
-        {snoozedUntil ? (
-          <Text style={styles.goodMorning} accessibilityLiveRegion="polite">{t("wakeFlow.snoozed", { time: snoozedUntil })}</Text>
-        ) : goodMorning ? (
+        {goodMorning ? (
           <Text style={styles.goodMorning} accessibilityLiveRegion="polite">{isTest ? t("wakeFlow.testComplete") : t("alarm.ringing.goodMorning")}</Text>
         ) : (
           <View style={styles.controls}>
@@ -617,7 +616,12 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
             </Pressable>
           </View>
         )}
-        {!goodMorning && !snoozedUntil && <Text style={styles.holdCaption}>{t("alarm.ringing.holdToStop")}</Text>}
+        {/* Stop stays on screen even for this moment: only the caption changes. */}
+        {!goodMorning && (
+          <Text style={styles.holdCaption} accessibilityLiveRegion="polite">
+            {snoozedUntil ? t("wakeFlow.snoozed", { time: snoozedUntil }) : t("alarm.ringing.holdToStop")}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -691,6 +695,6 @@ const styles = StyleSheet.create({
   },
   holdText: { color: C["alarm.text"], fontSize: 18, fontFamily: "Inter_700Bold", paddingHorizontal: 6 },
   holdCaption: { color: L["text.secondary"], fontSize: 15, fontFamily: "Inter_500Medium" },
-  goodMorning: { color: L["text.primary"], fontSize: 28, fontFamily: "Inter_700Bold", minHeight: 96, textAlign: "center", textAlignVertical: "center" },
+  goodMorning: { color: L["text.primary"], fontSize: 28, fontFamily: "Inter_700Bold", minHeight: 96, textAlignVertical: "center" },
   pressed: { opacity: 0.85 },
 });
