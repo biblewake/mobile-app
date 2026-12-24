@@ -5,6 +5,7 @@ Newest first. Each entry: date, decision, decided by, notes.
 
 | # | Date | Decision | By | Notes |
 |---|---|---|---|---|
+| D-045 | 2026-12-24 | **Signing out turns off that account's alarms on the phone**, and signing back in sets them again. An expired session never cancels an alarm. A one-time alarm whose time passed meanwhile is switched off. | Founder | Settles contract Q5 (#149). D-044 is recorded in #148. |
 | D-043 | 2026-12-24 | **A Memory recital on a Scripture alarm counts as learning.** When the alarm's verse is a passage in the content, the recital is settled with that passage, so 90% unaided can earn a mastery day and one matching due review. The alarm itself still passes at 85%. Declare never counts as recall. | A0, from the approved architecture | Until now alarm recitals were settled without a passage. |
 | D-042 | 2026-12-24 | **Wave 1 working rules:** at most one new passage a day; a passage of several verses counts as one toward the weekly goal; the week runs Monday to Sunday; confessions ask for no microphone (speak, read or reflect, then finish by hand); the Scripture tree uses the living-tree layout. | A0 defaults, told to the founder 2026-12-24 | The founder can change any of them. |
 | D-041 | 2026-12-23 | **Claude drafts the launch content and a repeatable content system** (Scripture branches, confessions, sourced Bible discoveries); the founder reviews before anything is published. Verse text comes only from the `engwebp` source files (D-008). | Founder | Extends D-005. |
