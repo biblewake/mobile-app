@@ -49,6 +49,16 @@ export async function linkGuest(steps: LinkSteps): Promise<LinkResult> {
   return "linked";
 }
 
+/**
+ * Before another account is opened. Practice that is still waiting would be counted for whoever is
+ * signed in, so a guest leaves only once all of it is sent; not knowing counts as waiting. With nobody
+ * signed in there is nobody to send it for: it goes to the account being opened, like the alarms.
+ */
+export async function beforeSwitch<T>(leaving: boolean, allSent: () => Promise<boolean>, go: () => Promise<T>): Promise<T | "queued"> {
+  if (leaving && !(await allSent().catch(() => false))) return "queued";
+  return go();
+}
+
 /** Six digits, whatever was typed or pasted. */
 export function codeDigits(text: string): string {
   return text.replace(/\D/g, "").slice(0, 6);

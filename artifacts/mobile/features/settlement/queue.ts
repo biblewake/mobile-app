@@ -142,7 +142,11 @@ export function createSettlementQueue(options: QueueOptions) {
       } catch {
         // Unreadable storage starts an empty queue rather than blocking every settlement.
       }
-    })();
+    })().catch((error) => {
+      // The read itself failed: what is waiting is unknown, so the next call reads again.
+      loaded = null;
+      throw error;
+    });
     return loaded;
   }
 
@@ -245,15 +249,16 @@ export function createSettlementQueue(options: QueueOptions) {
 
   /**
    * Sends every due entry, oldest first, one at a time. Entries waiting for a sign-in are
-   * skipped unless `signedIn` is set. Concurrent calls share one run.
+   * skipped unless `signedIn` is set. `all` sends everything now, whatever its next retry time, and
+   * so runs once more after a run already going. Concurrent calls share one run.
    */
-  function flush(opts: { signedIn?: boolean } = {}): Promise<void> {
-    if (flushing) return flushing;
+  function flush(opts: { signedIn?: boolean; all?: boolean } = {}): Promise<void> {
+    if (flushing) return opts.all ? flushing.catch(() => {}).then(() => flush(opts)) : flushing;
     flushing = (async () => {
       await load();
-      if (opts.signedIn) {
+      if (opts.signedIn || opts.all) {
         for (const entry of entries.values()) {
-          if (entry.waitingForSignIn) {
+          if (entry.waitingForSignIn || opts.all) {
             entry.waitingForSignIn = false;
             entry.nextAttemptAtMs = now();
           }

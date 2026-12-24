@@ -1514,7 +1514,7 @@
     "email": "Email address",
     "out": "Sign out",
     "outBody": "Your alarms on this phone will be turned off until you sign in again. Unsynced activities may be lost. Sign out?",
-    "guestWarn": "You may lose access to guest progress, your alarms and unsynced activities. Alarms on this phone will be turned off. Sign out?",
+    "guestWarn": "You are using Bible Wake as a guest. If you sign out, you lose your lessons, streak and saved confessions for good, and your alarms on this phone will be turned off. Save your progress to keep them.",
     "remove": "Delete account",
     "removeBody": "Permanently delete your account and its data?",
     "final": "This cannot be undone",
@@ -2419,6 +2419,28 @@
     },
     "finish": {
       "failed": "We couldn’t finish. Check your connection and try again. Your progress is safe on this phone."
+    }
+  },
+  "settingsAccount": {
+    "save": {
+      "title": "Save your progress",
+      "detail": "Add an account, so nothing is lost if you change phone."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "detail": "Pick up where you left off."
+    },
+    "saved": "Your progress is saved to your account.",
+    "signedIn": "You’re signed in.",
+    "outAnyway": "Sign out anyway",
+    "switch": {
+      "stays": "Your lessons, streak and saved confessions as a guest will not move to that account, and you can’t get them back afterwards.",
+      "moves": "Your alarms come with you."
+    },
+    "problem": {
+      "refused": "We can’t connect this login to your progress right now. Nothing has changed: your lessons, streak and alarms are safe on this phone. Please try again another time.",
+      "queued": "Some of your practice hasn’t been sent yet, and it would be lost. Check your connection and try again.",
+      "noAccount": "There is no account with that email. Check the address, or sign in another way."
     }
   }
 }

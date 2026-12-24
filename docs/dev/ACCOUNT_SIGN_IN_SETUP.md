@@ -39,4 +39,7 @@ now. Nothing is lost: the guest's lessons, streak and alarm stay, and the person
 | As a new guest, finish the first lesson, set an alarm, then continue with Google | Home shows today counted. Alarms lists the alarm once |
 | Same, with a Google login that already has an account | A screen says the lessons and streak stay behind. "Stay with this progress" changes nothing |
 | Choose "Sign in to that account" there | The account opens. Alarms lists the alarm once, next to the account's own |
+| As a guest who chose "Not now", open Settings, Save your progress, continue with Google | "Your progress is saved to your account." Streak and lessons unchanged. Alarms lists each alarm once |
+| As a guest, finish a lesson in flight mode, then go online and switch to a login that has an account | The lesson is sent for the guest first, or it says some practice hasn't been sent yet. It never appears in the other account |
+| As a guest, Settings, Account management, Sign out | "Save your progress" first, then "Sign out anyway", then Cancel |
 | Part 1 not done yet, continue with Apple | A clear message. Still a guest, alarm still listed |

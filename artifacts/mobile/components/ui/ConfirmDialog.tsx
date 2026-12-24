@@ -19,6 +19,8 @@ export interface ConfirmDialogProps {
   onCancel: () => void;
   /** A destructive confirm (delete, discard) uses the retry colour, never the brand blue. */
   destructive?: boolean;
+  /** A second, riskier way on, between the confirm and the cancel ("Sign out anyway"). */
+  other?: { label: string; onPress: () => void };
   testID?: string;
 }
 
@@ -27,7 +29,7 @@ export interface ConfirmDialogProps {
  * an alarm). Built on `AlarmSafeModal`, so it hides itself while an alarm
  * rings (QA-02). Cancel is always the safe, quiet choice.
  */
-export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel, onConfirm, onCancel, destructive, testID }: ConfirmDialogProps) {
+export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel, onConfirm, onCancel, destructive, other, testID }: ConfirmDialogProps) {
   const theme = useTheme();
   return (
     <AlarmSafeModal visible={visible} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
@@ -63,6 +65,7 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLab
           ) : (
             <View style={{ gap: theme.space[2] }}>
               <Button label={confirmLabel} onPress={onConfirm} testID={testID ? `${testID}-confirm` : undefined} />
+              {other ? <Button haptic="none" variant="danger" label={other.label} onPress={other.onPress} fullWidth testID={testID ? `${testID}-other` : undefined} /> : null}
               <Button haptic="none" variant="ghost" label={cancelLabel} onPress={onCancel} fullWidth testID={testID ? `${testID}-cancel` : undefined} />
             </View>
           )}

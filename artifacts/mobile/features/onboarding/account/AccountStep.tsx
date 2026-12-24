@@ -1,21 +1,24 @@
 /**
- * P14.03: save the progress to an account, or sign in to one. Rules (lib/onboarding/accountLink.ts):
+ * P14.03: save the progress to an account, or sign in to one. Settings opens the same screens
+ * (`place`), for guests who said "Not now". Rules (lib/onboarding/accountLink.ts):
  * - From "Save your progress", a login is linked to the guest: same user, same progress, same alarm.
  * - If that login already has an account, the screen says what moves and what stays before anything
  *   happens, and staying is the first choice offered next to it.
  * - Nothing here can lose the guest: every failure leaves the session as it was.
  */
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, TextInput, View } from "react-native";
+import { BackHandler, Linking, TextInput, View } from "react-native";
 
 import { Text, TextField } from "@/components/ui";
 import { Pressable } from "@/components/ui/TapTarget";
 import { useAuth } from "@/context/AuthContext";
-import { pendingSettlements } from "@/features/settlement";
+import { sendPending } from "@/features/settlement";
+import { getAlarmSession } from "@/features/shell/alarmSession";
 import { useFeatureFlag } from "@/hooks/useFeatureFlag";
-import { CODE_LENGTH, codeDigits, RESEND_SECONDS, validEmail } from "@/lib/onboarding/accountLink";
+import { beforeSwitch, CODE_LENGTH, codeDigits, RESEND_SECONDS, validEmail } from "@/lib/onboarding/accountLink";
 import { guestSession, isSupabaseConfigured } from "@/lib/supabase";
 
 import { trackProviderSignUp } from "../analytics";
@@ -45,6 +48,8 @@ export interface AccountStepProps {
   /** Finishing failed: the button tries again. */
   failed?: boolean;
   busy?: boolean;
+  /** In Settings, "Not now" goes back, and `onDone("kept")` means the login was linked. */
+  place?: "onboarding" | "settings";
 }
 
 export function AccountStep(props: AccountStepProps) {
@@ -53,7 +58,7 @@ export function AccountStep(props: AccountStepProps) {
   return <AccountScreens {...props} who={!user ? "nobody" : user.is_anonymous ? "guest" : "member"} methods={[...providers, ...(emailOn ? (["email"] as const) : [])]} />;
 }
 
-export function AccountScreens({ progress, signingIn, hasAlarm, onBack, onDone, failed, busy: finishing, who, methods, initial = "options" }: AccountStepProps & {
+export function AccountScreens({ progress, signingIn, hasAlarm, onBack, onDone, failed, busy: finishing, place = "onboarding", who, methods, initial = "options" }: AccountStepProps & {
   who: "nobody" | "guest" | "member";
   methods: readonly (Provider | "email")[];
   initial?: Mode;
@@ -71,6 +76,9 @@ export function AccountScreens({ progress, signingIn, hasAlarm, onBack, onDone, 
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const working = busy || !!finishing;
+  const inSettings = place === "settings";
+  /** Settings has its own words where "this visit" or "Get started" would be wrong. */
+  const words = inSettings ? "settingsAccount" : "onboardingAccount";
 
   const show = (to: Mode) => {
     setProblem(null);
@@ -89,12 +97,10 @@ export function AccountScreens({ progress, signingIn, hasAlarm, onBack, onDone, 
     setProblem(result);
   };
 
-  /** Practice still waiting to sync would be sent for whoever is signed in: never change account over it. */
-  const queued = async () => (await pendingSettlements().catch(() => [])).length > 0;
-
+  const leaving = who !== "nobody";
   const open = async (chosen: ProviderLogin): Promise<Problem | null> => {
-    if (await queued()) return "queued";
-    const result = await signInProvider(chosen);
+    const result = await beforeSwitch(leaving, sendPending, () => signInProvider(chosen));
+    if (result === "queued") return "queued";
     if (result === "failed") return "generic";
     trackProviderSignUp(chosen.provider);
     onDone(signingIn ? result : "existing");
@@ -149,22 +155,33 @@ export function AccountScreens({ progress, signingIn, hasAlarm, onBack, onDone, 
   const confirmSwitch = () => run(async () => {
     if (!login) return "generic";
     if ("token" in login) return open(login);
-    return (await queued()) ? "queued" : send(login.email, false);
+    return beforeSwitch(leaving, sendPending, () => send(login.email, false));
   });
   const submitCode = () => run(async () => {
-    if (!linking && (await queued())) return "queued";
-    const result = await checkCode(email.trim(), code, linking);
+    const result = await beforeSwitch(leaving && !linking, sendPending, () => checkCode(email.trim(), code, linking));
     if (result) return result === "exists" ? "generic" : result;
     onDone(linking ? "kept" : "existing");
     return null;
   });
 
   const back = working ? undefined : mode === "options" ? onBack : () => show(mode === "code" ? "email" : "options");
+  const goBack = useRef(back);
+  useEffect(() => { goBack.current = back; });
+  // Onboarding handles the phone's back button itself.
+  useFocusEffect(useCallback(() => {
+    if (!inSettings) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (getAlarmSession().flow !== "none") return false;
+      goBack.current?.();
+      return true;
+    });
+    return () => sub.remove();
+  }, [inSettings]));
   const frame = { testID: `onboarding-account-${mode}`, progress, onBack: back, center: true } as const;
   const note = problem ?? (failed ? "finish" : null);
   const message = note ? (
     <Text testID="account-problem" align="center" color="text.retry" accessibilityLiveRegion="assertive">
-      {note === "finish" ? t("onboardingAccount.finish.failed") : t(`onboardingAccount.problem.${note}`)}
+      {note === "finish" ? t("onboardingAccount.finish.failed") : t(`${inSettings && (note === "refused" || note === "queued" || note === "noAccount") ? "settingsAccount" : "onboardingAccount"}.problem.${note}` as "onboardingAccount.problem.generic")}
     </Text>
   ) : null;
 
@@ -174,8 +191,8 @@ export function AccountScreens({ progress, signingIn, hasAlarm, onBack, onDone, 
         secondary={{ label: t("onboardingAccount.switch.confirm"), disabled: working, onPress: () => void confirmSwitch() }}>
         <Heading text={t(signingIn ? "onboardingAccount.switch.titleSignIn" : "onboardingAccount.switch.title")} center />
         <View style={{ gap: 14, padding: 20, borderRadius: 18, backgroundColor: TINT.sky }}>
-          <Point icon="alert-circle-outline" color="#97402B" text={t("onboardingAccount.switch.stays")} />
-          {hasAlarm ? <Point icon="alarm-outline" color="#176D48" text={t("onboardingAccount.switch.moves")} /> : null}
+          <Point icon="alert-circle-outline" color="#97402B" text={t(`${words}.switch.stays`)} />
+          {hasAlarm ? <Point icon="alarm-outline" color="#176D48" text={t(`${words}.switch.moves`)} /> : null}
         </View>
         {message}
       </IntroFrame>
@@ -210,14 +227,14 @@ export function AccountScreens({ progress, signingIn, hasAlarm, onBack, onDone, 
 
   const keep: IntroAction = {
     label: t(failed ? "actions.tryAgain" : who === "member" ? "actions.continue" : "onboardingAccount.save.later"),
-    loading: finishing, disabled: busy, onPress: () => onDone("kept"),
+    loading: finishing, disabled: busy, onPress: () => (inSettings ? onBack?.() : onDone("kept")),
   };
   const member = who === "member" && !signingIn;
   return (
     <IntroFrame {...frame} quiet={!member && !signingIn} action={signingIn ? { label: t("onboardingAccount.signIn.back"), disabled: working, onPress: () => onBack?.() } : keep}>
       <Heading text={t(signingIn ? "onboardingAccount.signIn.title" : "onboardingAccount.save.title")} center />
       <Text variant="button" align="center" color="text.secondary">
-        {t(member ? "onboardingAccount.save.linked" : signingIn ? (methods.length ? "onboardingAccount.signIn.body" : "onboardingAccount.signIn.none") : "onboardingAccount.save.body")}
+        {t(member ? "onboardingAccount.save.linked" : signingIn ? (methods.length ? "onboardingAccount.signIn.body" : "onboardingAccount.signIn.none") : inSettings && !methods.length ? "onboardingAccount.signIn.none" : "onboardingAccount.save.body")}
       </Text>
       {member ? null : (
         <View style={{ gap: 12, marginTop: 14 }}>

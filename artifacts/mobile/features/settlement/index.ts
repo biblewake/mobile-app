@@ -160,6 +160,26 @@ export async function pendingSettlements() {
 }
 
 /**
+ * Sends everything that is waiting, now. True only when nothing is left: still offline, too slow or
+ * an unreadable queue is false. Ask before leaving an account, because what is left would be counted
+ * for whoever signs in next.
+ */
+export async function sendPending(waitMs = 10_000): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await queue.load();
+    if (!queue.pending().length) return true;
+    await Promise.race([queue.flush({ all: true }), new Promise((resolve) => { timer = setTimeout(resolve, waitMs); })]);
+    return queue.pending().length === 0;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+    scheduleRetry();
+  }
+}
+
+/**
  * The bodies still waiting to settle, as built when each activity finished. For the device's own
  * view of what the user did (a lesson finished offline unlocks the next passage); never for XP,
  * streaks or mastery, which only settlement decides.

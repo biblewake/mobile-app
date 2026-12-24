@@ -4,7 +4,7 @@
  * /dev/onboarding?page=10|12|13|14|15|18|19|21       practice and alarm; page 13 takes &sub=thoughts|truth|speak|verse
  * /dev/onboarding?page=12&result=recalled|practised|waiting, ?page=16&sub=spark|streak,
  * ?page=21&access=ready|denied|error|unsupported (a made-up answer: no alarm engine is called)
- * /dev/onboarding?page=25, ?page=26&alarm=working|done|failed, ?page=27&mode=options|email|code|switch, &who=member
+ * /dev/onboarding?page=25, ?page=26&alarm=working|done|failed, ?page=27&mode=options|email|code|switch, &who=member, &place=settings, &mode=leaving
  * The account buttons are real: "Send code" would start a guest session and send an email. Only look.
  */
 import { Redirect, useLocalSearchParams } from "expo-router";
@@ -19,6 +19,7 @@ import { IntroChapter } from "@/features/onboarding/intro/IntroChapter";
 import { IntroFrame } from "@/features/onboarding/intro/IntroFrame";
 import { PracticeChapter, Spark, StreakToday } from "@/features/onboarding/PracticeChapter";
 import { setFinishedActivity } from "@/features/learn/activityStore";
+import { GuestSignOut } from "@/features/settings/GuestSignOut";
 import { orderedPassages, useCurrentBundle } from "@/features/learn/content";
 import { nextSub, onboardingProgress, resumeJourney } from "@/lib/onboarding/journey";
 
@@ -27,7 +28,7 @@ const NOW = new Date(2026, 11, 24, 21).getTime();
 const noop = () => {};
 
 export default function OnboardingGallery() {
-  const { step, page, sub, result, access = "ready", alarm = "done", mode = "options", who = "guest" } = useLocalSearchParams<{ step?: string; page?: string; sub?: string; result?: string; access?: string; alarm?: string; mode?: string; who?: string }>();
+  const { step, page, sub, result, access = "ready", alarm = "done", mode = "options", who = "guest", place } = useLocalSearchParams<{ step?: string; page?: string; sub?: string; result?: string; access?: string; alarm?: string; mode?: string; who?: string; place?: string }>();
   const passage = orderedPassages(useCurrentBundle())[0];
   const [journey, setJourney] = useState(() => {
     if (result) {
@@ -62,7 +63,8 @@ export default function OnboardingGallery() {
     return <PrepareView progress={progress} onBack={noop} onDone={noop} tasks={tasks} ready={alarm === "done" || alarm === "none"} retry={noop} withoutAlarm={noop} />;
   }
   if (journey.page === 27) {
-    return <AccountScreens progress={progress} signingIn={false} hasAlarm onDone={noop} who={who as "guest"} methods={["apple", "google", "email"]} initial={mode as "options"} />;
+    if (mode === "leaving") return <GuestSignOut visible onSave={noop} onSignOut={noop} onCancel={noop} />;
+    return <AccountScreens place={place as "settings"} onBack={place ? noop : undefined} progress={place ? null : progress} signingIn={who === "nobody"} hasAlarm onDone={noop} who={who as "guest"} methods={["apple", "google", "email"]} initial={mode as "options"} />;
   }
   if (journey.page >= 18) {
     const setup: AlarmAccess = { access: access as AlarmAccess["access"], busy: false, now: NOW, enable: async () => {}, settings: noop, inspect: async () => {} };
