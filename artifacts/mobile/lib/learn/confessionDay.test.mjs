@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addConfirmed, confessHome, dayCredit, deviceDate, parseConfessDay, sessionBefore, waitingConfessions } from "./confessionDay.ts";
+import { addConfirmed, confessHome, dayCredit, deviceDate, parseConfessDay, sessionBefore, sessionDay, waitingConfessions } from "./confessionDay.ts";
 
 const items = ["a", "b", "c", "d"].map((slug) => ({ slug, path: "unit/" + slug }));
 const three = items.slice(0, 3);
@@ -71,4 +71,14 @@ test("the day is only claimed when the server says it is active", () => {
   assert.equal(dayCredit(settled("2026-12-23", "2026-12-23", "2026-12-24"), false), "recorded");
   assert.equal(dayCredit({ status: "pending" }, true), "waiting");
   assert.equal(dayCredit({ status: "rejected" }, true), "failed");
+});
+
+test("a finished session claims the day once, and says when it already counted", () => {
+  const item = (last, activeBefore) => ({ activeBefore, outcome: { status: "settled", response: { localDate: "2026-12-24", streak: { lastActiveLocalDate: last, asOfLocalDate: "2026-12-24" } } } });
+  const on = "2026-12-24";
+  // The first item earns the day; the next two find it active.
+  assert.equal(sessionDay([item(on, false), item(on, true), item(on, true)], false), "earned");
+  assert.equal(sessionDay([item(on, true), item(on, true)], false), "already");
+  assert.equal(sessionDay([item(on, true)], true), "earned");
+  assert.equal(sessionDay([item(null, false)], false), "recorded");
 });

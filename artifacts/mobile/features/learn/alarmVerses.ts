@@ -10,7 +10,8 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import i18n from "@/lib/i18n";
 import type { PassageRef } from "@/lib/contracts/ids";
-import { alarmVerseChoices, resolveAlarmVerse, type AlarmVerseChoice } from "@/lib/learn/alarmVerses";
+import type { AlarmScripture } from "@/lib/contracts/reward-settlement";
+import { alarmVerseChoices, recitedPassage, resolveAlarmVerse, type AlarmVerseChoice } from "@/lib/learn/alarmVerses";
 import { passageRefMessage } from "@/lib/learn/path";
 
 import { RELEASE_EDITION } from "./content";
@@ -46,6 +47,15 @@ export function useAlarmVerseChoices(): AlarmVerseChoice[] {
   // `version` is the store's change counter: a new value means new bundles.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => currentAlarmVerseChoices(), [version]);
+}
+
+/** The passage a recital settles with, from the content on this device. Never throws. */
+export function alarmScripture(reference: string, text: string): AlarmScripture | null {
+  try {
+    return recitedPassage({ reference, text }, currentAlarmVerseChoices(), RELEASE_EDITION, formatPassageRef);
+  } catch {
+    return null;
+  }
 }
 
 /**

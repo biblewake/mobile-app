@@ -1,5 +1,5 @@
 /**
- * Content schema contract, v1.0.0 (draft). Human-readable version: docs/contracts/content-schema.md.
+ * Content schema contract, v1.1.0 (draft). Human-readable version: docs/contracts/content-schema.md.
  *
  * Plain types and constants only. Fixture: artifacts/mobile/fixtures/content/unit-01-gods-love.json.
  */
@@ -17,7 +17,13 @@ import type {
   UsfmBook,
 } from "./ids";
 
-export const CONTENT_SCHEMA_VERSION = "1.0.0";
+export const CONTENT_SCHEMA_VERSION = "1.1.0";
+/** Versions this contract describes. A 1.0.0 bundle stays valid: 1.1.0 only adds an optional field. */
+export const CONTENT_SCHEMA_VERSIONS = ["1.0.0", "1.1.0"] as const;
+
+/** Confession themes, in display order (1.1.0). Labels are `confessV3.theme.<slug>.title`. */
+export const CONFESSION_THEMES = ["peace-and-trust", "identity-in-christ", "faith-and-courage", "prayer-and-hope", "gratitude"] as const;
+export type ConfessionTheme = (typeof CONFESSION_THEMES)[number];
 
 /** draft -> reviewed (founder / theology reviewer approved) -> published (served to users). */
 export const REVIEW_STATUSES = ["draft", "reviewed", "published"] as const;
@@ -131,7 +137,12 @@ export interface Passage {
   /** Optional background shown on request. */
   context: Localized<string> | null;
   /** A first-person paraphrase, never Bible text; always labeled as paraphrase in the UI. */
-  confession: { kind: "paraphrase"; text: Localized<string> };
+  confession: {
+    kind: "paraphrase";
+    text: Localized<string>;
+    /** Added in 1.1.0. Themes this confession belongs to; absent means none. Readers ignore names they don't know. */
+    themes?: ConfessionTheme[];
+  };
   nearMisses: PerEdition<NearMiss[]>;
   display: PerEdition<DisplayNote[]>;
   notes: AuthorNote[];
@@ -160,7 +171,7 @@ export interface ScoringRules {
 
 /** One unit at one content version, as shipped to the device and cached for offline use. */
 export interface ContentBundle {
-  schemaVersion: typeof CONTENT_SCHEMA_VERSION;
+  schemaVersion: (typeof CONTENT_SCHEMA_VERSIONS)[number];
   pathway: Pathway;
   unit: Unit;
   editions: BibleEdition[];

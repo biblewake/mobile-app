@@ -8,11 +8,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, EmptyState, LoadingState, ProgressBar, TAB_BAR_CLEARANCE, Text, useTheme } from "@/components/ui";
 import { CurvedPanel } from "@/features/art/WoodlandHero";
 import { ConfessHero } from "@/features/confess/ConfessHero";
-import { useConfessDay } from "@/features/confess/confessDay";
-import { localized, orderedPassages, useCurrentBundle } from "@/features/learn/content";
+import { LibraryRow, sessionHref } from "@/features/confess/library";
+import { useSavedConfessions } from "@/features/confess/savedConfessions";
+import { useTodaySession } from "@/features/confess/todaySession";
+import { localized } from "@/features/learn/content";
 import { hrefForScreen } from "@/features/shell/deepLinks";
-import { confessHome } from "@/lib/learn/confessionDay";
-import { dailySet } from "@/lib/learn/dailyConfessions";
 
 export default function ConfessScreen() {
   const theme = useTheme();
@@ -20,21 +20,12 @@ export default function ConfessScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const bundle = useCurrentBundle();
-  const { status, date, confirmed, dayActive, waiting: queued, retry } = useConfessDay();
-  const items = dailySet(orderedPassages(bundle).filter((p) => p.confession), date);
-  const { done, waiting, session, before, state } = confessHome(items, confirmed, queued);
-  const count = items.length;
+  const { status, loading, dayActive, retry, bundle, themes, focused, planned, count, done, waiting, session, before, state } = useTodaySession();
+  const saved = useSavedConfessions();
 
-  const start = () => {
-    const [first, ...rest] = session;
-    const query = [["more", rest], ["before", before]] as const;
-    const extra = query.filter(([, list]) => list.length).map(([name, list]) => `${name}=${encodeURIComponent(list.map((p) => p.slug).join(","))}`);
-    const url = hrefForScreen("activity.confession", { confession: first.slug });
-    router.push((extra.length ? `${url}?${extra.join("&")}` : url) as Href);
-  };
+  const start = () => router.push(sessionHref(session, before));
 
-  const topic = localized(bundle.unit.title, i18n.language);
+  const topic = focused ? t(`confessV3.theme.${focused.theme}.title`) : localized(bundle.unit.title, i18n.language);
   const about = state === "complete" ? t("confessV3.home.aboutDone", { topic, count })
     : state === "resume" ? t("confessV3.home.aboutLeft", { topic, count: session.length })
     : t("confessV3.home.about", { topic, count });
@@ -54,7 +45,7 @@ export default function ConfessScreen() {
         </View>
       </ConfessHero>
       <CurvedPanel>
-        {status === "loading" ? <LoadingState /> : !count ? (
+        {loading ? <LoadingState /> : !count ? (
           <EmptyState icon="book-outline" title={t("confessTab.empty.title")} body={t("confessTab.empty.body")} />
         ) : (
           <>
@@ -85,6 +76,18 @@ export default function ConfessScreen() {
                 <Text variant="footnote" color="text.secondary" align="center">{t("confessDaily.unavailable")}</Text>
                 <Button testID="confess-retry" variant="ghost" size="md" label={t("ui.state.retry")} onPress={retry} style={{ alignSelf: "center" }} />
               </View>
+            ) : null}
+            {themes.length ? (
+              <>
+                <LibraryRow testID="confess-open-focus" title={t("confessV3.focus.title")} body={planned ? t("confessV3.focus.tomorrow", { theme: t(`confessV3.theme.${planned.theme}.title`) }) : focused ? topic : t("confessV3.focus.none")} action={t("confessV3.focus.change")}
+                  onPress={() => router.push(hrefForScreen("confess.focus", {}) as Href)} />
+                <LibraryRow testID="confess-open-themes" title={t("confessV3.themes.title")} body={t("confessV3.themes.rowBody")} action={t("confessV3.themes.explore")}
+                  onPress={() => router.push(hrefForScreen("confess.themes", {}) as Href)} />
+              </>
+            ) : null}
+            {saved.status === "ready" ? (
+              <LibraryRow testID="confess-open-saved" title={t("confessV3.saved.title")} body={t("confessV3.saved.rowBody")} action={t("confessV3.saved.view")}
+                onPress={() => router.push(hrefForScreen("confess.saved", {}) as Href)} />
             ) : null}
           </>
         )}
