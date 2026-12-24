@@ -23,7 +23,7 @@ import { PassageSheet } from "./PassageSheet";
 import { ScripturePath } from "./ScripturePath";
 import { usePathRows } from "./usePathRows";
 
-const art = ["dove-front-olive-branch", "golden-drop", "mountains", "white-feather", "moon", "leaf"] as const;
+const art = ["open-bible", "golden-drop", "mountains", "white-feather", "moon", "leaf"] as const;
 
 export function MemorizePath({ bundle, full = false }: { bundle: ContentBundle; full?: boolean }) {
   const router = useRouter();

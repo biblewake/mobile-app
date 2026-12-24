@@ -6,6 +6,7 @@ import { View } from "react-native";
 
 import { Button, Card, CelebrationLayout, Chip, IconButton, Screen, ScriptureCard, SegmentedProgress, Text, WeekDots, useTheme } from "@/components/ui";
 import { ILLUSTRATIONS } from "@/features/companion/illustrations";
+import { stillFor } from "@/lib/art/artRegistry";
 import { useServerHomeState } from "@/features/home/useServerHome";
 import { useFinishedActivity } from "@/features/learn/activityStore";
 import { beginConfession, settleConfession } from "@/features/learn/confession/settleConfession";
@@ -45,7 +46,7 @@ function Invitation({ text }: { text: string }) {
       <Card tone="bg.success" style={{ flex: 1 }}>
         <Text variant="headline">{text}</Text>
       </Card>
-      <Image source={ILLUSTRATIONS["dove-front-olive-branch"]} contentFit="contain" accessible={false} style={{ width: 80, height: 96 }} />
+      <Image source={ILLUSTRATIONS[stillFor("M03-wave")]} contentFit="contain" accessible={false} style={{ width: 80, height: 96 }} />
     </View>
   );
 }
@@ -59,7 +60,7 @@ function DoveArt({ streak = false }: { streak?: boolean }) {
       ) : (
         <View style={{ position: "absolute", height: 228, width: 228, borderRadius: 114, backgroundColor: colors["bg.surface"] }} />
       )}
-      <Image source={ILLUSTRATIONS["dove-front-wings-open-happy"]} contentFit="contain" accessible={false}
+      <Image source={ILLUSTRATIONS[stillFor("M12-triumph")]} contentFit="contain" accessible={false}
         style={streak ? { width: "55%", height: 130, alignSelf: "flex-end", marginTop: 76 } : { width: "92%", height: 200 }} />
       <Ionicons name="star" size={24} color={colors["fill.milestone"]} style={{ position: "absolute", right: 16, top: 8 }} />
       <Ionicons name="star" size={18} color={colors["fill.milestone"]} style={{ position: "absolute", left: 10, bottom: 24 }} />

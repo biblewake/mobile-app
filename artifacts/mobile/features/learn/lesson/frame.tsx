@@ -5,6 +5,7 @@ import { ScrollView, View, useWindowDimensions } from "react-native";
 
 import { AnswerFeedbackSheet, ConfirmDialog, IconButton, ProgressBar, Screen, SegmentedProgress, Text, useTheme } from "@/components/ui";
 import { ILLUSTRATIONS } from "@/features/companion/illustrations";
+import { stillFor } from "@/lib/art/artRegistry";
 import { Haptics } from "@/lib/haptics";
 import type { LessonStage } from "@/lib/learn/exercises";
 import { lessonStageNumber } from "@/lib/learn/lessonPresentation";
@@ -52,7 +53,7 @@ export function LessonTip({ text }: { text: string }) {
     <View style={{ backgroundColor: theme.colors["bg.info"], borderRadius: theme.radius.md, padding: theme.space[3],
       gap: theme.space[3], flexDirection: "row", alignItems: "center" }}>
       <View style={{ backgroundColor: theme.colors["bg.surface"], borderRadius: 28, padding: 4 }}>
-        <Image source={ILLUSTRATIONS["dove-waving"]} style={{ width: 48, height: 48 }} contentFit="contain" accessible={false} />
+        <Image source={ILLUSTRATIONS[stillFor("M03-wave")]} style={{ width: 48, height: 48 }} contentFit="contain" accessible={false} />
       </View>
       <Text variant="callout" style={{ flex: 1 }}>{text}</Text>
     </View>
@@ -104,7 +105,7 @@ export function FeedbackPanel({ tone, title, children, actionLabel, onAction }: 
           testID={`lesson-feedback-${tone}`}
           state={tone === "success" ? "correct" : tone === "close" ? "close" : "tryAgain"}
           message={title}
-          art={<Image source={ILLUSTRATIONS[tone === "success" ? "dove-waving" : "dove-front-curious"]} style={{ width: 48, height: 48 }} contentFit="contain" accessible={false} />}
+          art={<Image source={ILLUSTRATIONS[stillFor(tone === "success" ? "M07-correct" : "M08-try-again")]} style={{ width: 48, height: 48 }} contentFit="contain" accessible={false} />}
           actionLabel={actionLabel}
           onAction={onAction}
           style={{ paddingBottom: theme.space[3] }}

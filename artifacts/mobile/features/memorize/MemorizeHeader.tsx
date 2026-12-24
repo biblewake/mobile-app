@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconButton, ProgressBar, Text, useTheme } from "@/components/ui";
 import { ILLUSTRATIONS } from "@/features/companion/illustrations";
+import { stillFor } from "@/lib/art/artRegistry";
 
 export interface MemorizeHeaderProps {
   /** The screen title ("Memorize"), or none on the pathway screen. Already translated. */
@@ -49,7 +50,7 @@ export function MemorizeHeader({ title, titleRight, back, eyebrow, heading, prog
         style={StyleSheet.absoluteFill}
       />
       <Image
-        source={ILLUSTRATIONS["dove-waving"]}
+        source={ILLUSTRATIONS[stillFor("M03-wave")]}
         style={[styles.dove, { bottom: theme.space[8], height: progressLabel ? 148 : 116 }]}
         contentFit="contain"
         accessible={false}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 import { ART, ART_KEYS, missingArt, stillFor } from "./artRegistry.ts";
 
@@ -24,4 +24,15 @@ test("every mascot pose is the same bird: the V3 dove, never the older white one
 
 test("no art key uses the retired Ark scenes, accessories or fledgling (D-038)", () => {
   for (const key of ART_KEYS) assert.doesNotMatch(stillFor(key), /ark|noah|nest|fledgling|scarf|bandana|bow-tie|crown|hat/, key);
+});
+
+test("no screen draws the older white dove directly", () => {
+  const files = ["app", "features", "components"].flatMap((dir) =>
+    readdirSync(new URL(`${dir}/`, root), { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile() && f.name.endsWith(".tsx"))
+      .map((f) => `${f.parentPath}/${f.name}`.replaceAll("\\", "/"))
+      .filter((f) => !f.includes("/dev/")),
+  );
+  assert.ok(files.length > 100);
+  for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /"dove-(front|left|right|waving|mascot|flying)/, file);
 });
