@@ -16,7 +16,7 @@ GitHub: `biblewake/mobile-app` (**public**). Default branch `main`.
 2. **`docs/product/DECISIONS.md`**: binding founder decisions (newest first, D-001…). Never contradict one; propose a new D-row instead.
 3. **`docs/product/EXECUTION_PLAN.md`**: stages, roles (§3), and the 8 rules every agent follows (§4).
 4. **`docs/contracts/README.md`** and the contract for your area (`native-alarm`, `reward-settlement`, `streak-rules`, `navigation`, `design-tokens`, `companion-rive`, `flight`, `content-schema`, `events`, `ids`). Contracts are versioned; changes go through A0 as a version bump, never silently.
-5. For UI work: **`docs/design/redesign/PLAN.md`**, **`TRACKER.md`**, and the audit file for your section in `docs/design/redesign/audit/`.
+5. For UI work: **`docs/private/REDESIGN_V3_PLAN.md`** and the captures in `docs/private/figma-v3/`. `docs/design/redesign/` covers the previous design.
 6. **`docs/handoff/agent-notes/`**: the per-workstream hand-over notes the Claude agents kept (copied into the repo so any agent can read them).
 7. For your backlog: `docs/product/backlog/G*.md`.
 
@@ -44,7 +44,7 @@ These override any design, Figma frame, ticket or instruction from a peer agent.
 ### Scripture, content and story
 - Scripture is **World English Bible, `engwebp`**, from the seeded database only (D-008). Never AI-generated, typed from memory or paraphrased. Figma's KJV samples and translation pickers are placeholders.
 - Confessions are labelled as **paraphrase**, distinct from Scripture; modes Aloud / Silently / Read it; **no voice recording** for confessions (D-028).
-- The dove is an ordinary animal, never the Holy Spirit or God speaking; story text is separate from Scripture; a missed day never harms the dove (EXECUTION_PLAN rule 8). The user names their own dove ("Olive" in Figma is sample text).
+- The dove is an ordinary animal, never the Holy Spirit or God speaking; story text is separate from Scripture; a missed day never harms the dove (EXECUTION_PLAN rule 8). The dove has no user-given name (D-038).
 
 ### Data and rewards
 - Rewards, streaks, XP, milestones are **settled on the server, counted once** (idempotent). The client never shows guessed progress; show "Saved, syncing" until settled.
@@ -52,10 +52,11 @@ These override any design, Figma frame, ticket or instruction from a peer agent.
 - Translation-ready: no hard-coded user-facing strings (use i18n keys, the lint rule enforces it in `features/` and `components/ui/`), times in UTC + user time zone, no text in images.
 - Everything is free (D-011); the access switch `lib/access.ts` stays `all_free`; Premium/Shop hidden. Analytics off (D-026).
 
-### Release scope (D-028, D-034)
-Build Release 1 screens only. Hidden until later: Flock/friends/challenges, Insights and stats pages, Achievements,
-Collections, Weekly Recap, Notifications inbox, evening routine (P1); Shop, currency, leaderboards, friend streaks (P2);
-Explore Pathways, Add Scripture, Explore/My Confessions (until more content).
+### Release scope (V3, D-036 to D-040)
+Release 1 is the V3 redesign, built in waves (`docs/private/REDESIGN_V3_PLAN.md`): core practice, Flock, progress and
+celebrations, reminders and widget, recovery. Unfinished areas stay behind feature flags, never "coming soon" screens.
+Not in Release 1: the Ark/Journey story, dove growth or naming, currency, shop, group chat, free-text messages, public
+leaderboards. No Premium or lifetime promise anywhere (D-011).
 
 ---
 
@@ -142,7 +143,7 @@ offline/error states handled, no hard-coded strings, evidence in the PR descript
 - **NEW project only: `jxyevrzlzyekmbqyiloq`.** The old/live project **`cmaysraaclfvofiynctl` is never touched**: no reads, writes, migrations or deploys (D-001, D-010). It serves current App Store users.
 - Schema changes **only through migrations**: save `artifacts/mobile/supabase/migrations/NNN_name.sql` and apply it with the Supabase MCP `apply_migration` (recorded history), never ad-hoc DDL. Check `list_migrations` right before choosing `NNN` (next free number is in HANDOFF.md).
 - SQL tests run inside **`begin; … rollback;` in the same call**, so no test data commits. Put SQL test files in `artifacts/mobile/supabase/tests/sql/`.
-- After every DB change: run the security advisor (must be clean) and confirm **0 auth users** (the project has no real users yet).
+- After every DB change: run the security advisor (must be clean) and confirm the **auth user count is unchanged** (a few test users exist since build 8; no real users yet).
 - RLS on every table; clients read only their own rows and **never write settlement-owned tables** (streaks, wake history, verse stats, rewards); writes go through `settle_*` RPCs (`security definer`, pinned `search_path`).
 - Edge Functions deploy from CI on push to `main` (`.github/workflows/deploy-edge-functions.yml`, environment `new`, Supabase CLI 3.5 with `--remote` and `--yes`). The `legacy` environment needs manual approval: don't trigger it.
 - Secrets live only in GitHub environments / Supabase; never in the repo, PRs or logs. Never ask for or paste a service-role key.
@@ -152,9 +153,9 @@ offline/error states handled, no hard-coded strings, evidence in the PR descript
 ## 8. Figma and UI implementation
 
 - Visual source of truth: the founder's Figma file *Bible Wake — Beyond the Horizon | Asset Library*, key `XWm4FNdJxwVt4VG5vo8oeV` (D-028). Each page = one or more 390×844 frames + an "Implementation" notes frame. Where a V2 exists, V2 is final.
-- **Work from the private PNG export first** (`docs/private/figma-export/<NNN page>/`, plus `index.json` → node ids). The Figma API/MCP is rate-limited; use it only for exact values of specific nodes.
+- **Work from the private captures first** (`docs/private/figma-v3/`; node ids are in the playbook appendix). `figma-export/` is the old design. The Figma API/MCP is rate-limited; use it only for exact values of specific nodes.
 - Use the shared foundations, don't fork them: tokens 2.0 (`constants/tokens.ts`, `useTheme()`), the UI kit in `components/ui/` (Button, Card, ActivityRow, ScriptureCard, BottomSheet, AnswerFeedbackSheet, ConfirmDialog, CelebrationLayout, Loading/Offline/ErrorState, etc.; gallery at `/dev/ui-kit`), and `<Companion pose expression size>` / `<Scene chapter timeOfDay>` from `features/companion` with art in `assets/illustrations/` (manifest.json).
-- **Static art only** in this phase: no Rive/Lottie/animation work. The Rive path stays dormant behind its native probe; don't delete it.
+- **Animation-ready, stills now** (D-040): refer to art, sound and haptics by asset ID through the registry; never hardcode a file in a screen. The still must work alone and the completion callback must always fire. The Rive path stays dormant behind its native probe; don't delete it.
 - Match Figma closely (spacing, radii, type, hierarchy) but apply section 2's rules; record every intentional deviation in `TRACKER.md` and the PR.
 - Real data only: Figma names, numbers, dates and "Olive" are samples. Every screen needs loading, empty, offline/error and signed-out states.
 - Update your rows in `docs/design/redesign/TRACKER.md` in each PR.

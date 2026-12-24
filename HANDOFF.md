@@ -1,5 +1,14 @@
 # Bible Wake handoff
 
+## A0 is now Claude (the founder's desktop profile), since 2026-12-23
+
+**Stage: V3 redesign, Wave 0 (D-036 to D-041).** Codex and the other Claude profile are paused.
+
+- **Base:** #124 (`eee9eec`) landed the combined version behind iPhone build 8, plus a fix for a held Stop being ignored on a cold start. It includes #91, #113 to #118 and #120 to #123, which are closed. Their branches are kept.
+- **Read before building:** `docs/private/REDESIGN_V3_PLAN.md` (plan, conflicts, waves), `docs/private/playbooks-2026-12-23/`, and `docs/private/figma-v3/` (full-size captures of the current Figma pages). `docs/private/figma-export/` and `docs/design/redesign/` describe the previous design.
+- **Database (NEW project):** migrations 001 to 027 applied; next free number 028. The project now has 3 auth users from device testing, so "0 users" checks no longer apply: confirm the count is unchanged instead.
+- **Not verified on a device:** real alarms, speech, haptics and Google sign-in on build 8. The #124 Stop fix is JavaScript only.
+
 ## Coordinator transfer, 2026-12-23
 
 Codex has paused as A0. The founder selects the next coordinator. The [current coordinator handoff](docs/handoff/COORDINATOR_HANDOFF.md) covers the combined QA branch, the installed iPhone build, the draft PRs, and what remains in Phase 6. The earlier notes below are historical. In particular, #91 is included in iPhone build 8 and remains an open PR.
