@@ -2031,6 +2031,14 @@
       "home": "Back to home",
       "next": "Next confession"
     },
+    "celebrate": {
+      "title": "Words of life!",
+      "body": "You made time for Scripture.",
+      "again": "You kept showing up!",
+      "againBody": "Another moment in the Word.",
+      "dayCounts": "Day counts",
+      "dayAlready": "Day already active"
+    },
     "pending": {
       "title": "You completed your session",
       "body": "We’ll update your Scripture day once your progress syncs.",
