@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/context/AuthContext";
-import type { WordResult } from "@/lib/learn/recital";
-import { recallFeedback } from "@/lib/learn/sessionResults";
 
 import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
 import { resumeLesson, toDraft } from "@/lib/learn/lessonDraft";
@@ -53,11 +51,10 @@ interface LessonFlowProps {
 interface Opening {
   sessionId: string;
   startedAtMs: number;
-  activeMs: number;
   session: LearningSession | null;
 }
 
-const fresh = (): Opening => ({ sessionId: newActivitySessionId(), startedAtMs: Date.now(), activeMs: 0, session: null });
+const fresh = (): Opening => ({ sessionId: newActivitySessionId(), startedAtMs: Date.now(), session: null });
 
 /**
  * A whole lesson on one passage (BW-G2-08): discover, learn, reconstruct, recall, built by the
@@ -84,7 +81,7 @@ export function LessonFlow(props: LessonFlowProps) {
     void loadLessonDraft().then((draft) => {
       if (!active) return;
       const session = resumeLesson(draft, { bundle, passageSlug: passage.slug, passagePath: passage.path, edition: RELEASE_EDITION, owner });
-      if (draft && session) setPaused({ sessionId: draft.sessionId, startedAtMs: draft.startedAtMs, activeMs: draft.activeMs, session });
+      if (draft && session) setPaused({ sessionId: draft.sessionId, startedAtMs: draft.startedAtMs, session });
       else setOpening(fresh());
     });
     return () => {
@@ -113,7 +110,6 @@ function LessonRun({ bundle, passage, brief = false, onClose, onFinished, openin
   const { sessionId, startedAtMs } = opening;
   const { user } = useAuth();
   const owner = user?.id ?? null;
-  const [openedAtMs] = useState(() => Date.now());
   const material = useMemo(() => passageMaterial(bundle, passage.slug, RELEASE_EDITION), [bundle, passage.slug]);
   const [session, setSession] = useState(() => opening.session ?? startSession("lesson", buildLesson(bundle, passage.slug, { edition: RELEASE_EDITION, seed: sessionId, brief })));
   const finishing = useRef(false);
@@ -121,11 +117,10 @@ function LessonRun({ bundle, passage, brief = false, onClose, onFinished, openin
     ref: refOf(passage.ref),
     edition: t(`bible.editionShort.${RELEASE_EDITION}` as "bible.editionShort.engwebp"),
   });
-  const activeMs = () => opening.activeMs + Date.now() - openedAtMs;
 
   const advance = (next: LearningSession) => {
     setSession(next);
-    if (!brief && !isFinished(next)) saveLessonDraft(toDraft(next, { owner, sessionId, startedAtMs, activeMs: activeMs() }));
+    if (!brief && !isFinished(next)) saveLessonDraft(toDraft(next, { owner, sessionId, startedAtMs }));
   };
 
   // Voice practice starts a guest session part way through: the saved lesson moves to that guest.
@@ -134,10 +129,10 @@ function LessonRun({ bundle, passage, brief = false, onClose, onFinished, openin
     const before = savedFor.current;
     savedFor.current = owner;
     if (before !== null || owner === null || brief || isFinished(session)) return;
-    saveLessonDraft(toDraft(session, { owner, sessionId, startedAtMs, activeMs: opening.activeMs + Date.now() - openedAtMs }));
-  }, [owner, brief, session, sessionId, startedAtMs, openedAtMs, opening.activeMs]);
+    saveLessonDraft(toDraft(session, { owner, sessionId, startedAtMs }));
+  }, [owner, brief, session, sessionId, startedAtMs]);
 
-  const finish = (outcome: ExerciseOutcome, words?: readonly WordResult[]) => {
+  const finish = (outcome: ExerciseOutcome) => {
     const next = finishExercise(session, outcome);
     advance(next);
     if (!isFinished(next) || finishing.current) return;
@@ -152,8 +147,7 @@ function LessonRun({ bundle, passage, brief = false, onClose, onFinished, openin
       activitySessionId: sessionId,
       kind: "lesson",
       owner,
-      passages: [{ passagePath: passage.path, ref: passage.ref, ...recallFeedback(body.unaidedRecallScore, words) }],
-      durationMs: activeMs(),
+      passages: [{ passagePath: passage.path, ref: passage.ref, score: body.unaidedRecallScore }],
       outcomes: [{ activitySessionId: sessionId, outcome: pendingOutcome(sessionId, "lesson", body.completedAtUtc) }],
     });
     void settle("lesson", body)

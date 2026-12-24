@@ -5,7 +5,7 @@ import { AppState } from "react-native";
 
 import { EmptyState, ErrorState, IconButton, LoadingState, Screen } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
-import { RELEASE_EDITION, useCurrentBundle } from "@/features/learn/content";
+import { RELEASE_EDITION, useBundles } from "@/features/learn/content";
 import { refreshLearnProgress, useLearnProgressLoaded, useLearnProgressView, useProgressSource } from "@/features/learn/progress";
 import { ReviewFlow } from "@/features/learn/review/ReviewFlow";
 import { ReviewOverview } from "@/features/learn/review/ReviewOverview";
@@ -22,14 +22,14 @@ export default function ReviewScreen() {
 function ReviewSession({ userId, loading }: { userId?: string; loading: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const bundle = useCurrentBundle();
+  const bundles = useBundles();
   const progress = useLearnProgressView();
   const loaded = useLearnProgressLoaded();
   const source = useProgressSource();
   const [today, setToday] = useState(() => localDateOf(new Date()));
   // Freeze content and assignments only when practice begins. Each completed passage
   // settles individually and must not change the order while the user is reviewing.
-  const [frozen, setFrozen] = useState<{ bundle: typeof bundle; assignments: Assignment[]; progress: typeof progress } | null>(null);
+  const [frozen, setFrozen] = useState<{ bundles: typeof bundles; assignments: Assignment[]; progress: typeof progress } | null>(null);
   useEffect(() => {
     if (loading || !userId || frozen) return;
     const refresh = () => {
@@ -64,11 +64,11 @@ function ReviewSession({ userId, loading }: { userId?: string; loading: boolean 
     return <ReviewFlow {...frozen} onClose={close} onFinished={() => router.replace(hrefForScreen("activity.results", {}) as Href)} />;
   }
 
-  const schedule = reviewSchedule(progress.byPath.values(), bundle, RELEASE_EDITION, today);
+  const schedule = reviewSchedule(progress.byPath.values(), bundles, RELEASE_EDITION, today);
   return (
-    <ReviewOverview bundle={bundle} schedule={schedule} stale={source.failed}
+    <ReviewOverview bundles={bundles} schedule={schedule} progress={progress} today={today} stale={source.failed}
       retry={() => void refreshLearnProgress()} close={close} memorize={memorize}
       library={() => router.replace(`${hrefForScreen("tabs.memorize", {})}?library=1` as Href)}
-      start={assignments => setFrozen({ bundle, assignments, progress })} />
+      start={assignments => setFrozen({ bundles, assignments, progress })} />
   );
 }
