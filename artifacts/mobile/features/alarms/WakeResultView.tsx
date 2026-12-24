@@ -15,7 +15,7 @@ export function WakeResultView({ view, result, onDone }: { view: View_; result: 
     const { lead, alongside } = view.plan;
     const stats: CelebrationStat[] = [];
     for (const event of alongside) {
-      if (event.value) stats.push({ value: event.value, label: t(`wakeResult.stats.${event.milestone}` as "wakeResult.stats.wake_recited") });
+      stats.push({ value: event.value ?? "\u2713", label: t(`wakeResult.stats.${event.milestone}` as "wakeResult.stats.wake_recited") });
     }
     if (view.xp > 0) stats.push({ value: `+${view.xp}`, label: t("wakeResult.stats.xp") });
     if (view.streak !== null && lead.milestone !== "streak_milestone") stats.push({ value: String(view.streak), label: t("wakeResult.stats.streak") });

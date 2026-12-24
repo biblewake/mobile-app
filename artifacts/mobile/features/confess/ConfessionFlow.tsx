@@ -14,11 +14,12 @@ import { Art } from "@/features/art/Art";
 import { usePassageRef } from "@/features/learn/content";
 import { beginConfession, retryConfessions, settleOrWait, type ConfessionInput } from "@/features/learn/confession/settleConfession";
 import { fetchHomeState, subscribeSettlement, type SettleOutcome } from "@/features/settlement";
-import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
 import type { ConfessionMode } from "@/lib/learn/confession";
+import type { ConfessionItem } from "@/lib/learn/confessionThemes";
 import { dayCredit, type DayCredit } from "@/lib/learn/confessionDay";
 
 import { loadWaiting, rememberConfirmed } from "./confessDay";
+import { useSavedConfessions } from "./savedConfessions";
 import { SessionComplete } from "./SessionComplete";
 import { ConfessionWords, Heading, Note, OriginalVerse, SessionFrame } from "./SessionFrame";
 
@@ -44,22 +45,44 @@ function DayNote({ credit, guest }: { credit: DayCredit; guest: boolean }) {
   return <Note testID={`confession-day-${credit}`} tone={tone} title={t(`confessV3.day.${credit}.title`)} body={body} />;
 }
 
-export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
-  bundle: ContentBundle;
-  /** What to practise now, in order. One passage for a direct link. */
-  passages: Passage[];
+/** Keeps a confession while its words are on screen. Hidden when there is nowhere to save it. */
+function SaveButton({ path }: { path: string }) {
+  const { t } = useTranslation();
+  const { status, paths, setSaved } = useSavedConfessions();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (status !== "ready") return null;
+  const saved = paths.includes(path);
+  const toggle = async () => {
+    setBusy(true);
+    setFailed(!(await setSaved(path, !saved)));
+    setBusy(false);
+  };
+  return (
+    <>
+      <Button testID="confession-save" variant="ghost" size="md" icon={saved ? "bookmark" : "bookmark-outline"} loading={busy}
+        label={t(saved ? "confessV3.item.savedShort" : "confessV3.item.save")} accessibilityHint={saved ? t("confessV3.item.remove") : undefined}
+        onPress={() => void toggle()} style={{ alignSelf: "center" }} />
+      {failed ? <Text variant="footnote" color="text.retry" align="center" accessibilityRole="alert">{t("confessV3.item.failed")}</Text> : null}
+    </>
+  );
+}
+
+export function ConfessionFlow({ items, before, onClose, onHome }: {
+  /** What to practise now, in order. One for a direct link. */
+  items: ConfessionItem[];
   /** Items of the same session finished on an earlier visit. */
-  before: Passage[];
+  before: ConfessionItem[];
   onClose: () => void;
   onHome: () => void;
 }) {
   // Lock the displayed text and content version together throughout the session.
-  const [session] = useState(() => ({ bundle, passages, before }));
+  const [session] = useState(() => ({ items, before }));
   const { t, i18n } = useTranslation();
   const refOf = usePassageRef();
   const theme = useTheme();
   const userId = useAuth().user?.id;
-  const total = session.before.length + session.passages.length;
+  const total = session.before.length + session.items.length;
 
   const [entries, setEntries] = useState<SessionEntry[]>([]);
   const [index, setIndex] = useState(0);
@@ -97,7 +120,7 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
     });
   }, [userId]);
 
-  const passage = session.passages[Math.min(index, session.passages.length - 1)];
+  const { bundle, passage } = session.items[Math.min(index, session.items.length - 1)];
   const last = entries[entries.length - 1];
   const waitingBefore = session.before.filter((p) => queued.has(p.path)).length;
   const confirmed = session.before.length - waitingBefore + entries.filter((e) => e.outcome.status === "settled").length;
@@ -143,7 +166,7 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
     lock.current = true;
     setSaving(true);
     setError(false);
-    const input: ConfessionInput = { start, bundle: session.bundle, passage, language: i18n.language, mode };
+    const input: ConfessionInput = { start, bundle, passage, language: i18n.language, mode };
     try {
       const outcome = await settleOrWait(input);
       if (outcome.status === "rejected") {
@@ -178,7 +201,7 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
   if (step === "complete") {
     return (
       <SessionComplete entries={entries} total={total} waitingBefore={waitingBefore} guest={!userId}
-        onRetry={retryConfessions} onDone={onClose} />
+        resumed={session.before.length > 0} onRetry={retryConfessions} onDone={onClose} onHome={onHome} />
     );
   }
 
@@ -186,7 +209,7 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
   const label = (name: "read" | "speak" | "reflect" | "complete") =>
     single ? t(`confessV3.step.${name}`) : t("confessV3.position", { position, count: total, step: t(`confessV3.step.${name}`) });
   const progress = single ? null : finished / total;
-  const upNext = session.passages[entries.length];
+  const upNext = session.items[entries.length]?.passage;
   const progressText = t("confessV3.progress", { done: confirmed, count: total });
   // Left out while anything waits, so it never disagrees with the session bar above it.
   const countBlock = confirmed && confirmed === finished ? (
@@ -261,7 +284,7 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
     return (
       <SessionFrame key={`read-${index}`} testID="confession-screen" progress={progress} label={label("read")} onClose={requestClose}
         footer={<Button testID="confession-confirm" label={t("confession.continue")} onPress={() => setStep("choose")} />}>
-        <OriginalVerse bundle={session.bundle} passage={passage} />
+        <OriginalVerse bundle={bundle} passage={passage} />
         <Text color="text.secondary">{t("confessV3.read.hint")}</Text>
       </SessionFrame>
     );
@@ -271,7 +294,9 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
     return (
       <SessionFrame key={`choose-${index}`} testID="confession-choose" progress={progress} label={label("speak")} onClose={requestClose}>
         <Heading title={t("confessV3.choose.title")} body={t("confessV3.choose.body")} />
-        <ConfessionWords bundle={session.bundle} passage={passage} />
+        <ConfessionWords bundle={bundle} passage={passage}>
+          <SaveButton path={passage.path} />
+        </ConfessionWords>
         <View style={{ gap: 10 }}>
           {WAYS.map((way) => (
             <Card key={way.mode} testID={`confession-mode-${way.mode}`} padding={14}
@@ -306,7 +331,7 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
         </>
       )}>
       <Heading title={practiseTitle} body={t(`confessV3.way.${mode}.guide`)} />
-      <ConfessionWords bundle={session.bundle} passage={passage} />
+      <ConfessionWords bundle={bundle} passage={passage} />
       <Note tone="bg.info" title={t(mode === "spoken" ? "confessV3.speak.noteTitle" : "confessV3.quiet.noteTitle")}
         body={t(mode === "spoken" ? "confessV3.speak.note" : "confessV3.quiet.note")} />
     </SessionFrame>

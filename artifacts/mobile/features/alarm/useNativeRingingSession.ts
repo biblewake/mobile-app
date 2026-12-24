@@ -20,6 +20,7 @@ import { ringingRouteParams } from "@/lib/alarm/ringingScreen";
 import type { RingingState } from "@/lib/contracts/alarm";
 
 import { nativeAlarm } from "./index";
+import { noteUnanswered } from "./useMissedAlarms";
 
 function report(ringing: RingingState | null) {
   if (!ringing) return;
@@ -35,6 +36,8 @@ export function useNativeRingingSession() {
     check();
     const sub = nativeAlarm.addListener((event) => {
       if (event.type === "ringing") report(event.ringing);
+      // Reported once, and this is the first listener: keep it. The ring above always comes first.
+      noteUnanswered(event);
     });
     const app = AppState.addEventListener("change", (state) => {
       if (state === "active") check();

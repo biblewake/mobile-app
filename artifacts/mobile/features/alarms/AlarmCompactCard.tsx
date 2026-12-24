@@ -54,11 +54,11 @@ export function AlarmCompactCard({ alarm, status, onToggle, onPress, busy }: Ala
         <Text variant="callout" color="text.secondary">
           {alarmSubtitle(alarm, t, i18n.language)}
         </Text>
-        {status === "notConfirmed" || status === "unknown" ? (
+        {status === "notConfirmed" || status === "unknown" || status === "undeleted" ? (
           <View style={styles.flag} testID={`alarm-card-unconfirmed-${alarm.id}`}>
             <Ionicons name="alert-circle" size={16} color={theme.colors["text.retry"]} />
             <Text variant="footnote" color="text.retry" style={{ flexShrink: 1 }}>
-              {t(status === "unknown" ? "alarmsHome.card.unknown" : "alarmsHome.card.notScheduled")}
+              {t(status === "undeleted" ? "alarmsHome.card.undeleted" : status === "unknown" ? "alarmsHome.card.unknown" : "alarmsHome.card.notScheduled")}
             </Text>
           </View>
         ) : (
