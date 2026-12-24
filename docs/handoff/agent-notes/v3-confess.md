@@ -14,3 +14,9 @@
 - `confessDaily.*` strings the new screens don't use are left in place. Remove them after PR 2.
 
 Not verified on a device: VoiceOver order, large text, Android back, a real offline queue.
+
+## PR 2: session celebration (`claude/v3-confess-celebration`)
+
+- `SessionComplete.tsx` uses the shared `Celebration` once every item is confirmed. `sessionDay` picks C01 (this
+  session made the day count) or C02 (the day already counted). It never claims a streak.
+- The event id is the last item's activity session id, remembered with `markCelebrated`.
