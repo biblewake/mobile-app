@@ -146,6 +146,8 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const insets = useSafeAreaInsets();
   const generation = useRef(0);
   const lastNativeId = useRef<string | null>(null);
+  /** Native has answered once: from then on a different occurrence is a new ring. */
+  const identified = useRef(false);
   const [goodMorning, setGoodMorning] = useState(false);
   const sawRealRing = useRef(false);
 
@@ -164,10 +166,13 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     const observe = (value: RingingState | null) => {
       if (!live) return;
       if (value && value.occurrenceId !== lastNativeId.current) {
-        generation.current++;
+        // The first answer only names the ring this screen opened for. Counting it as a new ring
+        // would void a Stop that is already being held.
+        if (identified.current) generation.current++;
         lastNativeId.current = value.occurrenceId;
         setGoodMorning(false);
       }
+      identified.current = true;
       if (value?.kind === "scheduled") sawRealRing.current = true;
       setRinging(value);
     };
@@ -426,11 +431,14 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   // ── Hold to stop ─────────────────────────────────────────────────────────────
   const hold = useRef(new Animated.Value(0)).current;
   const holding = useRef<Animated.CompositeAnimation | null>(null);
+  const stopHeld = useRef(stopAndLeave);
+  stopHeld.current = stopAndLeave;
   const onHoldStart = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     holding.current = Animated.timing(hold, { toValue: 1, duration: STOP_HOLD_MS, easing: Easing.linear, useNativeDriver: false });
     holding.current.start(({ finished }) => {
-      if (finished) void stopAndLeave();
+      // The latest render's Stop: a hold that outlives a render still stops whatever rings now.
+      if (finished) void stopHeld.current();
     });
   };
   const onHoldEnd = () => {

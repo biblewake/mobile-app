@@ -297,3 +297,12 @@ test("the confirmed Stop caption never waits for a second stop or dismisses a ne
   assert.match(screen, /alreadyStopped \? Promise.resolve\(\) : stopAlarm\(true\)/);
   assert.match(screen, /navigateHome: \(\) => stillCurrent\(\) && router.replace/);
 });
+
+test("a Stop held while native first names the ring is never void", () => {
+  // Cold start: the hold begins before getRinging() answers. The answer is not a new ring, and the
+  // hold runs the latest Stop, not the one from the render it started in.
+  assert.match(screen, /if \(identified\.current\) generation\.current\+\+;\s+lastNativeId\.current = value\.occurrenceId;/);
+  assert.match(screen, /setGoodMorning\(false\);\s+\}\s+identified\.current = true;/);
+  assert.match(screen, /if \(finished\) void stopHeld\.current\(\);/);
+  assert.match(screen, /stopHeld\.current = stopAndLeave;/);
+});
