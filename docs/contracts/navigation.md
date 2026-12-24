@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 3.1.0 |
+| **Version** | 3.3.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -70,12 +70,18 @@ matching, so links sent before 2.0.0 keep working: `/learn` opens `tabs.memorize
 | activity | `activity.lesson` | `/lesson/:pathway/:unit/:passage` | content slugs | full-screen modal | yes |
 | activity | `activity.review` | `/review` | — | full-screen modal | yes |
 | activity | `activity.recital` | `/recital/:pathway/:unit/:passage` | content slugs | full-screen modal | yes |
-| activity | `activity.confession` | `/confession/:confession` | confession slug *(placeholder)* | full-screen modal | yes |
+| activity | `activity.confession` | `/confession/:confession` | confession slug *(placeholder)*, or `today` for today's session | full-screen modal | yes |
 | activity | `activity.results` | `/results` | none: reads the settled session from the activity store (session ids stay out of URLs, ids.md) | push | no |
 | activity | `streak.today` | `/streak` | — | sheet | yes |
 | tabs | `memorize.branches` | `/memorize/branches` | none | push | yes |
 | tabs | `memorize.unit` | `/memorize/:pathway/:unit` | pathway and unit slugs | push | yes |
+| tabs | `confess.saved` | `/confess/saved` | none | push | yes |
+| tabs | `confess.item` | `/confess/item/:confession` | confession slug | push | yes |
+| tabs | `confess.themes` | `/confess/themes` | none | push | yes |
+| tabs | `confess.theme` | `/confess/themes/:theme` | theme slug | push | yes |
+| tabs | `confess.focus` | `/confess/focus` | none | push | yes |
 | tabs | `alarms.new` | `/alarms/new` | — | sheet | yes |
+| tabs | `alarms.missed` | `/alarms/missed` | — | push | no |
 | tabs | `alarms.edit` | `/alarms/:alarmId` | alarm UUID | sheet | yes |
 | tabs | `me.hub` | `/me` | — | push (from the Home avatar) | yes |
 | tabs | `me.goals`, `me.progress`, `me.journal`, `me.settings`, `me.alarmHelp` | `/me/<name>` | — | push | yes |
@@ -329,6 +335,8 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 3.3.0 | 2026-12-24 | Adds five linkable screens inside Confess: `confess.saved`, `confess.item`, `confess.themes`, `confess.theme` and `confess.focus`. `/confession/today` is reserved: it starts or resumes today's session, and no passage slug can equal it. |
+| 3.2.0 | 2026-12-24 | Adds `alarms.missed` (`/alarms/missed`, not linkable): another way to make the day count after a missed Scripture alarm. |
 | 3.1.0 | 2026-12-24 | Adds `memorize.branches` (`/memorize/branches`, linkable) and `activity.wakeResult` (`/wake-result`, not linkable). The wake result is deliberately outside `/alarm`, so a second alarm can still open its own screen over it. |
 | 3.0.0 | 2026-12-23 | **Breaking (D-037, D-038).** The fifth tab is `tabs.flock` (`/flock`). `tabs.me` becomes `me.hub`: a push from the Home avatar, its files move from `(tabs)/me/` to `me/`, and every `/me…` link keeps working. `journey`, `adventure.return` and `me.companion` are removed; their old links open Home. **Alarm links and the gating rule are unchanged.** |
 | 2.3.0 | 2026-12-19 | Native Liquid Glass on iOS 26 and later. The five routes and alarm precedence are unchanged. Versions 2.1 and 2.2 are reserved for onboarding and Daily Goals. |

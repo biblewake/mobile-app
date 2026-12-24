@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.1 |
+| Version | 1.1.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-01 |
@@ -84,6 +84,7 @@ The types are in `content-schema.ts`. A bundle looks like this (abridged from th
 | `explanations` | locale | Word or phrase explanations. Each `term` appears in that locale's edition text (tested) |
 | `context` | locale | Optional background. `null` when there is none |
 | `confession` | locale | **Always** `kind: "paraphrase"`. A first-person paraphrase derived from the passage, never Bible text. The UI labels it with string key `content.confession.paraphraseLabel` |
+| `confession.themes` | none | Optional, 1.1.0. Zero or more of `peace-and-trust`, `identity-in-christ`, `faith-and-courage`, `prayer-and-hope`, `gratitude`, each once. The app offers a theme once it has three confessions, and ignores names it doesn't know |
 | `nearMisses` | edition | Wordings from other translations a user may know. They count as near-misses in early practice, not failures. Normalized phrases |
 | `display` | edition | Where display differs from the raw source. The spoken and scored words never change |
 | `notes` | none | Internal notes for reviewers and engineers. Never shown to users, so not localized |
@@ -295,5 +296,6 @@ create policy "Published versions, or drafts when content preview is on"
 
 | Version | Date | Change |
 |---|---|---|
+| 1.1.0 | 2026-12-24 | Adds the optional `confession.themes`, a list of theme slugs from `CONFESSION_THEMES`. Backward compatible both ways: 1.0.0 bundles stay valid, and older apps ignore the field. A bundle that uses it sets `schemaVersion` to `1.1.0`. |
 | 1.0.1 | 2026-12-08 | Wording only, for the dove (D-017, BW-G1-06): references to the lamb contract now point to the companion contract. No rule changes. The bundle `schemaVersion` stays `1.0.0`. |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-01). |

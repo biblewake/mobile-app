@@ -206,7 +206,8 @@
     },
     "alarms": {
       "new": "New alarm",
-      "edit": "Edit alarm"
+      "edit": "Edit alarm",
+      "missed": "Missed alarm"
     },
     "me": {
       "goals": "Daily goals",
@@ -914,7 +915,7 @@
     "notHeard": "We couldn't hear you",
     "needed": "This recital passes at {{percent}}%.",
     "freshTitle": "Need a fresh start?",
-    "freshBody": "Switch to Declare to read the verse aloud with the words on screen.",
+    "freshBody": "Switch to Declare to read the verse aloud with the words on screen. It still counts for today, but not toward mastery.",
     "micOff": "Microphone not available",
     "stillOpen": "Your recital is still open",
     "practiceOnly": "Practice only",
@@ -1186,7 +1187,7 @@
     "historyTitle": "Your Scripture history stays",
     "historyBody": "Past recitals, XP, mastery and streak history aren't deleted.",
     "countTitle": "Make it count",
-    "countBody": "Finishing either one can make your day count.",
+    "countBody": "Finishing either one can make your day count. Reciting at least 90% from memory also builds toward mastery.",
     "flowTitle": "Your wake-up flow",
     "flowAlarm": "Alarm",
     "flowRecite": "Recite",
@@ -1302,6 +1303,25 @@
     "nextSchedule": "Go to Alarms and schedule it again. Don't rely on it until it's confirmed.",
     "try": "Try a test alarm"
   },
+  "missedAlarm": {
+    "title": "Missed your alarm?",
+    "body": "You can still make today count.",
+    "openTitle": "Your Scripture day is still open",
+    "openBody": "Choose any one activity.",
+    "home": "Back to home",
+    "review": {
+      "title": "Review Scripture",
+      "body": "Keep a verse in your heart"
+    },
+    "memorize": {
+      "title": "Memorize",
+      "body": "Continue your pathway"
+    },
+    "confess": {
+      "title": "Confess",
+      "body": "Speak Scripture today"
+    }
+  },
   "alarmsHome": {
     "title": "Alarms",
     "add": "Add alarm",
@@ -1375,7 +1395,8 @@
       "toggle": "{{time}}, {{name}}",
       "edit": "Edit {{time}}, {{name}}",
       "notScheduled": "Not scheduled on this phone",
-      "unknown": "Not confirmed by this phone"
+      "unknown": "Not confirmed by this phone",
+      "undeleted": "Not deleted. It may still ring"
     },
     "repeat": {
       "everyDay": "Every day",
@@ -1388,6 +1409,12 @@
       "unverified": "{{time}} · {{name}} is saved, but this phone's schedule can't be checked right now.",
       "check": "Check setup",
       "footer": "Don't rely on an alarm until it's scheduled."
+    },
+    "undeleted": {
+      "title": "Alarm not deleted",
+      "body": "{{time}} · {{name}} may still ring. This phone didn't confirm that it was removed.",
+      "action": "Delete again",
+      "alert": "This phone didn't confirm that the alarm was removed, so it may still ring. It's still in your list. Try deleting it again."
     }
   },
   "introChapter": {
@@ -2031,10 +2058,110 @@
       "home": "Back to home",
       "next": "Next confession"
     },
+    "celebrate": {
+      "title": "Words of life!",
+      "body": "You made time for Scripture.",
+      "again": "You kept showing up!",
+      "againBody": "Another moment in the Word.",
+      "dayCounts": "Day counts",
+      "dayAlready": "Day already active"
+    },
     "pending": {
       "title": "You completed your session",
       "body": "We’ll update your Scripture day once your progress syncs.",
       "retry": "Retry sync"
+    },
+    "library": {
+      "back": "Back to Confess",
+      "open": "Open",
+      "notAvailable": "This isn’t available right now."
+    },
+    "item": {
+      "title": "Confession",
+      "practise": "Practice confession",
+      "save": "Save confession",
+      "saved": "Saved to your personal library.",
+      "savedShort": "Saved",
+      "remove": "Remove from saved",
+      "failed": "That didn’t work. Check your connection and try again."
+    },
+    "saved": {
+      "title": "Saved confessions",
+      "rowBody": "The words you want to return to",
+      "view": "View",
+      "subtitle": "Keep the words you want to return to.",
+      "search": "Search saved confessions",
+      "count_one": "One saved",
+      "count_other": "{{count}} saved",
+      "results_one": "One result",
+      "results_other": "{{count}} results",
+      "clear": "Clear search",
+      "emptyTitle": "Keep the words close",
+      "emptyBody": "Save confessions that speak to you, so you can come back to them anytime. You’ll find Save under the words in a session."
+    },
+    "remove": {
+      "title": "Remove from saved?",
+      "subtitle": "This takes the confession out of your library.",
+      "noteTitle": "Your progress stays",
+      "note": "You can save this confession again anytime.",
+      "confirm": "Remove confession",
+      "keep": "Keep saved"
+    },
+    "theme": {
+      "peace-and-trust": {
+        "title": "Peace & trust",
+        "body": "Rest in what God has promised"
+      },
+      "identity-in-christ": {
+        "title": "Identity in Christ",
+        "body": "Remember who you are in Him"
+      },
+      "faith-and-courage": {
+        "title": "Faith & courage",
+        "body": "Strength for your next step"
+      },
+      "prayer-and-hope": {
+        "title": "Prayer & hope",
+        "body": "Slow down and look to God"
+      },
+      "gratitude": {
+        "title": "Gratitude",
+        "body": "Remember God’s goodness"
+      }
+    },
+    "themes": {
+      "title": "Explore confessions",
+      "rowBody": "Find a topic for your season",
+      "subtitle": "Find Scripture for what you’re facing.",
+      "explore": "Explore",
+      "focusTitle": "Make this your daily focus",
+      "focusBody": "Your suggested sessions will come from this theme.",
+      "focusAction": "Choose as my focus",
+      "list": "Confessions in this theme",
+      "practise": "Practice this theme",
+      "about_one": "One guided confession",
+      "about_other": "{{count}} guided confessions · about 2 min",
+      "step": "{{number}}. {{ref}}",
+      "paceTitle": "At your own pace",
+      "pace": "Speak aloud, read, or reflect silently.",
+      "start": "Start practice"
+    },
+    "focus": {
+      "title": "What’s on your heart?",
+      "subtitle": "Choose a focus for your daily session. You can change it anytime.",
+      "change": "Change",
+      "none": "No focus",
+      "tomorrow": "From tomorrow: {{theme}}",
+      "noneBody": "Follow the suggested passages",
+      "use": "Use this focus",
+      "changeTitle": "Change your focus?",
+      "changeSubtitle": "Choose what your next daily session will focus on.",
+      "current": "Current focus",
+      "next": "New focus",
+      "staysTitle": "Today’s session stays the same",
+      "stays": "Your new focus starts with tomorrow’s session.",
+      "confirm": "Confirm new focus",
+      "keep": "Keep current focus"
     }
   },
   "alarmAccess": {
@@ -2077,7 +2204,9 @@
       "wake_recited": "You did it!",
       "wake_declared": "Amen!",
       "streak_milestone": "Day streak!",
-      "level_up": "New level!"
+      "level_up": "New level!",
+      "mastery": "Mastered!",
+      "retention": "Still with you!"
     },
     "title": {
       "memory": "Morning victory!",
@@ -2092,7 +2221,10 @@
       "level_up": "Level",
       "streak_milestone": "Day streak",
       "xp": "XP",
-      "streak": "Day streak"
+      "streak": "Day streak",
+      "mastery": "Recall days",
+      "retention": "Remembered",
+      "wake_declared": "Declared"
     }
   },
   "homeV3": {

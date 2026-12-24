@@ -52,6 +52,17 @@ export function stageInk(theme: CelebrationTheme): "light" | "dark" {
   return theme === "amber" || theme === "calm" ? "dark" : "light";
 }
 
+/** More marks than this stop reading as a count, and stop fitting on a small phone. */
+export const CHECK_MARKS_MAX = 7;
+/**
+ * The marks under the number: `done` ticks out of `total`. Empty when there is nothing sensible to
+ * draw, so a bad or large count leaves the number to speak for itself.
+ */
+export function checkMarks(done: number, total: number): boolean[] {
+  if (!Number.isInteger(done) || !Number.isInteger(total) || total < 1 || total > CHECK_MARKS_MAX || done < 0) return [];
+  return Array.from({ length: total }, (_, i) => i < done);
+}
+
 export interface CelebrationSpec {
   /** 1 everyday, 2 milestone, 3 exceptional. The highest leads when results arrive together. */
   level: 1 | 2 | 3;

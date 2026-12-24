@@ -498,6 +498,19 @@ test("ios: cancelling a ringing alarm silences it; sign-out clears everything", 
   assert.equal(second.events.filter((e) => e.type === "stopped").at(-1).reason, "signed-out");
 });
 
+test("ios: a cancel AlarmKit didn't do is an error, and the alarm stays listed", async () => {
+  const t = iosModule();
+  await t.module.schedule(spec());
+  const remove = t.sim.alarms.delete;
+  t.sim.alarms.delete = () => false;
+  await assert.rejects(t.module.cancel(ALARM), /did not cancel/);
+  assert.ok((await t.module.list()).length > 0, "still in the schedule, so still shown");
+  t.sim.alarms.delete = remove;
+  await t.module.cancel(ALARM);
+  assert.deepEqual(await t.module.list(), []);
+  await t.module.cancel(ALARM); // Already gone: false from AlarmKit, but nothing is held.
+});
+
 test("ios: a test ring is a UUIDv4 test occurrence and never interrupts a real alarm", async () => {
   const t = iosModule();
   await t.module.schedule(spec());

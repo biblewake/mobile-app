@@ -60,6 +60,14 @@ test("a streak milestone leads and the recital becomes a fact; retired milestone
   assert.deepEqual(v.plan.alongside.map((e) => e.milestone), ["wake_recited"]);
 });
 
+test("mastering a verse leads the screen, with the recital as a fact", () => {
+  const v = at(result({ outcome: settled({ milestones: [{ kind: "verse_mastered", value: "p" }, { kind: "level_up", value: 3 }] }) }));
+  assert.equal(v.plan.lead.milestone, "mastery");
+  assert.equal(v.plan.lead.value, "2/2");
+  assert.deepEqual(v.plan.alongside.map((e) => e.milestone).sort(), ["level_up", "wake_recited"]);
+  assert.equal(at(result({ outcome: settled({ milestones: [{ kind: "retention_confirmed", value: "p" }] }) })).plan.lead.milestone, "retention");
+});
+
 test("an older day synced late shows no streak", () => {
   assert.equal(at(result({ outcome: settled({ localDate: "2026-12-23" }) })).streak, null);
 });

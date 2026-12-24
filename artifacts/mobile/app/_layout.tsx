@@ -30,6 +30,7 @@ import {
 import { getLaunchPayload, initAlarmKit, cancelAlarmKit, cancelRetiredAlarmKitFollowUps } from "@/lib/alarmKitScheduler";
 import { SubscriptionProvider, useSubscription } from "@/lib/revenuecat";
 import { useAnalytics } from "@/features/analytics";
+import { useMissedAlarms } from "@/features/alarm/useMissedAlarms";
 import { useNativeRingingSession } from "@/features/alarm/useNativeRingingSession";
 import { purgeLeftoverVoiceRecordings } from "@/hooks/voiceRecordingFiles";
 import { isFreeTrialActive, resolveAppAccess } from "@/lib/access";
@@ -248,6 +249,8 @@ function RootLayoutNav() {
   // decided first; the flush is async network work and never awaits in render,
   // so it can't delay or cover the ringing screen.
   useSettlementSync();
+  // A missed alarm the phone reported goes to the account. It earns nothing and shows nothing here.
+  useMissedAlarms();
 
   // ── The dove reacts to settlements (QA-12) ─────────────────────────────────
   // A settled lesson, review, recital or confession makes the dove cheer,
