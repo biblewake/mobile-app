@@ -851,6 +851,33 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_confessions: {
+        Row: {
+          passage_path: string
+          saved_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          passage_path: string
+          saved_at?: string
+          user_id?: string
+        }
+        Update: {
+          passage_path?: string
+          saved_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_confessions_passage_path_fkey"
+            columns: ["passage_path"]
+            isOneToOne: false
+            referencedRelation: "content_passages"
+            referencedColumns: ["passage_path"]
+          },
+        ]
+      }
       settlement_config: {
         Row: {
           description: string
