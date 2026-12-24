@@ -28,11 +28,10 @@ test("no art key uses the retired Ark scenes, accessories or fledgling (D-038)",
 
 test("no screen draws the older white dove directly", () => {
   const files = ["app", "features", "components"].flatMap((dir) =>
-    readdirSync(new URL(`${dir}/`, root), { recursive: true, withFileTypes: true })
-      .filter((f) => f.isFile() && f.name.endsWith(".tsx"))
-      .map((f) => `${f.parentPath}/${f.name}`.replaceAll("\\", "/"))
-      .filter((f) => !f.includes("/dev/")),
+    readdirSync(new URL(`${dir}/`, root), { recursive: true })
+      .map((name) => `${dir}/${String(name).replaceAll("\\", "/")}`)
+      .filter((name) => name.endsWith(".tsx") && !name.includes("/dev/")),
   );
   assert.ok(files.length > 100);
-  for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /"dove-(front|left|right|waving|mascot|flying)/, file);
+  for (const file of files) assert.doesNotMatch(readFileSync(new URL(encodeURI(file).replaceAll("?", "%3F"), root), "utf8"), /"dove-(front|left|right|waving|mascot|flying)/, file);
 });
