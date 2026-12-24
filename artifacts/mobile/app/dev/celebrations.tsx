@@ -1,5 +1,5 @@
 /** Development only: every milestone on the celebration screen, with sample numbers. */
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import React, { useState } from "react";
 
 import { Button, Screen } from "@/components/ui";
@@ -22,7 +22,7 @@ const SAMPLE: Partial<Record<Milestone, { value?: string; previousValue?: string
 export default function CelebrationsGallery() {
   const router = useRouter();
   const [open, setOpen] = useState<Milestone | null>(null);
-  if (!__DEV__) return null;
+  if (!__DEV__) return <Redirect href="/" />;
   if (open) {
     const sample = SAMPLE[open];
     return (
