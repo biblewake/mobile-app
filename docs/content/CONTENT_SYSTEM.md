@@ -1,7 +1,7 @@
 # Content system
 
 How Bible Wake content is planned, written, checked, reviewed and published (D-041).
-Status: **draft for founder review, 2026-12-23.**
+Status: **passage list approved 2026-12-24 (D-044). The launch content is written and waits for review in [review/](review/README.md).**
 
 ## 1. What the app needs
 
@@ -40,7 +40,7 @@ Lesson exercises (missing word, put in order, recall) are made by the app from t
 7. **Founder review.** One page per unit: verse, context, confession. Mark each one approve, change or drop.
 8. **Publish.** Published content is never edited in place. A change makes a new version, and people's progress is kept.
 
-The database file, script, statuses (draft, reviewed, published) and versions already exist and carried Unit 1. Still to build: the review page, and lists for confession themes and discoveries.
+How to run it: author `artifacts/mobile/supabase/seed/units/<pathway>.<unit>.json` (no verse text, only a reference and how many words go in each phrase), then run `build-units.mjs` for the app file and the review page, and `build-content-seed.mjs --only <files>` for the migration. `lib/learn/contentUnits.test.mjs` holds the machine checks, including that a perfect recital of every verse scores 100%. Still to build: storage for discoveries (Wave 4).
 
 ## 4. Rules for writing
 
@@ -62,7 +62,7 @@ The database file, script, statuses (draft, reviewed, published) and versions al
 
 ## 5. Proposed launch passages
 
-References only, for your approval. Each branch is one or two units. The first six Foundations passages are already in the app as a draft.
+Approved 2026-12-24. Each branch is one or two units. The first six Foundations passages are already in the app as a draft.
 
 | Branch | Passages |
 |---|---|

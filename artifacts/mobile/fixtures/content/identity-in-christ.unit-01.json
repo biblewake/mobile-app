@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "pathway": {
     "slug": "identity-in-christ",
     "position": 2,
@@ -115,7 +115,7 @@
         "en": []
       },
       "context": {
-        "en": "Paul writing to churches in Galatia, where people were divided by background. He tells them that faith in Jesus makes them one family."
+        "en": "Paul writing to churches in Galatia, where some said that non-Jewish believers also had to keep the Jewish law. He tells them that faith in Jesus makes them one family."
       },
       "confession": {
         "kind": "paraphrase",
@@ -147,7 +147,8 @@
       "chunks": {
         "engwebp": [
           "But as many as received him,",
-          "to them he gave the right to become God’s children,",
+          "to them he gave the right",
+          "to become God’s children,",
           "to those who believe in his name:"
         ]
       },
@@ -165,7 +166,7 @@
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "I have received Jesus, and I believe in His name. God has given me the right to be called His child, and that is who I am."
+          "en": "I have received Jesus, and I believe in His name. God gave me the right to become His child, and that is who I am."
         },
         "themes": [
           "identity-in-christ"
@@ -219,7 +220,7 @@
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "I am in Christ, so I am a new creation. The old has passed away. I don't have to live as who I used to be."
+          "en": "I am in Christ, so I am a new creation. The old has passed away. I don't have to live the way I used to."
         },
         "themes": [
           "identity-in-christ"
@@ -278,12 +279,12 @@
         ]
       },
       "context": {
-        "en": "Paul has just described struggling to do what is right. This is his answer: people who belong to Jesus are not under a guilty verdict."
+        "en": "Paul has just described struggling to do what is right. This is his answer: people who belong to Jesus are not under a guilty verdict. Some Bibles end this verse after \"Christ Jesus\", because some early copies don't have the last part."
       },
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "There is no condemnation for me in Christ Jesus. I don't live under a guilty verdict. Today I want to walk by the Spirit."
+          "en": "There is no condemnation for me in Christ Jesus. God does not hold a guilty verdict over me, and I want to walk by the Spirit."
         },
         "themes": [
           "identity-in-christ"
@@ -306,7 +307,7 @@
       "notes": [
         {
           "audience": "reviewer",
-          "text": "Many translations end this verse after \"Christ Jesus\". Someone who knows one of those may stop there and score too low to pass. Decide whether that is fine for launch."
+          "text": "Someone who learned a Bible that stops after \"Christ Jesus\" will score too low if they stop there. My recommendation is to keep the full WEB verse and tell people in the background note, as written."
         }
       ]
     },
@@ -337,7 +338,7 @@
         ]
       },
       "context": {
-        "en": "This comes right after Paul says we are saved by grace. Good works are not how we earn God's love. They are what He made us for."
+        "en": "This comes right after Paul says we are saved by grace. Good works are not how we are saved. They are what He made us for."
       },
       "confession": {
         "kind": "paraphrase",
@@ -397,12 +398,12 @@
         ]
       },
       "context": {
-        "en": "Paul explaining why he no longer tries to earn a right standing with God by keeping rules."
+        "en": "Paul explaining why he no longer tries to earn a right standing with God by keeping the Jewish law."
       },
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "Christ loved me and gave Himself up for me. My old life is not in charge anymore. Christ lives in me, and today I live by faith in Him."
+          "en": "Christ loved me and gave Himself up for me. My old life is not in charge anymore. Christ lives in me, and I live by faith in Him."
         },
         "themes": [
           "identity-in-christ"
@@ -453,8 +454,12 @@
       "explanations": {
         "en": [
           {
+            "term": "chosen race",
+            "meaning": "a people God has chosen. It is not about skin color or ethnic group"
+          },
+          {
             "term": "priesthood",
-            "meaning": "people who serve God and bring others to Him"
+            "meaning": "people set apart to serve and worship God"
           },
           {
             "term": "proclaim",
@@ -468,7 +473,7 @@
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "God chose me, and I belong to Him. He called me out of darkness into His light, and I want my life to tell others how good He is."
+          "en": "I belong to God's people, chosen by Him. He called me out of darkness into His light, and I want my life to tell others how good He is."
         },
         "themes": [
           "identity-in-christ"
@@ -498,7 +503,7 @@
       "notes": [
         {
           "audience": "reviewer",
-          "text": "The word \"race\" here means a people chosen by God, not ethnicity. Consider whether the app should explain it."
+          "text": "\"Race\" here means a people chosen by God. The app explains that when the word is tapped."
         }
       ]
     }

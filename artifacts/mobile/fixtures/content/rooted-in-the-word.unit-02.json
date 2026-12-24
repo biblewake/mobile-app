@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "pathway": {
     "slug": "rooted-in-the-word",
     "position": 1,
@@ -146,7 +146,7 @@
         "en": []
       },
       "context": {
-        "en": "From the longest psalm, a long prayer about loving God's word. An oil lamp in those days lit only the next few steps."
+        "en": "From the longest psalm, a long prayer about loving God's word. People then carried small oil lamps to see in the dark."
       },
       "confession": {
         "kind": "paraphrase",
@@ -211,7 +211,7 @@
           },
           {
             "term": "boast",
-            "meaning": "take the credit"
+            "meaning": "brag"
           }
         ]
       },

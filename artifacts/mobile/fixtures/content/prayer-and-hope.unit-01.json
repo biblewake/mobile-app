@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "pathway": {
     "slug": "prayer-and-hope",
     "position": 5,
@@ -134,7 +134,7 @@
         "en": [
           {
             "term": "without ceasing",
-            "meaning": "without giving up"
+            "meaning": "again and again, all the time"
           }
         ]
       },
@@ -144,7 +144,7 @@
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "I choose joy today. I keep talking with God through the day, and I give Him thanks in every situation, even the hard ones."
+          "en": "I can rejoice in God, even on a hard day. I keep talking with Him, and in every situation I look for a reason to thank Him."
         },
         "themes": [
           "prayer-and-hope",
@@ -253,7 +253,7 @@
         "en": []
       },
       "context": {
-        "en": "A psalm of David. It doesn't say that hearts won't break. It says where God is when they do."
+        "en": "The heading names David. The psalm doesn't say that hearts won't break. It says where God is when they do."
       },
       "confession": {
         "kind": "paraphrase",
@@ -319,7 +319,7 @@
         ]
       },
       "context": {
-        "en": "The writer has just said that Jesus understands our weakness, because He was tempted too. That is why we can come close."
+        "en": "The writer has just said that Jesus understands our weakness, because He was tempted too, yet never sinned. That is why we can come close."
       },
       "confession": {
         "kind": "paraphrase",
@@ -417,7 +417,8 @@
       "difficulty": 3,
       "chunks": {
         "engwebp": [
-          "For I know the thoughts that I think toward you,",
+          "For I know the thoughts",
+          "that I think toward you,",
           "says the LORD,",
           "thoughts of peace, and not of evil,",
           "to give you hope and a future."
@@ -427,12 +428,12 @@
         "en": []
       },
       "context": {
-        "en": "Part of a letter to Israelites taken far away to Babylon. God told them that their return would come after seventy years. It was a promise to a people, not a guarantee of quick success."
+        "en": "Part of a letter from the prophet Jeremiah to people taken from Jerusalem to Babylon. God told them that their return would come after seventy years. It was a promise to a people, not a guarantee of quick success."
       },
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "God has not forgotten His people, and He has not forgotten me. I can wait with hope, even when the answer is not quick."
+          "en": "God's thoughts toward His people are for peace, not for harm. I put my hope in Him, even when the wait is long."
         },
         "themes": [
           "prayer-and-hope"
@@ -503,12 +504,12 @@
         ]
       },
       "context": {
-        "en": "Isaiah speaking to people who were worn out and thought that God had forgotten them."
+        "en": "From a part of Isaiah that speaks to people who were worn out and thought that God had forgotten them."
       },
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "I wait for the LORD and put my hope in Him. When I am worn out, He renews my strength, on the days I run and the days I can only walk."
+          "en": "I wait for the LORD and put my hope in Him. When I am worn out, I look to Him to renew my strength and help me keep going."
         },
         "themes": [
           "prayer-and-hope"

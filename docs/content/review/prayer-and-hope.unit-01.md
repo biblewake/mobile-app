@@ -9,10 +9,10 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > Always rejoice. Pray without ceasing. In everything give thanks, for this is the will of God in Christ Jesus toward you.
 
-- **Confession:** I choose joy today. I keep talking with God through the day, and I give Him thanks in every situation, even the hard ones.
+- **Confession:** I can rejoice in God, even on a hard day. I keep talking with Him, and in every situation I look for a reason to thank Him.
 - **Background:** Short closing words from Paul to a young church facing opposition. He says to give thanks in everything, which is not the same as for everything.
 - **Learned in 5 phrases:** Always rejoice. / Pray without ceasing. / In everything give thanks, / for this is the will of God / in Christ Jesus toward you.
-- **Words explained:** *without ceasing*: without giving up
+- **Words explained:** *without ceasing*: again and again, all the time
 - [ ] Approve
 
 ## 2. Matthew 7:7
@@ -25,12 +25,12 @@ For each passage, mark one: approve, change (say what) or drop.
 - **Please check:** The confession avoids suggesting that God gives whatever is asked for.
 - [ ] Approve
 
-## 3. Psalms 34:18
+## 3. Psalm 34:18
 
 > The LORD is near to those who have a broken heart, and saves those who have a crushed spirit.
 
 - **Confession:** When my heart is broken, the LORD is near me. I don't have to hide my hurt from Him. He is close, and He saves.
-- **Background:** A psalm of David. It doesn't say that hearts won't break. It says where God is when they do.
+- **Background:** The heading names David. The psalm doesn't say that hearts won't break. It says where God is when they do.
 - **Learned in 3 phrases:** The LORD is near / to those who have a broken heart, / and saves those who have a crushed spirit.
 - [ ] Approve
 
@@ -39,7 +39,7 @@ For each passage, mark one: approve, change (say what) or drop.
 > Let’s therefore draw near with boldness to the throne of grace, that we may receive mercy and may find grace for help in time of need.
 
 - **Confession:** I can come to God boldly, because Jesus understands me. When I need help, I will find mercy and grace with Him.
-- **Background:** The writer has just said that Jesus understands our weakness, because He was tempted too. That is why we can come close.
+- **Background:** The writer has just said that Jesus understands our weakness, because He was tempted too, yet never sinned. That is why we can come close.
 - **Learned in 5 phrases:** Let’s therefore draw near with boldness / to the throne of grace, / that we may receive mercy / and may find grace for help / in time of need.
 - **Words explained:** *boldness*: confidence, without fear; *grace*: kindness we did not earn
 - [ ] Approve
@@ -58,9 +58,9 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > For I know the thoughts that I think toward you,” says the LORD, “thoughts of peace, and not of evil, to give you hope and a future.
 
-- **Confession:** God has not forgotten His people, and He has not forgotten me. I can wait with hope, even when the answer is not quick.
-- **Background:** Part of a letter to Israelites taken far away to Babylon. God told them that their return would come after seventy years. It was a promise to a people, not a guarantee of quick success.
-- **Learned in 4 phrases:** For I know the thoughts that I think toward you, / says the LORD, / thoughts of peace, and not of evil, / to give you hope and a future.
+- **Confession:** God's thoughts toward His people are for peace, not for harm. I put my hope in Him, even when the wait is long.
+- **Background:** Part of a letter from the prophet Jeremiah to people taken from Jerusalem to Babylon. God told them that their return would come after seventy years. It was a promise to a people, not a guarantee of quick success.
+- **Learned in 5 phrases:** For I know the thoughts / that I think toward you, / says the LORD, / thoughts of peace, and not of evil, / to give you hope and a future.
 - **Please check:** Often used as a personal promise of success. The context says who it was spoken to and how long they waited. The source has uneven quote marks, because God's speech runs on.
 - [ ] Approve
 
@@ -68,8 +68,8 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > but those who wait for the LORD will renew their strength. They will mount up with wings like eagles. They will run, and not be weary. They will walk, and not faint.
 
-- **Confession:** I wait for the LORD and put my hope in Him. When I am worn out, He renews my strength, on the days I run and the days I can only walk.
-- **Background:** Isaiah speaking to people who were worn out and thought that God had forgotten them.
+- **Confession:** I wait for the LORD and put my hope in Him. When I am worn out, I look to Him to renew my strength and help me keep going.
+- **Background:** From a part of Isaiah that speaks to people who were worn out and thought that God had forgotten them.
 - **Learned in 5 phrases:** but those who wait for the LORD / will renew their strength. / They will mount up with wings like eagles. / They will run, and not be weary. / They will walk, and not faint.
 - **Words explained:** *wait for*: trust and hope in; *faint*: give up from tiredness
 - **Please check:** The passage starts mid-sentence, exactly as in the source.

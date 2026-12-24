@@ -1,12 +1,13 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "pathway": {
     "slug": "gratitude",
     "position": 6,
     "title": {
       "en": "Gratitude"
     },
-    "reviewStatus": "draft"
+    "reviewStatus": "draft",
+    "use": "confession"
   },
   "unit": {
     "slug": "unit-01",
@@ -120,12 +121,12 @@
         ]
       },
       "context": {
-        "en": "Paul has been writing about generous giving. He ends by thanking God for the greatest gift of all."
+        "en": "Paul has been writing about generous giving. He ends by thanking God for a gift too great for words. He doesn't name it here. Many readers understand it as Jesus."
       },
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "I thank God for His gift. It is greater than my words can say, and I don't want to take it for granted today."
+          "en": "I thank God for His gift. It is greater than my words can say, and I never want to take it for granted."
         },
         "themes": [
           "gratitude"
@@ -145,12 +146,7 @@
       "display": {
         "engwebp": []
       },
-      "notes": [
-        {
-          "audience": "reviewer",
-          "text": "Paul does not name the gift. Many readers understand it as Jesus. The context leaves that open."
-        }
-      ]
+      "notes": []
     },
     {
       "slug": "psa-103-2",
@@ -177,12 +173,12 @@
         ]
       },
       "context": {
-        "en": "David talking to himself, telling his own soul to remember. The next lines list what God does for His people."
+        "en": "The heading names David. The singer talks to his own soul, telling it to remember. The next lines list what God does for His people."
       },
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "I praise the LORD with everything in me. I won't forget what He has done for me, and I can name something good He has given me today."
+          "en": "I praise the LORD with everything in me. I don't want to forget the good things He has done for me."
         },
         "themes": [
           "gratitude"
@@ -277,12 +273,12 @@
         "en": []
       },
       "context": {
-        "en": "From a song of thanks after God's rescue. In the song, the day is first of all the day God saved His people."
+        "en": "From a song of thanks after God's rescue. In the song, the day is first of all the day of that rescue."
       },
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "The LORD made this day. I will rejoice in it and be glad, whatever it holds, because it comes from Him."
+          "en": "The LORD made this day, and I thank Him for it. Even if today is hard, I can be glad that He is a God who rescues."
         },
         "themes": [
           "gratitude"
@@ -293,8 +289,7 @@
           {
             "expected": "that the lord has made",
             "accepted": [
-              "which the lord hath made",
-              "the lord has made"
+              "which the lord hath made"
             ]
           }
         ]
@@ -335,7 +330,7 @@
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "I come to God with thanks before I ask for anything. I praise Him for who He is, and I honor His name."
+          "en": "I come to God with thanks and praise. I thank Him because He is good, and I honor His name."
         },
         "themes": [
           "gratitude"
@@ -428,6 +423,10 @@
           {
             "term": "variation",
             "meaning": "change"
+          },
+          {
+            "term": "turning shadow",
+            "meaning": "a shadow that moves and changes"
           }
         ]
       },

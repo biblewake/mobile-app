@@ -10,7 +10,7 @@ For each passage, mark one: approve, change (say what) or drop.
 > For you are all children of God, through faith in Christ Jesus.
 
 - **Confession:** I am a child of God through faith in Christ Jesus. I belong in His family, and so does every believer I meet.
-- **Background:** Paul writing to churches in Galatia, where people were divided by background. He tells them that faith in Jesus makes them one family.
+- **Background:** Paul writing to churches in Galatia, where some said that non-Jewish believers also had to keep the Jewish law. He tells them that faith in Jesus makes them one family.
 - **Learned in 2 phrases:** For you are all children of God, / through faith in Christ Jesus.
 - [ ] Approve
 
@@ -18,9 +18,9 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > But as many as received him, to them he gave the right to become God’s children, to those who believe in his name:
 
-- **Confession:** I have received Jesus, and I believe in His name. God has given me the right to be called His child, and that is who I am.
+- **Confession:** I have received Jesus, and I believe in His name. God gave me the right to become His child, and that is who I am.
 - **Background:** From the opening of John's Gospel, about Jesus coming into the world. Many did not welcome Him. This is about those who did.
-- **Learned in 3 phrases:** But as many as received him, / to them he gave the right to become God’s children, / to those who believe in his name:
+- **Learned in 4 phrases:** But as many as received him, / to them he gave the right / to become God’s children, / to those who believe in his name:
 - **Words explained:** *received*: welcomed
 - [ ] Approve
 
@@ -28,7 +28,7 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > Therefore if anyone is in Christ, he is a new creation. The old things have passed away. Behold, all things have become new.
 
-- **Confession:** I am in Christ, so I am a new creation. The old has passed away. I don't have to live as who I used to be.
+- **Confession:** I am in Christ, so I am a new creation. The old has passed away. I don't have to live the way I used to.
 - **Background:** Paul writing to the church in Corinth about what changes when someone belongs to Christ.
 - **Learned in 4 phrases:** Therefore if anyone is in Christ, / he is a new creation. / The old things have passed away. / Behold, all things have become new.
 - **Words explained:** *Behold*: look
@@ -38,11 +38,11 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > There is therefore now no condemnation to those who are in Christ Jesus, who don’t walk according to the flesh, but according to the Spirit.
 
-- **Confession:** There is no condemnation for me in Christ Jesus. I don't live under a guilty verdict. Today I want to walk by the Spirit.
-- **Background:** Paul has just described struggling to do what is right. This is his answer: people who belong to Jesus are not under a guilty verdict.
+- **Confession:** There is no condemnation for me in Christ Jesus. God does not hold a guilty verdict over me, and I want to walk by the Spirit.
+- **Background:** Paul has just described struggling to do what is right. This is his answer: people who belong to Jesus are not under a guilty verdict. Some Bibles end this verse after "Christ Jesus", because some early copies don't have the last part.
 - **Learned in 4 phrases:** There is therefore now no condemnation / to those who are in Christ Jesus, / who don’t walk according to the flesh, / but according to the Spirit.
 - **Words explained:** *condemnation*: a guilty verdict; *the flesh*: the old way of living, apart from God
-- **Please check:** Many translations end this verse after "Christ Jesus". Someone who knows one of those may stop there and score too low to pass. Decide whether that is fine for launch.
+- **Please check:** Someone who learned a Bible that stops after "Christ Jesus" will score too low if they stop there. My recommendation is to keep the full WEB verse and tell people in the background note, as written.
 - [ ] Approve
 
 ## 5. Ephesians 2:10
@@ -50,7 +50,7 @@ For each passage, mark one: approve, change (say what) or drop.
 > For we are his workmanship, created in Christ Jesus for good works, which God prepared before that we would walk in them.
 
 - **Confession:** I am God's workmanship, made in Christ Jesus. He has good works ready for me, and I want to walk in them today.
-- **Background:** This comes right after Paul says we are saved by grace. Good works are not how we earn God's love. They are what He made us for.
+- **Background:** This comes right after Paul says we are saved by grace. Good works are not how we are saved. They are what He made us for.
 - **Learned in 4 phrases:** For we are his workmanship, / created in Christ Jesus for good works, / which God prepared before / that we would walk in them.
 - **Words explained:** *workmanship*: something made with skill and care
 - [ ] Approve
@@ -59,8 +59,8 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > I have been crucified with Christ, and it is no longer I who live, but Christ lives in me. That life which I now live in the flesh, I live by faith in the Son of God, who loved me and gave himself up for me.
 
-- **Confession:** Christ loved me and gave Himself up for me. My old life is not in charge anymore. Christ lives in me, and today I live by faith in Him.
-- **Background:** Paul explaining why he no longer tries to earn a right standing with God by keeping rules.
+- **Confession:** Christ loved me and gave Himself up for me. My old life is not in charge anymore. Christ lives in me, and I live by faith in Him.
+- **Background:** Paul explaining why he no longer tries to earn a right standing with God by keeping the Jewish law.
 - **Learned in 6 phrases:** I have been crucified with Christ, / and it is no longer I who live, / but Christ lives in me. / That life which I now live in the flesh, / I live by faith in the Son of God, / who loved me and gave himself up for me.
 - **Words explained:** *crucified with Christ*: Paul's old life ended when Christ died on the cross; *in the flesh*: in this body, here and now
 - [ ] Approve
@@ -69,9 +69,9 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > But you are a chosen race, a royal priesthood, a holy nation, a people for God’s own possession, that you may proclaim the excellence of him who called you out of darkness into his marvelous light.
 
-- **Confession:** God chose me, and I belong to Him. He called me out of darkness into His light, and I want my life to tell others how good He is.
+- **Confession:** I belong to God's people, chosen by Him. He called me out of darkness into His light, and I want my life to tell others how good He is.
 - **Background:** Peter writing to scattered believers who were treated as outsiders. He uses words first spoken to Israel to tell them that they belong to God.
 - **Learned in 6 phrases:** But you are a chosen race, / a royal priesthood, a holy nation, / a people for God’s own possession, / that you may proclaim the excellence of him / who called you out of darkness / into his marvelous light.
-- **Words explained:** *priesthood*: people who serve God and bring others to Him; *proclaim*: tell openly
-- **Please check:** The word "race" here means a people chosen by God, not ethnicity. Consider whether the app should explain it.
+- **Words explained:** *chosen race*: a people God has chosen. It is not about skin color or ethnic group; *priesthood*: people set apart to serve and worship God; *proclaim*: tell openly
+- **Please check:** "Race" here means a people chosen by God. The app explains that when the word is tapped.
 - [ ] Approve

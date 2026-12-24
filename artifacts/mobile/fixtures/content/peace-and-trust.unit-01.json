@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.2.0",
   "pathway": {
     "slug": "peace-and-trust",
     "position": 3,
@@ -148,12 +148,11 @@
       "nearMisses": {
         "engwebp": [
           {
-            "expected": "worries",
+            "expected": "all your worries",
             "accepted": [
-              "anxiety",
-              "anxieties",
-              "care",
-              "cares"
+              "all your anxiety",
+              "all your anxieties",
+              "all your care"
             ]
           }
         ]
@@ -249,12 +248,12 @@
         ]
       },
       "context": {
-        "en": "Part of a song Isaiah wrote for the people of Judah about a day when God would keep them safe."
+        "en": "Part of a song in the book of Isaiah. It looks ahead to a day when the people of Judah will sing about how God keeps them safe."
       },
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "I set my mind on God, and I trust Him. When my thoughts drift into worry, I turn them back to the One who gives perfect peace."
+          "en": "I set my mind on God, and I trust Him. When worry comes, I can turn back to Him as often as I need to. He is the One who gives perfect peace."
         },
         "themes": [
           "peace-and-trust"
@@ -265,7 +264,8 @@
           {
             "expected": "whoever's mind is steadfast in perfect peace",
             "accepted": [
-              "him in perfect peace whose mind is stayed on thee"
+              "him in perfect peace whose mind is stayed on thee",
+              "in perfect peace those whose minds are steadfast"
             ]
           }
         ]
@@ -306,7 +306,7 @@
         ]
       },
       "context": {
-        "en": "Jesus speaking to people worn down by hard lives and heavy religious demands. He invites them to Himself."
+        "en": "Jesus has just been thanking His Father. Now He invites everyone who is worn out to come to Him. He goes on to say that His burden is light."
       },
       "confession": {
         "kind": "paraphrase",
@@ -367,7 +367,7 @@
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "Jesus has given me His peace. It isn't the kind the world gives. I won't let fear rule my heart, because His peace is with me."
+          "en": "Jesus has given me His peace. It isn't the kind the world gives. When my heart is troubled or afraid, I can hold on to the peace He gives."
         },
         "themes": [
           "peace-and-trust"
@@ -475,7 +475,8 @@
           "let your requests be made known to God.",
           "And the peace of God,",
           "which surpasses all understanding,",
-          "will guard your hearts and your thoughts in Christ Jesus."
+          "will guard your hearts and your thoughts",
+          "in Christ Jesus."
         ]
       },
       "explanations": {
@@ -491,12 +492,12 @@
         ]
       },
       "context": {
-        "en": "Paul wrote this while he was a prisoner. He is not pretending life is easy. He is telling his friends where to take their worry."
+        "en": "From a letter Paul wrote in prison. He is not pretending life is easy. He is telling his friends where to take their worry."
       },
       "confession": {
         "kind": "paraphrase",
         "text": {
-          "en": "I don't have to stay anxious. I bring everything to God, and I thank Him. His peace, bigger than I can understand, guards my heart and my mind."
+          "en": "When I am anxious, I can bring everything to God, with thanks. His peace is bigger than I can understand, and it guards my heart and my mind."
         },
         "themes": [
           "peace-and-trust"

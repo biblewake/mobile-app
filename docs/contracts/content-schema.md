@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-01 |
@@ -296,6 +296,7 @@ create policy "Published versions, or drafts when content preview is on"
 
 | Version | Date | Change |
 |---|---|---|
+| 1.2.0 | 2026-12-24 | Adds the optional `pathway.use`. `"confession"` marks a pathway whose passages are only for Confess (Gratitude), so it is never a branch of the Scripture tree. Absent means both. Older bundles stay valid. |
 | 1.1.0 | 2026-12-24 | Adds the optional `confession.themes`, a list of theme slugs from `CONFESSION_THEMES`. Backward compatible both ways: 1.0.0 bundles stay valid, and older apps ignore the field. A bundle that uses it sets `schemaVersion` to `1.1.0`. |
 | 1.0.1 | 2026-12-08 | Wording only, for the dove (D-017, BW-G1-06): references to the lamb contract now point to the companion contract. No rule changes. The bundle `schemaVersion` stays `1.0.0`. |
 | 1.0.0 | 2026-12-08 | First draft (BW-G1-01). |

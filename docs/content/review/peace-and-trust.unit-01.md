@@ -16,7 +16,7 @@ For each passage, mark one: approve, change (say what) or drop.
 - **Please check:** The passage starts mid-sentence, exactly as in the source.
 - [ ] Approve
 
-## 2. Psalms 46:1
+## 2. Psalm 46:1
 
 > God is our refuge and strength, a very present help in trouble.
 
@@ -30,8 +30,8 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > You will keep whoever’s mind is steadfast in perfect peace, because he trusts in you.
 
-- **Confession:** I set my mind on God, and I trust Him. When my thoughts drift into worry, I turn them back to the One who gives perfect peace.
-- **Background:** Part of a song Isaiah wrote for the people of Judah about a day when God would keep them safe.
+- **Confession:** I set my mind on God, and I trust Him. When worry comes, I can turn back to Him as often as I need to. He is the One who gives perfect peace.
+- **Background:** Part of a song in the book of Isaiah. It looks ahead to a day when the people of Judah will sing about how God keeps them safe.
 - **Learned in 3 phrases:** You will keep whoever’s mind is steadfast / in perfect peace, / because he trusts in you.
 - **Words explained:** *steadfast*: firmly set, not easily moved
 - **Please check:** The peace here is for a mind that rests on God. The confession avoids promising that anxiety will go away. Check the tone for people who live with anxiety.
@@ -42,7 +42,7 @@ For each passage, mark one: approve, change (say what) or drop.
 > “Come to me, all you who labor and are heavily burdened, and I will give you rest.
 
 - **Confession:** Jesus invites me to come to Him, tired as I am. I bring Him what is heavy today, and I receive the rest He gives.
-- **Background:** Jesus speaking to people worn down by hard lives and heavy religious demands. He invites them to Himself.
+- **Background:** Jesus has just been thanking His Father. Now He invites everyone who is worn out to come to Him. He goes on to say that His burden is light.
 - **Learned in 3 phrases:** Come to me, / all you who labor and are heavily burdened, / and I will give you rest.
 - **Words explained:** *heavily burdened*: carrying too much
 - [ ] Approve
@@ -51,7 +51,7 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > Peace I leave with you. My peace I give to you; not as the world gives, I give to you. Don’t let your heart be troubled, neither let it be fearful.
 
-- **Confession:** Jesus has given me His peace. It isn't the kind the world gives. I won't let fear rule my heart, because His peace is with me.
+- **Confession:** Jesus has given me His peace. It isn't the kind the world gives. When my heart is troubled or afraid, I can hold on to the peace He gives.
 - **Background:** Jesus speaking to His closest friends the night before He died. The peace He gives does not depend on things going well.
 - **Learned in 5 phrases:** Peace I leave with you. / My peace I give to you; / not as the world gives, I give to you. / Don’t let your heart be troubled, / neither let it be fearful.
 - [ ] Approve
@@ -70,9 +70,9 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > In nothing be anxious, but in everything, by prayer and petition with thanksgiving, let your requests be made known to God. And the peace of God, which surpasses all understanding, will guard your hearts and your thoughts in Christ Jesus.
 
-- **Confession:** I don't have to stay anxious. I bring everything to God, and I thank Him. His peace, bigger than I can understand, guards my heart and my mind.
-- **Background:** Paul wrote this while he was a prisoner. He is not pretending life is easy. He is telling his friends where to take their worry.
-- **Learned in 6 phrases:** In nothing be anxious, / but in everything, by prayer and petition with thanksgiving, / let your requests be made known to God. / And the peace of God, / which surpasses all understanding, / will guard your hearts and your thoughts in Christ Jesus.
+- **Confession:** When I am anxious, I can bring everything to God, with thanks. His peace is bigger than I can understand, and it guards my heart and my mind.
+- **Background:** From a letter Paul wrote in prison. He is not pretending life is easy. He is telling his friends where to take their worry.
+- **Learned in 7 phrases:** In nothing be anxious, / but in everything, by prayer and petition with thanksgiving, / let your requests be made known to God. / And the peace of God, / which surpasses all understanding, / will guard your hearts and your thoughts / in Christ Jesus.
 - **Words explained:** *petition*: asking God for what you need; *surpasses*: goes beyond
 - **Please check:** Check the tone for people who live with anxiety: this must never sound like blame.
 - [ ] Approve

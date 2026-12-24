@@ -22,7 +22,7 @@ For each passage, mark one: approve, change (say what) or drop.
 - **Confession:** I trust God with what I hope for and with what I can't see yet. My faith rests on Him, not on having every answer.
 - **Background:** The opening of a chapter about people who trusted God before they saw how things would turn out.
 - **Learned in 2 phrases:** Now faith is assurance of things hoped for, / proof of things not seen.
-- **Words explained:** *assurance*: being sure
+- **Words explained:** *assurance*: being sure; *proof*: what makes you sure something is real
 - [ ] Approve
 
 ## 3. 2 Timothy 1:7
@@ -34,12 +34,12 @@ For each passage, mark one: approve, change (say what) or drop.
 - **Learned in 2 phrases:** For God didn’t give us a spirit of fear, / but of power, love, and self-control.
 - [ ] Approve
 
-## 4. Psalms 27:1
+## 4. Psalm 27:1
 
 > The LORD is my light and my salvation. Whom shall I fear? The LORD is the strength of my life. Of whom shall I be afraid?
 
 - **Confession:** The LORD is my light and my salvation. He is the strength of my life. Whatever frightens me, I don't face it without Him.
-- **Background:** A psalm of David, who had real enemies. He asks the question out loud, as if to remind himself of the answer.
+- **Background:** The heading names David, who had real enemies. The psalm asks the question out loud, as if to remind the singer of the answer.
 - **Learned in 4 phrases:** The LORD is my light and my salvation. / Whom shall I fear? / The LORD is the strength of my life. / Of whom shall I be afraid?
 - **Words explained:** *salvation*: rescue
 - [ ] Approve
@@ -59,9 +59,9 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > Be strong and courageous. Don’t be afraid or scared of them, for the LORD your God himself is who goes with you. He will not fail you nor forsake you.”
 
-- **Confession:** God goes with me. He will not fail me, and He will not leave me. I can be strong today because He is here.
+- **Confession:** God goes with me. He will not fail me, and He will not leave me. I can be strong because He is here.
 - **Background:** Moses, near the end of his life, speaking to Israel before they entered the land without him. "Them" means the nations they were about to face.
-- **Learned in 4 phrases:** Be strong and courageous. / Don’t be afraid or scared of them, / for the LORD your God himself is who goes with you. / He will not fail you nor forsake you.
+- **Learned in 5 phrases:** Be strong and courageous. / Don’t be afraid or scared of them, / for the LORD your God himself / is who goes with you. / He will not fail you nor forsake you.
 - **Words explained:** *forsake*: leave behind, abandon
 - **Please check:** Spoken to Israel before a battle. The confession keeps only God's presence, which Hebrews 13:5 applies to believers. The source has a closing quote mark with no opening one.
 - [ ] Approve
@@ -70,8 +70,8 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > Don’t you be afraid, for I am with you. Don’t be dismayed, for I am your God. I will strengthen you. Yes, I will help you. Yes, I will uphold you with the right hand of my righteousness.
 
-- **Confession:** God is with me. He is my God. He strengthens me, He helps me, and He holds me up, so fear doesn't get the last word.
-- **Background:** God speaking through Isaiah to Israel, a people who felt small and forgotten. He calls them His own.
+- **Confession:** God is with me. He is my God. He strengthens me, He helps me, and He holds me up, even when I am afraid.
+- **Background:** God speaking to Israel in the book of Isaiah, a people who felt small and forgotten. He calls them His own.
 - **Learned in 5 phrases:** Don’t you be afraid, for I am with you. / Don’t be dismayed, for I am your God. / I will strengthen you. Yes, I will help you. / Yes, I will uphold you / with the right hand of my righteousness.
-- **Words explained:** *dismayed*: discouraged, losing heart; *uphold*: hold up, support
+- **Words explained:** *dismayed*: discouraged, losing heart; *uphold*: hold up, support; *the right hand of my righteousness*: God's strong and faithful help
 - [ ] Approve

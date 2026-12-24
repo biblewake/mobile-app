@@ -13,11 +13,13 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { USFM_BOOKS, passagePath, passageSlug, unitPath } from "../../lib/contracts/ids.ts";
-import { normalizeText } from "./normalize-text.mjs";
+import { CONTENT_SCHEMA_VERSION, NORMALIZATION_STEPS } from "../../lib/contracts/content-schema.ts";
+import { normalizeText as normalizeWith } from "../../lib/learn/normalize.ts";
 import { expandRef, parseUsfmBook } from "./usfm.mjs";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const EDITION = "engwebp";
+const normalizeText = (text) => normalizeWith(text, NORMALIZATION_STEPS);
 const BOOK_NAMES = JSON.parse(readFileSync(at("../../locales/en/common.json"), "utf8")).bible.books;
 
 /** Contractions and compounds that score as equal, added only where a unit's text uses them. */
@@ -75,8 +77,8 @@ export function buildBundle(unit, verseText, retrievedOn) {
   const all = normalizeText(verses.map((v) => v.text).join(" "));
   const path = unitPath(unit.pathway.slug, unit.unit.slug);
   return {
-    schemaVersion: "1.0.0",
-    pathway: { slug: unit.pathway.slug, position: unit.pathway.position, title: { en: unit.pathway.title }, reviewStatus: unit.unit.reviewStatus },
+    schemaVersion: CONTENT_SCHEMA_VERSION,
+    pathway: { slug: unit.pathway.slug, position: unit.pathway.position, title: { en: unit.pathway.title }, reviewStatus: unit.unit.reviewStatus, ...(unit.pathway.use ? { use: unit.pathway.use } : {}) },
     unit: {
       slug: unit.unit.slug, path, pathway: unit.pathway.slug, position: unit.unit.position,
       contentVersion: unit.unit.contentVersion, contentVersionRef: `${path}@${unit.unit.contentVersion}`,
@@ -88,7 +90,7 @@ export function buildBundle(unit, verseText, retrievedOn) {
     passages,
     scoring: [{
       edition: EDITION,
-      normalization: ["unify_apostrophes", "lowercase", "strip_quote_marks", "strip_punctuation", "collapse_whitespace"],
+      normalization: [...NORMALIZATION_STEPS],
       equivalences: EQUIVALENCES.filter((forms) => all.includes(forms[0])).map((forms) => ({ forms })),
     }],
   };

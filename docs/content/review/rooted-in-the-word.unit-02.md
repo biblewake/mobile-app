@@ -15,12 +15,12 @@ For each passage, mark one: approve, change (say what) or drop.
 - **Words explained:** *the heavens*: the sky and everything beyond it
 - [ ] Approve
 
-## 2. Psalms 119:105
+## 2. Psalm 119:105
 
 > Your word is a lamp to my feet, and a light for my path.
 
 - **Confession:** God's word lights my way. I may not see the whole road, but He gives me light for the next step, and I will follow it.
-- **Background:** From the longest psalm, a long prayer about loving God's word. An oil lamp in those days lit only the next few steps.
+- **Background:** From the longest psalm, a long prayer about loving God's word. People then carried small oil lamps to see in the dark.
 - **Learned in 2 phrases:** Your word is a lamp to my feet, / and a light for my path.
 - [ ] Approve
 
@@ -31,7 +31,7 @@ For each passage, mark one: approve, change (say what) or drop.
 - **Confession:** God saved me by grace, through faith. I didn't earn it, and I can't take credit for it. It is His gift to me.
 - **Background:** Paul writing to believers in Ephesus. Being saved is God's gift, received by faith. It is not a reward for good behavior.
 - **Learned in 5 phrases:** for by grace you have been saved through faith, / and that not of yourselves; / it is the gift of God, / not of works, / that no one would boast.
-- **Words explained:** *grace*: kindness we did not earn; *works*: good things people do; *boast*: take the credit
+- **Words explained:** *grace*: kindness we did not earn; *works*: good things people do; *boast*: brag
 - **Please check:** The passage starts mid-sentence, so it begins with a small letter, exactly as in the source.
 - [ ] Approve
 

@@ -9,24 +9,23 @@ For each passage, mark one: approve, change (say what) or drop.
 
 > Now thanks be to God for his unspeakable gift!
 
-- **Confession:** I thank God for His gift. It is greater than my words can say, and I don't want to take it for granted today.
-- **Background:** Paul has been writing about generous giving. He ends by thanking God for the greatest gift of all.
+- **Confession:** I thank God for His gift. It is greater than my words can say, and I never want to take it for granted.
+- **Background:** Paul has been writing about generous giving. He ends by thanking God for a gift too great for words. He doesn't name it here. Many readers understand it as Jesus.
 - **Learned in 2 phrases:** Now thanks be to God / for his unspeakable gift!
 - **Words explained:** *unspeakable*: too great for words
-- **Please check:** Paul does not name the gift. Many readers understand it as Jesus. The context leaves that open.
 - [ ] Approve
 
-## 2. Psalms 103:2
+## 2. Psalm 103:2
 
 > Praise the LORD, my soul, and don’t forget all his benefits,
 
-- **Confession:** I praise the LORD with everything in me. I won't forget what He has done for me, and I can name something good He has given me today.
-- **Background:** David talking to himself, telling his own soul to remember. The next lines list what God does for His people.
+- **Confession:** I praise the LORD with everything in me. I don't want to forget the good things He has done for me.
+- **Background:** The heading names David. The singer talks to his own soul, telling it to remember. The next lines list what God does for His people.
 - **Learned in 2 phrases:** Praise the LORD, my soul, / and don’t forget all his benefits,
 - **Words explained:** *benefits*: good things God has done
 - [ ] Approve
 
-## 3. Psalms 107:1
+## 3. Psalm 107:1
 
 > Give thanks to the LORD, for he is good, for his loving kindness endures forever.
 
@@ -36,20 +35,20 @@ For each passage, mark one: approve, change (say what) or drop.
 - **Words explained:** *loving kindness*: loyal, steadfast love
 - [ ] Approve
 
-## 4. Psalms 118:24
+## 4. Psalm 118:24
 
 > This is the day that the LORD has made. We will rejoice and be glad in it!
 
-- **Confession:** The LORD made this day. I will rejoice in it and be glad, whatever it holds, because it comes from Him.
-- **Background:** From a song of thanks after God's rescue. In the song, the day is first of all the day God saved His people.
+- **Confession:** The LORD made this day, and I thank Him for it. Even if today is hard, I can be glad that He is a God who rescues.
+- **Background:** From a song of thanks after God's rescue. In the song, the day is first of all the day of that rescue.
 - **Learned in 2 phrases:** This is the day that the LORD has made. / We will rejoice and be glad in it!
 - [ ] Approve
 
-## 5. Psalms 100:4
+## 5. Psalm 100:4
 
 > Enter into his gates with thanksgiving, and into his courts with praise. Give thanks to him, and bless his name.
 
-- **Confession:** I come to God with thanks before I ask for anything. I praise Him for who He is, and I honor His name.
+- **Confession:** I come to God with thanks and praise. I thank Him because He is good, and I honor His name.
 - **Background:** A song for people on their way in to worship at the temple in Jerusalem.
 - **Learned in 3 phrases:** Enter into his gates with thanksgiving, / and into his courts with praise. / Give thanks to him, and bless his name.
 - **Words explained:** *courts*: the open areas around the temple
@@ -72,5 +71,5 @@ For each passage, mark one: approve, change (say what) or drop.
 - **Confession:** Every good gift in my life comes from God. He doesn't change the way shadows do. I thank Him for what is good today.
 - **Background:** James has just said that God never tempts anyone to do wrong. God gives good gifts, and He does not change.
 - **Learned in 4 phrases:** Every good gift and every perfect gift / is from above, / coming down from the Father of lights, / with whom can be no variation nor turning shadow.
-- **Words explained:** *the Father of lights*: God, who made the sun, moon and stars; *variation*: change
+- **Words explained:** *the Father of lights*: God, who made the sun, moon and stars; *variation*: change; *turning shadow*: a shadow that moves and changes
 - [ ] Approve
