@@ -20,3 +20,12 @@ Not verified on a device: VoiceOver order, large text, Android back, a real offl
 - `SessionComplete.tsx` uses the shared `Celebration` once every item is confirmed. `sessionDay` picks C01 (this
   session made the day count) or C02 (the day already counted). It never claims a streak.
 - The event id is the last item's activity session id, remembered with `markCelebrated`.
+
+## PR 3: saved confessions, themes and focus (`claude/v3-confess-library`)
+
+- Saved: `features/confess/savedConfessions.ts` over migration 029. Without the table the row, the button and the
+  screen are hidden. Saving needs a connection; the last list can be read offline.
+- Themes: `lib/learn/confessionThemes.ts`, from the optional `confession.themes` in a content bundle. A theme needs
+  three confessions. Shipped content has none, so nothing links to those screens yet.
+- Focus is kept on the device per account. If any confession was finished today it starts tomorrow.
+- Sessions can now mix passages from several units (`ConfessionItem` carries its own bundle).

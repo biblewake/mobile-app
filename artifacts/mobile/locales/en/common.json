@@ -1967,6 +1967,7 @@
       "subtitle": "Choose a focus for your daily session. You can change it anytime.",
       "change": "Change",
       "none": "No focus",
+      "tomorrow": "From tomorrow: {{theme}}",
       "noneBody": "Follow the suggested passages",
       "use": "Use this focus",
       "changeTitle": "Change your focus?",

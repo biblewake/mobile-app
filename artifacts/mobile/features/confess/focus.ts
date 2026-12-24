@@ -26,6 +26,8 @@ export function useConfessFocus() {
     loaded,
     /** The focus for a date's suggested session. */
     on: (date: string) => focusOn(focus, date),
+    /** The latest choice, which may start tomorrow. */
+    planned: focus?.theme ?? null,
     choose: async (theme: ConfessionTheme | null, date: string, started: boolean) => {
       const next = chooseFocus(focus, theme, date, started);
       setState({ owner, focus: next });
