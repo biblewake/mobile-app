@@ -246,6 +246,30 @@
       "body": "Tap to let alarms show on the lock screen."
     }
   },
+  "alarmAccess": {
+    "how": "Turn it on",
+    "why": "Why we ask",
+    "open": "Continue to settings",
+    "later": "Not now",
+    "notification": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need notification permission to ring.",
+      "steps": "In settings, open Notifications and allow them for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose. Without it, your alarms stay silent."
+    },
+    "alarmKit": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need the Alarms permission to ring.",
+      "steps": "In settings, turn on Alarms for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose, even when your phone is on silent."
+    },
+    "fullScreen": {
+      "title": "Show alarms on your lock screen",
+      "body": "Your alarm can still ring, but it may appear as a small notification.",
+      "steps": "In settings, allow full-screen notifications for Bible Wake.",
+      "why": "So the alarm opens over your lock screen, where you can stop it straight away."
+    }
+  },
   "learn": {
     "placeholder": {
       "title": "Your path is on its way",
@@ -1754,30 +1778,6 @@
       "body": "Practise Scripture with friends, celebrate their wins and keep a streak together. Your own progress always stays yours.",
       "building": "Friends are being built",
       "buildingBody": "This is a development version. Everything else in Bible Wake works on your own."
-    }
-  },
-  "alarmAccess": {
-    "how": "Turn it on",
-    "why": "Why we ask",
-    "open": "Continue to settings",
-    "later": "Not now",
-    "notification": {
-      "title": "Allow alarm access",
-      "body": "Your alarms need notification permission to ring.",
-      "steps": "In settings, open Notifications and allow them for Bible Wake.",
-      "why": "So Bible Wake can ring at the time you chose. Without it, your alarms stay silent."
-    },
-    "alarmKit": {
-      "title": "Allow alarm access",
-      "body": "Your alarms need the Alarms permission to ring.",
-      "steps": "In settings, turn on Alarms for Bible Wake.",
-      "why": "So Bible Wake can ring at the time you chose, even when your phone is on silent."
-    },
-    "fullScreen": {
-      "title": "Show alarms on your lock screen",
-      "body": "Your alarm can still ring, but it may appear as a small notification.",
-      "steps": "In settings, allow full-screen notifications for Bible Wake.",
-      "why": "So the alarm opens over your lock screen, where you can stop it straight away."
     }
   }
 }
