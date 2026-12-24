@@ -67,7 +67,7 @@ export function LibraryView({ source, entries, due, onBack, onRetry, onOpen, onR
   const other = sort === "recent" ? SORTS[1] : SORTS[0];
 
   return (
-    <Screen inTabs testID="scripture-library" footer={due > 0 ? <Button testID="library-review" label={t("scriptureLibrary.review", { count: due })} onPress={onReview} /> : undefined}>
+    <Screen inTabs testID="scripture-library" footer={due > 0 && shown.length > 0 ? <Button testID="library-review" label={t("scriptureLibrary.review", { count: due })} onPress={onReview} /> : undefined}>
       {top}
       {stale}
       <View style={{ flexDirection: stack ? "column" : "row", gap: theme.space[2] }}>
@@ -96,9 +96,9 @@ export function LibraryView({ source, entries, due, onBack, onRetry, onOpen, onR
       {shown.length ? (
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: theme.space[2] }}>
           <Text variant="callout" color="text.secondary">{t("scriptureLibrary.results", { count: shown.length })}</Text>
-          <Pressable testID="library-sort" accessibilityRole="button" accessibilityLabel={t("scriptureLibrary.sort.a11y", { sort: t(`scriptureLibrary.sort.${sort}`) })} onPress={() => setSort(other)}
+          <Pressable testID="library-sort" accessibilityRole="button" onPress={() => setSort(other)}
             style={{ minHeight: 44, justifyContent: "center" }}>
-            <Text variant="label" color="text.link">{t(`scriptureLibrary.sort.${sort}`)}</Text>
+            <Text variant="label" color="text.link">{t("scriptureLibrary.sort.label", { sort: t(`scriptureLibrary.sort.${sort}`) })}</Text>
           </Pressable>
         </View>
       ) : searching ? (

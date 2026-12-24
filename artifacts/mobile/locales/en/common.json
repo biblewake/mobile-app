@@ -20,7 +20,7 @@
     "sort": {
       "recent": "Recent",
       "reference": "Bible order",
-      "a11y": "Sort: {{sort}}"
+      "label": "Sort: {{sort}}"
     },
     "results_one": "{{count}} passage",
     "results_other": "{{count}} passages",
