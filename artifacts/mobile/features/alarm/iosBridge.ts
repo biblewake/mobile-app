@@ -436,11 +436,14 @@ export function createIosBridge(ak: Required<AlarmKitNative>, deps: IosBridgeDep
     async cancelAll(reason) {
       await stopWith(reason === "signed-out" ? "signed-out" : "alarm-cancelled");
       writeRing(null);
-      const ids = new Set([...cachedEntries().map((e) => e.spec.alarmId), ...ak.getAllAlarms()]);
+      const ids = new Set([...cachedEntries().map((e) => e.spec.alarmId), ...ak.getAllAlarms(), ...alarmStates().map((s) => s.id)]);
+      let held = 0;
       for (const id of ids) {
-        await ak.cancelAlarm(id).catch(() => false);
-        ak.removeStoreValue(KEY.cache + id);
+        const cancelled = await ak.cancelAlarm(id).catch(() => false);
+        if (!cancelled && stillHeld(id)) held++;
+        else ak.removeStoreValue(KEY.cache + id);
       }
+      if (held) throw new Error(`AlarmKit did not cancel ${held} alarms`);
     },
 
     async list() {

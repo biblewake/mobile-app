@@ -31,6 +31,7 @@ import { readUnsaved, saveUnsaved, withUnsaved, writeUnsaved } from "@/lib/alarm
 import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
 import { withWebVerse } from "@/features/learn/alarmVerses";
+import { restoreAfterSignOut } from "@/lib/alarm/signOut";
 import {
   cancelAlarmNotifications,
   scheduleAlarmNotifications,
@@ -261,6 +262,12 @@ async function saveRow(alarm: Alarm, userId: string): Promise<boolean> {
   }
 }
 
+/** Sets a saved alarm on this phone without asking for anything. */
+async function rearm(alarm: Alarm): Promise<void> {
+  if (Platform.OS === "ios") await scheduleAlarmKit(alarm, { skipAuth: true });
+  else await scheduleAlarmNotifications(alarm);
+}
+
 /** Deletes the account's copy. False when it couldn't (offline), never throws. */
 async function dropRow(id: string, userId: string): Promise<boolean> {
   try {
@@ -380,9 +387,16 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           const kept = (data ?? []).filter((row) => !gone.has(row.id as string));
           // Every alarm verse is a seeded WEB passage (QA-05, D-008), whatever an older version saved.
           const joined = await saveUnsaved<Alarm>(AsyncStorage, userId, kept.map(rowToAlarm), { deleted: gone, save: (a) => saveRow(a, userId) });
+          const changed = new Map(kept.map((row) => [row.id as string, Math.max(Date.parse(row.created_at ?? "") || 0, Date.parse(row.updated_at ?? "") || 0)]));
+          const saved = joined.alarms.map((a) => ({ ...withWebVerse(a), changedAt: changed.get(a.id) ?? 0 }));
+          // Signing out cancelled them on this phone, unsaved ones too: set them again, before the list says anything.
+          const passed = await restoreAfterSignOut(AsyncStorage, userId, saved, rearm);
+          if (passed.size) {
+            void Promise.resolve(supabase.from("alarms").update({ enabled: false }).in("id", [...passed]).eq("user_id", userId)).catch(() => {});
+          }
           if (!live) return;
           unsaved.current = joined.waiting;
-          setAlarms(joined.alarms.map((a) => withWebVerse(a)));
+          setAlarms(saved.map(({ changedAt: _changedAt, ...alarm }) => (passed.has(alarm.id) ? { ...alarm, enabled: false } : alarm)));
         })
         .catch((err) => {
           console.warn("[BibleWake] Failed to load alarms from Supabase (network):", err);

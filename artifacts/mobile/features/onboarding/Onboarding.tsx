@@ -13,18 +13,20 @@ import {
   recoverRegistration,
   alarmAction,
   advance,
+  nextSub,
   previous,
   resumeJourney,
-  type Answers,
+  PRACTICE_PAGE,
   type Journey,
 } from "@/lib/onboarding/journey";
+import { previousIntroStep, type IntroAnswers, type IntroStep } from "@/lib/onboarding/intro";
 import { guestSession, isSupabaseConfigured } from "@/lib/supabase";
 import { AlarmChapter } from "./AlarmChapter";
 import { PracticeChapter } from "./PracticeChapter";
-import { WelcomeChapter } from "./WelcomeChapter";
+import { IntroChapter } from "./intro/IntroChapter";
 import { Commitment, Plan, Reminders } from "./FinalPages";
 import { SaveProgress } from "./SaveProgress";
-import { trackPage } from "./analytics";
+import { trackIntroStep, trackPage } from "./analytics";
 import { alarmVerse, useFinishOnboarding } from "./finish";
 import {
   clearOnboardingDraft,
@@ -62,7 +64,7 @@ function Host() {
   const { t } = useTranslation();
   const draft = useOnboardingDraft();
   const state = draft.journey ?? resumeJourney(null);
-  const { page, skipped, answers } = state;
+  const { page, intro } = state;
   const { user, isLoading, isGuest, signInAnonymously } = useAuth();
   const { isLoaded, alarmsFetchError, addAlarm, retryLoadAlarms } = useAlarms();
   const owner = user?.id ?? (isGuest ? "local" : null);
@@ -77,9 +79,17 @@ function Host() {
   const locked = preparing || status === "signingIn" || status === "running";
   const canAct = () => active.current && getAlarmSession().flow === "none";
   const save = (journey: Journey) => updateOnboardingDraft({ journey });
-  const saveAnswers = (patch: Partial<Answers>) => {
+  // Read the stored draft, not this render's: an answer and a move can come from the same tap.
+  const answer = (patch: IntroAnswers) => {
     const current = getOnboardingDraft().journey;
-    if (current && current.page === page) save({ ...current, answers: { ...current.answers, ...patch } });
+    if (current && current.page === page)
+      void save({ ...current, intro: { ...current.intro, answers: { ...current.intro.answers, ...patch } } });
+  };
+  const goIntro = (step: IntroStep, skip = false) => {
+    const current = getOnboardingDraft().journey;
+    if (!canAct() || locked || !current || current.page !== 1 || current.intro.step !== intro.step) return;
+    trackIntroStep(intro.step, skip);
+    void save({ ...current, intro: { ...current.intro, step } });
   };
   const next = (target: number, skip = false) => {
     const current = getOnboardingDraft().journey;
@@ -88,8 +98,13 @@ function Host() {
     if (target === 25 && skip && page >= 18 && page < 24) updateOnboardingDraft({ alarm: null });
     save(advance(current, target, skip));
   };
+  const nextScreen = () => {
+    const current = getOnboardingDraft().journey;
+    if (!canAct() || locked || !current || current.page !== page || current.sub !== state.sub) return;
+    const to = nextSub(current);
+    if (to) void save(to);
+  };
   const back = useCallback(() => {
-    if (page === 24 && draft.alarm?.testAt && Date.now() - draft.alarm.testAt < 9000) return;
     if (locked || differentOwner(state, owner) || state.savingAlarm || getAlarmSession().flow !== "none")
       return;
     if (login) {
@@ -97,14 +112,16 @@ function Host() {
       return;
     }
     const current = getOnboardingDraft().journey;
-    if (current && current.page === page) updateOnboardingDraft({ journey: previous(current) });
-  }, [page, login, locked, state, owner, draft.alarm]);
+    if (!current || current.page !== page) return;
+    const step = page === 1 ? previousIntroStep(current.intro.step) : null;
+    updateOnboardingDraft({ journey: step ? { ...current, intro: { ...current.intro, step } } : previous(current) });
+  }, [page, login, locked, state, owner]);
 
   useFocusEffect(
     useCallback(() => {
       active.current = true;
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        if (getAlarmSession().flow !== "none" || (!login && page === 1)) return false;
+        if (getAlarmSession().flow !== "none" || (!login && page === 1 && intro.step === "welcome")) return false;
         back();
         return true;
       });
@@ -112,7 +129,7 @@ function Host() {
         active.current = false;
         sub.remove();
       };
-    }, [back, login, page]),
+    }, [back, login, page, intro.step]),
   );
 
   // Only begin a guest session for actual practice. Explicit sign-in remains optional.
@@ -278,19 +295,18 @@ function Host() {
     );
   if (login || page === 27)
     return <SaveProgress fromWelcome={login} back={back} disabled={locked} proceed={prepare} />;
-  if (page <= 9)
+  if (page < PRACTICE_PAGE)
     return (
-      <WelcomeChapter
-        page={page}
-        next={next}
-        back={back}
+      <IntroChapter
+        intro={intro}
+        answer={answer}
+        go={goIntro}
+        finish={() => next(PRACTICE_PAGE)}
         signIn={() => setLogin(true)}
-        answers={answers}
-        saveAnswers={saveAnswers}
       />
     );
-  if (page <= 17) return <PracticeChapter page={page} next={next} back={back} skipped={skipped} />;
-  if (page <= 24) return <AlarmChapter page={page} next={next} back={back} />;
+  if (page <= 17) return <PracticeChapter journey={state} next={next} nextScreen={nextScreen} back={back} answer={answer} />;
+  if (page <= 24) return <AlarmChapter journey={state} next={next} back={back} />;
   if (page === 25) return <Commitment next={next} back={back} />;
   if (page === 26) return <Reminders next={next} back={back} />;
   return (

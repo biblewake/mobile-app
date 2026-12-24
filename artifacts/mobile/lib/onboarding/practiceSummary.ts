@@ -5,6 +5,17 @@ type Snapshot = Pick<HomeState, "today"> & {
 };
 
 /** The numbered pages are navigation, never evidence of a completion. */
+/**
+ * How the first lesson went. "recalled" needs the server's receipt and an unaided recall of 90% or
+ * more; it is a good first recall, never mastery. Anything unconfirmed makes no claim.
+ */
+export function lessonResult(outcome: "pending" | "settled" | "rejected" | undefined, score: number | null, confirmedToday: boolean) {
+  if (outcome === "rejected") return "failed";
+  if (outcome === "settled") return score !== null && score >= 0.9 ? "recalled" : "practised";
+  if (outcome === "pending") return "waiting";
+  return confirmedToday ? "practised" : "waiting";
+}
+
 export function practiceSummary(skipped: readonly number[], home: Snapshot | null) {
   const triedLesson = !skipped.includes(10) && !skipped.includes(11);
   const triedConfession = !skipped.includes(13) && !skipped.includes(14);
@@ -20,6 +31,7 @@ export function practiceSummary(skipped: readonly number[], home: Snapshot | nul
     streak,
     skippedBoth: !triedLesson && !triedConfession,
     unconfirmed: (triedLesson && !lesson) || (triedConfession && !confession),
-    afterMilestone: !triedLesson && !triedConfession ? 18 : streak === null ? 17 : 16,
+    /** The first spark, once the server confirms the day; otherwise straight on to the alarm. */
+    afterMilestone: streak === null ? 18 : 16,
   };
 }

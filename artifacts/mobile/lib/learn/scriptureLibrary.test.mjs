@@ -2,41 +2,57 @@ import { readFileSync } from "node:fs";
 import { alarmVerseChoices } from "./alarmVerses.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { collection, libraryRows, newAlarmLink, recallHistory } from "./scriptureLibrary.ts";
-import { emptyProgress } from "./scheduler.ts";
+import { buildProgressView } from "./progressView.ts";
+import { FILTERS, libraryEntries, matchesFilter, newAlarmLink, recallHistory, searchLibrary } from "./scriptureLibrary.ts";
 
-const passages = ["JHN", "PSA", "ROM"].map((book) => ({ path: book, ref: { book, chapter: 1, verse: 1 } }));
-const states = new Map(passages.map(({ path }) => [path, emptyProgress(path, "engwebp")]));
-Object.assign(states.get("JHN"), {
-  learnedOn: "2026-01-01",
-  retainedOn: "2026-02-01",
-  masteredOn: "2026-01-15",
-  dueOn: "2026-03-01",
-  lastScheduledOn: "2026-02-10",
+const unit = JSON.parse(readFileSync(new URL("../../fixtures/content/unit-01-gods-love.json", import.meta.url), "utf8"));
+const TODAY = "2026-12-24";
+let n = 0;
+const lesson = (slug, localDate, score = 1, pathway = "rooted-in-the-word") => ({
+  activitySessionId: `s${++n}`, activityType: "lesson", localDate, passagePath: `${pathway}/unit-01/${slug}`, edition: "engwebp", completed: true, unaidedRecallScore: score,
 });
-Object.assign(states.get("PSA"), { learnedOn: "2026-01-02", dueOn: "2026-03-12" });
-const rows = collection(passages, states, "2026-03-01").map((row) => ({
-  ...row,
-  reference: row.passage.path,
-  text: "sample words",
-}));
-const names = (filter, sort = "recent", query = "") =>
-  libraryRows(rows, filter, sort, query).map((row) => row.reference);
+const review = (slug, localDate, recallScore = 1) => ({
+  activitySessionId: `s${++n}`, activityType: "review", localDate, passagePath: `rooted-in-the-word/unit-01/${slug}`, edition: "engwebp", completed: true, recallScore, passed: recallScore >= 0.9,
+});
+// John 3:16 retained and due; 1 John 4:19 mastered, not due; Romans 5:8 learning, not due.
+const history = [
+  lesson("jhn-3-16", "2026-11-01"), review("jhn-3-16", "2026-11-02"), review("jhn-3-16", "2026-11-20"),
+  lesson("1jn-4-19", "2026-12-21"), review("1jn-4-19", "2026-12-22"),
+  lesson("rom-5-8", "2026-12-24", null),
+];
+const queued = { activityType: "lesson", activitySessionId: "q", passagePath: "rooted-in-the-word/unit-01/jer-31-3", edition: "engwebp", completed: true, completedAtUtc: "2026-12-24T08:00:00Z" };
+const entries = libraryEntries([unit], buildProgressView(history, [queued], "engwebp"), TODAY);
+const find = (filter = "all", sort = "recent", query = "") =>
+  searchLibrary(entries, { filter, sort, query, textOf: (e) => `${e.passage.ref.book} ${e.passage.ref.chapter} sample words` }).map((e) => e.passage.slug);
 
-test("only introduced passages join the library, retained may still be due", () => {
-  assert.deepEqual(names("all"), ["JHN", "PSA"]);
-  assert.deepEqual(names("due"), ["JHN"]);
-  assert.deepEqual(names("retained"), ["JHN"]);
-  assert.deepEqual(names("learning"), ["PSA"]);
-  assert.deepEqual(collection(passages, new Map(), "2026-03-01"), []);
+test("the library holds settled passages only, with overlapping filters", () => {
+  assert.deepEqual(find(), ["rom-5-8", "1jn-4-19", "jhn-3-16"]);
+  assert.deepEqual(find("learning"), ["rom-5-8"]);
+  assert.deepEqual(find("mastered"), ["1jn-4-19", "jhn-3-16"], "retained passages are mastered too");
+  assert.deepEqual(find("retained"), ["jhn-3-16"]);
+  assert.deepEqual(find("due"), ["jhn-3-16"], "and can still need a review");
+  assert.deepEqual(libraryEntries([unit], buildProgressView([], [queued], "engwebp"), TODAY), []);
 });
-test("sorts do not mutate source, reference and wording search work together", () => {
-  assert.deepEqual(names("all", "bible"), ["PSA", "JHN"]);
-  assert.deepEqual(names("all", "next"), ["JHN", "PSA"]);
-  assert.deepEqual(names("all", "added"), ["PSA", "JHN"]);
-  assert.deepEqual(names("all", "recent", "  WoRdS   psa "), ["PSA"]);
-  assert.deepEqual(names("all", "recent", "other"), []);
-  assert.equal(rows[0].reference, "JHN");
+
+test("every started passage is either learning or mastered", () => {
+  for (const e of entries) assert.notEqual(matchesFilter(e, "learning"), matchesFilter(e, "mastered"));
+  assert.ok(FILTERS.includes("due"));
+});
+
+test("search and sort work together and don't change the source", () => {
+  const before = entries.map((e) => e.passage.slug);
+  assert.deepEqual(find("all", "reference"), ["jhn-3-16", "rom-5-8", "1jn-4-19"]);
+  assert.deepEqual(find("all", "recent", "  WoRdS   rom "), ["rom-5-8"]);
+  assert.deepEqual(find("mastered", "recent", "rom"), []);
+  assert.deepEqual(entries.map((e) => e.passage.slug), before);
+});
+
+test("passages come from every branch, named after it", () => {
+  const other = JSON.parse(JSON.stringify(unit).replaceAll("rooted-in-the-word", "peace"));
+  other.pathway.title = { en: "Peace" };
+  const both = libraryEntries([unit, other], buildProgressView([...history, lesson("jhn-3-16", "2026-12-23", 1, "peace")], [], "engwebp"), TODAY);
+  assert.deepEqual(both.map((e) => e.branchTitle.en).filter((t) => t === "Peace"), ["Peace"]);
+  assert.equal(both.length, 4);
 });
 
 test("history ignores unfinished, assisted, other edition and unrelated recalls", () => {

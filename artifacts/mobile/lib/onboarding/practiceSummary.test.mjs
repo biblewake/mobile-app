@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { practiceSummary } from "./practiceSummary.ts";
+import { lessonResult, practiceSummary } from "./practiceSummary.ts";
 
 const home = {
   today: { localDate: "2026-12-14", memorize: true, confess: true, wake: false },
@@ -10,7 +10,7 @@ const home = {
 test("reaching the milestone while offline does not invent progress or a streak", () => {
   assert.deepEqual(practiceSummary([], null), {
     lesson: false, confession: false, active: false, streak: null,
-    skippedBoth: false, unconfirmed: true, afterMilestone: 17,
+    skippedBoth: false, unconfirmed: true, afterMilestone: 18,
   });
 });
 
@@ -40,4 +40,14 @@ test("yesterday's streak or a wake alone cannot be presented as today's practice
   const wake = practiceSummary([], { ...home, today: { ...home.today, wake: true, memorize: false, confess: false } });
   assert.equal(wake.active, false);
   assert.equal(wake.streak, null);
+});
+
+test("only a confirmed, unaided first recall is called learned", () => {
+  assert.equal(lessonResult("settled", 0.95, true), "recalled");
+  assert.equal(lessonResult("settled", 0.89, true), "practised");
+  assert.equal(lessonResult("settled", null, true), "practised", "a peek at the verse is help");
+  assert.equal(lessonResult("pending", 1, false), "waiting", "nothing is claimed before the receipt");
+  assert.equal(lessonResult("rejected", 1, true), "failed");
+  assert.equal(lessonResult(undefined, null, true), "practised", "after a relaunch");
+  assert.equal(lessonResult(undefined, null, false), "waiting");
 });

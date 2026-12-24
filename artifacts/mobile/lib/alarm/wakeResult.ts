@@ -8,6 +8,7 @@
  * Pure, so node --test covers it.
  */
 import { planCelebration, type CelebrationEvent, type CelebrationPlan } from "../celebration/celebration.ts";
+import { milestoneEvents } from "../celebration/milestoneEvents.ts";
 import type { PendingSettlement, RejectedResponse, SettledResponse } from "../contracts/reward-settlement.ts";
 
 export type WakeOutcome =
@@ -59,7 +60,10 @@ export function percentShown(score: number): number {
   return Math.floor(score * 100 + 1e-6);
 }
 
-/** Everything this result may celebrate. Ids are stable, so a replay is recognised. */
+/**
+ * Everything this result may celebrate. Ids are stable, so a replay is recognised, and milestones use
+ * the shared ids: a verse mastered by an alarm isn't celebrated again by a review.
+ */
 export function wakeEvents(result: WakeResult, response: SettledResponse): CelebrationEvent[] {
   const id = response.activitySessionId;
   const events: CelebrationEvent[] = [
@@ -67,13 +71,9 @@ export function wakeEvents(result: WakeResult, response: SettledResponse): Celeb
       ? { eventId: id, milestone: "wake_recited", value: result.accuracy === null ? undefined : `${percentShown(result.accuracy)}%` }
       : { eventId: id, milestone: "wake_declared" },
   ];
-  for (const m of response.milestones) {
+  for (const event of milestoneEvents(response)) {
     // Mastered on its second day, by definition (MASTERY_RULES).
-    if (m.kind === "verse_mastered") events.push({ eventId: `${id}:${m.kind}`, milestone: "mastery", value: "2/2", previousValue: "1/2" });
-    if (m.kind === "retention_confirmed") events.push({ eventId: `${id}:${m.kind}`, milestone: "retention" });
-    if (m.kind === "streak_milestone" || m.kind === "level_up") {
-      events.push({ eventId: `${id}:${m.kind}`, milestone: m.kind, value: String(m.value) });
-    }
+    events.push(event.milestone === "mastery" ? { ...event, value: "2/2", previousValue: "1/2" } : event);
   }
   return events;
 }

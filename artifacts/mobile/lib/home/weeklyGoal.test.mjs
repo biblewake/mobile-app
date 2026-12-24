@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { WEEKLY_VERSE_GOALS } from "../contracts/reward-settlement.ts";
-import { isWeeklyVerseGoal, readWeeklyGoal } from "./weeklyGoal.ts";
+import { goalToRestore, isWeeklyVerseGoal, readWeeklyGoal } from "./weeklyGoal.ts";
 
 const good = { goal: 3, masteredThisWeek: 1, weekStart: "2026-11-09" };
 
@@ -25,4 +25,14 @@ test("only 1, 3, 5 and 7, the same choices the database allows", () => {
   const lists = [...sql.matchAll(/(?:weekly_verse_goal|chosen not) in \(([\d, ]+)\)/g)].map((m) => m[1].split(",").map(Number));
   assert.equal(lists.length, 2);
   for (const list of lists) assert.deepEqual(list, [...WEEKLY_VERSE_GOALS]);
+});
+
+test("a goal kept since onboarding is saved once, for the right account, and never over a newer one", () => {
+  const none = { ...good, goal: null };
+  assert.equal(goalToRestore({ goal: 5, userId: "a" }, "a", none), 5);
+  assert.equal(goalToRestore({ goal: 5, userId: null }, "a", none), 5);
+  assert.equal(goalToRestore({ goal: 5, userId: "b" }, "a", none), "drop");
+  assert.equal(goalToRestore({ goal: 5, userId: "a" }, "a", good), "drop");
+  assert.equal(goalToRestore({ goal: 5, userId: "a" }, "a", null), "wait");
+  for (const kept of [null, "5", {}, { goal: 2, userId: "a" }, { goal: 5 }]) assert.equal(goalToRestore(kept, "a", none), "drop");
 });

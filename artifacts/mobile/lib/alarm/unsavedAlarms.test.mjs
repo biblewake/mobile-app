@@ -60,5 +60,6 @@ test("AlarmContext: one id for both sides, kept before the save is called done, 
   assert.match(add, /newAlarm = \{ \.\.\.alarm, id \};/);
   assert.ok(add.lastIndexOf("await writeUnsaved(") < add.lastIndexOf("setAlarms((prev)"));
   assert.equal(ctx.match(/setAlarmsFetchError\(true\)/g).length, 2, "one for the account (with the unsaved ones), one for the phone's own list");
+  assert.match(ctx, /const saved = joined\.alarms\.map\([^\n]+\n[^\n]+\n\s+const passed = await restoreAfterSignOut\(AsyncStorage, userId, saved, rearm\);/, "signing back in sets unsaved alarms again too");
   assert.match(ctx, /if \(userId && !unsaved\.current\.has\(id\)\) \{\n\s+\/\/ Convert camelCase/, "an edit doesn't fail on a row the account doesn't have");
 });
