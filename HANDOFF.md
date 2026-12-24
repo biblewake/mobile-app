@@ -1,4 +1,10 @@
-# A0 is now Codex, since 2026-12-13 01:56 CST
+# Bible Wake handoff
+
+## Coordinator transfer, 2026-12-23
+
+Codex has paused as A0. The founder selects the next coordinator. The [current coordinator handoff](docs/handoff/COORDINATOR_HANDOFF.md) covers the combined QA branch, the installed iPhone build, the draft PRs, and what remains in Phase 6. The earlier notes below are historical. In particular, #91 is included in iPhone build 8 and remains an open PR.
+
+## Historical takeover: Codex, since 2026-12-13 01:56 CST
 
 The founder confirmed all Claude agents are paused. Keep their worktrees intact.
 The Phase 2 checkpoint below supersedes the paused work in section 3. #91 remains held for the next native build.
