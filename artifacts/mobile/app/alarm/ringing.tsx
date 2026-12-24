@@ -148,6 +148,8 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   /** Native has answered once: from then on a different occurrence is a new ring. */
   const identified = useRef(false);
   const [goodMorning, setGoodMorning] = useState(false);
+  /** When a confirmed snooze rings again, shown for a moment before leaving. */
+  const [snoozedUntil, setSnoozedUntil] = useState<string | null>(null);
   const sawRealRing = useRef(false);
 
   const { alarms, isLoaded: alarmsLoaded, markOneTimeAlarmConsumed } = useAlarms();
@@ -169,6 +171,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         // would void a Stop that is already being held.
         if (identified.current) generation.current++;
         lastNativeId.current = value.occurrenceId;
+        setSnoozedUntil(null);
         setGoodMorning(false);
       }
       identified.current = true;
@@ -368,14 +371,14 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, alarmType, interrupted, version]);
 
-  const leave = async (alreadyStopped = false) => {
+  const leave = async (alreadyStopped = false, to?: Href) => {
     if (!stillCurrent()) return;
     await completeAlarmDismissal({
       requestUnlock: Platform.OS === "android" ? requestAndroidDeviceUnlock : undefined,
       stopAlarm: () => alreadyStopped ? Promise.resolve() : stopAlarm(true),
-      navigateHome: () => stillCurrent() && router.replace(returnToAlarmHelp(params, sawRealRing.current)
+      navigateHome: () => stillCurrent() && router.replace(to ?? (returnToAlarmHelp(params, sawRealRing.current)
         ? (hrefForScreen("me.alarmHelp", {}) + "?testFinished=1") as Href
-        : "/(tabs)"),
+        : "/(tabs)")),
     }).catch(() => {});
     if (!stillCurrent()) return;
     await AsyncStorage.removeItem(checkRun?.progressKey ?? progressKey).catch(() => {});
@@ -420,8 +423,11 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const snooze = async () => {
     const result = await nativeAlarm.snooze({ occurrenceId: ring?.occurrenceId }).catch(() => null);
     if (result?.snoozed && stillCurrent()) {
-
-      router.replace("/(tabs)");
+      // Say when it rings again, then go. Never stay: the ring needs this route free.
+      setSnoozedUntil(new Date(result.reringAtUtc).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+      setTimeout(() => {
+        if (stillCurrent()) router.replace("/(tabs)");
+      }, 1800);
     }
   };
 
@@ -504,13 +510,13 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         alarmType={recital.source === "cache" ? "verse" : alarmType}
         verseReference={recital.reference}
         verseText={recital.text}
-        verseVersion={alarmVerseEditionLabel()}
         interrupted={interrupted}
         verseMode={startedAlarm?.verseMode}
         isTest={(startedTest ?? isTest) || occurrence?.kind === "test"}
-        completedWakeUpChecks={checks}
         occurrence={occurrence}
         onDismiss={() => void leave()}
+        // Confirms silence once more, then the result opens on its own route, after this screen has gone.
+        onFinished={() => void leave(false, hrefForScreen("activity.wakeResult", {}) as Href)}
         onReturnToRinging={handleReturnToRinging}
         onAlarmStop={stopAlarm}
         onBeforeRecording={() => stopAlarm(true)}
@@ -549,7 +555,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
       </ScrollView>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
-        {canBegin && !goodMorning && (
+        {canBegin && !goodMorning && !snoozedUntil && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={checks.length ? t("alarm.ringing.wakeUpCheck") : t("wakeFlow.begin")}
@@ -561,7 +567,9 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
           </Pressable>
         )}
 
-        {goodMorning ? (
+        {snoozedUntil ? (
+          <Text style={styles.goodMorning} accessibilityLiveRegion="polite">{t("wakeFlow.snoozed", { time: snoozedUntil })}</Text>
+        ) : goodMorning ? (
           <Text style={styles.goodMorning} accessibilityLiveRegion="polite">{isTest ? t("wakeFlow.testComplete") : t("alarm.ringing.goodMorning")}</Text>
         ) : (
           <View style={styles.controls}>
@@ -609,7 +617,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
             </Pressable>
           </View>
         )}
-        {!goodMorning && <Text style={styles.holdCaption}>{t("alarm.ringing.holdToStop")}</Text>}
+        {!goodMorning && !snoozedUntil && <Text style={styles.holdCaption}>{t("alarm.ringing.holdToStop")}</Text>}
       </View>
     </View>
   );
@@ -683,6 +691,6 @@ const styles = StyleSheet.create({
   },
   holdText: { color: C["alarm.text"], fontSize: 18, fontFamily: "Inter_700Bold", paddingHorizontal: 6 },
   holdCaption: { color: L["text.secondary"], fontSize: 15, fontFamily: "Inter_500Medium" },
-  goodMorning: { color: L["text.primary"], fontSize: 28, fontFamily: "Inter_700Bold", minHeight: 96, textAlignVertical: "center" },
+  goodMorning: { color: L["text.primary"], fontSize: 28, fontFamily: "Inter_700Bold", minHeight: 96, textAlign: "center", textAlignVertical: "center" },
   pressed: { opacity: 0.85 },
 });

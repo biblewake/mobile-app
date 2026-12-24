@@ -105,8 +105,8 @@ export default function WakeUpCheckFlow({ checks, difficulty, progressKey, runKe
   };
 
   const stopBar = stopShown && (
-    <View style={{ padding: 12, paddingBottom: Math.max(insets.bottom, 12), gap: 8, backgroundColor: colors.card }} testID="wake-up-check-stop-bar">
-      <Text style={{ color: colors.foreground, textAlign: "center", fontSize: 15 }}>{t("alarm.checks.stopOffered")}</Text>
+    <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: Math.max(insets.bottom, 16), gap: 12, backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24 }} testID="wake-up-check-stop-bar">
+      <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, textAlign: "center", fontSize: 15, fontFamily: "Inter_600SemiBold" }}>{t("alarm.checks.stopOffered")}</Text>
       <Pressable
         onPress={onStop}
         accessibilityRole="button"
@@ -114,14 +114,14 @@ export default function WakeUpCheckFlow({ checks, difficulty, progressKey, runKe
         testID="wake-up-check-stop"
         style={({ pressed }) => ({
           minHeight: 64,
-          borderRadius: 32,
+          borderRadius: 18,
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: colors.foreground,
           opacity: pressed ? 0.85 : 1,
         })}
       >
-        <Text style={{ color: colors.background, fontSize: 18, fontWeight: "700" }}>{t("alarm.checks.stop")}</Text>
+        <Text style={{ color: colors.background, fontSize: 18, fontFamily: "Inter_700Bold" }}>{t("alarm.checks.stop")}</Text>
       </Pressable>
     </View>
   );
@@ -139,8 +139,11 @@ export default function WakeUpCheckFlow({ checks, difficulty, progressKey, runKe
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top + 8 }}>
       <View style={{ gap: 8, paddingHorizontal: 20, paddingBottom: 8 }}>
-        <Text accessibilityRole="header" style={{ color: c["text.link"], fontSize: 15, fontFamily: "Inter_700Bold" }}>
-          {t("wakeFlow.step", {current:index + 1, count:checks.length})}
+        <Text accessibilityRole="header" style={{ color: c["text.primary"], fontSize: 28, fontFamily: "Baloo2_800ExtraBold" }}>
+          {t("wakeFlow.check")}
+        </Text>
+        <Text style={{ color: c["text.secondary"], fontSize: 14, fontFamily: "Inter_500Medium" }}>
+          {t("wakeFlow.stepOf", {current:index + 1, count:checks.length, name:t(`alarmsHome.card.checks.${check}`)})}
         </Text>
         <View style={{ flexDirection: "row", gap: 5 }}>
           {checks.map((key, i) => <View key={key} style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: c[i <= index ? "fill.brand" : "fill.track"] }}/>)}

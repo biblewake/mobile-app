@@ -107,7 +107,7 @@ export default function MathChallenge({
 }
 const styles = StyleSheet.create({
   screen:{flexGrow:1,padding:20,gap:12,backgroundColor:c["bg.canvas"]},
-  title:{fontSize:26,fontFamily:"Inter_700Bold",color:c["text.primary"]},
+  title:{fontSize:24,fontFamily:"Baloo2_800ExtraBold",color:c["text.primary"],textAlign:"center"},
   equation:{fontSize:36,fontFamily:"Inter_700Bold",color:c["text.primary"]},
   problem:{flexGrow:1,gap:14,alignItems:"center",justifyContent:"center",backgroundColor:c["bg.info"],padding:20,borderRadius:24},
   answer:{backgroundColor:c["bg.surface"],borderRadius:14,minWidth:132,textAlign:"center",padding:10,color:c["text.link"],fontSize:32,fontFamily:"Inter_700Bold"},

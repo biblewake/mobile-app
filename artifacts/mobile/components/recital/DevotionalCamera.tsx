@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     lineHeight: 30,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Baloo2_800ExtraBold",
     textAlign: "center",
     paddingHorizontal: 12,
   },
