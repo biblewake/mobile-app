@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 3.1.0 |
+| **Version** | 3.2.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -74,6 +74,8 @@ matching, so links sent before 2.0.0 keep working: `/learn` opens `tabs.memorize
 | activity | `activity.results` | `/results` | none: reads the settled session from the activity store (session ids stay out of URLs, ids.md) | push | no |
 | activity | `streak.today` | `/streak` | — | sheet | yes |
 | tabs | `memorize.branches` | `/memorize/branches` | none | push | yes |
+| tabs | `memorize.library` | `/memorize/library` | none | push | yes |
+| tabs | `memorize.passage` | `/memorize/:pathway/:unit/:passage` | pathway, unit and passage slugs | push | yes |
 | tabs | `memorize.unit` | `/memorize/:pathway/:unit` | pathway and unit slugs | push | yes |
 | tabs | `alarms.new` | `/alarms/new` | — | sheet | yes |
 | tabs | `alarms.edit` | `/alarms/:alarmId` | alarm UUID | sheet | yes |
@@ -133,7 +135,7 @@ app/
   (tabs)/
     _layout.tsx               five tabs (§3.1)
     index.tsx                 Home
-    memorize/index.tsx  memorize/[pathway]/[unit].tsx
+    memorize/index.tsx  memorize/library.tsx  memorize/[pathway]/[unit].tsx  memorize/[pathway]/[unit]/[passage].tsx
     confess/index.tsx
     alarms/index.tsx  alarms/new.tsx  alarms/[alarmId].tsx
     flock/index.tsx
@@ -329,6 +331,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 3.2.0 | 2026-12-24 | Adds `memorize.library` (`/memorize/library`) and `memorize.passage` (`/memorize/:pathway/:unit/:passage`), both linkable. `/memorize?library=1` still opens the library. |
 | 3.1.0 | 2026-12-24 | Adds `memorize.branches` (`/memorize/branches`, linkable) and `activity.wakeResult` (`/wake-result`, not linkable). The wake result is deliberately outside `/alarm`, so a second alarm can still open its own screen over it. |
 | 3.0.0 | 2026-12-23 | **Breaking (D-037, D-038).** The fifth tab is `tabs.flock` (`/flock`). `tabs.me` becomes `me.hub`: a push from the Home avatar, its files move from `(tabs)/me/` to `me/`, and every `/me…` link keeps working. `journey`, `adventure.return` and `me.companion` are removed; their old links open Home. **Alarm links and the gating rule are unchanged.** |
 | 2.3.0 | 2026-12-19 | Native Liquid Glass on iOS 26 and later. The five routes and alarm precedence are unchanged. Versions 2.1 and 2.2 are reserved for onboarding and Daily Goals. |
