@@ -4,7 +4,7 @@
 |---|---|---|
 | #129 | Memorize home, Scripture tree, branches | merged |
 | #134 | Lesson steps, pause and resume | merged |
-| #137 | Celebration: check marks, a theme per use | open |
+| #137 | Celebration: check marks, a theme per use | merged |
 | #145 | Reviews, mastery, practice results | open |
 | this one | My Scriptures and passage detail | open |
 

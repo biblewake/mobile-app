@@ -170,6 +170,14 @@ export function createIosBridge(ak: Required<AlarmKitNative>, deps: IosBridgeDep
     }
   }
 
+  function stillHeld(akId: string): boolean {
+    try {
+      return ak.getAlarmStates().some((s) => s.id === akId);
+    } catch {
+      return true; // Unknown is not "gone".
+    }
+  }
+
   /** Occurrences already given a terminal outcome, so a late system-UI record never counts twice. */
   function markFinished(occurrenceId: string): boolean {
     const finished = read<string[]>(KEY.finished) ?? [];
@@ -418,7 +426,10 @@ export function createIosBridge(ak: Required<AlarmKitNative>, deps: IosBridgeDep
         if (record.state === "ringing") await stopWith("alarm-cancelled");
         else writeRing(null);
       }
-      await ak.cancelAlarm(alarmId).catch(() => false);
+      // False also means "no such alarm", so ask AlarmKit whether it still holds it. If it does, keep
+      // the cache (the alarm stays listed) and say so: the caller must not call it deleted.
+      const cancelled = await ak.cancelAlarm(alarmId).catch(() => false);
+      if (!cancelled && stillHeld(alarmId)) throw new Error("AlarmKit did not cancel the alarm");
       ak.removeStoreValue(KEY.cache + alarmId);
     },
 

@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  CONTENT_SCHEMA_VERSION,
+  CONFESSION_THEMES,
+  CONTENT_SCHEMA_VERSIONS,
   DISPLAY_NOTE_KINDS,
   NORMALIZATION_STEPS,
   NOTE_AUDIENCES,
@@ -117,7 +118,7 @@ function validateBundle(b) {
     for (const key of Object.keys(value ?? {})) check(editionIds.has(key), `${where}: unknown edition ${key}`);
   };
 
-  check(b.schemaVersion === CONTENT_SCHEMA_VERSION, "schemaVersion");
+  check(CONTENT_SCHEMA_VERSIONS.includes(b.schemaVersion), "schemaVersion");
   check(SLUG_PATTERN.test(b.pathway.slug), "pathway.slug");
   check(REVIEW_STATUSES.includes(b.pathway.reviewStatus), "pathway.reviewStatus");
   localized(b.pathway.title, "pathway.title");
@@ -161,6 +162,9 @@ function validateBundle(b) {
     if (p.context !== null) localized(p.context, `${where}.context`);
     check(p.confession?.kind === "paraphrase", `${where}: confession labeled paraphrase`);
     localized(p.confession?.text, `${where}.confession`);
+    const themes = p.confession?.themes ?? [];
+    check(Array.isArray(themes) && themes.every((x) => CONFESSION_THEMES.includes(x)) && new Set(themes).size === themes.length, `${where}: confession themes`);
+    check(themes.length === 0 || b.schemaVersion !== "1.0.0", `${where}: themes need schema 1.1.0`);
     for (const n of p.notes) check(NOTE_AUDIENCES.includes(n.audience), `${where}: note audience`);
     for (const edition of editionIds) {
       const text = passageText(p.ref, edition);
@@ -281,4 +285,16 @@ test("the validator rejects broken bundles", () => {
   assert.ok(problems.some((m) => m.includes("1jn-4-19: confession labeled paraphrase")));
   assert.ok(problems.some((m) => m.includes("romans-5-8: slug derived from ref")));
   assert.ok(problems.some((m) => m.includes("unit.title: has default locale")));
+});
+
+test("1.1.0: confession themes are optional, from the one list, and need the new version", () => {
+  assert.equal(bundle.schemaVersion, "1.0.0");
+  assert.deepEqual(validateBundle(bundle), []);
+  const themed = structuredClone(bundle);
+  themed.schemaVersion = "1.1.0";
+  themed.passages[0].confession.themes = ["gratitude", "peace-and-trust"];
+  assert.deepEqual(validateBundle(themed), []);
+  assert.equal(validateBundle({ ...themed, schemaVersion: "1.0.0" }).length, 1);
+  themed.passages[0].confession.themes = ["prosperity"];
+  assert.equal(validateBundle(themed).length, 1);
 });

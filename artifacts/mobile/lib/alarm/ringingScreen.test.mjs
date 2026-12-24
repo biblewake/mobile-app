@@ -198,7 +198,8 @@ test("QA-11d: AlarmContext reports loaded only for the current sign-in state, an
   assert.match(load, /if \(!live\) return;\n\s+setLoaded\(true\);\n\s+setLoadedFor\(userId\);/);
   assert.equal((load.match(/\.finally\(finish\)/g) ?? []).length, 2, "Supabase and guest loads");
   assert.match(load, /return \(\) => \{\n\s+live = false;/);
-  assert.match(load, /\.then\(\(\{ data, error \}\) => \{\n\s+if \(!live\) return;/, "a late Supabase answer is dropped");
+  assert.match(load, /\.then\(async \(\{ data, error \}\) => \{\n\s+if \(!live\) return;/, "a late Supabase answer is dropped");
+  assert.match(load, /await finishDeletes\([^\n]+\n\s+if \(!live\) return;/, "and again after finishing earlier deletes");
   assert.equal((load.match(/if \(live\) setAlarms\(/g) ?? []).length, 2, "a late guest load is dropped");
 });
 
