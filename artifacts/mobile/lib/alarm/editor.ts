@@ -13,6 +13,20 @@ export function repeatDays(alarm?: { days: boolean[]; scheduleType?: string } | 
   return Array.from({ length: 7 }, (_, index) => alarm.scheduleType !== "one-time" && !!alarm.days[index]);
 }
 
+/** The repeat choices offered as one tap (Sunday first, as alarms are saved). No day means once. */
+export const REPEAT_PRESETS = {
+  weekdays: [false, true, true, true, true, true, false],
+  everyDay: [true, true, true, true, true, true, true],
+  once: [false, false, false, false, false, false, false],
+} as const;
+export type RepeatPreset = keyof typeof REPEAT_PRESETS;
+
+/** The preset these days match, or null for a custom week. */
+export function repeatPreset(days: readonly boolean[]): RepeatPreset | null {
+  const keys = Object.keys(REPEAT_PRESETS) as RepeatPreset[];
+  return keys.find((key) => REPEAT_PRESETS[key].every((on, i) => on === !!days[i])) ?? null;
+}
+
 /** Accept compact book prefixes, canonical codes, ranges and whitespace in addition to text search. */
 export function editorSearch(
   choices: readonly AlarmVerseChoice[],

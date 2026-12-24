@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/ui/TapTarget";
 import { StatusBar } from "expo-status-bar";
-import { Button, ScriptureCard, useTheme } from "@/components/ui";
+import { Ionicons } from "@expo/vector-icons";
+import { Button, Card, Text as UiText, useTheme } from "@/components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { planRecitalInput, type TranscriptionFailure } from "@/lib/learn/recital";
@@ -73,19 +74,55 @@ export default function ReciteFromMemory({
   const isDeclare = verseMode === "declare";
   const isRecording = state === "recording";
   const busy = state === "transcribing";
+  // How long this recording has run, for the "Listening" line.
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!isRecording) return;
+    setSeconds(0);
+    const timer = setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [isRecording]);
+  const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const failed = state === "error";
   const status = isRecording ? "listening" : busy ? "processing" : "starting";
   return (
     <View style={{ flex: 1, paddingTop: insets.top + 16, paddingHorizontal: 20, gap: 14 }}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={{ gap: 18 }}>
-        <Text accessibilityRole="header" style={styles.title}>{t("wakeFlow.silent")}</Text>
-        <ScriptureCard reference={reference} style={{ backgroundColor: theme.colors[isDeclare ? "bg.info" : "bg.sunken"] }}>
-          {isDeclare ? <Text style={styles.declareVerseText}>{text}</Text> :
-            <Text style={styles.message}>{t("alarmEditor.hidden")}</Text>}
-        </ScriptureCard>
-        <Text accessibilityLiveRegion="polite" style={styles.message}>
-          {state === "error" ? t(needsSettings ? "wakeFlow.denied" : "wakeFlow.unavailable") : t(`wakeFlow.${status}`)}
-        </Text>
+        <UiText variant="eyebrow" color="text.success" align="center">{t("wakeFlow.silent")}</UiText>
+        <UiText variant="eyebrow" color="text.link" align="center">{t(isDeclare ? "wakeFlow.declareTag" : "wakeFlow.memoryTag")}</UiText>
+        <UiText variant="title.1" align="center" accessibilityRole="header">
+          {t(failed ? "wakeFlow.notHeard" : isDeclare ? "wakeFlow.read" : "wakeFlow.keepGoing")}
+        </UiText>
+        <UiText variant="callout" color="text.secondary" align="center">
+          {t("ui.scripture.reference", { reference, edition: t("bible.editionShort.engwebp") })}
+        </UiText>
+        {isDeclare ? <Text style={styles.declareVerseText}>{text}</Text> : null}
+        {failed ? (
+          <Card tone="bg.streak">
+            <UiText variant="title.3">{t(needsSettings ? "wakeFlow.micOff" : "wakeFlow.stillOpen")}</UiText>
+            <UiText variant="callout" color="text.secondary" accessibilityLiveRegion="polite" style={{ marginTop: 4 }}>
+              {t(needsSettings ? "wakeFlow.denied" : "wakeFlow.unavailable")}
+            </UiText>
+          </Card>
+        ) : (
+          <View style={{ alignItems: "center", gap: 12 }}>
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+              style={[styles.mic, { backgroundColor: theme.colors[isRecording ? "text.primary" : "fill.track"] }]}>
+              <Ionicons name="mic" size={34} color={theme.colors[isRecording ? "text.onBrand" : "text.secondary"]} />
+            </View>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              <UiText variant="callout" color="text.success" accessibilityLiveRegion="polite">{t(`wakeFlow.${status}`)}</UiText>
+              {isRecording ? <UiText variant="callout" color="text.success">{clock}</UiText> : null}
+            </View>
+          </View>
+        )}
+        {!failed && !isDeclare ? (
+          <Card tone="bg.info">
+            <UiText variant="title.3">{t("wakeFlow.speak")}</UiText>
+            <UiText variant="callout" color="text.secondary" style={{ marginTop: 4 }}>{t("wakeFlow.speakBody")}</UiText>
+          </Card>
+        ) : null}
       </ScrollView>
       {state === "error" ? <>
         {needsSettings && Platform.OS !== "web" && (
@@ -96,7 +133,7 @@ export default function ReciteFromMemory({
       </> : (
         <Pressable accessibilityRole="button" onPress={handleDone} disabled={!isRecording}
           testID="finish-verse-recording" style={[styles.finish, { backgroundColor: theme.colors["fill.brand"], opacity: isRecording ? 1 : 0.55 }]}>
-          <Text style={{ color: theme.colors["bg.surface"], fontSize: 18, fontWeight: "700" }}>{t("actions.done")}</Text>
+          <UiText variant="button" color="text.onBrand">{t(isDeclare ? "wakeFlow.finishDeclare" : "wakeFlow.finish")}</UiText>
         </Pressable>
       )}
       {onTypeInstead && <Button label={t("alarmRecital.typeInstead")} variant={typingFirst ? "primary" : "secondary"}
@@ -107,8 +144,7 @@ export default function ReciteFromMemory({
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#19384B" },
-  declareVerseText: { fontSize: 24, lineHeight: 34, fontFamily: "Inter_700Bold", color: "#19384B" },
-  message: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#19384B", textAlign: "center" },
+  declareVerseText: { fontSize: 24, lineHeight: 34, fontFamily: "Inter_700Bold", color: "#19384B", textAlign: "center" },
+  mic: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
   finish: { alignItems: "center", justifyContent: "center", borderRadius: 18, minHeight: 56 },
 });

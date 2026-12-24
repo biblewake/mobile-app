@@ -31,30 +31,113 @@
     "reset": "Clear filters"
   },
   "memorize": {
-    "full": "Memorization pathway",
-    "details": "Pathway details",
-    "list": "Show path",
     "back": "Back",
-    "foundation": "Foundational pathway",
-    "progress": "{{introduced}} of {{total}} passages introduced",
-    "empty": "There are no passages in this pathway yet.",
     "guest": "Sign in to see your progress. You can still practice here.",
-    "stale": "Couldn’t refresh your path. Showing the last saved progress.",
-    "unavailable": "Progress unavailable. You can still practice the first passage.",
+    "stale": "Couldn’t refresh your progress. Showing the last saved numbers.",
+    "unavailable": "Your progress isn’t available right now. You can still practice.",
     "retry": "Try again",
-    "sync": "Lesson saved, syncing progress.",
-    "due_one": "{{count}} passage due for review",
-    "due_other": "{{count}} passages due for review",
-    "review": "Review",
-    "keep": "Keep what you’ve learned",
-    "heading": "Your Scripture path",
-    "viewAll": "View all ›",
-    "preview": "Tap a card to preview the Scripture.",
+    "sync": "Lesson saved, syncing.",
+    "count": {
+      "mastered": "Mastered",
+      "retained": "Retained",
+      "due": "Due today",
+      "a11y": "{{label}}: {{value}}"
+    },
+    "home": {
+      "subtitle": {
+        "review": "Keep the Word in your heart.",
+        "backlog": "Let’s keep what you’ve learned.",
+        "learn": "You’re caught up on reviews.",
+        "start": "Keep the Word in your heart."
+      },
+      "branch": "Your current branch",
+      "review": {
+        "eyebrow": "Today’s next step",
+        "title_one": "Review {{count}} passage",
+        "title_other": "Review {{count}} passages",
+        "body": "Most overdue first",
+        "action": "Start review"
+      },
+      "some": "Review {{count}} of {{due}} due",
+      "backlog": {
+        "eyebrow": "Priority",
+        "body": "Start with overdue passages. New lessons resume when fewer than {{limit}} are due."
+      },
+      "learn": {
+        "eyebrow": "Your next passage",
+        "title": "Learn {{ref}}",
+        "action": "Start learning"
+      },
+      "practice": {
+        "eyebrow": "Done for today",
+        "title": "You’ve learned today’s new passage",
+        "body": "The next one opens tomorrow. Practice again if you like.",
+        "action": "Choose a passage"
+      },
+      "allLearned": {
+        "eyebrow": "Every passage learned",
+        "title": "Keep them close",
+        "body": "Your reviews will bring each passage back at the right time.",
+        "action": "Choose a passage"
+      }
+    },
+    "row": {
+      "open": "Open",
+      "explore": "Explore",
+      "view": "View",
+      "schedule": "Review schedule",
+      "scheduleBody": "{{due}} due · {{after}} after this session",
+      "exploreTitle": "Explore branches",
+      "exploreBody": "Find Scripture for your season",
+      "library": "My Scriptures",
+      "libraryBody": "Learning, mastered and retained",
+      "paused": "New passages paused until fewer than {{limit}} are due"
+    },
+    "branch": {
+      "mastered": "{{mastered}} of {{total}} mastered",
+      "nextRef": "{{ref}} is next",
+      "passages_one": "{{count}} passage",
+      "passages_other": "{{count}} passages",
+      "masteredCount": "{{count}} mastered",
+      "start": "start here",
+      "progress": "Mastery progress",
+      "ratio": "{{mastered}} / {{total}}",
+      "learnNext": "Learn next passage",
+      "review": "Start review",
+      "pausedBacklog": "New passages are paused until fewer than {{limit}} reviews are due.",
+      "pausedToday": "You’ve learned today’s new passage. The next one opens tomorrow.",
+      "empty": "There are no passages in this branch yet.",
+      "state": {
+        "syncing": "Saved, syncing",
+        "next": "Next passage",
+        "upcoming": "Upcoming passage",
+        "due": "review due",
+        "reviewIn_one": "review in {{count}} day",
+        "reviewIn_other": "review in {{count}} days"
+      },
+      "pill": {
+        "start": "Start",
+        "view": "View",
+        "review": "Review"
+      }
+    },
+    "explore": {
+      "tree": "The Scripture tree",
+      "treeBody": "Choose a branch to explore.",
+      "list": "Explore branches",
+      "listBody": "Choose Scripture for your season.",
+      "continue": "Open branch",
+      "asList": "View all branches as a list",
+      "asTree": "View tree map",
+      "more_one": "{{count}} more branch in the list",
+      "more_other": "{{count}} more branches in the list",
+      "a11y": "{{title}}, {{detail}}"
+    },
     "status": {
       "new": "Not started",
       "learning": "Learning",
       "practicing": "Familiar",
-      "memorized": "Memorized",
+      "memorized": "Mastered",
       "retained": "Retained"
     },
     "sheet": {
@@ -62,24 +145,7 @@
       "practice": "Practice again",
       "confess": "Confess it",
       "start": "Start lesson",
-      "upcoming": "Complete {{ref}} first to unlock this lesson.",
       "position": "Passage {{position}} of {{count}}"
-    },
-    "row": {
-      "current": "Up next",
-      "upcomingNext": "Coming up next",
-      "upcoming": "Upcoming",
-      "review": "Review due",
-      "memorized": "Memorized",
-      "retained": "Retained",
-      "learning": "Learning · practice anytime",
-      "practicing": "Familiar",
-      "a11y": "{{ref}}, passage {{position}} of {{count}}, {{detail}}"
-    },
-    "path": {
-      "nextUp": "Next up",
-      "continue": "Continue memorizing",
-      "begin": "Start memorizing"
     }
   },
   "app": {
@@ -135,7 +201,8 @@
       "flock": "Flock"
     },
     "memorize": {
-      "unit": "Unit"
+      "unit": "Unit",
+      "branches": "The Scripture tree"
     },
     "alarms": {
       "new": "New alarm",
@@ -377,98 +444,80 @@
     }
   },
   "lesson": {
-    "progress": "{{number}} of 4",
-    "step": "Step {{number}} · {{stage}}",
-    "stages": {
-      "discover": "Read",
-      "learn": "Learn",
-      "reconstruct": "Rebuild",
-      "recall": "Recall"
-    },
     "exitTitle": "Leave this lesson?",
-    "exitMessage": "This attempt won’t be saved. You can start again later.",
+    "exitMessage": "You haven’t finished a step yet, so there’s nothing to save. You can start again any time.",
     "leave": "Leave lesson",
-    "stay": "Keep practicing",
-    "readTip": "Take it one phrase at a time. You don’t have to remember it all at once.",
-    "wordTip": "Try recalling the words before looking at the choices.",
+    "readTip": "Let’s learn this a little at a time.",
     "nearSpelling": "You got the meaning. Check the spelling in the passage.",
-    "phraseCount": "{{shown}} of {{total}}",
-    "choosePrompt": "Recall the phrase, then choose the missing words.",
+    "choosePrompt": "Choose the missing words.",
     "typePrompt": "Enter the missing words in order.",
     "close": "Close lesson",
     "check": "Check",
     "continue": "Continue",
     "gotIt": "Got it",
     "prompt": {
-      "read": "Read the passage",
-      "readBody": "Read it aloud if you can. Take your time with each phrase.",
-      "chunks": "Learn it a phrase at a time",
-      "arrange": "Put the phrases in order",
-      "missing": "Choose the missing words",
-      "missingTyped": "Type the missing words",
-      "firstLetters": "Recite it with the first letters as your guide",
-      "recall": "Now from memory",
+      "read": "Meet your next passage",
+      "readBody": "Read it aloud if you can.",
+      "chunks": "Read it through",
+      "arrange": "Put it in order",
+      "missing": "Complete the phrase",
+      "missingTyped": "Complete the phrase",
+      "firstLetters": "Practice with first letters",
+      "recall": "Recall from memory",
       "review": "Recite it from memory"
     },
-    "readDone": "I’m ready to practice",
+    "readDone": "Begin lesson",
     "nextPhrase": "Next phrase",
     "explanations": "Words to know",
     "context": "Background",
     "arrangeAnswer": "Your order",
-    "arrangeEmpty": "Tap the phrases in order.",
+    "arrangeEmpty": "Tap the phrases below in order.",
     "tileLabel": "Phrase: {{text}}",
     "blankLabel": "Missing word {{number}}",
     "blankEmpty": "Missing word {{number}}, empty",
     "blankFilled": "Missing word {{number}}: {{word}}",
     "chooseFor": "Choose a word for blank {{number}}",
     "feedback": {
-      "correct": "That's it!",
+      "correct": "You remembered it.",
       "passedWithSlips": "Well done, nearly word for word",
-      "miss": "Not quite, here it is",
+      "miss": "Here is the correct wording. It gets easier each time.",
       "nearMiss": "Some words came from another translation. This edition says:",
-      "practiseWords": "Words to practise: {{words}}"
+      "practiseWords": "Words to practice: {{words}}"
     },
     "hint": {
-      "peek": "Peek at the verse",
+      "peek": "See the whole passage",
       "peekUsed": "Peeked {{count}} time",
       "peekUsed_other": "Peeked {{count}} times"
     },
     "recital": {
       "typeLabel": "Your recital",
-      "ready": "Speak the Word",
-      "start": "Start recording",
+      "start": "Start recall",
       "starting": "Starting the microphone…",
-      "listening": "We’re listening",
-      "timer": "Listening · {{time}}",
-      "levels": "Only audio activity is shown.",
-      "finish": "Finish & check",
+      "listening": "Listening…",
+      "timer": "Recording time {{time}}",
+      "finish": "Finish recording",
       "discard": "Stop and try again",
-      "stopHelp": "Stop & get help",
-      "micOff": "Your microphone is off.",
-      "takeTime": "Take your time. Say the words you remember.",
       "help": "Need a little help?",
       "hint": "Need a hint?",
       "letters": "Show first letters",
-      "resume": "Try from memory",
-      "assisted": "Using a hint makes this a practice attempt. You can try from memory another time.",
-      "unclear": "Audio wasn’t clear",
+      "resume": "Keep recalling",
+      "assisted": "You used a hint, so this is guided practice.",
+      "unclear": "I didn’t catch that",
       "serviceRetry": "We couldn’t check your recital",
       "serviceTip": "Try recording again or switch to typing.",
-      "retry": "Record again",
-      "typedTitle": "Recall by typing",
-      "typeInstead": "Use typed recall",
-      "checkTyped": "Check typed recall",
-      "typeTip": "Voice is optional. Typed recall counts too.",
+      "retry": "Try speaking again",
+      "typedTitle": "Type from memory",
+      "typeInstead": "Type instead",
+      "checkTyped": "Check recall",
+      "typeTip": "Capitals and punctuation don’t matter. Typing counts the same as speaking.",
       "checked": "Your recital",
       "settings": "Open Settings",
       "permissionTitle": "Use your microphone?",
       "permissionBody": "When you finish, your audio is sent for transcription. Your recording is deleted after transcription. Only your score and practice progress are saved.",
       "typeHint": "Type the passage as you remember it.",
-      "speak": "Tap to speak",
-      "stop": "Tap when you're done",
+      "speak": "Speak the passage",
       "transcribing": "Listening back…",
-      "cantSpeak": "I can't speak now",
-      "speakInstead": "Speak instead",
+      "speakInstead": "Switch to speaking",
       "heardNothing": "We didn't hear any words. Try once more.",
       "reason": {
         "offline": "You're offline, so type it instead. It counts the same.",
@@ -477,11 +526,43 @@
         "no_microphone": "The microphone is off for Bible Wake. You can type instead.",
         "too_many_tries": "Let's type this one. It counts the same.",
         "retry_speech": "We didn't catch that. Try once more?"
-      }
+      },
+      "speakTitle": "Speak from memory",
+      "sayWhole": "Say the whole passage",
+      "sayBody": "Your words are checked once you finish. The passage stays hidden.",
+      "unclearBody": "There wasn’t enough clear audio to check. Nothing was scored.",
+      "quieter": "Try a quieter spot",
+      "quieterBody": "Or switch to typing for this recall.",
+      "type": "Type the passage",
+      "readyTip": "Say or type the passage without looking. Either way works.",
+      "practiceTip": "Use the first letters to guide you. Say it or type it.",
+      "cues": "First letters",
+      "hintShown": "Your hint",
+      "marked": "Marked words are the ones to practice.",
+      "helpBody": "Seeing a hint makes this a guided practice attempt. You can still learn the passage, and try again without hints another time."
     },
     "notFound": "This passage isn't available.",
     "backToLearn": "Back to Memorize",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "stepOf": "Step {{step}} of {{total}}",
+    "correctWording": "Correct wording",
+    "phrases_one": "{{count}} phrase",
+    "phrases_other": "{{count}} phrases to learn",
+    "phraseOf": "Phrase {{number}} of {{total}}: {{text}}",
+    "arrangeUndo": "Tap a placed phrase to undo.",
+    "pause": {
+      "title": "Pause this lesson?",
+      "body": "Your place is saved on this device. You can come back to finish.",
+      "keep": "Keep learning",
+      "leave": "Save and leave"
+    },
+    "resume": {
+      "title": "Pick up where you left off",
+      "steps": "{{done}} of {{total}} steps completed",
+      "body": "Continue from your last saved step.",
+      "action": "Resume lesson",
+      "restart": "Start over"
+    }
   },
   "companion": {
     "name": {
@@ -777,8 +858,8 @@
     "begin": "Stop and start recital",
     "silent": "Alarm silenced",
     "read": "Speak the Word",
-    "remember": "Recite from memory",
-    "mic": "Tap Start recital to turn on the microphone.",
+    "remember": "Say the verse from memory",
+    "mic": "Tap to start recording",
     "start": "Start recital",
     "switch": "Switch to Declare",
     "unavailable": "We couldn’t hear your recital. Try again or type instead.",
@@ -788,20 +869,11 @@
     "processing": "Checking your recital…",
     "starting": "Starting the microphone…",
     "leave": "Done for now",
-    "retry": "Give it another try",
     "nothing": "We didn’t hear any words.",
     "match": "{{percent}}% match",
     "pace": "Take your time. Speak clearly or type the passage.",
     "testComplete": "Test alarm complete",
-    "complete": "You woke with the Word!",
     "noCredit": "This test added no XP, streak or wake-up credit.",
-    "xp": "+{{xp}} XP",
-    "streak": "Scripture streak",
-    "days_one": "day of Scripture",
-    "days_other": "days of Scripture",
-    "milestone": "You reached a Journey milestone.",
-    "grew": "Your dove reached a new growth stage.",
-    "step": "Wake-up check {{current}} of {{count}}",
     "math": "Solve the problem",
     "erase": "Delete last digit",
     "incorrect": "Not quite. Try again.",
@@ -826,7 +898,27 @@
     "flashOff": "Turn flash off",
     "flashOn": "Turn flash on",
     "flip": "Switch camera",
-    "capture": "Take Bible photo"
+    "capture": "Take Bible photo",
+    "check": "Wake-up check",
+    "stepOf": "{{current}} of {{count}} · {{name}}",
+    "memoryTag": "Memory · Unaided recall",
+    "declareTag": "Declare · Read aloud",
+    "moment": "Take a moment",
+    "momentBody": "You can start when you're ready.",
+    "keepGoing": "Keep going",
+    "speak": "Speak naturally",
+    "speakBody": "We'll check your recall after you finish.",
+    "finish": "Finish recital",
+    "finishDeclare": "Finish declaration",
+    "closer": "You're getting closer",
+    "notHeard": "We couldn't hear you",
+    "needed": "This recital passes at {{percent}}%.",
+    "freshTitle": "Need a fresh start?",
+    "freshBody": "Switch to Declare to read the verse aloud with the words on screen.",
+    "micOff": "Microphone not available",
+    "stillOpen": "Your recital is still open",
+    "practiceOnly": "Practice only",
+    "snoozed": "Snoozed until {{time}}"
   },
   "alarmRecital": {
     "cantSpeak": "I can't speak now, let me type it",
@@ -1039,55 +1131,28 @@
     }
   },
   "alarmEditor": {
-    "create": "Create alarm",
+    "create": "Set your alarm",
+    "createBody": "Wake with the Word.",
+    "createNormal": "Set a normal alarm",
+    "createNormalBody": "An ordinary alarm, without Scripture recital.",
     "edit": "Edit alarm",
-    "panels": {
-      "type": "Alarm type",
-      "mode": "Recital mode",
-      "source": "Scripture source",
-      "settings": "Alarm settings",
-      "remove": "Delete alarm",
-      "sound": "Alarm sounds",
-      "checks": "Wake-up checks",
-      "scripture": "Choose Scripture",
-      "pathway": "From your pathway",
-      "passage": "Confirm passage"
-    },
-    "time": "Alarm time",
     "back": "Back",
     "am": "AM",
     "pm": "PM",
     "repeat": "Repeat",
-    "verse": "Scripture",
-    "normal": "Normal",
-    "afterStop": "Read after stopping",
-    "challenge": "Scripture challenge",
-    "options": "Sound, snooze & label",
     "save": "Save alarm",
     "retry": "Retry save",
     "error": "Couldn’t save this alarm. Check alarm access and your connection, then try again.",
     "off": "This alarm will stay off.",
-    "next": "Next wake-up preview · {{when}}",
+    "next": "Rings {{when}} once saved",
     "defaultSound": "Default sound",
-    "minutes": "{{minutes}} minutes",
     "label": "Alarm label",
-    "snooze": "Snooze duration",
-    "draft": "Changes are saved with the alarm.",
-    "deleteNote": "Remove this alarm and its future schedule? Your Scripture history will stay.",
-    "how": "How will you wake up?",
     "verseBody": "Stop the alarm, then read or recite a passage.",
     "normalBody": "Wake up without a recital or wake-up checks.",
-    "none": "None",
-    "choose": "What will you wake up to?",
     "search": "Search by reference or words",
-    "path": "Choose a passage from your pathway",
-    "snapshot": "This passage stays on your alarm until you change it.",
     "noResults": "No matching passage on this device. Try a different reference.",
-    "recite": "How will you recite?",
     "declare": "Read the passage aloud with the words visible.",
-    "memory": "Recite from memory with the words hidden.",
     "hidden": "Words hidden during recall",
-    "optional": "Optional wake-up checks",
     "safety": "Your alarm keeps ringing during checks. If a photo check can’t run, you’ll get math instead. You can stop after three failed tries or two minutes. The alarm stops before you recite.",
     "check": {
       "typing": "Type a short phrase.",
@@ -1095,18 +1160,102 @@
       "devotional": "Photograph a Bible passage. The photo isn’t saved."
     },
     "difficulty": "Math difficulty · easy to hard",
-    "use": "Use this passage",
     "useChoice": "Use {{choice}}",
     "soundHint": "Preview volume may differ from the alarm. Your phone controls the alarm volume.",
     "play": "Preview {{sound}}",
     "stop": "Stop preview",
-    "soundError": "Couldn’t preview this sound. Try another one."
+    "soundError": "Couldn’t preview this sound. Try another one.",
+    "saveChanges": "Save changes",
+    "hour": "Hour",
+    "minute": "Minute",
+    "meridiem": "AM or PM",
+    "type": "Alarm type",
+    "scripture": "Scripture",
+    "recital": "Recital mode",
+    "snooze": "Snooze",
+    "snoozeValue": "{{minutes}} minutes, up to {{times}} times",
+    "noChecks": "None, straight to Scripture",
+    "optionsScripture": "Sound, label and wake-up checks",
+    "optionsNormal": "Sound and label",
+    "noCreditTitle": "No Scripture credit",
+    "noCreditBody": "This alarm works as a regular alarm.",
+    "use": "Use this verse",
+    "apply": "Apply",
+    "keep": "Keep alarm",
+    "remove": "Delete alarm",
+    "historyTitle": "Your Scripture history stays",
+    "historyBody": "Past recitals, XP, mastery and streak history aren't deleted.",
+    "countTitle": "Make it count",
+    "countBody": "Finishing either one can make your day count.",
+    "flowTitle": "Your wake-up flow",
+    "flowAlarm": "Alarm",
+    "flowRecite": "Recite",
+    "modes": {
+      "memory": {
+        "name": "Memory",
+        "short": "Recite unaided",
+        "body": "Recite the verse without seeing it."
+      },
+      "declare": {
+        "name": "Declare",
+        "short": "Read aloud",
+        "body": "Read the verse aloud."
+      }
+    },
+    "presets": {
+      "weekdays": "Weekdays",
+      "weekdaysBody": "Monday to Friday",
+      "everyDay": "Every day",
+      "once": "Once",
+      "onceBody": "The next time only"
+    },
+    "pages": {
+      "options": {
+        "title": "Alarm options",
+        "body": "Customize your morning only if you want to."
+      },
+      "scripture": {
+        "title": "Choose Scripture",
+        "body": "It stays on this alarm until you change it."
+      },
+      "mode": {
+        "title": "How will you recite?",
+        "body": "Choose the way you want to wake with Scripture."
+      },
+      "sound": {
+        "title": "Alarm sound",
+        "body": "Play a sound to preview it.",
+        "action": "Use this sound"
+      },
+      "checks": {
+        "title": "Wake-up checks",
+        "body": "Optional steps before reciting Scripture.",
+        "action": "Use these checks"
+      }
+    },
+    "sheets": {
+      "repeat": {
+        "title": "Repeat",
+        "body": "Choose which mornings."
+      },
+      "type": {
+        "title": "Alarm type",
+        "body": "Choose the purpose of this alarm."
+      },
+      "label": {
+        "title": "Alarm label",
+        "body": "A name to recognize it by."
+      },
+      "remove": {
+        "title": "Delete alarm?",
+        "body": "Only this alarm's future schedule will be removed."
+      }
+    }
   },
   "alarmCheck": {
-    "heading": "Alarm checkup",
-    "intro": "Check your phone before relying on an alarm.",
-    "checks": "Device checks",
-    "attention": "Action needed",
+    "heading": "Alarm reliability",
+    "intro": "Check the things that can affect your alarm.",
+    "attention": "Alarm needs attention",
     "check": "Check again",
     "permission": "Alarm permission",
     "notifications": "Notifications",
@@ -1119,11 +1268,11 @@
     "camera": "Camera for photo checks",
     "optional": "Microphone and camera access are optional. You can always stop a ringing alarm.",
     "allowed": "Allowed",
-    "blocked": "Check settings",
+    "blocked": "Not available",
     "unknown": "Unknown",
     "off": "No alarm is switched on",
-    "scheduled": "Scheduled locally",
-    "unconfirmed": "Not confirmed. Check your alarms and try again.",
+    "scheduled": "Confirmed by this phone",
+    "unconfirmed": "Not confirmed",
     "readFailed": "Couldn’t load saved alarms. Tap to retry.",
     "unsupported": "This build has no alarm engine on this device.",
     "older": "Alarms require iOS 26 or later.",
@@ -1132,8 +1281,8 @@
     "support": "Email support",
     "help": "Still having trouble?",
     "tip": "Review the alarm time, repeat days and sound in Alarms.",
-    "test": "Run a test alarm",
-    "testNote": "This plays your alarm sound now. Tests never earn XP or streak credit.",
+    "test": "Run test",
+    "testNote": "Optional. It plays your alarm sound now and won't count toward your Scripture day.",
     "result": "Did you hear the alarm?",
     "yes": "Yes, I heard it",
     "no": "No, help me fix it",
@@ -1143,11 +1292,18 @@
     "manage": "Manage alarms",
     "error": "Couldn’t open this action. Please try again.",
     "busy": "Finish the active alarm before starting a test.",
-    "warning": "Check the settings marked below."
+    "warning": "Check what happened before relying on it.",
+    "back": "Alarms",
+    "finished": "Your test is finished",
+    "practice": "Practice only",
+    "practiceBody": "This test did not earn a Scripture day, XP or mastery.",
+    "next": "Next step",
+    "nextAccess": "Open your device settings and allow alarms, then check again.",
+    "nextSchedule": "Go to Alarms and schedule it again. Don't rely on it until it's confirmed.",
+    "try": "Try a test alarm"
   },
   "alarmsHome": {
     "title": "Alarms",
-    "subtitle": "Wake with the Word",
     "add": "Add alarm",
     "next": {
       "eyebrow": "Next wake-up",
@@ -1155,29 +1311,26 @@
       "tomorrow": "Tomorrow · {{weekday}}",
       "later": "{{weekday}}",
       "in": "In {{hours}}h {{minutes}}m",
-      "notConfirmed": "Not confirmed by this phone yet",
       "open": "Open {{name}}"
     },
     "sections": {
       "other": "Other alarms",
       "yours": "Your alarms",
-      "saved": "Saved alarms",
-      "count_one": "{{count}} alarm",
-      "count_other": "{{count}} alarms",
-      "notConfirmed": "Not confirmed"
+      "saved": "Saved alarms"
     },
     "testAlarm": "Test alarm",
     "allOff": {
-      "title": "No alarm scheduled",
-      "body": "Turn on an alarm to plan your next wake-up."
+      "title": "No alarms enabled",
+      "body": "Turn on an alarm to schedule your next wake-up.",
+      "action": "Turn on {{time}}"
     },
     "empty": {
-      "title": "Wake with the Word.",
-      "body": "Start tomorrow with Scripture.",
-      "action": "Set your first alarm",
-      "helper": "Choose your time and challenge.",
-      "mornings": "Make mornings yours",
-      "ordinary": "An ordinary alarm is always available, too."
+      "title": "Your first Scripture alarm",
+      "body": "Wake up with a verse worth remembering.",
+      "action": "Set my alarm",
+      "mornings": "A better morning starts here",
+      "wordTitle": "Wake with the Word",
+      "wordBody": "Choose a verse and speak it when you wake. Your Scripture day can begin right there."
     },
     "type": {
       "scripture": "Scripture alarm",
@@ -1187,18 +1340,14 @@
       "choose": "Choose your alarm"
     },
     "permission": {
-      "title": "Alarm access is turned off",
-      "fullScreenTitle": "Lock-screen alarms are off",
-      "body": "{{time}} · {{name}} is not confirmed. Restore access before relying on enabled alarms.",
-      "bodyNoAlarm": "Restore access before relying on enabled alarms.",
-      "action": "Restore alarm access",
-      "footer": "Check device access before relying on alarms."
+      "body": "{{time}} · {{name}} is saved, but Bible Wake doesn't have permission to ring.",
+      "fullScreenBody": "{{time}} · {{name}} can't open over your lock screen. Turn on full-screen alarms.",
+      "action": "Fix alarm access"
     },
     "scheduling": {
-      "title": "An alarm isn't scheduled",
-      "body": "{{time}} · {{name}} is on, but this phone hasn't confirmed it. Try again, or check alarm access.",
+      "body": "{{time}} · {{name}} is saved, but not scheduled on this phone.",
       "configureBody": "Alarms can't be scheduled on this phone right now. Try again. If it keeps happening, contact support.",
-      "action": "Try again",
+      "action": "Schedule again",
       "failedTitle": "Alarm not scheduled",
       "failedBody": "This phone couldn't schedule the alarm. Check alarm access and try again."
     },
@@ -1213,7 +1362,7 @@
     },
     "card": {
       "declare": "Declare",
-      "memory": "Memorize",
+      "memory": "Memory",
       "normal": "Normal alarm",
       "noRecital": "No recital",
       "noVerse": "No verse chosen",
@@ -1224,13 +1373,21 @@
         "devotional": "Photo"
       },
       "toggle": "{{time}}, {{name}}",
-      "edit": "Edit {{time}}, {{name}}"
+      "edit": "Edit {{time}}, {{name}}",
+      "notScheduled": "Not scheduled on this phone",
+      "unknown": "Not confirmed by this phone"
     },
     "repeat": {
       "everyDay": "Every day",
       "weekdays": "Mon–Fri",
       "weekends": "Sat, Sun",
       "once": "One time"
+    },
+    "attention": {
+      "title": "Alarm needs attention",
+      "unverified": "{{time}} · {{name}} is saved, but this phone's schedule can't be checked right now.",
+      "check": "Check setup",
+      "footer": "Don't rely on an alarm until it's scheduled."
     }
   },
   "introChapter": {
@@ -1878,6 +2035,64 @@
       "title": "You completed your session",
       "body": "We’ll update your Scripture day once your progress syncs.",
       "retry": "Retry sync"
+    }
+  },
+  "alarmAccess": {
+    "how": "Turn it on",
+    "why": "Why we ask",
+    "open": "Continue to settings",
+    "later": "Not now",
+    "notification": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need notification permission to ring.",
+      "steps": "In settings, open Notifications and allow them for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose. Without it, your alarms stay silent."
+    },
+    "alarmKit": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need the Alarms permission to ring.",
+      "steps": "In settings, turn on Alarms for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose, even when your phone is on silent."
+    },
+    "fullScreen": {
+      "title": "Show alarms on your lock screen",
+      "body": "Your alarm can still ring, but it may appear as a small notification.",
+      "steps": "In settings, allow full-screen notifications for Bible Wake.",
+      "why": "So the alarm opens over your lock screen, where you can stop it straight away."
+    }
+  },
+  "wakeResult": {
+    "saving": "Saving your recital…",
+    "finished": "Recital completed",
+    "savedHere": "Your result is saved on this phone.",
+    "waitingTitle": "Waiting to sync",
+    "waitingBody": "We'll confirm your Scripture day when you're connected. You don't need to do anything.",
+    "done": {
+      "plain": "You woke with the Word.",
+      "already": "This alarm has already been counted.",
+      "late": "It was finished too long after the alarm to earn XP.",
+      "limit": "You've reached today's XP limit for alarms."
+    },
+    "headline": {
+      "wake_recited": "You did it!",
+      "wake_declared": "Amen!",
+      "streak_milestone": "Day streak!",
+      "level_up": "New level!"
+    },
+    "title": {
+      "memory": "Morning victory!",
+      "declare": "Start strong."
+    },
+    "body": {
+      "memory": "{{reference}} · Memory passed",
+      "declare": "{{reference}} · Declaration complete"
+    },
+    "stats": {
+      "wake_recited": "Accuracy",
+      "level_up": "Level",
+      "streak_milestone": "Day streak",
+      "xp": "XP",
+      "streak": "Day streak"
     }
   }
 }

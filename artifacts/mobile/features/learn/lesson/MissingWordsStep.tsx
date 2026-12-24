@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, View, useWindowDimensions } from "react-native";
+import { Keyboard, View } from "react-native";
 
-import { Button, ScriptureCard, Text, TextField, useTheme } from "@/components/ui";
+import { Button, Text, TextField, useTheme } from "@/components/ui";
 import { blankFeedback } from "@/lib/learn/lessonPresentation";
 import { gradeMissingWords, type MissingWordSegment, type MissingWordsExercise } from "@/lib/learn/exercises";
 
-import { usePassageRef } from "../content";
-import { ExerciseFrame, FeedbackPanel, LessonTip } from "./frame";
+import { ExerciseFrame, FeedbackPanel, VerseCard } from "./frame";
 import { WordTile } from "./WordTile";
 import type { StepProps } from "./types";
 
@@ -20,8 +19,6 @@ type Blank = Extract<MissingWordSegment, { kind: "blank" }>;
  */
 export function MissingWordsStep({ exercise, material, header, reference, onDone }: StepProps<MissingWordsExercise>) {
   const theme = useTheme();
-  const refOf = usePassageRef();
-  const { width, fontScale } = useWindowDimensions();
   const { t } = useTranslation();
   const blanks = useMemo(() => exercise.segments.filter((s): s is Blank => s.kind === "blank"), [exercise]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -53,9 +50,9 @@ export function MissingWordsStep({ exercise, material, header, reference, onDone
         onAction={() => onDone({ score: null, passed: grade.correct })}
       >
         {grade.correct && !grade.blanks.some((b) => b.close) ? null : (
-          <Text variant="scripture.md">
-            {material.text} <Text variant="scripture.ref">{reference}</Text>
-          </Text>
+          <VerseCard tone="bg.success" note={t("lesson.correctWording")}>
+            <Text variant="scripture.md">{material.text}</Text>
+          </VerseCard>
         )}
       </FeedbackPanel>
     );
@@ -67,13 +64,13 @@ export function MissingWordsStep({ exercise, material, header, reference, onDone
       testID="lesson-step-missing"
       header={header}
       prompt={choice ? t("lesson.prompt.missing") : t("lesson.prompt.missingTyped")}
+      subtitle={choice ? t("lesson.choosePrompt") : t("lesson.typePrompt")}
       footer={footer}
     >
-      <Text color="text.secondary">{choice ? t("lesson.choosePrompt") : t("lesson.typePrompt")}</Text>
-      <ScriptureCard reference={refOf(exercise.ref)}>
-        <Text variant="scripture.lg">
+      <VerseCard note={reference}>
+        <Text variant="scripture.md">
           {exercise.segments.map((s, i) => {
-            if (s.kind === "text") return <Text key={i} variant="scripture.lg">{s.text}</Text>;
+            if (s.kind === "text") return <Text key={i} variant="scripture.md">{s.text}</Text>;
             const n = numberOf(s.blankId);
             const word = answers[s.blankId];
             const result = grade?.blanks.find((b) => b.blankId === s.blankId);
@@ -82,39 +79,37 @@ export function MissingWordsStep({ exercise, material, header, reference, onDone
               <Text
                 key={i}
                 testID={`lesson-blank-${s.blankId}`}
-                variant="scripture.lg"
+                variant="scripture.md"
                 color={color}
                 accessibilityRole={choice && !grade ? "button" : undefined}
                 accessibilityLabel={word ? t("lesson.blankFilled", { number: n, word }) : t("lesson.blankEmpty", { number: n })}
                 onPress={choice && !grade ? () => setActive(s.blankId) : undefined}
                 style={{ textDecorationLine: "underline", fontWeight: "700",
-                  backgroundColor: active === s.blankId && !grade ? theme.colors["bg.info"] : undefined }}
+                  backgroundColor: active === s.blankId && !grade ? theme.colors["bg.surface"] : undefined }}
               >
                 {word ? word : "_____"}
               </Text>
             );
           })}
         </Text>
-      </ScriptureCard>
+      </VerseCard>
       {choice && activeBlank && !grade ? (
         <View style={{ gap: theme.space[2] }}>
-          <Text variant="footnote" color="text.secondary">
-            {t("lesson.chooseFor", { number: numberOf(activeBlank.blankId) })}
-          </Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: theme.space[2] }}>
-            {activeBlank.options.map((option) => (
-              <View key={option} style={{ width: width < 340 || fontScale > 1.25 ? "100%" : "48%" }}>
-                <WordTile
-                  testID={`lesson-option-${option}`}
-                  label={option}
-                  accessibilityLabel={option}
-                  selected={answers[activeBlank.blankId] === option}
-                  onPress={() => pick(activeBlank.blankId, option)}
-                />
-              </View>
-            ))}
-          </View>
-          <LessonTip text={t("lesson.wordTip")} />
+          {blanks.length > 1 ? (
+            <Text variant="footnote" color="text.secondary">
+              {t("lesson.chooseFor", { number: numberOf(activeBlank.blankId) })}
+            </Text>
+          ) : null}
+          {activeBlank.options.map((option) => (
+            <WordTile
+              key={option}
+              testID={`lesson-option-${option}`}
+              label={option}
+              accessibilityLabel={option}
+              selected={answers[activeBlank.blankId] === option}
+              onPress={() => pick(activeBlank.blankId, option)}
+            />
+          ))}
         </View>
       ) : null}
       {!choice

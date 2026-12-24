@@ -19,16 +19,13 @@ import { trackContentRejected } from "./analytics";
 /** A download that hasn't answered by then counts as offline; the cache stays. */
 const FETCH_TIMEOUT_MS = 10_000;
 
-async function fetchUnitVersions(pathways: readonly string[]): Promise<UnitVersionRow[]> {
+async function fetchUnitVersions(): Promise<UnitVersionRow[]> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("content fetch timed out")), FETCH_TIMEOUT_MS);
   });
   try {
-    const query = supabase
-      .from("content_unit_versions")
-      .select("pathway_slug, unit_slug, version, bundle")
-      .in("pathway_slug", [...pathways]);
+    const query = supabase.from("content_unit_versions").select("pathway_slug, unit_slug, version, bundle");
     const { data, error } = await Promise.race([query, timeout]);
     if (error) throw error;
     return (data ?? []) as UnitVersionRow[];

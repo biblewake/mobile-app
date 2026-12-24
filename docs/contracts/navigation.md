@@ -73,6 +73,7 @@ matching, so links sent before 2.0.0 keep working: `/learn` opens `tabs.memorize
 | activity | `activity.confession` | `/confession/:confession` | confession slug *(placeholder)* | full-screen modal | yes |
 | activity | `activity.results` | `/results` | none: reads the settled session from the activity store (session ids stay out of URLs, ids.md) | push | no |
 | activity | `streak.today` | `/streak` | — | sheet | yes |
+| tabs | `memorize.branches` | `/memorize/branches` | none | push | yes |
 | tabs | `memorize.unit` | `/memorize/:pathway/:unit` | pathway and unit slugs | push | yes |
 | tabs | `alarms.new` | `/alarms/new` | — | sheet | yes |
 | tabs | `alarms.edit` | `/alarms/:alarmId` | alarm UUID | sheet | yes |

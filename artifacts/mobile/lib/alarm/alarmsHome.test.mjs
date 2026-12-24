@@ -1,4 +1,4 @@
-// Alarms Home V2 (Figma page 38, G3.5): the state rules. The next wake-up is confirmed only by
+// Alarms home (V3, frames A01 to A04): the state rules. The next wake-up is confirmed only by
 // the native schedule; the permission warning comes first; scheduling failed, iOS below 26,
 // fetch failed and loading are states of their own.
 import test from "node:test";
@@ -11,6 +11,7 @@ import {
   alarmsHomeView,
   dayRelation,
   nativeAlarmId,
+  needsNewId,
   nextLocalRingMs,
   occurrenceClock,
   repeatSummary,
@@ -119,22 +120,30 @@ test("all off, empty, loading, fetch failed, stale list and iOS below 26", () =>
   assert.equal(android.kind, "list");
 });
 
-test("no native list (web, no engine): the next alarm comes from its settings and says it isn't confirmed", () => {
-  const v = alarmsHomeView(base({ platform: "web", scheduled: null }));
-  assert.equal(v.hero.kind, "next");
-  assert.equal(v.hero.confirmed, false);
-  assert.equal(v.hero.alarm.id, morning.id);
-  assert.equal(v.hero.atMs, new Date(2026, 11, 11, 6, 30).getTime());
-  assert.ok(v.rows.every((r) => r.status !== "notConfirmed"), "unknown, not a scheduling issue");
+test("a schedule that can't be read promises nothing: needs attention, never a next wake-up", () => {
+  for (const platform of ["web", "ios", "android"]) {
+    const v = alarmsHomeView(base({ platform, scheduled: null }));
+    assert.equal(v.hero.kind, "unverified", platform);
+    assert.equal(v.hero.alarm.id, morning.id, "names the alarm meant to ring soonest");
+    assert.equal(v.rows.length, 3, "every alarm stays reachable below");
+    assert.deepEqual(v.rows.map((r) => r.status), ["unknown", "unknown", "off"]);
+  }
+  assert.equal(alarmsHomeView(base({ alarms: [backup], scheduled: null })).hero.kind, "allOff");
 });
 
-test("iOS guest alarms outside the bridge stay unverified, but missing UUID alarms need retry", () => {
+test("an iPhone alarm the schedule doesn't have needs attention, whatever its id", () => {
   const ios = { platform: "ios", scheduled: [] };
-  const guest = alarmsHomeView(base({ ...ios, alarms: [morning] }));
-  assert.equal(guest.hero.kind, "next");
-  assert.equal(guest.hero.confirmed, false);
   const saved = { ...morning, id: "00000000-0000-0000-0000-000000000001" };
-  assert.equal(alarmsHomeView(base({ ...ios, alarms: [saved] })).hero.kind, "schedulingIssue");
+  for (const alarm of [morning, saved]) assert.equal(alarmsHomeView(base({ ...ios, alarms: [alarm] })).hero.kind, "schedulingIssue");
+  // AlarmKit refuses ids that aren't UUIDs, so retrying the same id can't work: it is saved again.
+  assert.equal(needsNewId("ios", morning), true);
+  assert.equal(needsNewId("ios", saved), false);
+  assert.equal(needsNewId("android", morning), false);
+  const patch = fs.readFileSync(new URL("../../../../patches/expo-alarm-kit@0.1.11.patch", import.meta.url), "utf8");
+  assert.match(patch, /UUID\(uuidString: id\)/);
+  const route = fs.readFileSync(new URL("../../app/(tabs)/alarms/index.tsx", import.meta.url), "utf8");
+  // The replacement is saved and scheduled before the old record goes.
+  assert.match(route, /const saved = await addAlarm\([^;]+;\s*if \(!saved\.success\) return saved;\s*deleteAlarm\(/);
 });
 
 test("retry a failed iOS guest schedule without replacing a confirmed snooze or disabled alarm", async () => {
@@ -143,10 +152,11 @@ test("retry a failed iOS guest schedule without replacing a confirmed snooze or 
   assert.equal(v.hero.kind, "schedulingIssue");
   const attempted = [];
   const schedule = async (id) => { attempted.push(id); return true; };
-  assert.equal(await retryMissingSchedules(v.rows, false, schedule), false);
-  assert.equal(await retryMissingSchedules(v.rows, true, schedule), true);
-  assert.deepEqual(attempted, [morning.id]);
+  assert.equal(await retryMissingSchedules(v.rows, false, schedule), true);
+  assert.deepEqual(attempted, [morning.id], "only the missing alarm: never the snoozed or the disabled one");
   const unreadable = alarmsHomeView(base({ platform: "ios", configureError: true, scheduled: null }));
+  assert.equal(await retryMissingSchedules(unreadable.rows, false, schedule), false, "an unreadable schedule alone is no reason to reschedule");
+  assert.deepEqual(attempted, [morning.id]);
   assert.equal(await retryMissingSchedules(unreadable.rows, true, async () => false), false);
   assert.equal(await retryMissingSchedules(unreadable.rows, true, async () => { throw Error("failed"); }), false);
   assert.equal(await retryMissingSchedules([], true, schedule), false);

@@ -1,6 +1,6 @@
 /**
- * Development-only gallery of Alarms Home V2 states (G3.5), for review screenshots against Figma
- * page 38: /dev/alarms-home?state=next|empty|all-off|permission|scheduling|unsupported|fetch-error|stale|loading.
+ * Development-only gallery of the Alarms home states (V3 A01 to A04), for review screenshots:
+ * /dev/alarms-home?state=next|empty|all-off|permission|scheduling|unverified|unsupported|fetch-error|stale|loading.
  * Release builds redirect to Home. Sample alarms only: nothing here schedules, rings or
  * plays sound, and no button leads to the ringing screen. Labels are sample text, not product copy.
  */
@@ -47,6 +47,7 @@ const STATES: Record<string, Partial<AlarmsHomeInput>> = {
   "all-off": { alarms: [{ ...MORNING, enabled: false }, { ...WEEKEND, enabled: false }, BACKUP], scheduled: [] },
   permission: { permissionIssue: true },
   scheduling: { scheduled: [occ(WEEKEND, 12, 7, 45)] },
+  unverified: { scheduled: null },
   unsupported: { platform: "ios", engine: "unavailable" },
   "fetch-error": { alarms: [], fetchError: true },
   stale: { fetchError: true },
@@ -64,7 +65,6 @@ export default function AlarmsHomeGallery() {
       <AlarmsHomeView
         view={view}
         now={NOW}
-        timeOfDay="morning"
         onAdd={noop}
         onAddType={noop}
         onEdit={noop}
@@ -72,6 +72,7 @@ export default function AlarmsHomeGallery() {
         onFixPermission={noop}
         onRetrySchedule={noop}
         onRetryLoad={noop}
+        onHelp={noop}
         onTest={noop}
       />
     </View>

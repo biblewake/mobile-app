@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     backgroundColor:c["bg.canvas"],
   },
   content: {flexGrow:1,padding:18,gap:18},
-  label: {fontSize:22,color:c["text.primary"],fontFamily:"Inter_700Bold"},
+  label: {fontSize:24,color:c["text.primary"],fontFamily:"Baloo2_800ExtraBold",textAlign:"center"},
   phraseRow: {
     padding:12,borderRadius:20,backgroundColor:c["bg.info"],
     flexDirection: "row",

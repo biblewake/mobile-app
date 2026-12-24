@@ -1,32 +1,29 @@
 /**
- * Alarms Home V2 (Figma page 38 "Immersive Ark", G3.5): the Ark scene full-bleed under the
- * title, a white hero card overlapping the warm foreground, and the other alarms as compact
- * cards. Presentational: the route computes the state (`alarmsHomeView`) from real data.
+ * Alarms home (V3, Figma A01 to A04 and Recovery A04): the dawn behind the status bar, the next
+ * wake-up card over the curve, and the other alarms below. Presentational: the route computes the
+ * state (`alarmsHomeView`) from real data.
  *
- * States: next wake-up (confirmed by the native schedule), first alarm (empty), all off,
- * permission (above the details), scheduling issue (with retry), iOS below 26, fetch failed,
- * a stale list after a failed reload, and loading. Static art only (no animation in G3.5).
+ * The next wake-up card appears only for an alarm the phone's own schedule has. An alarm that is on
+ * but missing there, or that can't be checked, "needs attention" and comes with a way to fix it.
  */
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
-import { Pressable } from "@/components/ui/TapTarget";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, LoadingState, TAB_BAR_CLEARANCE, Text, Toggle, useTheme } from "@/components/ui";
-import { Companion, Scene } from "@/features/companion";
-import { occurrenceClock } from "@/lib/alarm/alarmsHome";
-import type { CompanionTimeOfDay } from "@/lib/contracts/companion";
-import type { AlarmsHomeView as View_, AlarmRow, HomeAlarm } from "@/lib/alarm/alarmsHome";
+import { Button, Card, LoadingState, TAB_BAR_CLEARANCE, Text, Toggle, useTheme } from "@/components/ui";
+import { Pressable } from "@/components/ui/TapTarget";
+import { CurvedPanel } from "@/features/art/WoodlandHero";
+import { occurrenceClock, type AlarmRow, type AlarmsHomeView as View_, type HomeAlarm } from "@/lib/alarm/alarmsHome";
 
 import { AlarmCompactCard } from "./AlarmCompactCard";
+import { AlarmsHero, CARD_RISE } from "./AlarmsHero";
 import { alarmClock, alarmClockText, alarmDetail, alarmName, nextWhen } from "./format";
 
 export interface AlarmsHomeViewProps {
   view: View_;
   now: number;
-  timeOfDay: CompanionTimeOfDay;
   /** The Android lock-screen variant of the permission warning. */
   permissionFullScreen?: boolean;
   /** Alarm ids whose switch is being scheduled. */
@@ -39,93 +36,55 @@ export interface AlarmsHomeViewProps {
   onFixPermission: () => void;
   onRetrySchedule: () => void;
   onRetryLoad: () => void;
-  onHelp?: () => void;
+  /** Opens the alarm check-up. */
+  onHelp: () => void;
   onTest?: () => void;
 }
 
-const SCENE_HEIGHT = 220;
-/** How far the hero card rises into the scene. */
-const HERO_OVERLAP = 18;
-
 export function AlarmsHomeView(props: AlarmsHomeViewProps) {
-  const { view, timeOfDay, onAdd } = props;
+  const { view, onAdd } = props;
   const theme = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const pad = theme.layout.screenPadding;
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.colors["bg.canvas"] }]} testID="alarms-home">
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE + insets.bottom + theme.space[4] }}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* The title sits on the sky (Figma 103:56), then the same Ark as Home: backdrop, sky,
-            nest and the standing dove (static, D-028). */}
-        <View style={{ backgroundColor: theme.colors["bg.info"] }}>
-          <View style={[styles.header, { paddingTop: insets.top + theme.space[2], paddingHorizontal: pad, paddingBottom: theme.space[2] }]}>
-            <View style={{ flex: 1 }}>
-              <Text variant="title.1" accessibilityRole="header" style={styles.title}>
-                {t("alarmsHome.title")}
+    <ScrollView
+      testID="alarms-home"
+      style={{ flex: 1, backgroundColor: theme.colors["bg.canvas"] }}
+      contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE + insets.bottom + theme.space[4] }}
+      showsVerticalScrollIndicator={false}
+    >
+      <AlarmsHero>
+        <View style={styles.header}>
+          <Text variant="title.1" accessibilityRole="header" style={{ flexShrink: 1 }}>
+            {t("alarmsHome.title")}
+          </Text>
+          {view.kind === "list" || view.kind === "empty" ? (
+            <Pressable
+              onPress={onAdd}
+              accessibilityRole="button"
+              accessibilityLabel={t("alarmsHome.add")}
+              testID="alarms-add"
+              style={({ pressed }) => [
+                styles.add,
+                { backgroundColor: theme.colors["bg.surface"], borderRadius: theme.radius.lg, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <Ionicons name="add" size={18} color={theme.colors["text.link"]} />
+              <Text variant="headline" color="text.link">
+                {t("alarmsHome.add")}
               </Text>
-              <Text variant="callout">{t("alarmsHome.subtitle")}</Text>
-            </View>
-            {(view.kind === "list" || view.kind === "empty") && (
-              <Pressable
-                onPress={onAdd}
-                accessibilityRole="button"
-                accessibilityLabel={t("alarmsHome.add")}
-                testID="alarms-add"
-                hitSlop={6}
-                style={({ pressed }) => [
-                  styles.add,
-                  {
-                    backgroundColor: theme.colors["bg.surface"],
-                    borderRadius: theme.radius.lg,
-                    paddingHorizontal: theme.space[4],
-                    opacity: pressed ? 0.85 : 1,
-                  },
-                ]}
-              >
-                <Ionicons name="add" size={22} color={theme.colors["text.link"]} />
-                <Text variant="headline" color="text.link">
-                  {t("alarmsHome.add")}
-                </Text>
-              </Pressable>
-            )}
-          </View>
+            </Pressable>
+          ) : null}
         </View>
-        <Scene
-          chapter="woodland"
-          timeOfDay={timeOfDay}
-          height={SCENE_HEIGHT}
-          widthHint={width}
-          perch={(w) => <View style={{ bottom: 10, right: width * 0.1 }}><Companion pose="standing" size={Math.min(130, w * 2)} /></View>}
-          testID="alarms-scene"
-        />
-
-        {/* The warm foreground, rounded over the deck; the hero card overlaps both. */}
-        <View
-          style={[
-            styles.foreground,
-            {
-              backgroundColor: theme.colors["bg.canvas"],
-              borderTopLeftRadius: theme.radius.xl * 2,
-              borderTopRightRadius: theme.radius.xl * 2,
-              marginTop: -HERO_OVERLAP / 2,
-              paddingHorizontal: pad,
-              gap: theme.space[4],
-            },
-          ]}
-        >
-          <View style={{ marginTop: -HERO_OVERLAP / 2 }}>
-            <Body {...props} />
-          </View>
-          {props.onHelp ? <Button variant="secondary" icon="help-circle-outline" label={t("nav.me.alarmHelp")} onPress={props.onHelp} /> : null}
+      </AlarmsHero>
+      <CurvedPanel>
+        {/* Up over the curve: the panel's own top padding, plus the rise. */}
+        <View style={{ marginTop: -(CARD_RISE + 18), gap: theme.space[4] }}>
+          <Body {...props} />
         </View>
-      </ScrollView>
-    </View>
+      </CurvedPanel>
+    </ScrollView>
   );
 }
 
@@ -141,51 +100,29 @@ function Body(props: AlarmsHomeViewProps) {
         </HeroCard>
       );
     case "unsupported":
-      return (
-        <HeroCard testID="alarms-unsupported">
-          <Text variant="title.2" accessibilityRole="header">
-            {t("alarmsHome.unsupported.title")}
-          </Text>
-          <Text variant="body" color="text.secondary">
-            {t("alarm.engineUnavailable")}
-          </Text>
-        </HeroCard>
-      );
+      return <MessageCard testID="alarms-unsupported" title={t("alarmsHome.unsupported.title")} body={t("alarm.engineUnavailable")} />;
     case "fetchError":
       return (
-        <HeroCard testID="alarms-fetch-error">
-          <Text variant="title.2" accessibilityRole="header">
-            {t("alarmsHome.fetchError.title")}
-          </Text>
-          <Text variant="body" color="text.secondary">
-            {t("alarmsHome.fetchError.body")}
-          </Text>
-          <Button label={t("alarmsHome.fetchError.action")} onPress={props.onRetryLoad} fullWidth testID="alarms-retry-load" />
-        </HeroCard>
+        <MessageCard testID="alarms-fetch-error" title={t("alarmsHome.fetchError.title")} body={t("alarmsHome.fetchError.body")}>
+          <Button label={t("alarmsHome.fetchError.action")} onPress={props.onRetryLoad} testID="alarms-retry-load" />
+        </MessageCard>
       );
     case "empty":
       return (
-        <View style={{ gap: theme.space[5] }}>
-          <HeroCard testID="alarms-empty" center>
-            <Text variant="title.1" align="center" accessibilityRole="header">
-              {t("alarmsHome.empty.title")}
-            </Text>
-            <Text variant="body" color="text.secondary" align="center">
-              {t("alarmsHome.empty.body")}
-            </Text>
-            <Button label={t("alarmsHome.empty.action")} onPress={() => props.onAddType("verse")} fullWidth testID="alarms-first" />
-            <Text variant="footnote" color="text.secondary" align="center">
-              {t("alarmsHome.empty.helper")}
-            </Text>
-          </HeroCard>
-          <Text variant="title.2" accessibilityRole="header">
+        <>
+          <MessageCard testID="alarms-empty" title={t("alarmsHome.empty.title")} body={t("alarmsHome.empty.body")}>
+            <Button label={t("alarmsHome.empty.action")} onPress={() => props.onAddType("verse")} testID="alarms-first" />
+          </MessageCard>
+          <Text variant="title.2" accessibilityRole="header" style={{ marginTop: theme.space[3] }}>
             {t("alarmsHome.empty.mornings")}
           </Text>
-          <AlarmTypeChoices onPick={props.onAddType} />
-          <Text variant="callout" color="text.secondary">
-            {t("alarmsHome.empty.ordinary")}
-          </Text>
-        </View>
+          <Card tone="bg.info">
+            <Text variant="title.3">{t("alarmsHome.empty.wordTitle")}</Text>
+            <Text variant="callout" color="text.secondary" style={{ marginTop: theme.space[1] }}>
+              {t("alarmsHome.empty.wordBody")}
+            </Text>
+          </Card>
+        </>
       );
     case "list":
       return <ListBody {...props} view={view} />;
@@ -197,91 +134,34 @@ function ListBody(props: AlarmsHomeViewProps & { view: Extract<View_, { kind: "l
   const theme = useTheme();
   const { t } = useTranslation();
   const hero = view.hero;
-  const section =
-    hero.kind === "permission"
-      ? { title: t("alarmsHome.sections.saved"), right: t("alarmsHome.sections.notConfirmed"), test: false }
-      : hero.kind === "allOff" || hero.kind === "schedulingIssue"
-        ? { title: t("alarmsHome.sections.yours"), right: t("alarmsHome.sections.count", { count: view.rows.length }), test: false }
-        : { title: t("alarmsHome.sections.other"), right: null, test: !!props.onTest };
+  const warning = hero.kind !== "next" && hero.kind !== "allOff";
+  const section = warning ? "saved" : hero.kind === "allOff" ? "yours" : "other";
+  const first = view.rows[0]?.alarm;
 
   return (
-    <View style={{ gap: theme.space[4] }}>
-      {hero.kind === "next" && <NextCard {...props} alarm={hero.alarm} atMs={hero.atMs} confirmed={hero.confirmed} />}
-      {hero.kind === "permission" && (
-        <HeroCard tone="warn" testID="alarms-permission">
-          <Text variant="title.2" color="text.accent" accessibilityRole="header">
-            {t(props.permissionFullScreen ? "alarmsHome.permission.fullScreenTitle" : "alarmsHome.permission.title")}
-          </Text>
-          <Text variant="body">
-            {hero.alarm
-              ? t("alarmsHome.permission.body", { time: alarmClockText(hero.alarm), name: alarmName(hero.alarm, t) })
-              : t("alarmsHome.permission.bodyNoAlarm")}
-          </Text>
-          <Button label={t("alarmsHome.permission.action")} onPress={props.onFixPermission} fullWidth testID="alarms-fix-permission" />
-        </HeroCard>
-      )}
-      {hero.kind === "schedulingIssue" && (
-        <HeroCard tone="warn" testID="alarms-scheduling-issue">
-          <Text variant="title.2" color="text.accent" accessibilityRole="header">
-            {t("alarmsHome.scheduling.title")}
-          </Text>
-          <Text variant="body">
-            {hero.alarm
-              ? t("alarmsHome.scheduling.body", { time: alarmClockText(hero.alarm), name: alarmName(hero.alarm, t) })
-              : t("alarmsHome.scheduling.configureBody")}
-          </Text>
-          <Button
-            label={t("alarmsHome.scheduling.action")}
-            onPress={props.onRetrySchedule}
-            loading={props.retrying}
-            fullWidth
-            testID="alarms-retry-schedule"
-          />
-        </HeroCard>
-      )}
-      {hero.kind === "allOff" && (
-        <HeroCard testID="alarms-all-off">
-          <Text variant="title.2" accessibilityRole="header">
-            {t("alarmsHome.allOff.title")}
-          </Text>
-          <Text variant="body" color="text.secondary">
-            {t("alarmsHome.allOff.body")}
-          </Text>
-        </HeroCard>
-      )}
-
-      {view.staleBanner && (
-        <Pressable
-          onPress={props.onRetryLoad}
-          accessibilityRole="button"
-          testID="alarms-stale"
-          style={{ backgroundColor: theme.colors["bg.retry"], borderRadius: theme.radius.lg, padding: theme.space[3] }}
-        >
+    <>
+      <Hero {...props} first={first} />
+      {view.staleBanner ? (
+        <Card tone="bg.retry" onPress={props.onRetryLoad} accessibilityLabel={t("alarmsHome.fetchError.stale")} testID="alarms-stale">
           <Text variant="callout" color="text.retry">
             {t("alarmsHome.fetchError.stale")}
           </Text>
-        </Pressable>
-      )}
-
-      {(view.rows.length > 0 || section.test) && (
+        </Card>
+      ) : null}
+      {view.rows.length > 0 || (hero.kind === "next" && props.onTest) ? (
         <View style={styles.sectionHeader}>
-          <Text variant="title.2" accessibilityRole="header">
-            {view.rows.length > 0 ? section.title : null}
+          <Text variant="title.3" accessibilityRole="header">
+            {view.rows.length > 0 ? t(`alarmsHome.sections.${section}`) : null}
           </Text>
-          {section.test ? (
+          {hero.kind === "next" && props.onTest ? (
             <Pressable onPress={props.onTest} accessibilityRole="button" hitSlop={10} testID="alarms-test" style={styles.link}>
-              <Text variant="headline" color="text.link">
+              <Text variant="callout" color="text.link">
                 {t("alarmsHome.testAlarm")}
               </Text>
-              <Ionicons name="chevron-forward" size={18} color={theme.colors["text.link"]} />
             </Pressable>
-          ) : section.right ? (
-            <Text variant="callout" color="text.secondary">
-              {section.right}
-            </Text>
           ) : null}
         </View>
-      )}
+      ) : null}
       {view.rows.map((row: AlarmRow) => (
         <AlarmCompactCard
           key={row.alarm.id}
@@ -292,17 +172,74 @@ function ListBody(props: AlarmsHomeViewProps & { view: Extract<View_, { kind: "l
           onPress={() => props.onEdit(row.alarm)}
         />
       ))}
-      {hero.kind === "permission" && (
-        <Text variant="callout" color="text.secondary" align="center">
-          {t("alarmsHome.permission.footer")}
+      {warning ? (
+        <Text variant="callout" color="text.accent">
+          {t("alarmsHome.attention.footer")}
         </Text>
-      )}
-    </View>
+      ) : null}
+      <Pressable onPress={props.onHelp} accessibilityRole="button" testID="alarms-help" style={[styles.link, { alignSelf: "center", paddingHorizontal: theme.space[3] }]}>
+        <Text variant="callout" color="text.link">
+          {t("nav.me.alarmHelp")}
+        </Text>
+      </Pressable>
+    </>
   );
 }
 
-function NextCard(props: AlarmsHomeViewProps & { alarm: HomeAlarm; atMs: number; confirmed: boolean }) {
-  const { alarm, atMs, confirmed, now } = props;
+/** The card over the curve: the next wake-up, or what to do before relying on an alarm. */
+function Hero(props: AlarmsHomeViewProps & { view: Extract<View_, { kind: "list" }>; first?: HomeAlarm }) {
+  const { view, first, busyIds, retrying } = props;
+  const { t } = useTranslation();
+  const hero = view.hero;
+  if (hero.kind === "next") return <NextCard {...props} alarm={hero.alarm} atMs={hero.atMs} />;
+  if (hero.kind === "allOff") {
+    return (
+      <MessageCard testID="alarms-all-off" title={t("alarmsHome.allOff.title")} body={t("alarmsHome.allOff.body")}>
+        {first ? (
+          <Button
+            variant="secondary"
+            label={t("alarmsHome.allOff.action", { time: alarmClockText(first) })}
+            loading={busyIds?.has(first.id)}
+            onPress={() => props.onToggle(first)}
+            testID="alarms-enable-first"
+          />
+        ) : null}
+      </MessageCard>
+    );
+  }
+  const named = hero.alarm ? { time: alarmClockText(hero.alarm), name: alarmName(hero.alarm, t) } : null;
+  if (hero.kind === "permission") {
+    return (
+      <MessageCard
+        testID="alarms-permission"
+        title={t("alarmsHome.attention.title")}
+        body={t(props.permissionFullScreen ? "alarmsHome.permission.fullScreenBody" : "alarmsHome.permission.body", named ?? {})}
+      >
+        <Button label={t("alarmsHome.permission.action")} onPress={props.onFixPermission} testID="alarms-fix-permission" />
+      </MessageCard>
+    );
+  }
+  if (hero.kind === "unverified") {
+    return (
+      <MessageCard testID="alarms-unverified" title={t("alarmsHome.attention.title")} body={t("alarmsHome.attention.unverified", named ?? {})}>
+        <Button label={t("alarmsHome.attention.check")} onPress={props.onHelp} testID="alarms-check-setup" />
+      </MessageCard>
+    );
+  }
+  return (
+    <MessageCard
+      testID="alarms-scheduling-issue"
+      title={t("alarmsHome.attention.title")}
+      body={named ? t("alarmsHome.scheduling.body", named) : t("alarmsHome.scheduling.configureBody")}
+    >
+      <Button label={t("alarmsHome.scheduling.action")} onPress={props.onRetrySchedule} loading={retrying} testID="alarms-retry-schedule" />
+      <Button variant="ghost" label={t("alarmsHome.attention.check")} onPress={props.onHelp} testID="alarms-check-setup" />
+    </MessageCard>
+  );
+}
+
+function NextCard(props: AlarmsHomeViewProps & { alarm: HomeAlarm; atMs: number }) {
+  const { alarm, atMs, now } = props;
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const clock = occurrenceClock(atMs);
@@ -311,9 +248,9 @@ function NextCard(props: AlarmsHomeViewProps & { alarm: HomeAlarm; atMs: number;
   const detail = alarmDetail(alarm, t);
   const name = alarmName(alarm, t);
   return (
-    <HeroCard testID="alarms-next" compact>
+    <HeroCard testID="alarms-next">
       <View style={styles.nextTop}>
-        <Text variant="eyebrow" color="text.link">
+        <Text variant="eyebrow" color="text.link" style={{ flexShrink: 1 }}>
           {t("alarmsHome.next.eyebrow")}
         </Text>
         <Toggle
@@ -326,54 +263,41 @@ function NextCard(props: AlarmsHomeViewProps & { alarm: HomeAlarm; atMs: number;
       </View>
       <View style={styles.nextClock}>
         <View style={styles.clock}>
-          <Text variant="display.time" style={styles.bigTime} numberOfLines={1} adjustsFontSizeToFit>
+          <Text variant="display.time" style={styles.bigTime}>
             {time}
           </Text>
-          <Text variant="title.3">{meridiem}</Text>
+          <Text variant="headline">{meridiem}</Text>
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="callout" numberOfLines={2} adjustsFontSizeToFit>
-            {when.day}
-          </Text>
-          <Text variant="callout" color="text.secondary">
+        <View style={{ flexShrink: 1, gap: 2 }}>
+          <Text variant="callout">{when.day}</Text>
+          <Text variant="footnote" color="text.secondary">
             {when.until}
           </Text>
         </View>
       </View>
-      {!confirmed && (
-        <Text variant="footnote" color="text.retry" testID="alarms-next-unconfirmed">
-          {t("alarmsHome.next.notConfirmed")}
-        </Text>
-      )}
       <Pressable
         onPress={() => props.onEdit(alarm)}
         accessibilityRole="button"
         accessibilityLabel={t("alarmsHome.next.open", { name })}
         style={({ pressed }) => [
           styles.nextDetail,
-          { backgroundColor: theme.colors["bg.info"], borderRadius: theme.radius.lg, padding: theme.space[2], opacity: pressed ? 0.9 : 1 },
+          { backgroundColor: theme.colors["bg.info"], borderRadius: theme.radius.md, padding: theme.space[3], opacity: pressed ? 0.9 : 1 },
         ]}
       >
-        <Ionicons
-          name={detail.scripture ? "book-outline" : "alarm-outline"}
-          size={26}
-          color={theme.colors[detail.scripture ? "text.secondary" : "fill.brandBright"]}
-        />
+        <Ionicons name={detail.scripture ? "book-outline" : "alarm-outline"} size={22} color={theme.colors["text.secondary"]} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="headline" numberOfLines={1}>
-            {detail.scripture ? `${name} · ${detail.label}` : detail.label}
-          </Text>
-          <Text variant="callout" color="text.link" numberOfLines={1}>
-            {detail.detail}
+          <Text variant="headline">{detail.scripture ? `${name} \u00b7 ${detail.label}` : name}</Text>
+          <Text variant="footnote" color="text.link">
+            {detail.scripture ? detail.detail : detail.label}
           </Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color={theme.colors["text.link"]} />
+        <Ionicons name="chevron-forward" size={18} color={theme.colors["fill.toggleOn"]} />
       </Pressable>
     </HeroCard>
   );
 }
 
-/** The two alarm kinds as rows (Figma 103:151 "Make mornings yours"; also the add sheet). */
+/** The two alarm kinds as rows (the add sheet). */
 export function AlarmTypeChoices({ onPick }: { onPick: (type: "verse" | "normal") => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -414,23 +338,35 @@ export function AlarmTypeChoices({ onPick }: { onPick: (type: "verse" | "normal"
   );
 }
 
-function HeroCard({ children, tone, center, testID, compact }: { children: React.ReactNode; tone?: "warn"; center?: boolean; testID?: string; compact?: boolean }) {
+/** A plain message on the first card: a title, one sentence and its action. */
+function MessageCard({ title, body, children, testID }: { title: string; body: string; children?: ReactNode; testID?: string }) {
+  return (
+    <HeroCard testID={testID}>
+      <Text variant="title.2" accessibilityRole="header">
+        {title}
+      </Text>
+      <Text variant="callout" color="text.secondary">
+        {body}
+      </Text>
+      {children}
+    </HeroCard>
+  );
+}
+
+function HeroCard({ children, testID }: { children: ReactNode; testID?: string }) {
   const theme = useTheme();
   return (
     <View
       testID={testID}
-      style={[
-        styles.hero,
-        {
-          backgroundColor: theme.colors[tone === "warn" ? "bg.streak" : "bg.surface"],
-          borderColor: theme.colors["border.subtle"],
-          borderRadius: theme.radius.xl,
-          padding: theme.space[3],
-          gap: compact ? theme.space[1] : theme.space[3],
-          alignItems: center ? "stretch" : undefined,
-          boxShadow: theme.elevation[2],
-        },
-      ]}
+      style={{
+        backgroundColor: theme.colors["bg.surface"],
+        borderColor: theme.colors["border.subtle"],
+        borderWidth: 1,
+        borderRadius: theme.radius.xl,
+        padding: theme.space[4],
+        gap: theme.space[2],
+        boxShadow: theme.elevation[2],
+      }}
     >
       {children}
     </View>
@@ -438,18 +374,15 @@ function HeroCard({ children, tone, center, testID, compact }: { children: React
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: "800" },
-  add: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 },
-  foreground: { paddingTop: 0 },
-  hero: { borderWidth: 1.5 },
-  nextTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  nextClock: { flexDirection: "row", alignItems: "center", gap: 12 },
-  clock: { flexDirection: "row", alignItems: "baseline", gap: 6, maxWidth: "55%" },
-  bigTime: { fontSize: 44, lineHeight: 50, flexShrink: 1 },
-  nextDetail: { flexDirection: "row", alignItems: "center", gap: 12 },
+  header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  add: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, paddingHorizontal: 14 },
+  nextTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  // Wraps the date under the clock on narrow screens and with large text.
+  nextClock: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 16, rowGap: 4 },
+  clock: { flexDirection: "row", alignItems: "baseline", gap: 6 },
+  bigTime: { fontSize: 46, lineHeight: 52 },
+  nextDetail: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4 },
   sectionHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" },
-  link: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 44 },
+  link: { flexDirection: "row", alignItems: "center", minHeight: 44 },
   typeRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64 },
 });

@@ -9,7 +9,7 @@
  * update when a download lands use `useCurrentBundle()` / `useBundle()`, which also start the
  * first load.
  */
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
@@ -42,6 +42,14 @@ function useContentVersion(): number {
 export function useCurrentBundle(): ContentBundle {
   useContentVersion();
   return currentBundle();
+}
+
+/** Every unit on the device, in pathway then unit order, kept current as content loads. */
+export function useBundles(): readonly ContentBundle[] {
+  const version = useContentVersion();
+  // `version` is the store's change counter: a new value means new bundles.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => contentStore.list(), [version]);
 }
 
 /** `findBundle()`, kept current as content loads. */

@@ -1,9 +1,10 @@
 /**
- * Alarms Home V2 (Figma page 38, G3.5): which state the screen shows, from real data only.
+ * Alarms home (V3, frames A01 to A04): which state the screen shows, from real data only.
  *
- * Reliability rules (Figma notes, audit 03 §5):
- * - The next wake-up is confirmed only by the native schedule (`nativeAlarm.list()`), never by
- *   the saved alarm alone. "Switched on" and "confirmed by the OS" are kept apart.
+ * Reliability rules:
+ * - An alarm is shown as armed only when the native schedule (`nativeAlarm.list()`) has it, never
+ *   from the saved alarm alone. "Switched on" and "confirmed by the OS" are kept apart, and an
+ *   alarm that is on but not confirmed always needs attention.
  * - A permission problem sits above the alarm details (frame 04).
  * - Scheduling failed, iOS below 26 (D-016), fetch failed and loading are states of their own.
  *
@@ -40,8 +41,10 @@ export type AlarmsHero =
   | { kind: "permission"; alarm: HomeAlarm | null }
   /** An alarm is on but the native schedule doesn't have it (or AlarmKit couldn't configure). */
   | { kind: "schedulingIssue"; alarm: HomeAlarm | null }
-  /** The next wake-up. `confirmed` is false only when the native list can't be read (`unknown`). */
-  | { kind: "next"; alarm: HomeAlarm; atMs: number; confirmed: boolean }
+  /** The phone's schedule can't be read, so nothing can be promised about the alarms that are on. */
+  | { kind: "unverified"; alarm: HomeAlarm }
+  /** The next wake-up. Only the native schedule can produce one, so it is always confirmed. */
+  | { kind: "next"; alarm: HomeAlarm; atMs: number; confirmed: true }
   /** Every alarm is off. */
   | { kind: "allOff" };
 
@@ -108,7 +111,7 @@ export function alarmMinutes(alarm: Pick<HomeAlarm, "hour" | "minute" | "isPM">)
 
 /**
  * The next time a saved alarm would ring, from its own settings in the device's local time.
- * Used only when the native list can't be read, and then shown as not confirmed.
+ * It says when the alarm is meant to ring, never that it will.
  */
 export function nextLocalRingMs(alarm: HomeAlarm, now: number): number | null {
   if (!alarm.enabled) return null;
@@ -131,40 +134,33 @@ export function alarmsHomeView(input: AlarmsHomeInput): AlarmsHomeView {
   if (!input.loaded || input.engine === "pending") return { kind: "loading" };
   if (alarms.length === 0) return input.fetchError ? { kind: "fetchError" } : { kind: "empty" };
 
-  const status = new Map(alarms.map((a) => {
-    const confirmation = alarmConfirmation(a, scheduled, now);
-    // iOS schedules local guest IDs via the older AlarmKit API. Its alarms aren't in
-    // nativeAlarm.list(), so their absence cannot establish a scheduling failure.
-    const legacy = input.platform === "ios" && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(a.id);
-    return [a.id, legacy && confirmation === "notConfirmed" ? "unknown" : confirmation] as const;
-  }));
+  const status = new Map(alarms.map((a) => [a.id, alarmConfirmation(a, scheduled, now)] as const));
   const enabled = alarms.filter((a) => a.enabled);
 
   // The next wake-up: the native schedule's earliest live occurrence of a saved, enabled alarm.
-  let next: { alarm: HomeAlarm; atMs: number; confirmed: boolean } | null = null;
+  let next: { alarm: HomeAlarm; atMs: number } | null = null;
   if (scheduled) {
     const byNativeId = new Map(enabled.map((a) => [nativeAlarmId(a), a] as const));
     for (const o of liveOccurrences(scheduled, now)) {
       const alarm = byNativeId.get(o.alarmId);
       if (!alarm) continue;
       const at = ringsAtMs(o);
-      if (!next || at < next.atMs) next = { alarm, atMs: at, confirmed: true };
+      if (!next || at < next.atMs) next = { alarm, atMs: at };
     }
   }
-  for (const alarm of enabled) {
-    if (status.get(alarm.id) !== "unknown") continue;
-    const at = nextLocalRingMs(alarm, now);
-    if (at !== null && (!next || at < next.atMs)) next = { alarm, atMs: at, confirmed: false };
-  }
+  /** The alarm meant to ring soonest, to name in a warning. */
+  const soonest = [...enabled].sort((a, b) => (nextLocalRingMs(a, now) ?? Infinity) - (nextLocalRingMs(b, now) ?? Infinity))[0] ?? null;
 
   const unconfirmed = enabled.filter((a) => status.get(a.id) === "notConfirmed");
   let hero: AlarmsHero;
   if (input.permissionIssue && enabled.length > 0) {
-    hero = { kind: "permission", alarm: next?.alarm ?? [...enabled].sort(byTimeOfDay)[0] ?? null };
+    hero = { kind: "permission", alarm: next?.alarm ?? soonest };
   } else if ((input.configureError && enabled.length > 0) || unconfirmed.length > 0) {
     hero = { kind: "schedulingIssue", alarm: [...unconfirmed].sort(byTimeOfDay)[0] ?? null };
+  } else if (!scheduled && soonest) {
+    hero = { kind: "unverified", alarm: soonest };
   } else if (next) {
-    hero = { kind: "next", ...next };
+    hero = { kind: "next", ...next, confirmed: true };
   } else {
     hero = { kind: "allOff" };
   }
@@ -207,6 +203,14 @@ export async function retryMissingSchedules(
 export function occurrenceClock(atMs: number) {
   const date = new Date(atMs);
   return { hour: date.getHours() % 12 || 12, minute: date.getMinutes(), isPM: date.getHours() >= 12 };
+}
+
+/**
+ * AlarmKit takes only UUIDs. Alarms saved on an iPhone without an account used to get another kind
+ * of id, so the phone could never schedule them: they have to be saved again under a new id.
+ */
+export function needsNewId(platform: AlarmsHomeInput["platform"], alarm: Pick<HomeAlarm, "id">): boolean {
+  return platform === "ios" && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(alarm.id);
 }
 
 /** Which repeat summary a card shows ("Every day", "Mon–Fri", "Sat, Sun", one-time, or the days). */

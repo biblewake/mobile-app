@@ -1,5 +1,5 @@
 /**
- * Reward settlement contract, v1.8.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
+ * Reward settlement contract, v1.9.0 (draft). Human-readable version: docs/contracts/reward-settlement.md.
  *
  * Request/response types for the one server function per activity type, the
  * provisional reward table and the rules every implementation must follow.
@@ -21,7 +21,7 @@ import type { CompanionNameError, CompanionRecord } from "./companion";
 import type { AdventureStepResult, FlightKind, FlightNotEligibleReason, FlightRun, RegionKey, StoryMilestone } from "./flight";
 import type { StreakState } from "./streak-rules";
 
-export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.8.0";
+export const REWARD_SETTLEMENT_CONTRACT_VERSION = "1.9.0";
 /** Sent in every request; the server rejects unknown major versions. */
 export const SETTLEMENT_SCHEMA_VERSION = "1.1.0";
 
@@ -428,7 +428,35 @@ export function levelForXp(xpTotal: number): number {
 export const HOME_FUNCTIONS = {
   /** No arguments -> HomeState. Read-only; signed-in users only. */
   getHomeState: "get_home_state",
+  /** Added in 1.9.0. SetWeeklyVerseGoalRequest -> SetWeeklyVerseGoalResponse. The only way to change the goal. */
+  setWeeklyVerseGoal: "set_weekly_verse_goal",
 } as const;
+
+/** Added in 1.9.0. Passages a person may choose to master in a week. */
+export const WEEKLY_VERSE_GOALS = [1, 3, 5, 7] as const;
+export type WeeklyVerseGoal = (typeof WEEKLY_VERSE_GOALS)[number];
+
+/** Added in 1.9.0. The weekly goal and this week's progress. Weeks run Monday to Sunday, in local dates. */
+export interface WeeklyGoal {
+  /** The user's choice, or null when they haven't chosen one. Never assume a default. */
+  goal: WeeklyVerseGoal | null;
+  /**
+   * Passages FIRST mastered this week: the `verse_mastered` bonus, recorded once per user and
+   * passage. A passage of several verses counts as one. Weak recalls never lower it, relearning
+   * never adds to it, and it may be higher than `goal`.
+   */
+  masteredThisWeek: number;
+  /** The Monday this week starts on, `YYYY-MM-DD`, in the user's time zone. */
+  weekStart: string;
+}
+
+export interface SetWeeklyVerseGoalRequest {
+  goal: WeeklyVerseGoal;
+}
+
+export type SetWeeklyVerseGoalResponse =
+  | { status: "saved"; weeklyGoal: WeeklyGoal }
+  | { status: "rejected"; error: "invalid_goal" | "not_authenticated" };
 
 /**
  * Everything Home needs to render without a local guess (rule 6), with the server clock so
@@ -474,6 +502,11 @@ export interface HomeState {
    * `milestone` is null and `allReached` true.
    */
   journey: JourneySummary;
+  /**
+   * Added in 1.9.0 (migration 028). Optional: a server without the migration doesn't send it, and
+   * the client then hides the weekly goal instead of guessing.
+   */
+  weeklyGoal?: WeeklyGoal;
 }
 
 // ---------------------------------------------------------------------------

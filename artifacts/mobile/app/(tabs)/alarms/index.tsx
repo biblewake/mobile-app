@@ -1,32 +1,46 @@
 /**
- * The Alarms tab: Alarms Home V2 (Figma page 38, G3.5). The state comes from real data only:
+ * The Alarms tab (V3, frames A01 to A04). The state comes from real data only:
  * the saved alarms (AlarmContext), the native schedule (`nativeAlarm.list()`), the engine
  * (iOS below 26 has none, D-016) and the alarm permission. `alarmsHomeView` decides.
  *
  * `alarms.new` and `alarms.edit` (navigation contract §3.2) open the editor sheet here:
  * /alarms/new and /alarms/<id> redirect with `open`.
  */
+import * as Crypto from "expo-crypto";
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Platform } from "react-native";
 
 import AlarmEditSheet from "@/components/AlarmEditSheet";
 import AlarmPermissionSheet from "@/components/AlarmPermissionSheet";
 import { Sheet } from "@/components/ui";
-import { Alarm, useAlarms } from "@/context/AlarmContext";
+import { Alarm, useAlarms, type AddAlarmResult } from "@/context/AlarmContext";
+import { useAuth } from "@/context/AuthContext";
 import { alarmBridgeKind, nativeAlarm } from "@/features/alarm";
 import { AlarmsHomeView, AlarmTypeChoices } from "@/features/alarms/AlarmsHomeView";
 import { useAlarmPermissionState } from "@/features/home/AlarmPermissionBanner";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
-import { alarmsHomeView, retryMissingSchedules } from "@/lib/alarm/alarmsHome";
+import { alarmsHomeView, needsNewId, retryMissingSchedules } from "@/lib/alarm/alarmsHome";
 import { scheduleAlarmKit } from "@/lib/alarmKitScheduler";
 import { scheduleAlarmNotifications } from "@/lib/alarmScheduler";
-import { timeOfDayForHour } from "@/lib/companion/companionMachine";
 import type { ScheduledOccurrence } from "@/lib/contracts/alarm";
 
 type Engine = "available" | "unavailable" | "pending";
+const PLATFORM = Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "web";
+/** A schedule read that hangs counts as unreadable, so the screen says so instead of waiting. */
+const SCHEDULE_READ_MS = 5_000;
+
+function readSchedule(): Promise<readonly ScheduledOccurrence[] | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), SCHEDULE_READ_MS);
+    void nativeAlarm.list().catch(() => null).then((list) => {
+      clearTimeout(timer);
+      resolve(list);
+    });
+  });
+}
 
 export default function AlarmsScreen() {
   const { t } = useTranslation();
@@ -43,6 +57,7 @@ export default function AlarmsScreen() {
     alarmsFetchError,
     retryLoadAlarms,
   } = useAlarms();
+  const { user } = useAuth();
   const permission = useAlarmPermissionState();
   const [editingAlarm, setEditingAlarm] = useState<Alarm | null>(null);
   const [newAlarmType, setNewAlarmType] = useState<"verse" | "normal" | null>(null);
@@ -63,21 +78,32 @@ export default function AlarmsScreen() {
       live = false;
     };
   }, []);
-  /** null: the schedule can't be read here (no engine, web), so nothing is claimed as confirmed. */
-  const [scheduled, setScheduled] = useState<readonly ScheduledOccurrence[] | null>(null);
+  /**
+   * The phone's schedule together with the saved alarms it was read for, so an alarm saved a moment
+   * ago isn't reported missing before the next read. `list` is null when it can't be read (no engine,
+   * web, an error): then nothing is shown as armed. Null until the first read for this account.
+   */
+  const owner = user?.id ?? "local";
+  const [lastRead, setRead] = useState<{ owner: string; alarms: Alarm[]; list: readonly ScheduledOccurrence[] | null } | null>(null);
+  const read = lastRead?.owner === owner ? lastRead : null;
+  // The latest alarms, whichever render's callback asks for the read.
+  const latest = useRef(alarms);
+  useLayoutEffect(() => {
+    latest.current = alarms;
+  }, [alarms]);
   const [now, setNow] = useState(() => Date.now());
   const request = useRef(0);
   const refreshSchedule = useCallback(() => {
+    if (engine === "pending" || !isLoaded) return;
     const id = ++request.current;
-    setNow(Date.now());
-    if (engine !== "available" || Platform.OS === "web") {
-      setScheduled(null);
-      return;
-    }
-    void nativeAlarm.list().catch(() => null).then((list) => {
-      if (request.current === id) setScheduled(list);
+    const alarms = latest.current;
+    const readable = engine === "available" && Platform.OS !== "web";
+    void (readable ? readSchedule() : Promise.resolve(null)).then((list) => {
+      if (request.current !== id) return;
+      setNow(Date.now());
+      setRead({ owner, alarms, list });
     });
-  }, [engine]);
+  }, [engine, isLoaded, owner]);
   useFocusEffect(useCallback(() => {
     refreshSchedule();
     const sub = AppState.addEventListener("change", (state) => {
@@ -101,17 +127,17 @@ export default function AlarmsScreen() {
   const view = useMemo(
     () =>
       alarmsHomeView({
-        platform: Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "web",
+        platform: PLATFORM,
         engine,
-        loaded: isLoaded,
+        loaded: isLoaded && read !== null,
         fetchError: alarmsFetchError,
-        alarms,
-        scheduled,
+        alarms: read?.alarms ?? [],
+        scheduled: read?.list ?? null,
         permissionIssue: permission.issue,
         configureError: Platform.OS === "ios" && alarmKitConfigureError,
         now,
       }),
-    [engine, isLoaded, alarmsFetchError, alarms, scheduled, permission.issue, alarmKitConfigureError, now],
+    [engine, isLoaded, alarmsFetchError, read, permission.issue, alarmKitConfigureError, now],
   );
 
   // ── Links into the editor ───────────────────────────────────────────────────
@@ -137,7 +163,9 @@ export default function AlarmsScreen() {
   // ── Actions ─────────────────────────────────────────────────────────────────
   const toggle = (alarm: { id: string }) => {
     setBusyIds((ids) => new Set(ids).add(alarm.id));
-    void toggleAlarm(alarm.id).catch(() => ({ success: false })).then((result) => {
+    const saved = alarms.find((a) => a.id === alarm.id);
+    const change = saved && !saved.enabled && needsNewId(PLATFORM, saved) ? replaceAlarm({ ...saved, enabled: true }) : toggleAlarm(alarm.id);
+    void change.catch(() => ({ success: false })).then((result) => {
       setBusyIds((ids) => {
         const next = new Set(ids);
         next.delete(alarm.id);
@@ -150,6 +178,18 @@ export default function AlarmsScreen() {
     });
   };
 
+  /** Without an account the context would pick an id AlarmKit refuses, so the id comes from here. */
+  const create = (alarm: Omit<Alarm, "id">) =>
+    addAlarm(alarm, user ? undefined : { id: Crypto.randomUUID().toLowerCase(), owner: "local" });
+
+  /** Saves an alarm again under an id the iPhone accepts. The old record goes only once that worked. */
+  const replaceAlarm = async ({ id, supabaseId: _cloudId, ...rest }: Alarm): Promise<AddAlarmResult> => {
+    const saved = await addAlarm(rest, { id: Crypto.randomUUID().toLowerCase(), owner });
+    if (!saved.success) return saved;
+    deleteAlarm(id);
+    return saved;
+  };
+
   /** Retry the existing local schedule without rewriting the saved alarm or its cloud record. */
   const retrySchedule = async () => {
     if (retrying || busyIds.size || view.kind !== "list" || view.hero.kind !== "schedulingIssue") return;
@@ -157,6 +197,7 @@ export default function AlarmsScreen() {
     const repaired = await retryMissingSchedules(view.rows, alarmKitConfigureError, async (id) => {
       const saved = alarms.find((a) => a.id === id);
       if (!saved?.enabled) return false;
+      if (needsNewId(PLATFORM, saved)) return (await replaceAlarm(saved)).success;
       if (Platform.OS === "ios") return (await scheduleAlarmKit(saved)) === "ok";
       await scheduleAlarmNotifications(saved);
       return true;
@@ -178,11 +219,10 @@ export default function AlarmsScreen() {
     setNewAlarmType(type);
   };
 
-  /** A test ring of the next alarm (or the first one): marked as a test, never rewarded. */
+  /** A test ring of the next alarm: marked as a test, never rewarded. */
   const testAlarm = () => {
-    const target = view.kind === "list" && view.hero.kind === "next" ? view.hero.alarm : alarms.find((a) => a.enabled) ?? alarms[0];
-    if (!target) return;
-    router.push({ pathname: "/alarm/ringing", params: { alarmId: target.id, isTest: "true" } });
+    if (view.kind !== "list" || view.hero.kind !== "next") return;
+    router.push({ pathname: "/alarm/ringing", params: { alarmId: view.hero.alarm.id, isTest: "true" } });
   };
 
   return (
@@ -190,7 +230,6 @@ export default function AlarmsScreen() {
       <AlarmsHomeView
         view={view}
         now={now}
-        timeOfDay={timeOfDayForHour(new Date(now).getHours())}
         permissionFullScreen={permission.fullScreen}
         busyIds={busyIds}
         retrying={retrying}
@@ -202,7 +241,7 @@ export default function AlarmsScreen() {
         onRetrySchedule={() => void retrySchedule()}
         onHelp={() => router.push(hrefForScreen("me.alarmHelp", {}) as Href)}
         onRetryLoad={retryLoadAlarms}
-        onTest={Platform.OS !== "web" && alarms.length > 0 ? testAlarm : undefined}
+        onTest={Platform.OS !== "web" ? testAlarm : undefined}
       />
 
       <Sheet visible={choosingType} onClose={() => setChoosingType(false)} title={t("alarmsHome.type.choose")} closeLabel={t("actions.close")}>
@@ -218,7 +257,7 @@ export default function AlarmsScreen() {
           setNewAlarmType(null);
           setInitialPassagePath(undefined);
         }}
-        onSave={(alarm: Omit<Alarm, "id">) => addAlarm(alarm)}
+        onSave={(alarm: Omit<Alarm, "id">) => create(alarm)}
         alarmType={newAlarmType ?? "verse"}
       />
 
@@ -226,7 +265,10 @@ export default function AlarmsScreen() {
         visible={!!editingAlarm}
         onClose={() => setEditingAlarm(null)}
         alarm={editingAlarm}
-        onSave={(alarm: Omit<Alarm, "id">) => (editingAlarm ? updateAlarm(editingAlarm.id, alarm) : undefined)}
+        onSave={(alarm: Omit<Alarm, "id">) => {
+          if (!editingAlarm) return undefined;
+          return needsNewId(PLATFORM, editingAlarm) ? replaceAlarm({ ...editingAlarm, ...alarm }) : updateAlarm(editingAlarm.id, alarm);
+        }}
         onDelete={() => {
           if (!editingAlarm) return;
           deleteAlarm(editingAlarm.id);

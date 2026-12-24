@@ -7,7 +7,7 @@ import { gradeRecital, type FirstLettersExercise, type RecallExercise } from "@/
 import type { RecitalScore, WordResult } from "@/lib/learn/recital";
 import { markedScripture } from "@/lib/learn/recitalDisplay";
 
-import { ExerciseFrame, FeedbackPanel } from "./frame";
+import { ExerciseFrame, FeedbackPanel, VerseCard } from "./frame";
 import { RecitalInput, type RecitalAttempt } from "./RecitalInput";
 import type { StepProps } from "./types";
 
@@ -17,7 +17,7 @@ const PRACTISE_WORDS_MAX = 6;
 const missedWord = (w: WordResult) => w.status === "wrong" || w.status === "missed";
 
 /** The passage as written, with the words to practise marked in clay (no red, no score shown). */
-function MarkedVerse({ words, reference }: { words: WordResult[]; reference: string }) {
+function MarkedVerse({ words }: { words: WordResult[] }) {
   return (
     <Text variant="scripture.md">
       {words.map((w, i) => (
@@ -30,8 +30,7 @@ function MarkedVerse({ words, reference }: { words: WordResult[]; reference: str
           {i > 0 ? " " : ""}
           {w.text}
         </Text>
-      ))}{" "}
-      <Text variant="scripture.ref">{reference}</Text>
+      ))}
     </Text>
   );
 }
@@ -73,7 +72,6 @@ export function RecitalStep({ exercise, material, header, reference, hints, onHi
           {t("lesson.feedback.nearMiss")}
         </Text>
       ) : null}
-      {slips > 0 ? <MarkedVerse words={result.words} reference={reference} /> : null}
       {practise.length > 0 ? (
         <Text variant="callout">{t("lesson.feedback.practiseWords", { words: practise.join(", ") })}</Text>
       ) : null}
@@ -81,7 +79,9 @@ export function RecitalStep({ exercise, material, header, reference, hints, onHi
   );
   return (
     <ExerciseFrame testID={`lesson-step-${exercise.kind}`} header={header} prompt={t("lesson.recital.checked")} footer={footer}>
-      <Text variant="title.2" align="center">{reference}</Text>
+      <VerseCard eyebrow={reference} note={result.words.some(missedWord) ? t("lesson.recital.marked") : undefined}>
+        <MarkedVerse words={result.words} />
+      </VerseCard>
     </ExerciseFrame>
   );
 }
