@@ -30,6 +30,7 @@ import { encodeRecoveryCache } from "@/lib/alarm/recoveryCache";
 import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
 import { withWebVerse } from "@/features/learn/alarmVerses";
+import { restoreAfterSignOut } from "@/lib/alarm/signOut";
 import {
   cancelAlarmNotifications,
   scheduleAlarmNotifications,
@@ -250,6 +251,12 @@ function cancelForPlatform(alarmId: string): Promise<void> {
   return cancelAlarmNotifications(alarmId);
 }
 
+/** Sets a saved alarm on this phone without asking for anything. */
+async function rearm(alarm: Alarm): Promise<void> {
+  if (Platform.OS === "ios") await scheduleAlarmKit(alarm, { skipAuth: true });
+  else await scheduleAlarmNotifications(alarm);
+}
+
 /** Deletes the account's copy. False when it couldn't (offline), never throws. */
 async function dropRow(id: string, userId: string): Promise<boolean> {
   try {
@@ -357,7 +364,17 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           held.forEach((id) => markUndeleted(id, true));
           const kept = (data ?? []).filter((row) => !gone.has(row.id as string));
           // Every alarm verse is a seeded WEB passage (QA-05, D-008), whatever an older version saved.
-          setAlarms(kept.map((row) => withWebVerse(rowToAlarm(row))));
+          const saved = kept.map((row) => ({
+            ...withWebVerse(rowToAlarm(row)),
+            changedAt: Math.max(Date.parse(row.created_at ?? "") || 0, Date.parse(row.updated_at ?? "") || 0),
+          }));
+          // Signing out cancelled them on this phone: set them again, before the list says anything.
+          const passed = await restoreAfterSignOut(AsyncStorage, userId, saved, rearm);
+          if (passed.size) {
+            void Promise.resolve(supabase.from("alarms").update({ enabled: false }).in("id", [...passed]).eq("user_id", userId)).catch(() => {});
+          }
+          if (!live) return;
+          setAlarms(saved.map(({ changedAt: _changedAt, ...alarm }) => (passed.has(alarm.id) ? { ...alarm, enabled: false } : alarm)));
         })
         .catch((err) => {
           console.warn("[BibleWake] Failed to load alarms from Supabase (network):", err);
