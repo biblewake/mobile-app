@@ -103,13 +103,18 @@ export type AlarmRecitalBodyFields = Pick<
 
 /**
  * One scored attempt as an alarm recital settlement. Scores only (rule 7): never the transcript or
- * what was typed. `scripture` is null: a legacy alarm's free-text verse isn't a content passage, so
- * it never counts toward mastery.
+ * what was typed.
+ *
+ * `scripture` is the content passage when the alarm's verse is one (D-043), so an unaided recital of
+ * 90% or more counts as a mastery day and one due review. A failed try is settled without it: each
+ * try settles on its own, and half-awake misses must not set a review back, twice for two misses.
  */
 export function alarmRecitalBody(input: {
   occurrence: AlarmOccurrence;
   verseMode: AlarmVerseMode;
   outcome: AlarmOutcome;
+  /** The passage recited, or null when the verse isn't in the content. */
+  scripture: AlarmRecitalRequest["scripture"];
   result: RecitalScore;
   attempt: number;
   scoredOffline: boolean;
@@ -124,7 +129,7 @@ export function alarmRecitalBody(input: {
     occurrence: input.occurrence,
     mode: input.verseMode,
     outcome: input.outcome,
-    scripture: null,
+    scripture: input.outcome === "recited_failed" ? null : input.scripture,
     evidence: recitalEvidence(input.result, { attempts: input.attempt, hintsUsed: 0, scoredOffline: input.scoredOffline }),
   };
 }
