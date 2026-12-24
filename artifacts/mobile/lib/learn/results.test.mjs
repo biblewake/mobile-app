@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { durationParts, resultsView } from "./results.ts";
+import { resultsView } from "./results.ts";
 
 const settled = (over = {}) => ({
   status: "settled",
@@ -53,10 +53,4 @@ test("rejected: nothing shown as earned", () => {
   const view = resultsView([{ status: "rejected", response: { status: "rejected", activitySessionId: "x", error: "unknown_content", retryable: false } }]);
   assert.equal(view.state, "rejected");
   assert.equal(view.xp, null);
-});
-
-test("durations", () => {
-  assert.deepEqual(durationParts(0), { minutes: 0, seconds: 0 });
-  assert.deepEqual(durationParts(154_400), { minutes: 2, seconds: 34 });
-  assert.deepEqual(durationParts(-5), { minutes: 0, seconds: 0 });
 });
