@@ -12,7 +12,7 @@ import { localized, orderedPassages, passageText, RELEASE_EDITION, usePassageRef
 import { useLearnProgressView, useSettledHistory } from "@/features/learn/progress";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import type { ContentBundle } from "@/lib/contracts/content-schema";
-import { statusLabelKey } from "@/lib/learn/memorizePath";
+import { statusLabelKey } from "@/lib/learn/progressView";
 import { localDateOf } from "@/lib/learn/reviewQueue";
 import type { LearningHistoryEntry } from "@/lib/contracts/reward-settlement";
 import type { LearnProgressView } from "@/lib/learn/progressView";
@@ -227,7 +227,7 @@ function LibraryView({
       {!entries.length ? (
         <Card>
           <Text>{t("scriptureLibrary.empty")}</Text>
-          <Button label={t("memorize.path.begin")} onPress={close} />
+          <Button label={t("lesson.backToLearn")} onPress={close} />
         </Card>
       ) : (
         <>

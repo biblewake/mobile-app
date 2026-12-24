@@ -21,6 +21,7 @@ const pendingLesson = (slug, completed = true, edition = "engwebp") => ({
   passagePath: `${UNIT}/${slug}`,
   edition,
   completed,
+  completedAtUtc: "2026-12-10T12:00:00Z",
 });
 
 test("nothing settled and nothing queued: nothing finished, every passage new", () => {
@@ -44,6 +45,7 @@ test("settled lessons finish their passages; statuses come from the shared rules
 test("a completed lesson in the queue unlocks the path; an unfinished one or another edition doesn't", () => {
   const view = buildProgressView([], [pendingLesson("jhn-3-16"), pendingLesson("rom-5-8", false), pendingLesson("jer-31-3", true, "engkjv")], "engwebp");
   assert.deepEqual([...finishedSlugs(view, UNIT)], ["jhn-3-16"]);
+  assert.deepEqual([...view.pendingLessons.values()], ["2026-12-10"], "with the day it was finished");
   // The queue never makes up progress: the passage is still new until it settles.
   assert.equal(statusOf(view, `${UNIT}/jhn-3-16`), "new");
 });

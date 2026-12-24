@@ -107,6 +107,7 @@ export type ScreenId =
   // tabs layer
   | "tabs.home"
   | "tabs.memorize"
+  | "memorize.branches"
   | "memorize.unit"
   | "tabs.confess"
   | "tabs.alarms"
@@ -338,6 +339,17 @@ export const SCREENS: readonly ScreenSpec[] = [
     presentation: "tab",
     deepLink: true,
     titleKey: "nav.tabs.memorize",
+  },
+  {
+    // The Scripture tree and its list of branches (V3). A branch itself is `memorize.unit`.
+    id: "memorize.branches",
+    layer: "tabs",
+    file: "(tabs)/memorize/branches.tsx",
+    path: "/memorize/branches",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: true,
+    titleKey: "nav.memorize.branches",
   },
   {
     id: "memorize.unit",
