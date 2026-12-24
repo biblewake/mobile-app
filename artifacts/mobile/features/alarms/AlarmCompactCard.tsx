@@ -1,7 +1,6 @@
 /**
- * The compact alarm card (Figma 103:3, 103:16, 103:30 "Alarms V2 / Compact"): the time, the
- * name and repeat days, a switch, and a lower row with the verse (or "Normal alarm") and its
- * mode and checks. An alarm that is on but not confirmed by the native schedule says so.
+ * A saved alarm (V3 A01): the time, its name and days, and its verse and mode. The switch is what
+ * the user chose; an alarm that is on but missing from the phone's schedule says so in words.
  */
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
@@ -12,7 +11,7 @@ import { Pressable } from "@/components/ui/TapTarget";
 import { Text, Toggle, useTheme } from "@/components/ui";
 import type { AlarmConfirmation, HomeAlarm } from "@/lib/alarm/alarmsHome";
 
-import { alarmClock, alarmClockText, alarmDetail, alarmName, alarmSubtitle } from "./format";
+import { alarmClockText, alarmDetail, alarmName, alarmSubtitle } from "./format";
 
 export interface AlarmCompactCardProps {
   alarm: HomeAlarm;
@@ -26,10 +25,8 @@ export interface AlarmCompactCardProps {
 export function AlarmCompactCard({ alarm, status, onToggle, onPress, busy }: AlarmCompactCardProps) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
-  const { time, meridiem } = alarmClock(alarm);
   const detail = alarmDetail(alarm, t);
   const off = !alarm.enabled;
-  const ink = off ? "text.secondary" : "text.primary";
   const name = alarmName(alarm, t);
   return (
     <Pressable
@@ -43,66 +40,46 @@ export function AlarmCompactCard({ alarm, status, onToggle, onPress, busy }: Ala
         {
           backgroundColor: theme.colors["bg.surface"],
           borderColor: theme.colors["border.subtle"],
-          borderRadius: theme.radius.xl,
-          padding: theme.space[3],
+          borderRadius: theme.radius.lg,
+          paddingHorizontal: theme.space[4],
+          paddingVertical: theme.space[3],
           opacity: pressed ? 0.92 : 1,
         },
       ]}
     >
-      <View style={styles.top}>
-        <View style={{ flex: 1, gap: theme.space[1] }}>
-          <View style={styles.clock}>
-            <Text variant="display.time" color={ink} style={styles.time}>
-              {time}
-            </Text>
-            <Text variant="title.3" color={ink}>
-              {meridiem}
+      <View style={{ flex: 1, gap: theme.space[1] }}>
+        <Text variant="display.time" color={off ? "text.secondary" : "text.primary"} style={styles.time}>
+          {alarmClockText(alarm)}
+        </Text>
+        <Text variant="callout" color="text.secondary">
+          {alarmSubtitle(alarm, t, i18n.language)}
+        </Text>
+        {status === "notConfirmed" || status === "unknown" ? (
+          <View style={styles.flag} testID={`alarm-card-unconfirmed-${alarm.id}`}>
+            <Ionicons name="alert-circle" size={16} color={theme.colors["text.retry"]} />
+            <Text variant="footnote" color="text.retry" style={{ flexShrink: 1 }}>
+              {t(status === "unknown" ? "alarmsHome.card.unknown" : "alarmsHome.card.notScheduled")}
             </Text>
           </View>
-          <Text variant="callout" color="text.secondary" numberOfLines={1}>
-            {alarmSubtitle(alarm, t, i18n.language)}
+        ) : (
+          <Text variant="footnote" color="text.secondary">
+            {detail.scripture ? `${detail.label} \u00b7 ${detail.detail}` : detail.label}
           </Text>
-          {(status === "notConfirmed" || status === "unknown") && (
-            <View style={styles.flag} testID={`alarm-card-unconfirmed-${alarm.id}`}>
-              <Ionicons name="alert-circle" size={16} color={theme.colors["text.retry"]} />
-              <Text variant="footnote" color="text.retry">
-                {t("alarmsHome.sections.notConfirmed")}
-              </Text>
-            </View>
-          )}
-        </View>
-        <Toggle
-          value={alarm.enabled}
-          onValueChange={onToggle}
-          disabled={busy}
-          accessibilityLabel={t("alarmsHome.card.toggle", { time: alarmClockText(alarm), name })}
-          testID={`alarm-toggle-${alarm.id}`}
-        />
+        )}
       </View>
-      <View style={[styles.lower, { borderTopColor: theme.colors["border.subtle"], paddingTop: theme.space[2], marginTop: theme.space[2] }]}>
-        <Ionicons
-          name={detail.scripture ? "book-outline" : "alarm-outline"}
-          size={22}
-          color={detail.scripture ? theme.colors[ink] : theme.colors["fill.brandBright"]}
-        />
-        <Text variant="headline" color={ink} numberOfLines={1} style={{ flexShrink: 1 }}>
-          {detail.label}
-        </Text>
-        <View style={{ flex: 1 }} />
-        <Text variant="footnote" color="text.secondary" numberOfLines={2} style={{ flexShrink: 1 }}>
-          {detail.detail}
-        </Text>
-        <Ionicons name="chevron-forward" size={18} color={theme.colors["fill.toggleOn"]} />
-      </View>
+      <Toggle
+        value={alarm.enabled}
+        onValueChange={onToggle}
+        disabled={busy}
+        accessibilityLabel={t("alarmsHome.card.toggle", { time: alarmClockText(alarm), name })}
+        testID={`alarm-toggle-${alarm.id}`}
+      />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1.5 },
-  top: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  clock: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  time: { fontSize: 30, lineHeight: 36 },
+  card: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderWidth: 1 },
+  time: { fontSize: 32, lineHeight: 38 },
   flag: { flexDirection: "row", alignItems: "center", gap: 4 },
-  lower: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1 },
 });

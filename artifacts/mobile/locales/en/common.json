@@ -1147,7 +1147,6 @@
   },
   "alarmsHome": {
     "title": "Alarms",
-    "subtitle": "Wake with the Word",
     "add": "Add alarm",
     "next": {
       "eyebrow": "Next wake-up",
@@ -1155,29 +1154,26 @@
       "tomorrow": "Tomorrow · {{weekday}}",
       "later": "{{weekday}}",
       "in": "In {{hours}}h {{minutes}}m",
-      "notConfirmed": "Not confirmed by this phone yet",
       "open": "Open {{name}}"
     },
     "sections": {
       "other": "Other alarms",
       "yours": "Your alarms",
-      "saved": "Saved alarms",
-      "count_one": "{{count}} alarm",
-      "count_other": "{{count}} alarms",
-      "notConfirmed": "Not confirmed"
+      "saved": "Saved alarms"
     },
     "testAlarm": "Test alarm",
     "allOff": {
-      "title": "No alarm scheduled",
-      "body": "Turn on an alarm to plan your next wake-up."
+      "title": "No alarms enabled",
+      "body": "Turn on an alarm to schedule your next wake-up.",
+      "action": "Turn on {{time}}"
     },
     "empty": {
-      "title": "Wake with the Word.",
-      "body": "Start tomorrow with Scripture.",
-      "action": "Set your first alarm",
-      "helper": "Choose your time and challenge.",
-      "mornings": "Make mornings yours",
-      "ordinary": "An ordinary alarm is always available, too."
+      "title": "Your first Scripture alarm",
+      "body": "Wake up with a verse worth remembering.",
+      "action": "Set my alarm",
+      "mornings": "A better morning starts here",
+      "wordTitle": "Wake with the Word",
+      "wordBody": "Choose a verse and speak it when you wake. Your Scripture day can begin right there."
     },
     "type": {
       "scripture": "Scripture alarm",
@@ -1187,18 +1183,14 @@
       "choose": "Choose your alarm"
     },
     "permission": {
-      "title": "Alarm access is turned off",
-      "fullScreenTitle": "Lock-screen alarms are off",
-      "body": "{{time}} · {{name}} is not confirmed. Restore access before relying on enabled alarms.",
-      "bodyNoAlarm": "Restore access before relying on enabled alarms.",
-      "action": "Restore alarm access",
-      "footer": "Check device access before relying on alarms."
+      "body": "{{time}} · {{name}} is saved, but Bible Wake doesn't have permission to ring.",
+      "fullScreenBody": "{{time}} · {{name}} can't open over your lock screen. Turn on full-screen alarms.",
+      "action": "Fix alarm access"
     },
     "scheduling": {
-      "title": "An alarm isn't scheduled",
-      "body": "{{time}} · {{name}} is on, but this phone hasn't confirmed it. Try again, or check alarm access.",
+      "body": "{{time}} · {{name}} is saved, but not scheduled on this phone.",
       "configureBody": "Alarms can't be scheduled on this phone right now. Try again. If it keeps happening, contact support.",
-      "action": "Try again",
+      "action": "Schedule again",
       "failedTitle": "Alarm not scheduled",
       "failedBody": "This phone couldn't schedule the alarm. Check alarm access and try again."
     },
@@ -1213,7 +1205,7 @@
     },
     "card": {
       "declare": "Declare",
-      "memory": "Memorize",
+      "memory": "Memory",
       "normal": "Normal alarm",
       "noRecital": "No recital",
       "noVerse": "No verse chosen",
@@ -1224,13 +1216,21 @@
         "devotional": "Photo"
       },
       "toggle": "{{time}}, {{name}}",
-      "edit": "Edit {{time}}, {{name}}"
+      "edit": "Edit {{time}}, {{name}}",
+      "notScheduled": "Not scheduled on this phone",
+      "unknown": "Not confirmed by this phone"
     },
     "repeat": {
       "everyDay": "Every day",
       "weekdays": "Mon–Fri",
       "weekends": "Sat, Sun",
       "once": "One time"
+    },
+    "attention": {
+      "title": "Alarm needs attention",
+      "unverified": "{{time}} · {{name}} is saved, but this phone's schedule can't be checked right now.",
+      "check": "Check setup",
+      "footer": "Don't rely on an alarm until it's scheduled."
     }
   },
   "introChapter": {
