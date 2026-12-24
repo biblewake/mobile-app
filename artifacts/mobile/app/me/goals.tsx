@@ -1,215 +1,213 @@
+/**
+ * Goals (`me.goals`; Settings B03, B04, B06): the weekly verse goal and which activities Home shows.
+ * `?panel=weekly` and `?panel=routine` open one of them directly.
+ *
+ * The weekly goal lives on the server and counts first masteries (settlement 1.9.0). The routine is
+ * a preference on this device. Neither changes the streak: one activity makes a day count.
+ */
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, type Href } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 
-import {
-  ActivityRow,
-  BottomSheet,
-  Button,
-  Card,
-  ErrorState,
-  IconButton,
-  LoadingState,
-  Screen,
-  SegmentedProgress,
-  SelectionCard,
-  Text,
-  useTheme,
-} from "@/components/ui";
-import { useAlarms } from "@/context/AlarmContext";
-import { Companion } from "@/features/companion";
-import { TodayInTheWord } from "@/features/home/HomeV2Parts";
+import { Button, Card, ErrorState, IconButton, LoadingState, Screen, SelectionCard, Text, Toggle, useTheme } from "@/components/ui";
+import { Pressable } from "@/components/ui/TapTarget";
 import { editChosenPillars, useChosenPillars } from "@/features/home/pillars";
 import { useServerHomeState } from "@/features/home/useServerHome";
-import { useCurrentBundle } from "@/features/learn/content";
-import { useDueReviews } from "@/features/learn/review/useDueReviews";
+import { saveWeeklyVerseGoal } from "@/features/home/weeklyGoal";
 import { hrefForScreen } from "@/features/shell/deepLinks";
-import { GOAL_PILLARS, safeStreak, toggleGoal, type GoalPillar } from "@/lib/home/goals";
-import { hasScriptureAlarmToday, nextHomeAlarm, todayRows } from "@/lib/home/homeV2";
+import { WEEKLY_VERSE_GOALS, type WeeklyGoal, type WeeklyVerseGoal } from "@/lib/contracts/reward-settlement";
+import { GOAL_PILLARS, toggleGoal, type GoalPillar } from "@/lib/home/goals";
+import { readWeeklyGoal } from "@/lib/home/weeklyGoal";
 
-export default function DailyGoals() {
-  const { t, i18n } = useTranslation();
+type Panel = "weekly" | "routine";
+
+export default function GoalsScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
-  const { width, fontScale } = useWindowDimensions();
-  const small = width < 360 || fontScale > 1.25;
-  const { home, status, retry } = useServerHomeState();
-  const { alarms, isLoaded, alarmsFetchError, retryLoadAlarms } = useAlarms();
+  const params = useLocalSearchParams<{ panel?: string }>();
+  // Opened directly (from Home's weekly card): back leaves. Opened from the list: back returns to it.
+  const [direct] = useState(params.panel === "weekly" || params.panel === "routine");
+  const [panel, setPanel] = useState<Panel | null>(direct ? (params.panel as Panel) : null);
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/" as Href));
+  const back = () => (panel && !direct ? setPanel(null) : leave());
+  const server = useServerHomeState();
+  const weekly = readWeeklyGoal(server.home?.weeklyGoal);
   const chosen = useChosenPillars();
-  const today = todayRows(
-    home?.today,
-    chosen,
-    isLoaded && !alarmsFetchError && hasScriptureAlarmToday(alarms, home?.today.localDate),
-  );
-  const streak = home ? safeStreak(home.today.localDate, home.streak) : null;
-  const alarm =
-    isLoaded && !alarmsFetchError
-      ? nextHomeAlarm(
-          alarms.filter((a) => a.alarmType !== "normal"),
-          new Date(),
-        )
-      : undefined;
-  const { loaded, due } = useDueReviews(useCurrentBundle());
-  const [selection, setSelection] = useState<GoalPillar[] | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const close = () => {
-    if (!saving) setSelection(null);
-  };
-  const save = async () => {
-    if (saving || !selection?.length) return;
-    setSaving(true);
-    const ok = await editChosenPillars(selection);
-    setSaving(false);
-    setFailed(!ok);
-    if (ok) setSelection(null);
-  };
-  const progress = today?.count
-    ? t("dailyGoals.progress", { done: today.done, total: today.count })
-    : t(alarm === undefined ? "home.v2.alarm.open" : "dailyGoals.optionalWake");
+  const routine = GOAL_PILLARS.filter((p) => !chosen?.length || chosen.includes(p));
+
+  if (panel === "weekly") return <WeeklyPanel server={server} weekly={weekly} back={back} />;
+  if (panel === "routine") return <RoutinePanel key={routine.join()} routine={routine} back={back} />;
+  return <GoalsList server={server} weekly={weekly} routine={routine} open={setPanel} back={back} />;
+}
+
+type Server = ReturnType<typeof useServerHomeState>;
+
+function Header({ title, subtitle, back }: { title: string; subtitle: string; back: () => void }) {
+  const { t } = useTranslation();
   return (
-    <Screen testID="daily-goals">
-      <View style={{ flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-        <IconButton
-          variant="outlined"
-          icon="chevron-back"
-          accessibilityLabel={t("dailyGoals.back")}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/" as Href))}
-        />
-        <View style={{ flex: 1, minWidth: 130 }}>
-          <Text variant="title.1" accessibilityRole="header">
-            {t("dailyGoals.title")}
-          </Text>
-          {home && (
-            <Text variant="footnote" color="text.secondary">
-              {new Date(home.today.localDate + "T12:00:00").toLocaleDateString(i18n.language, {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })}
-            </Text>
-          )}
-        </View>
-        <Button
-          label={t("dailyGoals.edit")}
-          fullWidth={false}
-          variant="secondary"
-          size="md"
-          onPress={() => {
-            setFailed(false);
-            setSelection(chosen?.length ? [...chosen] : [...GOAL_PILLARS]);
-          }}
-        />
+    <View style={{ gap: 12, marginBottom: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <IconButton icon="chevron-back" accessibilityLabel={t("goals.back")} onPress={back} />
+        <Text variant="title.1" accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
       </View>
-      {status === "loading" && <LoadingState />}
-      {status === "unavailable" && <ErrorState body={t("home.v2.unavailable")} onRetry={retry} />}
-      {status === "signedOut" && (
-        <>
-          <Text>{t("home.v2.signedOut")}</Text>
-          <Button
-            label={t("home.v2.account")}
-            onPress={() => router.replace(hrefForScreen("me.hub", {}) as Href)}
-          />
-        </>
+      <Text color="text.secondary">{subtitle}</Text>
+    </View>
+  );
+}
+
+function Note({ title, body, tone }: { title: string; body: string; tone: "bg.info" | "bg.success" }) {
+  return (
+    <Card tone={tone} style={{ marginTop: 12 }}>
+      <View style={{ gap: 4 }}>
+        <Text variant="headline">{title}</Text>
+        <Text>{body}</Text>
+      </View>
+    </Card>
+  );
+}
+
+/** Loading, signed out and offline, for anything that needs the server's Home state. */
+function ServerNotice({ server }: { server: Server }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  if (server.status === "loading") return <LoadingState />;
+  if (server.status === "unavailable") return <ErrorState body={t("goals.weekly.unavailable")} onRetry={server.retry} />;
+  if (server.status !== "signedOut") return null;
+  return (
+    <Card>
+      <View style={{ gap: 12 }}>
+        <Text>{t("goals.weekly.signedOut")}</Text>
+        <Button variant="secondary" label={t("goals.weekly.account")} onPress={() => router.push(hrefForScreen("me.hub", {}) as Href)} />
+      </View>
+    </Card>
+  );
+}
+
+function GoalsList({ server, weekly, routine, open, back }: { server: Server; weekly: WeeklyGoal | null; routine: readonly GoalPillar[]; open: (p: Panel) => void; back: () => void }) {
+  const { t } = useTranslation();
+  const names = routine.map((p) => t(`goals.routine.${p}.title`)).join(" · ");
+  return (
+    <Screen testID="goals">
+      <Header title={t("goals.title")} subtitle={t("goals.subtitle")} back={back} />
+      {weekly ? (
+        <LinkRow testID="goals-weekly" title={t("goals.weekly.title")} onPress={() => open("weekly")}
+          body={weekly.goal === null ? t("goals.weekly.none") : t("goals.weekly.progress", { done: weekly.masteredThisWeek, count: weekly.goal })} />
+      ) : (
+        <ServerNotice server={server} />
       )}
-      {today && (
-        <>
-          <Card tone="bg.info">
-            <View style={{ flexDirection: small ? "column-reverse" : "row", gap: 8, alignItems: "center" }}>
-              <View style={{ flex: small ? undefined : 1, gap: 9, alignSelf: "stretch" }}>
-                <Text variant="eyebrow" color="text.link">
-                  {t("home.v2.today.title")}
-                </Text>
-                <Text variant="title.2">
-                  {t(
-                    today.count > 0 &&
-                      (!today.wakeOptional || alarm !== undefined) &&
-                      today.done === today.count
-                      ? "dailyGoals.done"
-                      : today.done
-                        ? "dailyGoals.started"
-                        : "dailyGoals.begin",
-                  )}
-                </Text>
-                <Text variant="headline" color="text.link">
-                  {progress}
-                </Text>
-                {today.count > 0 && (
-                  <SegmentedProgress count={today.count} done={today.done} accessibilityLabel={progress} />
-                )}
-                <Text variant="footnote" color="text.secondary">
-                  {streak ? t("dailyGoals.safe", { count: streak }) : t("dailyGoals.note")}
-                </Text>
-              </View>
-              <Companion pose="waving" expression="neutral" size={small ? 74 : 99} />
-            </View>
-          </Card>
-          <TodayInTheWord today={today} nextAlarm={alarm} detail />
-          {alarmsFetchError && <ErrorState body={t("home.v2.alarm.unavailable")} onRetry={retryLoadAlarms} />}
-          <View style={{ gap: 4 }}>
-            <Text variant="title.2" accessibilityRole="header">
-              {t("dailyGoals.keep")}
-            </Text>
-            <Text color="text.secondary">{t("dailyGoals.optional")}</Text>
+      <LinkRow testID="goals-routine" title={t("goals.routine.title")} body={names} onPress={() => open("routine")} />
+      <Note tone="bg.success" title={t("goals.enough.title")} body={t("goals.enough.body")} />
+    </Screen>
+  );
+}
+
+function LinkRow({ title, body, onPress, testID }: { title: string; body: string; onPress: () => void; testID: string }) {
+  const theme = useTheme();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${title}, ${body}`} onPress={onPress}
+      style={({ pressed }) => ({ minHeight: 68, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors["border.subtle"], backgroundColor: theme.colors["bg.surface"], opacity: pressed ? 0.88 : 1 })}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="headline">{title}</Text>
+        <Text variant="footnote" color="text.secondary">{body}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={theme.colors["text.secondary"]} />
+    </Pressable>
+  );
+}
+
+function WeeklyPanel({ server, weekly, back }: { server: Server; weekly: WeeklyGoal | null; back: () => void }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const [picked, setPicked] = useState<WeeklyVerseGoal | null>(null);
+  const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
+  /** Set only from the server's reply. */
+  const [saved, setSaved] = useState<WeeklyVerseGoal | null>(null);
+  const goal = picked ?? weekly?.goal ?? null;
+  const save = async () => {
+    if (goal === null || state === "saving") return;
+    setState("saving");
+    const confirmed = await saveWeeklyVerseGoal(goal);
+    setState(confirmed ? "idle" : "failed");
+    if (confirmed) setSaved(confirmed.goal);
+  };
+
+  if (saved !== null) {
+    return (
+      <Screen testID="goals-weekly-saved" footer={<Button label={t("goals.weekly.finish")} onPress={back} />}>
+        <Header title={t("goals.weekly.title")} subtitle={t("goals.weekly.set")} back={back} />
+        <Card tone="bg.success">
+          <View accessible accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: 14, paddingVertical: 32 }}>
+            <Ionicons name="checkmark-sharp" size={44} color={theme.colors["text.success"]} />
+            <Text variant="title.2" align="center">{t("goals.weekly.aWeek", { count: saved })}</Text>
+            <Text align="center" color="text.secondary">{t("goals.weekly.sameReviews")}</Text>
           </View>
-          <ActivityRow
-            state="pending"
-            icon="book-outline"
-            title={t("dailyGoals.review")}
-            subtitle={
-              loaded && due.length ? t("dailyGoals.due", { count: due.length }) : t("dailyGoals.catchup")
-            }
-            onPress={() => router.push(hrefForScreen("activity.review", {}) as Href)}
-          />
-          <Card tone="bg.success">
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Ionicons name="leaf-outline" color={colors["text.success"]} size={23} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text variant="headline" color="text.success">
-                  {t("dailyGoals.footer")}
-                </Text>
-                <Text variant="footnote" color="text.secondary">
-                  {t("dailyGoals.pace")}
-                </Text>
-              </View>
-            </View>
-          </Card>
+        </Card>
+      </Screen>
+    );
+  }
+  return (
+    <Screen
+      testID="goals-weekly-panel"
+      footer={weekly ? <Button label={t("goals.weekly.save")} loading={state === "saving"} disabled={goal === null || goal === weekly.goal} onPress={() => void save()} /> : undefined}
+    >
+      <Header title={t("goals.weekly.title")} subtitle={t("goals.weekly.subtitle")} back={back} />
+      {weekly ? (
+        <>
+          <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+            {WEEKLY_VERSE_GOALS.map((n) => (
+              <SelectionCard key={n} testID={`goal-${n}`} title={t("goals.weekly.option", { count: n })} subtitle={t(`goals.weekly.pace.${n}`)} selected={goal === n}
+                onPress={() => {
+                  if (state === "saving") return;
+                  setState("idle");
+                  setPicked(n);
+                }} style={{ minHeight: 68, paddingHorizontal: 16 }} />
+            ))}
+          </View>
+          {state === "failed" ? <Text accessibilityLiveRegion="polite" color="text.retry">{t("goals.failed")}</Text> : null}
+          <Text variant="callout" color="text.secondary">{t("goals.weekly.thisWeek", { count: weekly.masteredThisWeek })}</Text>
+          <Note tone="bg.info" title={t("goals.weekly.note.title")} body={t("goals.weekly.note.body")} />
         </>
+      ) : server.home ? (
+        <ErrorState body={t("goals.weekly.unavailable")} onRetry={server.retry} />
+      ) : (
+        <ServerNotice server={server} />
       )}
-      <BottomSheet
-        visible={selection !== null}
-        onClose={close}
-        closeLabel={t("dailyGoals.close")}
-        title={t("dailyGoals.routine")}
-      >
-        <ScrollView contentContainerStyle={{ gap: 10 }}>
-          <Text>{t("dailyGoals.editBody")}</Text>
-          {GOAL_PILLARS.map((p) => (
-            <SelectionCard
-              key={p}
-              title={t(`home.goals.pillar.${p}`)}
-              mode="multiple"
-              selected={!!selection?.includes(p)}
-              onPress={() => {
-                if (!saving) setSelection(toggleGoal(selection ?? [], p));
-              }}
-            />
-          ))}
-          {failed && (
-            <Text accessibilityLiveRegion="polite" color="text.retry">
-              {t("dailyGoals.failed")}
-            </Text>
-          )}
-          <Button
-            disabled={!selection?.length || saving}
-            loading={saving}
-            label={t("dailyGoals.save")}
-            onPress={() => void save()}
-          />
-        </ScrollView>
-      </BottomSheet>
+    </Screen>
+  );
+}
+
+function RoutinePanel({ routine, back }: { routine: readonly GoalPillar[]; back: () => void }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const [selection, setSelection] = useState<GoalPillar[]>([...routine]);
+  const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
+  const save = async () => {
+    if (!selection.length || state === "saving") return;
+    setState("saving");
+    if (await editChosenPillars(selection)) return back();
+    setState("failed");
+  };
+  return (
+    <Screen testID="goals-routine-panel" footer={<Button label={t("goals.routine.save")} loading={state === "saving"} disabled={!selection.length} onPress={() => void save()} />}>
+      <Header title={t("goals.routine.title")} subtitle={t("goals.routine.subtitle")} back={back} />
+      {GOAL_PILLARS.map((p) => (
+        <View key={p} style={{ minHeight: 68, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: theme.radius.lg, borderWidth: 1, borderColor: theme.colors["border.subtle"], backgroundColor: theme.colors["bg.surface"] }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="headline">{t(`goals.routine.${p}.title`)}</Text>
+            <Text variant="footnote" color="text.secondary">{t(`goals.routine.${p}.body`)}</Text>
+          </View>
+          <Toggle testID={`routine-${p}`} accessibilityLabel={t(`goals.routine.${p}.title`)} value={selection.includes(p)}
+            onValueChange={() => {
+              setState("idle");
+              setSelection((now) => toggleGoal(now, p));
+            }} />
+        </View>
+      ))}
+      {!selection.length ? <Text accessibilityLiveRegion="polite" color="text.retry">{t("goals.routine.atLeastOne")}</Text> : null}
+      {state === "failed" ? <Text accessibilityLiveRegion="polite" color="text.retry">{t("goals.failed")}</Text> : null}
+      <Note tone="bg.success" title={t("goals.enough.title")} body={t("goals.enough.body")} />
+      <Text variant="footnote" color="text.secondary">{t("goals.routine.alarms")}</Text>
     </Screen>
   );
 }
