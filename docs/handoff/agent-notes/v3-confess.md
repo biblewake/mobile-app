@@ -14,7 +14,8 @@
 - `confessDaily.*` strings the new screens don't use are left in place. Remove them after PR 2.
 
 Not verified on a device: VoiceOver order, large text, Android back, a real offline queue.
-## PR 3: saved confessions, themes and focus (`claude/v3-confess-library`)
+
+## PR 3: saved confessions, themes and focus (`claude/v3-confess-saved-themes`)
 
 - Saved: `features/confess/savedConfessions.ts` over migration 029. Without the table the row, the button and the
   screen are hidden. Saving needs a connection; the last list can be read offline.
@@ -22,3 +23,5 @@ Not verified on a device: VoiceOver order, large text, Android back, a real offl
   three confessions. Shipped content has none, so nothing links to those screens yet.
 - Focus is kept on the device per account. If any confession was finished today it starts tomorrow.
 - Sessions can now mix passages from several units (`ConfessionItem` carries its own bundle).
+- `/confession/today` starts or resumes today's session (`useTodaySession`). Use it from Home, reminders and the widget.
+- Contracts: content schema 1.1.0 (`confession.themes`), navigation 3.2.0.
