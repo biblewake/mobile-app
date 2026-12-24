@@ -1,5 +1,7 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import { HOME_FUNCTIONS, type WeeklyGoal, type WeeklyVerseGoal } from "@/lib/contracts/reward-settlement";
-import { readWeeklyGoal } from "@/lib/home/weeklyGoal";
+import { goalToRestore, readWeeklyGoal } from "@/lib/home/weeklyGoal";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
 /**
@@ -16,5 +18,34 @@ export async function saveWeeklyVerseGoal(goal: WeeklyVerseGoal): Promise<Weekly
     return readWeeklyGoal(response.weeklyGoal);
   } catch {
     return null;
+  }
+}
+
+const KEPT = "@bible_wake/weekly_goal_kept_v1";
+
+/**
+ * Onboarding's goal. It is written to the device first, so an offline finish or a closed app doesn't
+ * lose it, and removed once the server confirms it. `userId` ties it to the account that chose it.
+ */
+export async function keepWeeklyGoal(goal: WeeklyVerseGoal, userId: string | null): Promise<void> {
+  await AsyncStorage.setItem(KEPT, JSON.stringify({ goal, userId })).catch(() => {});
+  if (userId && (await saveWeeklyVerseGoal(goal))) await AsyncStorage.removeItem(KEPT).catch(() => {});
+}
+
+/**
+ * Called when Home has loaded: saves a kept goal unless this account already has one. Returns true
+ * when the server's Home state changed and is worth reading again.
+ */
+export async function restoreWeeklyGoal(userId: string, server: unknown): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(KEPT);
+    if (!raw) return false;
+    const plan = goalToRestore(JSON.parse(raw), userId, readWeeklyGoal(server));
+    if (plan === "wait") return false;
+    const saved = plan === "drop" || (await saveWeeklyVerseGoal(plan)) !== null;
+    if (saved) await AsyncStorage.removeItem(KEPT);
+    return saved && plan !== "drop";
+  } catch {
+    return false;
   }
 }

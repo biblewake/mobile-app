@@ -12,6 +12,8 @@ import { alarmMissed, countDone, type DoneToday } from "@/lib/home/homeV3";
 import { localDateOf } from "@/lib/learn/reviewQueue";
 import { supabase } from "@/lib/supabase";
 
+import { restoreWeeklyGoal } from "./weeklyGoal";
+
 export type ServerHomeStatus = "loading" | "ready" | "signedOut" | "unavailable";
 
 export interface ServerHomeState {
@@ -54,6 +56,8 @@ export function useServerHomeState(): ServerHomeState {
       const syncing = (await pendingSettlements().catch(() => [])).length > 0;
       if (!active) return;
       setSnap({ ...INITIAL, userId, home, syncing, status: "ready" });
+      // A goal chosen in onboarding that couldn't be saved then.
+      void restoreWeeklyGoal(userId, home.weeklyGoal).then(changed => { if (active && changed) retry(); });
       // The shared display-name cache is device-wide. Scope the deck label
       // to the current session just like the streak and goals.
       void loadCompanionName().then(name => {

@@ -13,6 +13,7 @@
  *    knows it.)
  * 4. Best effort: the dove's name to the server (`set_companion_name`) and
  *    the user's first name to the profile (`display_name`).
+ * 5. The weekly goal: saved now, or kept on the device until Home can save it.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -26,9 +27,10 @@ import { passageRefMessage } from "@/lib/learn/path";
 import { canStartOnboardingCompletion, onboardingCompletionStatusAfterAttempt } from "@/lib/accessGate";
 
 import { saveChosenPillars } from "@/features/home/pillars";
+import { keepWeeklyGoal } from "@/features/home/weeklyGoal";
 
 import { trackAnonymousSignUp, trackOnboardingCompleted } from "./analytics";
-import { clearOnboardingDraft, getOnboardingDraft } from "./draft";
+import { clearOnboardingDraft, getOnboardingDraft, PILLARS } from "./draft";
 
 const SIGN_IN_WAIT_MS = 15_000;
 
@@ -89,7 +91,11 @@ export function useFinishOnboarding() {
         );
       }
       if (!draft.returning && draft.userName && user) void updateProfile({ display_name: draft.userName }).catch(() => {});
-      if (!draft.returning) saveChosenPillars(draft.pillars);
+      // V2 doesn't ask which activities to show. Home treats "never chose" as all three, without the
+      // three-part tracker; only a narrower choice from an old draft is kept.
+      if (!draft.returning && draft.pillars.length < PILLARS.length) saveChosenPillars(draft.pillars);
+      const goal = draft.journey?.intro.answers.goal;
+      if (!draft.returning && goal) void keepWeeklyGoal(goal, user?.id ?? null);
       await completeOnboarding();
       trackOnboardingCompleted();
       clearOnboardingDraft();
