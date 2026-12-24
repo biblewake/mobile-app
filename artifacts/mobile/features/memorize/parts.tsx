@@ -71,12 +71,14 @@ export interface RowCardProps {
   action?: string;
   check?: boolean;
   emphasis?: boolean;
+  /** The pill in the review colour: this passage is due. */
+  due?: boolean;
   onPress: () => void;
   testID?: string;
 }
 
 /** A white row with what it opens in a pill at the end. The whole row is the button. */
-export function RowCard({ title, subtitle, action, check, emphasis, onPress, testID }: RowCardProps) {
+export function RowCard({ title, subtitle, action, check, emphasis, due, onPress, testID }: RowCardProps) {
   const theme = useTheme();
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={[title, subtitle, action].filter(Boolean).join(", ")} onPress={onPress}
@@ -90,7 +92,7 @@ export function RowCard({ title, subtitle, action, check, emphasis, onPress, tes
       </View>
       {check || action ? (
         <View style={{ minWidth: 72, maxWidth: "40%", minHeight: 26, paddingHorizontal: theme.space[2], alignItems: "center", justifyContent: "center", borderRadius: theme.radius.sm,
-          backgroundColor: theme.colors[check ? "bg.success" : emphasis ? "bg.info" : "bg.sunken"] }}>
+          backgroundColor: theme.colors[check ? "bg.success" : due ? "bg.streak" : emphasis ? "bg.info" : "bg.sunken"] }}>
           {check ? <Ionicons name="checkmark" size={16} color={theme.colors["text.success"]} /> : <Text variant="label" color="text.link">{action}</Text>}
         </View>
       ) : null}

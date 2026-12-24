@@ -15,19 +15,19 @@ export function localDateOf(date: Date): LocalDate {
   return `${y}-${m}-${d}`;
 }
 
-/** The unit's due reviews for `today`, in the order to do them. Only passages of this unit. */
+/** Due reviews for `today` across the units given, in the order to do them. */
 export function dueReviews(
   progress: Iterable<PassageProgress>,
-  bundle: ContentBundle,
+  bundles: readonly ContentBundle[],
   edition: string,
   today: LocalDate,
   maxReviews?: number,
 ): Assignment[] {
-  const order = bundle.unit.passages.map((slug) => `${bundle.unit.path}/${slug}` as PassagePath);
-  const inUnit = new Set<string>(order);
-  const difficulty = Object.fromEntries(bundle.passages.map((p) => [p.path, p.difficulty]));
+  const order = bundles.flatMap((b) => b.unit.passages.map((slug) => `${b.unit.path}/${slug}` as PassagePath));
+  const known = new Set<string>(order);
+  const difficulty = Object.fromEntries(bundles.flatMap((b) => b.passages.map((p) => [p.path, p.difficulty])));
   return planDay({
-    progress: [...progress].filter((p) => inUnit.has(p.passagePath)),
+    progress: [...progress].filter((p) => known.has(p.passagePath)),
     passageOrder: order,
     edition,
     today,
@@ -41,11 +41,11 @@ export function dueReviews(
  * Five local calendar days from the current schedule. Each known due date appears once,
  * carrying excess forward at the same cap as the session. Do not predict future scores.
  */
-export function reviewSchedule(progress: Iterable<PassageProgress>, bundle: ContentBundle, edition: string, today: LocalDate) {
+export function reviewSchedule(progress: Iterable<PassageProgress>, bundles: readonly ContentBundle[], edition: string, today: LocalDate) {
   const entries = [...progress];
-  const available = dueReviews(entries, bundle, edition, today, entries.length);
+  const available = dueReviews(entries, bundles, edition, today, entries.length);
   const due = available.slice(0, DEFAULT_MAX_REVIEWS);
-  const paths = new Set<string>(bundle.passages.map(p => p.path));
+  const paths = new Set<string>(bundles.flatMap(b => b.passages.map(p => p.path)));
   const future = entries.filter(p => p.edition === edition && paths.has(p.passagePath) && p.dueOn && p.dueOn > today);
   let carry = 0;
   const forecast = Array.from({ length: 5 }, (_, offset) => {

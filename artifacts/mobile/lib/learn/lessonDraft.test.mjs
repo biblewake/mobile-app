@@ -10,7 +10,7 @@ import { addHint, currentExercise, finishExercise, isFinished, lessonBody, start
 const bundle = JSON.parse(fs.readFileSync(new URL("../../fixtures/content/unit-01-gods-love.json", import.meta.url), "utf8"));
 const passage = bundle.passages[0];
 const SEED = "0b6a1f9e-3c2d-4e5f-8a7b-9c0d1e2f3a4b";
-const FACTS = { owner: "user-a", sessionId: SEED, startedAtMs: 1000, activeMs: 60000 };
+const FACTS = { owner: "user-a", sessionId: SEED, startedAtMs: 1000 };
 const HERE = { bundle, passageSlug: passage.slug, passagePath: passage.path, edition: "engwebp", owner: "user-a" };
 
 const start = () => startSession("lesson", buildLesson(bundle, passage.slug, { edition: "engwebp", seed: SEED }));
@@ -68,6 +68,6 @@ test("damaged storage reads as no draft", () => {
 
 test("a draft holds ids, scores and counts only", () => {
   const draft = stored(steps(start(), 3));
-  assert.deepEqual(Object.keys(draft).sort(), ["activeMs", "contentVersionRef", "edition", "hints", "owner", "passagePath", "results", "sessionId", "startedAtMs", "v"]);
+  assert.deepEqual(Object.keys(draft).sort(), ["contentVersionRef", "edition", "hints", "owner", "passagePath", "results", "sessionId", "startedAtMs", "v"]);
   for (const r of draft.results) assert.deepEqual(Object.keys(r).sort(), ["completed", "exerciseId", "hintsUsed", "kind", "passed", "score"]);
 });
