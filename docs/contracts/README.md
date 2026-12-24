@@ -10,7 +10,7 @@ any change goes through A0 with a version bump.
 |---|---|---|---|
 | [IDs](ids.md) | A1 Backend | 1.0.1 | draft (#9, #24) |
 | [Content schema](content-schema.md) | A1 Backend | 1.1.0 | draft (#12, #19, #24) |
-| [Reward settlement](reward-settlement.md) | A1 Backend | 1.9.0 | draft (#17, #19, #24, #28, #50, #53, G2-05 bonuses, G2-07 today, G3.5 journey, V3 weekly goal) |
+| [Reward settlement](reward-settlement.md) | A1 Backend | 1.10.0 | draft (#17, #19, #24, #28, #50, #53, G2-05 bonuses, G2-07 today, G3.5 journey, V3 weekly goal) |
 | [Streak rules](streak-rules.md) | A1 Backend | 1.0.1 | draft (#17, #24) |
 | [Event dictionary](events.md) | A1 Backend / A7 | 1.4.0 | draft (#18, #19, #24, #28, #59, G3.5 journey) |
 | [i18n lint rule](../product/I18N.md#the-lint-rule) | A5 Frontend | — | in force (#16) |

@@ -9,7 +9,8 @@
 | #153 | Home suggests practice from every branch | merged |
 | #154 | Onboarding V2, part C: commitment, preparing, account | merged |
 | #155 | Deletes the old onboarding (navigation 4.0.0) | merged |
-| `claude/v3-save-progress` | Guests save their progress, or sign in, from Settings | open |
+| #156 | Guests save their progress, or sign in, from Settings | merged |
+| `claude/settlement-owner` | Waiting practice belongs to the person who did it (settlement 1.10.0) | open |
 
 ## How Home decides
 `planHome()` in `lib/home/homeV3.ts` is pure: input in, title, primary card, rows, tracker and bottom card out.
@@ -27,9 +28,14 @@ press its account buttons, "Send code" is real.
 `app/me/settings/index.tsx` shows `AccountStep` with `place="settings"`, outside the part keyed by user, so a switch
 doesn't close its own screen. `accountOffer()` decides the row. Before any switch, `sendPending()` sends all waiting
 practice; if any is left, or the queue can't be read, the guest stays. Signed-out people skip that check: without a
-session nothing can be sent, and it goes to the account they open, like alarms kept on the phone.
+session nothing can be sent. Practice without an owner goes to the account they open; an earlier person's stays theirs.
+Owners: `features/settlement/person.ts` (who), `queue.ts` (what they see and send), `transport.ts` (last check).
 
 ## Open
+- A guest whose session is lost gets a new user id, so practice still waiting for the old one is never sent. It stays on
+  the phone, unseen.
+- Signing out while the server can't be reached leaves the Supabase session stored on the phone, so a later refresh can
+  sign the person back in. Older than this work; belongs to AuthContext.
 - The test alarm in `features/onboarding/useAlarmSetup.ts` is no longer reached by any screen. Left for the Alarms owner.
 - `lib/flight/homeFlight.ts` stays: `supabase/tests/loop-integration.mjs` uses it. The app doesn't.
 - Texts under `home.v2`, `story` and `keepsake` look unused and can go in a separate clean-up.
