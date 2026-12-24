@@ -1,55 +1,67 @@
-import type { LearningHistoryEntry } from "../contracts/reward-settlement.ts";
-import type { Passage } from "../contracts/content-schema.ts";
+/**
+ * My Scriptures (V3, Figma Memorize E01 to E03): the passages the user has started, with what the
+ * server's history says about each. Pure, so the tests run it in Node.
+ *
+ * Filters overlap on purpose: a retained passage is also mastered, and either can need a review.
+ */
+import type { ContentBundle, Passage } from "../contracts/content-schema.ts";
 import { USFM_BOOKS } from "../contracts/ids.ts";
-import { isUnaided, recallAttemptFromRequest, isDue, passageStatus, type PassageProgress } from "./scheduler.ts";
+import type { LearningHistoryEntry } from "../contracts/reward-settlement.ts";
+import { branchesOf, branchRows, type BranchRow } from "./branches.ts";
+import type { LearnProgressView } from "./progressView.ts";
+import { isUnaided, recallAttemptFromRequest, type LocalDate, type PassageProgress } from "./scheduler.ts";
 
-export const filters = ["all", "due", "retained", "learning"] as const;
-export const sorts = ["recent", "next", "bible", "added"] as const;
-export type Filter = (typeof filters)[number];
-export type Sort = (typeof sorts)[number];
+export const FILTERS = ["all", "learning", "mastered", "retained", "due"] as const;
+export type Filter = (typeof FILTERS)[number];
+export const SORTS = ["recent", "reference"] as const;
+export type Sort = (typeof SORTS)[number];
 
-export function collection(
-  passages: readonly Passage[],
-  progress: ReadonlyMap<string, PassageProgress>,
-  today: string,
-) {
-  return passages.flatMap((passage) => {
-    const state = progress.get(passage.path);
-    if (!state?.learnedOn) return [];
-    const status = passageStatus(state);
-    return [
-      {
-        passage,
-        state,
-        status,
-        added: state.learnedOn,
-        recent: state.lastScheduledOn ?? state.learnedOn,
-        due: isDue(state, today),
-        retained: status === "retained",
-      },
-    ];
-  });
+export interface LibraryEntry extends BranchRow {
+  branchTitle: Readonly<Record<string, string>>;
+  progress: PassageProgress;
+  /** The last day it was learned or recalled. */
+  practicedOn: LocalDate;
 }
 
-type Entry = ReturnType<typeof collection>[number] & { reference: string; text: string };
+/** Started passages on every branch. A lesson still syncing joins once the server has it. */
+export function libraryEntries(bundles: readonly ContentBundle[], view: LearnProgressView, today: LocalDate): LibraryEntry[] {
+  return branchesOf(bundles).flatMap((branch) =>
+    branchRows(branch, view, today).flatMap((row): LibraryEntry[] => {
+      const progress = view.byPath.get(row.passage.path);
+      if (row.place !== "learned" || !progress?.learnedOn) return [];
+      const practicedOn = [progress.lastScheduledOn, ...progress.successDays].reduce<string>((a, b) => (b && b > a ? b : a), progress.learnedOn);
+      return [{ ...row, branchTitle: branch.title, progress, practicedOn }];
+    }),
+  );
+}
 
-export function libraryRows(entries: readonly Entry[], filter: Filter, sort: Sort, query: string) {
-  const words = query.trim().toLocaleLowerCase().split(/\s+/);
+export function matchesFilter(entry: Pick<LibraryEntry, "mastered" | "retained" | "due">, filter: Filter): boolean {
+  return filter === "all" || (filter === "learning" ? !entry.mastered : entry[filter]);
+}
+
+export interface LibraryQuery {
+  filter: Filter;
+  sort: Sort;
+  query: string;
+  /** What the search looks in: the reference in the user's language and the seeded text. */
+  textOf: (entry: LibraryEntry) => string;
+}
+
+export function searchLibrary(entries: readonly LibraryEntry[], { filter, sort, query, textOf }: LibraryQuery): LibraryEntry[] {
+  const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return entries
-    .filter((row) => {
-      if (filter === "learning" ? row.retained : filter !== "all" && !row[filter]) return false;
-      const body = (row.reference + " " + row.text).toLocaleLowerCase();
-      return words.every((word) => body.includes(word));
+    .filter((entry) => {
+      if (!matchesFilter(entry, filter)) return false;
+      const text = words.length ? textOf(entry).toLocaleLowerCase() : "";
+      return words.every((word) => text.includes(word));
     })
-    .sort((a, b) => {
-      if (sort === "next") return (a.state.dueOn ?? "z").localeCompare(b.state.dueOn ?? "z");
-      if (sort === "bible") {
-        const x = a.passage.ref;
-        const y = b.passage.ref;
-        return USFM_BOOKS.indexOf(x.book) - USFM_BOOKS.indexOf(y.book) || x.chapter - y.chapter || x.verse - y.verse;
-      }
-      return b[sort].localeCompare(a[sort]);
-    });
+    .sort((a, b) => (sort === "recent" && b.practicedOn.localeCompare(a.practicedOn)) || byReference(a.passage, b.passage));
+}
+
+function byReference(a: Passage, b: Passage): number {
+  const x = a.ref;
+  const y = b.ref;
+  return USFM_BOOKS.indexOf(x.book) - USFM_BOOKS.indexOf(y.book) || x.chapter - y.chapter || x.verse - y.verse;
 }
 
 /** Newest first, from the same unaided evidence used by the scheduler. */
@@ -57,21 +69,9 @@ export function recallHistory(history: readonly LearningHistoryEntry[], path: st
   return history
     .flatMap((entry) => {
       const item = recallAttemptFromRequest(entry, entry.localDate);
-      if (
-        !item ||
-        item.passagePath !== path ||
-        item.attempt.edition !== edition ||
-        !isUnaided(item.attempt) ||
-        item.attempt.score === null
-      )
-        return [];
-      return [
-        {
-          id: item.attempt.activitySessionId,
-          day: item.attempt.localDate,
-          score: Math.round(item.attempt.score * 100),
-        },
-      ];
+      if (!item || item.passagePath !== path || item.attempt.edition !== edition || !isUnaided(item.attempt) || item.attempt.score === null) return [];
+      // Rounded down, so a near miss never reads as the 90% that counts.
+      return [{ id: item.attempt.activitySessionId, day: item.attempt.localDate, score: Math.floor(item.attempt.score * 100 + 1e-6) }];
     })
     .reverse();
 }

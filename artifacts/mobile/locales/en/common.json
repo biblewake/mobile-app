@@ -1,34 +1,97 @@
 {
   "scriptureLibrary": {
     "title": "My Scriptures",
-    "details": "Scripture details",
-    "eyebrow": "Your living library",
-    "total_one": "Scripture in your library",
-    "total_other": "Scriptures in your library",
-    "search": "Find by reference or keyword",
-    "all": "All",
-    "due": "Due",
-    "retained": "Retained",
-    "learning": "In progress",
-    "recent": "Recently practiced",
-    "next": "Next review",
-    "bible": "Bible order",
-    "added": "Recently added",
-    "collection": "Your collection",
-    "empty": "Finish a lesson to add your first Scripture.",
-    "none": "No Scriptures match these filters.",
-    "review": "Review due Scriptures",
-    "practice": "Practice this passage",
-    "last": "Last unaided recall",
-    "confess": "Confess a paraphrase",
-    "alarm": "Set alarm",
-    "declare": "Read aloud",
-    "read": "Read at your own pace. Nothing is recorded.",
+    "subtitle": "Your living library",
+    "search": "Search a reference or words",
+    "clear": "Clear search",
+    "filters": {
+      "label": "Show",
+      "all": "All",
+      "learning": "Learning",
+      "mastered": "Mastered",
+      "retained": "Retained",
+      "due": "Needs review"
+    },
+    "counts": {
+      "mastered": "Mastered",
+      "retained": "Retained",
+      "learning": "Learning"
+    },
+    "sort": {
+      "recent": "Recent",
+      "reference": "Bible order",
+      "label": "Sort: {{sort}}"
+    },
+    "results_one": "{{count}} passage",
+    "results_other": "{{count}} passages",
+    "review_one": "Review {{count}} passage",
+    "review_other": "Review {{count}} passages",
+    "row": {
+      "dueNow": "review due",
+      "reviewIn_one": "next review in {{count}} day",
+      "reviewIn_other": "next review in {{count}} days",
+      "pillDue": "Review"
+    },
+    "empty": {
+      "title": "Your library starts here",
+      "body": "Finish a lesson and the passage appears here.",
+      "action": "Back to Memorize"
+    },
+    "none": {
+      "title": "No matching passages",
+      "body": "Try a different reference or word.",
+      "action": "Clear search"
+    },
+    "noneYet": {
+      "learning": "Nothing left to master here. Everything you’ve started is mastered.",
+      "retained": "A passage is retained when you recall it at least 14 days after your last good recall.",
+      "due": "You’re caught up on reviews."
+    },
+    "how": {
+      "title": "Make the Word yours",
+      "body": "Two recalls without hints on different days earn mastery.",
+      "eyebrow": "How mastery works",
+      "goal": "90%+",
+      "day": "Day {{day}}"
+    },
+    "guest": "Sign in to keep a library of the passages you learn.",
+    "unavailable": "We couldn’t load your library",
+    "unavailableBody": "Your passages haven’t been removed. Check your connection and try again."
+  },
+  "passageDetail": {
+    "notFound": "This passage isn’t available.",
+    "strip": {
+      "new": "Not started yet",
+      "due": "{{status}} · review due",
+      "next_one": "{{status}} · next review in {{count}} day",
+      "next_other": "{{status}} · next review in {{count}} days",
+      "syncing": "Lesson saved, syncing"
+    },
+    "scripture": "Scripture",
+    "days": "Mastery days",
+    "nextReview": "Next review",
+    "dueNow": "Due now",
+    "inDays_one": "{{count}} day",
+    "inDays_other": "{{count}} days",
+    "facts": {
+      "first": "First mastered",
+      "last": "Last successful recall",
+      "retained": "Retained since"
+    },
+    "towards": "One more recall without hints, on another day, masters this passage.",
+    "practice": "Practice from memory",
+    "practiceBody": "Early practice is optional",
+    "start": "Start",
+    "alarm": "Use for a Scripture alarm",
+    "alarmBody": "Wake up with this passage",
+    "set": "Set",
+    "confess": "Confess it",
+    "confessBody": "A paraphrase to say, not Scripture",
+    "open": "Open",
     "history": "Recall history",
-    "hide": "Hide history",
     "attempt": "{{date}} · {{score}}%",
-    "readDone": "Done reading",
-    "reset": "Clear filters"
+    "review": "Start review",
+    "learn": "Start lesson"
   },
   "memorize": {
     "back": "Back",
@@ -202,7 +265,9 @@
     },
     "memorize": {
       "unit": "Unit",
-      "branches": "The Scripture tree"
+      "branches": "The Scripture tree",
+      "library": "My Scriptures",
+      "passage": "Passage"
     },
     "alarms": {
       "new": "New alarm",
