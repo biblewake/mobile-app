@@ -403,7 +403,7 @@ export default function AlarmEditSheet({
     setType(d.alarmType);
     setMode(d.verseMode);
     setChecks(d.checks);
-    setDifficulty(d.mathDifficulty);
+    setDifficulty(clampMathDifficulty(d.mathDifficulty));
     setSound(d.soundId);
     if (sheet) {
       setDraft(null);
