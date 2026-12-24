@@ -46,7 +46,7 @@ export default function TypedRecital({ reference, text = "", verseMode = "memory
         autoCapitalize="sentences"
         autoCorrect={false}
         placeholder={t("alarmRecital.typeLabel")}
-        placeholderTextColor="#8E8E93"
+        placeholderTextColor={L["text.secondary"]}
       />
       <Pressable
         testID="typed-verse-submit"
@@ -64,15 +64,16 @@ export default function TypedRecital({ reference, text = "", verseMode = "memory
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: L["bg.canvas"], paddingHorizontal: 24, gap: 16 },
-  reference: { fontSize: 22, fontFamily: "Inter_700Bold", color: L["text.primary"], textAlign: "center" },
-  prompt: { fontSize: 16, fontFamily: "Inter_400Regular", color: "#3C3C43", textAlign: "center" },
+  reference: { fontSize: 24, fontFamily: "Baloo2_800ExtraBold", color: L["text.primary"], textAlign: "center" },
+  prompt: { fontSize: 16, fontFamily: "Inter_400Regular", color: L["text.secondary"], textAlign: "center" },
   verseArea: { maxHeight: 220 },
   verseText: { fontSize: 20, lineHeight: 30, fontFamily: "Inter_500Medium", color: L["text.primary"] },
   input: {
     flex: 1,
     minHeight: 96,
     borderWidth: 1,
-    borderColor: "#D1D1D6",
+    borderColor: L["border.subtle"],
+    backgroundColor: L["bg.surface"],
     borderRadius: 16,
     padding: 16,
     fontSize: 18,
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
     color: L["text.primary"],
     textAlignVertical: "top",
   },
-  doneBtn: { backgroundColor: L["fill.brand"], borderRadius: 30, paddingVertical: 18, alignItems: "center", minHeight: 56 },
+  doneBtn: { backgroundColor: L["fill.brand"], borderRadius: 16, paddingVertical: 16, alignItems: "center", minHeight: 56 },
   doneBtnDisabled: { opacity: 0.4 },
   doneBtnText: { color: "#FFFFFF", fontSize: 17, fontFamily: "Inter_700Bold" },
 });

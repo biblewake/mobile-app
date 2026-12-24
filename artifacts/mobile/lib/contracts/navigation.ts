@@ -103,6 +103,7 @@ export type ScreenId =
   | "activity.recital"
   | "activity.confession"
   | "activity.results"
+  | "activity.wakeResult"
   | "streak.today"
   // tabs layer
   | "tabs.home"
@@ -305,6 +306,18 @@ export const SCREENS: readonly ScreenSpec[] = [
     presentation: "push",
     deepLink: false,
     titleKey: "nav.activity.results",
+  },
+  {
+    // An alarm recital's result. Never under /alarm: the root layout takes every /alarm route for
+    // the alarm itself, so a second ring could not open over it.
+    id: "activity.wakeResult",
+    layer: "activity",
+    file: "(activity)/wake-result.tsx",
+    path: "/wake-result",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: false,
+    titleKey: "nav.activity.wakeResult",
   },
   {
     id: "streak.today",

@@ -844,8 +844,8 @@
     "begin": "Stop and start recital",
     "silent": "Alarm silenced",
     "read": "Speak the Word",
-    "remember": "Recite from memory",
-    "mic": "Tap Start recital to turn on the microphone.",
+    "remember": "Say the verse from memory",
+    "mic": "Tap to start recording",
     "start": "Start recital",
     "switch": "Switch to Declare",
     "unavailable": "We couldn’t hear your recital. Try again or type instead.",
@@ -855,20 +855,11 @@
     "processing": "Checking your recital…",
     "starting": "Starting the microphone…",
     "leave": "Done for now",
-    "retry": "Give it another try",
     "nothing": "We didn’t hear any words.",
     "match": "{{percent}}% match",
     "pace": "Take your time. Speak clearly or type the passage.",
     "testComplete": "Test alarm complete",
-    "complete": "You woke with the Word!",
     "noCredit": "This test added no XP, streak or wake-up credit.",
-    "xp": "+{{xp}} XP",
-    "streak": "Scripture streak",
-    "days_one": "day of Scripture",
-    "days_other": "days of Scripture",
-    "milestone": "You reached a Journey milestone.",
-    "grew": "Your dove reached a new growth stage.",
-    "step": "Wake-up check {{current}} of {{count}}",
     "math": "Solve the problem",
     "erase": "Delete last digit",
     "incorrect": "Not quite. Try again.",
@@ -893,7 +884,27 @@
     "flashOff": "Turn flash off",
     "flashOn": "Turn flash on",
     "flip": "Switch camera",
-    "capture": "Take Bible photo"
+    "capture": "Take Bible photo",
+    "check": "Wake-up check",
+    "stepOf": "{{current}} of {{count}} · {{name}}",
+    "memoryTag": "Memory · Unaided recall",
+    "declareTag": "Declare · Read aloud",
+    "moment": "Take a moment",
+    "momentBody": "You can start when you're ready.",
+    "keepGoing": "Keep going",
+    "speak": "Speak naturally",
+    "speakBody": "We'll check your recall after you finish.",
+    "finish": "Finish recital",
+    "finishDeclare": "Finish declaration",
+    "closer": "You're getting closer",
+    "notHeard": "We couldn't hear you",
+    "needed": "This recital passes at {{percent}}%.",
+    "freshTitle": "Need a fresh start?",
+    "freshBody": "Switch to Declare to read the verse aloud with the words on screen.",
+    "micOff": "Microphone not available",
+    "stillOpen": "Your recital is still open",
+    "practiceOnly": "Practice only",
+    "snoozed": "Snoozed until {{time}}"
   },
   "alarmRecital": {
     "cantSpeak": "I can't speak now, let me type it",
@@ -1872,6 +1883,40 @@
       "body": "Practise Scripture with friends, celebrate their wins and keep a streak together. Your own progress always stays yours.",
       "building": "Friends are being built",
       "buildingBody": "This is a development version. Everything else in Bible Wake works on your own."
+    }
+  },
+  "wakeResult": {
+    "saving": "Saving your recital…",
+    "finished": "Recital completed",
+    "savedHere": "Your result is saved on this phone.",
+    "waitingTitle": "Waiting to sync",
+    "waitingBody": "We'll confirm your Scripture day when you're connected. You don't need to do anything.",
+    "done": {
+      "plain": "You woke with the Word.",
+      "already": "This alarm has already been counted.",
+      "late": "It was finished too long after the alarm to earn XP.",
+      "limit": "You've reached today's XP limit for alarms."
+    },
+    "headline": {
+      "wake_recited": "You did it!",
+      "wake_declared": "Amen!",
+      "streak_milestone": "Day streak!",
+      "level_up": "New level!"
+    },
+    "title": {
+      "memory": "Morning victory!",
+      "declare": "Start strong."
+    },
+    "body": {
+      "memory": "{{reference}} · Memory passed",
+      "declare": "{{reference}} · Declaration complete"
+    },
+    "stats": {
+      "wake_recited": "Accuracy",
+      "level_up": "Level",
+      "streak_milestone": "Day streak",
+      "xp": "XP",
+      "streak": "Day streak"
     }
   }
 }
