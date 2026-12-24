@@ -41,9 +41,3 @@ export function resultsView(outcomes: readonly OutcomeLike[]): ResultsView {
     notRewardedReason: unrewarded,
   };
 }
-
-/** Whole minutes and remaining seconds, for the time tile. */
-export function durationParts(ms: number): { minutes: number; seconds: number } {
-  const total = Math.max(0, Math.round(ms / 1000));
-  return { minutes: Math.floor(total / 60), seconds: total % 60 };
-}

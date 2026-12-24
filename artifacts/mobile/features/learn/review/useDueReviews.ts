@@ -16,6 +16,6 @@ export function useDueReviews(bundle: ContentBundle): { loaded: boolean; due: As
   const view = useLearnProgressView();
   const loaded = useLearnProgressLoaded();
   const today = localDateOf(new Date());
-  const due = useMemo(() => dueReviews(view.byPath.values(), bundle, RELEASE_EDITION, today), [view, bundle, today]);
+  const due = useMemo(() => dueReviews(view.byPath.values(), [bundle], RELEASE_EDITION, today), [view, bundle, today]);
   return { loaded, due };
 }

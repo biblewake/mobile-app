@@ -5,7 +5,6 @@ import { Keyboard } from "react-native";
 import { Text } from "@/components/ui";
 import { gradeRecital, type FirstLettersExercise, type RecallExercise } from "@/lib/learn/exercises";
 import type { RecitalScore, WordResult } from "@/lib/learn/recital";
-import { markedScripture } from "@/lib/learn/recitalDisplay";
 
 import { ExerciseFrame, FeedbackPanel, VerseCard } from "./frame";
 import { RecitalInput, type RecitalAttempt } from "./RecitalInput";
@@ -65,7 +64,7 @@ export function RecitalStep({ exercise, material, header, reference, hints, onHi
       tone={!result.passed ? "retry" : slips > 0 ? "close" : "success"}
       title={result.passed ? (slips === 0 ? t("lesson.feedback.correct") : t("lesson.feedback.passedWithSlips")) : t("lesson.feedback.miss")}
       actionLabel={result.passed ? t("lesson.continue") : t("lesson.gotIt")}
-      onAction={() => onDone({ score: result.score, passed: result.passed }, markedScripture(result.words))}
+      onAction={() => onDone({ score: result.score, passed: result.passed })}
     >
       {result.counts.near_miss > 0 ? (
         <Text variant="callout" color="text.secondary">

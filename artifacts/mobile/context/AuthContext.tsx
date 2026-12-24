@@ -32,6 +32,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import i18n from "@/lib/i18n";
 import { guestSession, supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { wakeUpCheckRowSettings } from "@/lib/wakeUpChecks";
+import type { Alarm } from "@/context/AlarmContext";
+import { uuidv5 } from "@/features/alarm/occurrenceId";
+import { announceMoved, forgetAnonymous, moveAlarms, noteUser } from "@/lib/alarm/moveAlarms";
+import { cancelAlarmKit, scheduleAlarmKit } from "@/lib/alarmKitScheduler";
+import { cancelAlarmNotifications, scheduleAlarmNotifications } from "@/lib/alarmScheduler";
+import { ALARM_OCCURRENCE_NAMESPACE } from "@/lib/contracts/ids";
 import { syncOnboardingAnswers } from "@/services/onboardingSync";
 import { createGoogleOAuthOptions } from "@/lib/authFlow";
 import {
@@ -129,7 +135,6 @@ const ONBOARDING_COMPLETE_KEY = "onboarding_complete";
 const GUEST_FREE_TRIAL_END_KEY = "@bible_wake_free_trial_end";
 
 /** Flag stored in AsyncStorage to track whether migration has been run on this device */
-const MIGRATION_DONE_KEY = "@bible_wake_supabase_migration_v1";
 
 /**
  * After first sign-in: ensure the public.users row exists.
@@ -150,77 +155,78 @@ async function ensureUserRow(user: User): Promise<void> {
   );
 }
 
+/** An alarm as the phone stores it without an account. */
+interface PhoneAlarm {
+  id: string;
+  hour: number;
+  minute: number;
+  isPM: boolean;
+  days: boolean[];
+  name: string;
+  verseRef?: string;
+  verseText?: string;
+  enabled: boolean;
+  alarmType?: string;
+  scheduleType?: string;
+  wakeUpCheck?: boolean;
+  wakeUpCheckTypes?: ("typing" | "math" | "devotional")[];
+  wakeUpChecksConfigured?: boolean;
+  mathDifficulty?: number;
+  soundId?: string;
+  verseMode?: string;
+}
+
+/** One at a time, so a quick change of account can't move the same alarms twice. */
+let moving: Promise<void> = Promise.resolve();
+
 /**
- * One-time migration: read AsyncStorage alarms + streak values,
- * upsert them into Supabase, then set a "migration done" flag
- * so this only runs once per device.
+ * Moves the alarms made without an account to this one (rules: lib/alarm/moveAlarms.ts). Only alarms
+ * move. A local streak is never written to the server: settlement is the only streak writer (streak
+ * contract rule 1, QA-03). A failure is not fatal: everything stays on the phone for the next try.
  */
-async function migrateLocalDataToSupabase(userId: string): Promise<void> {
-  try {
-    const already = await AsyncStorage.getItem(MIGRATION_DONE_KEY);
-    if (already) return;
-
-    // Read existing local data
-    // Only alarms move to the account. A local streak is never written to the
-    // server: settlement is the only streak writer (streak contract rule 1, QA-03).
-    const alarmsRaw = await AsyncStorage.getItem("@bible_wake_alarms");
-
-    // Migrate alarms
-    if (alarmsRaw) {
-      const alarms = JSON.parse(alarmsRaw) as Array<{
-        id: string;
-        hour: number;
-        minute: number;
-        isPM: boolean;
-        days: boolean[];
-        name: string;
-        verseRef?: string;
-        verseText?: string;
-        enabled: boolean;
-        alarmType?: string;
-        scheduleType?: string;
-        wakeUpCheck?: boolean;
-        wakeUpCheckTypes?: ("typing" | "math" | "devotional")[];
-        wakeUpChecksConfigured?: boolean;
-        mathDifficulty?: number;
-        soundId?: string;
-        verseMode?: string;
-      }>;
-
-      if (alarms.length > 0) {
-        const rows = alarms.map((a) => ({
-          // Use the local id as a stable identifier — we upsert so re-running is safe.
-          // NOTE: local IDs are timestamp-based strings, not UUIDs.
-          // We generate a deterministic-enough approach by just inserting fresh rows.
-          user_id: userId,
-          name: a.name ?? null,
-          hour: a.hour,
-          minute: a.minute,
-          is_pm: a.isPM,
-          days: a.days,
-          alarm_type: (a.alarmType ?? "verse") as "verse" | "normal",
-          schedule_type: (a.scheduleType ?? "scheduled") as
-            | "scheduled"
-            | "one-time",
-          enabled: a.enabled,
-          verse_ref: a.verseRef ?? null,
-          verse_text: a.verseText ?? null,
-          verse_mode: (a.verseMode ?? null) as "memory" | "declare" | null,
-          sound_id: a.soundId ?? null,
-          ...wakeUpCheckRowSettings(a),
-          math_difficulty: a.mathDifficulty ?? 2,
-        }));
-
-        const { error } = await supabase.from("alarms").insert(rows);
-        if (error) throw error;
-      }
+function moveAlarmsToAccount(userId: string): Promise<void> {
+  moving = moving.then(async () => {
+    try {
+      const moved = await moveAlarms<PhoneAlarm>(AsyncStorage, userId, {
+        newId: (oldId) => uuidv5(ALARM_OCCURRENCE_NAMESPACE, `move|${oldId.toLowerCase()}|${userId}`),
+        insert: async (moves) => {
+          const rows = moves.map(({ alarm: a, id }) => ({
+            id,
+            user_id: userId,
+            name: a.name ?? null,
+            hour: a.hour,
+            minute: a.minute,
+            is_pm: a.isPM,
+            days: a.days,
+            alarm_type: (a.alarmType ?? "verse") as "verse" | "normal",
+            schedule_type: (a.scheduleType ?? "scheduled") as
+              | "scheduled"
+              | "one-time",
+            enabled: a.enabled,
+            verse_ref: a.verseRef ?? null,
+            verse_text: a.verseText ?? null,
+            verse_mode: (a.verseMode ?? null) as "memory" | "declare" | null,
+            sound_id: a.soundId ?? null,
+            ...wakeUpCheckRowSettings(a),
+            math_difficulty: a.mathDifficulty ?? 2,
+          }));
+          const { error } = await supabase.from("alarms").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+          if (error) throw error;
+        },
+        arm: async (alarm) => {
+          if (Platform.OS === "ios") {
+            const result = await scheduleAlarmKit(alarm as Alarm, { skipAuth: true });
+            if (result !== "ok") throw new Error(`AlarmKit: ${result}`);
+          } else await scheduleAlarmNotifications(alarm as Alarm);
+        },
+        cancel: (id) => (Platform.OS === "ios" ? cancelAlarmKit(id) : cancelAlarmNotifications(id)),
+      });
+      if (moved) announceMoved();
+    } catch (err) {
+      console.warn("[BibleWake] Could not move alarms to the account:", err);
     }
-
-    await AsyncStorage.setItem(MIGRATION_DONE_KEY, "1");
-  } catch (err) {
-    // Migration failure is non-fatal — local data is still available as fallback
-    console.warn("[BibleWake] Local data migration failed:", err);
-  }
+  });
+  return moving;
 }
 
 /** Fetch the user's profile from public.users */
@@ -600,8 +606,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     (async () => {
+      // First: the new user's alarms are about to replace what the phone remembers of the last one.
+      await noteUser(AsyncStorage, { id: userId, anonymous: user.is_anonymous === true }).catch(() => {});
       await ensureUserRow(user);
-      await migrateLocalDataToSupabase(userId);
+      await moveAlarmsToAccount(userId);
       const p = await fetchProfile(userId);
       if (!cancelled) setProfile(p);
       // Fire-and-forget: push any locally-stored onboarding answers now that
@@ -837,6 +845,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
     try {
       await AsyncStorage.removeItem(ONBOARDING_COMPLETE_KEY);
+      await forgetAnonymous(AsyncStorage);
     } catch {
       // non-fatal — in-memory flag is already false
     }

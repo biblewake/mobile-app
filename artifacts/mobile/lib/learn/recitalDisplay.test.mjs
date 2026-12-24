@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { elapsedTime, markedScripture, METER_BARS, nextLevels } from "./recitalDisplay.ts";
+import { elapsedTime, METER_BARS, nextLevels } from "./recitalDisplay.ts";
 
 test("meter uses only the most recent 25 normalized samples, including silence", () => {
   let levels = [];
@@ -13,9 +13,4 @@ test("meter uses only the most recent 25 normalized samples, including silence",
 
 test("timer counts elapsed time across delayed ticks and minute boundaries", () => {
   assert.deepEqual([-5, 999, 13050, 60000, 121250].map(elapsedTime), ["0:00", "0:00", "0:13", "1:00", "2:01"]);
-});
-
-test("results receive only expected word metadata even if the scorer adds properties", () => {
-  const word = { index: 0, text: "example", status: "wrong" };
-  assert.deepEqual(markedScripture([{ ...word, response: "private" }]), [word]);
 });
