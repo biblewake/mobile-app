@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A throwaway Postgres with the real backend schema, for CI (BW-G3-03). Never a Supabase project.
 //
-//   node supabase/tests/ci/db.mjs setup        load supabase-shim.sql, then migrations 001-023
+//   node supabase/tests/ci/db.mjs setup        load supabase-shim.sql, then every migration but 024
 //   node supabase/tests/ci/db.mjs sql-tests    run every supabase/tests/sql/*.test.sql (each is
 //                                              one begin...rollback); any "FAIL: ..." fails
 //
