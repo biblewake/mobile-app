@@ -26,7 +26,21 @@ import { useAlarmSetup } from "./useAlarmSetup";
 /** V2 starts with every day (P13.02). */
 const START: AlarmDraft = { ...DEFAULT_ALARM, days: Array(7).fill(true) };
 
-export function AlarmChapter({ journey, next, back }: { journey: Journey; next: (page: number, skipped?: boolean) => void; back: () => void }) {
+interface AlarmProps {
+  journey: Journey;
+  next: (page: number, skipped?: boolean) => void;
+  back: () => void;
+}
+/** What the phone says about alarms, and the two ways to change it. */
+export type AlarmAccess = Pick<ReturnType<typeof useAlarmSetup>, "access" | "busy" | "now" | "enable" | "settings" | "inspect">;
+
+export function AlarmChapter(props: AlarmProps) {
+  const draft = useOnboardingDraft();
+  return <AlarmScreens {...props} setup={useAlarmSetup(props.journey.page, draft.alarm ?? START)} />;
+}
+
+/** The screens alone, so /dev/onboarding can draw them where there is no alarm engine. */
+export function AlarmScreens({ journey, next, back, setup }: AlarmProps & { setup: AlarmAccess }) {
   const { page } = journey;
   const { t } = useTranslation();
   const calendar = useCalendars()[0];
@@ -38,7 +52,6 @@ export function AlarmChapter({ journey, next, back }: { journey: Journey; next: 
   const recalled = activity?.kind === "lesson" && (activity.passages[0]?.score ?? 0) >= 0.9;
   const alarm: AlarmDraft = draft.alarm ?? { ...START, verseMode: recalled ? "memory" : "declare" };
   const set = (patch: Partial<AlarmDraft>) => updateOnboardingDraft({ alarm: { ...alarm, ...patch, testAt: undefined } });
-  const setup = useAlarmSetup(page, alarm);
 
   // "Set my alarm" asks for permission first; the page moves on only when the phone allows alarms.
   const wanted = useRef(false);

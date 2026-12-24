@@ -2,12 +2,13 @@
  * Development only. Answers work; nothing is saved, settled or scheduled by the gallery itself.
  * /dev/onboarding?step=welcome … rhythm              the intro
  * /dev/onboarding?page=10|12|13|14|15|18|19|21       practice and alarm; page 13 takes &sub=thoughts|truth|speak|verse
- * /dev/onboarding?page=12&result=recalled|practised|waiting, ?page=16&sub=spark|streak
+ * /dev/onboarding?page=12&result=recalled|practised|waiting, ?page=16&sub=spark|streak,
+ * ?page=21&access=ready|denied|error|unsupported (a made-up answer: no alarm engine is called)
  */
 import { Redirect, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 
-import { AlarmChapter } from "@/features/onboarding/AlarmChapter";
+import { AlarmScreens, type AlarmAccess } from "@/features/onboarding/AlarmChapter";
 import { IntroChapter } from "@/features/onboarding/intro/IntroChapter";
 import { IntroFrame } from "@/features/onboarding/intro/IntroFrame";
 import { PracticeChapter, Spark, StreakToday } from "@/features/onboarding/PracticeChapter";
@@ -16,10 +17,11 @@ import { orderedPassages, useCurrentBundle } from "@/features/learn/content";
 import { nextSub, resumeJourney } from "@/lib/onboarding/journey";
 
 const SAMPLE = { growth: ["know"], needs: ["stress"], obstacles: ["forget"], verses: ["some"], goal: 3, thoughts: ["future"] };
+const NOW = new Date(2026, 11, 24, 21).getTime();
 const noop = () => {};
 
 export default function OnboardingGallery() {
-  const { step, page, sub, result } = useLocalSearchParams<{ step?: string; page?: string; sub?: string; result?: string }>();
+  const { step, page, sub, result, access = "ready" } = useLocalSearchParams<{ step?: string; page?: string; sub?: string; result?: string; access?: string }>();
   const passage = orderedPassages(useCurrentBundle())[0];
   const [journey, setJourney] = useState(() => {
     if (result) {
@@ -47,6 +49,9 @@ export default function OnboardingGallery() {
       </IntroFrame>
     );
   }
-  if (journey.page >= 18) return <AlarmChapter journey={journey} next={noop} back={noop} />;
+  if (journey.page >= 18) {
+    const setup: AlarmAccess = { access: access as AlarmAccess["access"], busy: false, now: NOW, enable: async () => {}, settings: noop, inspect: async () => {} };
+    return <AlarmScreens journey={journey} next={noop} back={noop} setup={setup} />;
+  }
   return <PracticeChapter journey={journey} next={noop} nextScreen={nextScreen} back={noop} answer={answer} />;
 }
