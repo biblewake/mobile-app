@@ -1906,6 +1906,195 @@
       "buildingBody": "This is a development version. Everything else in Bible Wake works on your own."
     }
   },
+  "confessV3": {
+    "close": "Close",
+    "closeSession": "Close session",
+    "progress": "{{done}} of {{count}} completed",
+    "position": "Confession {{position}} of {{count}} · {{step}}",
+    "edition": "{{name}} ({{short}})",
+    "viewOriginal": "View original Scripture",
+    "home": {
+      "tagline": "Speak Scripture into your day.",
+      "title": {
+        "start": "Speak life today",
+        "resume": "Continue your moment",
+        "complete": "You spoke the Word",
+        "saved": "You completed your session"
+      },
+      "action": {
+        "start": "Start confession",
+        "resume": "Resume session",
+        "complete": "Practice again"
+      },
+      "about_one": "{{topic}} · One guided confession",
+      "about_other": "{{topic}} · {{count}} guided confessions · about 2 min",
+      "aboutLeft_one": "{{topic}} · One confession remaining",
+      "aboutLeft_other": "{{topic}} · {{count}} confessions remaining",
+      "aboutDone_one": "{{topic}} · Confession completed",
+      "aboutDone_other": "{{topic}} · All {{count}} confessions completed",
+      "moment": "A short moment in the Word.",
+      "dayCounts": "Your day counts. The rest is up to you.",
+      "sessionDone": "Today’s session is complete.",
+      "waiting_one": "One confession is saved and waiting to sync.",
+      "waiting_other": "{{count}} confessions are saved and waiting to sync.",
+      "waitingGuest_one": "One confession is saved on this device. Sign in to add it to your progress.",
+      "waitingGuest_other": "{{count}} confessions are saved on this device. Sign in to add them to your progress."
+    },
+    "step": {
+      "read": "Read",
+      "speak": "Speak",
+      "reflect": "Reflect",
+      "complete": "Complete"
+    },
+    "read": {
+      "hint": "Take a moment to read the verse before you confess it."
+    },
+    "choose": {
+      "title": "Speak this truth",
+      "body": "Choose what suits this moment. Each way counts the same.",
+      "back": "Back to the verse",
+      "other": "Choose another way"
+    },
+    "way": {
+      "spoken": {
+        "title": "Speak aloud",
+        "body": "Say the words out loud",
+        "guide": "Say these words aloud, at your own pace."
+      },
+      "read": {
+        "title": "Read quietly",
+        "body": "Read the words to yourself",
+        "guide": "Read these words to yourself, slowly."
+      },
+      "silent": {
+        "title": "Reflect silently",
+        "body": "Hold the words in prayer",
+        "guide": "Hold these words before God in silence."
+      }
+    },
+    "speak": {
+      "title": "Speak this truth",
+      "finish": "Finish confession",
+      "noteTitle": "Just you and the words",
+      "note": "The microphone stays off. When you’ve finished speaking, finish this confession."
+    },
+    "quiet": {
+      "title": "Make it your own",
+      "finish": "Mark complete",
+      "noteTitle": "No rush",
+      "note": "When you’ve finished, mark this confession complete."
+    },
+    "done": {
+      "spoken": "One truth spoken",
+      "quiet": "One truth held close",
+      "body": "A small moment that matters.",
+      "next": "Next confession",
+      "stop": "Finish for now",
+      "finish": "Done",
+      "upNext": "Next: {{ref}}"
+    },
+    "day": {
+      "earned": {
+        "title": "Your day counts",
+        "body": "You’ve completed a Scripture activity today."
+      },
+      "already": {
+        "title": "Today already counts",
+        "body": "This is another moment in the Word."
+      },
+      "recorded": {
+        "title": "Saved",
+        "body": "This confession is in your history."
+      },
+      "waiting": {
+        "title": "Waiting to sync",
+        "body": "Your completed activity is saved on this device.",
+        "guest": "Your completed activity is saved on this device. Sign in to add it to your progress."
+      },
+      "failed": {
+        "title": "This one wasn’t saved",
+        "body": "Something went wrong with a confession. You can practise it again from the Confess tab."
+      }
+    },
+    "pause": {
+      "title": "Pause your session?",
+      "body_one": "What you’ve finished is saved. You can come back for the last one.",
+      "body_other": "What you’ve finished is saved. You can come back for the remaining {{count}}.",
+      "bodyNone": "You can start again anytime.",
+      "keep": "Keep going",
+      "saveExit": "Save progress & exit",
+      "exit": "Exit"
+    },
+    "left": {
+      "title": "Pick up anytime",
+      "body": "Your progress has been saved.",
+      "home": "Back to home",
+      "next": "Next confession"
+    },
+    "pending": {
+      "title": "You completed your session",
+      "body": "We’ll update your Scripture day once your progress syncs.",
+      "retry": "Retry sync"
+    }
+  },
+  "alarmAccess": {
+    "how": "Turn it on",
+    "why": "Why we ask",
+    "open": "Continue to settings",
+    "later": "Not now",
+    "notification": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need notification permission to ring.",
+      "steps": "In settings, open Notifications and allow them for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose. Without it, your alarms stay silent."
+    },
+    "alarmKit": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need the Alarms permission to ring.",
+      "steps": "In settings, turn on Alarms for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose, even when your phone is on silent."
+    },
+    "fullScreen": {
+      "title": "Show alarms on your lock screen",
+      "body": "Your alarm can still ring, but it may appear as a small notification.",
+      "steps": "In settings, allow full-screen notifications for Bible Wake.",
+      "why": "So the alarm opens over your lock screen, where you can stop it straight away."
+    }
+  },
+  "wakeResult": {
+    "saving": "Saving your recital…",
+    "finished": "Recital completed",
+    "savedHere": "Your result is saved on this phone.",
+    "waitingTitle": "Waiting to sync",
+    "waitingBody": "We'll confirm your Scripture day when you're connected. You don't need to do anything.",
+    "done": {
+      "plain": "You woke with the Word.",
+      "already": "This alarm has already been counted.",
+      "late": "It was finished too long after the alarm to earn XP.",
+      "limit": "You've reached today's XP limit for alarms."
+    },
+    "headline": {
+      "wake_recited": "You did it!",
+      "wake_declared": "Amen!",
+      "streak_milestone": "Day streak!",
+      "level_up": "New level!"
+    },
+    "title": {
+      "memory": "Morning victory!",
+      "declare": "Start strong."
+    },
+    "body": {
+      "memory": "{{reference}} · Memory passed",
+      "declare": "{{reference}} · Declaration complete"
+    },
+    "stats": {
+      "wake_recited": "Accuracy",
+      "level_up": "Level",
+      "streak_milestone": "Day streak",
+      "xp": "XP",
+      "streak": "Day streak"
+    }
+  },
   "homeV3": {
     "welcome": "Welcome",
     "greeting": {
@@ -2027,64 +2216,6 @@
         "title_one": "{{count}} passage mastered",
         "title_other": "{{count}} passages mastered"
       }
-    }
-  },
-  "alarmAccess": {
-    "how": "Turn it on",
-    "why": "Why we ask",
-    "open": "Continue to settings",
-    "later": "Not now",
-    "notification": {
-      "title": "Allow alarm access",
-      "body": "Your alarms need notification permission to ring.",
-      "steps": "In settings, open Notifications and allow them for Bible Wake.",
-      "why": "So Bible Wake can ring at the time you chose. Without it, your alarms stay silent."
-    },
-    "alarmKit": {
-      "title": "Allow alarm access",
-      "body": "Your alarms need the Alarms permission to ring.",
-      "steps": "In settings, turn on Alarms for Bible Wake.",
-      "why": "So Bible Wake can ring at the time you chose, even when your phone is on silent."
-    },
-    "fullScreen": {
-      "title": "Show alarms on your lock screen",
-      "body": "Your alarm can still ring, but it may appear as a small notification.",
-      "steps": "In settings, allow full-screen notifications for Bible Wake.",
-      "why": "So the alarm opens over your lock screen, where you can stop it straight away."
-    }
-  },
-  "wakeResult": {
-    "saving": "Saving your recital…",
-    "finished": "Recital completed",
-    "savedHere": "Your result is saved on this phone.",
-    "waitingTitle": "Waiting to sync",
-    "waitingBody": "We'll confirm your Scripture day when you're connected. You don't need to do anything.",
-    "done": {
-      "plain": "You woke with the Word.",
-      "already": "This alarm has already been counted.",
-      "late": "It was finished too long after the alarm to earn XP.",
-      "limit": "You've reached today's XP limit for alarms."
-    },
-    "headline": {
-      "wake_recited": "You did it!",
-      "wake_declared": "Amen!",
-      "streak_milestone": "Day streak!",
-      "level_up": "New level!"
-    },
-    "title": {
-      "memory": "Morning victory!",
-      "declare": "Start strong."
-    },
-    "body": {
-      "memory": "{{reference}} · Memory passed",
-      "declare": "{{reference}} · Declaration complete"
-    },
-    "stats": {
-      "wake_recited": "Accuracy",
-      "level_up": "Level",
-      "streak_milestone": "Day streak",
-      "xp": "XP",
-      "streak": "Day streak"
     }
   },
   "goals": {

@@ -13,7 +13,6 @@ draws every state with sample data.
 
 ## Open
 - Nothing sends a `missed` alarm outcome to the server, so "Missed today" never shows for a slept-through alarm.
-- "Start confession" opens the Confess tab. If Confess offers a route that starts or resumes its session, link Home to it.
 - The daily routine is stored on the device only.
 
 ## Not verified

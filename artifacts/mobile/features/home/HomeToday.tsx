@@ -48,7 +48,7 @@ export interface HomeTodayProps {
   onOpen: (target: HomeTarget) => void;
 }
 
-export type HomeTarget = "alarm" | "newAlarm" | "alarms" | "review" | "lesson" | "memorize" | "confess" | "goals" | "library";
+export type HomeTarget = "alarm" | "newAlarm" | "alarms" | "review" | "lesson" | "memorize" | "confess" | "confession" | "goals" | "library";
 
 export function HomeToday(props: HomeTodayProps) {
   const { t } = useTranslation();
@@ -101,8 +101,8 @@ function Lead({ plan, part, due, lessonRef, alarm, onOpen }: HomeTodayProps) {
       return <PrimaryCard pillar="memorize" colors={CARD.memorize} title={t("homeV3.lead.lesson.title")} body={t("homeV3.lead.lesson.body", { ref: lessonRef ?? "" })} action={t("homeV3.lead.lesson.action")} onPress={() => onOpen("lesson")} />;
     case "confess":
       return part === "evening"
-        ? <PrimaryCard pillar="confess" colors={CARD.evening} title={t("homeV3.lead.evening.title")} body={t("homeV3.lead.evening.body")} action={t("homeV3.lead.evening.action")} onPress={() => onOpen("confess")} />
-        : <PrimaryCard pillar="confess" colors={CARD.confess} title={t("homeV3.lead.confess.title")} body={t("homeV3.lead.confess.body")} action={t("homeV3.lead.confess.action")} onPress={() => onOpen("confess")} />;
+        ? <PrimaryCard pillar="confess" colors={CARD.evening} title={t("homeV3.lead.evening.title")} body={t("homeV3.lead.evening.body")} action={t("homeV3.lead.evening.action")} onPress={() => onOpen("confession")} />
+        : <PrimaryCard pillar="confess" colors={CARD.confess} title={t("homeV3.lead.confess.title")} body={t("homeV3.lead.confess.body")} action={t("homeV3.lead.confess.action")} onPress={() => onOpen("confession")} />;
     case "success":
       return <SuccessCard title={t(part === "evening" ? "homeV3.lead.rest.title" : "homeV3.lead.success.title")} body={t(part === "evening" ? "homeV3.lead.rest.body" : "homeV3.lead.success.body")} />;
   }
