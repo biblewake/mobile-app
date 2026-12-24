@@ -34,7 +34,7 @@ import { guestSession, supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { wakeUpCheckRowSettings } from "@/lib/wakeUpChecks";
 import type { Alarm } from "@/context/AlarmContext";
 import { uuidv5 } from "@/features/alarm/occurrenceId";
-import { announceMoved, forgetAnonymous, moveAlarms, noteUser } from "@/lib/alarm/moveAlarms";
+import { announceMoved, forgetAnonymous, isAnonymousUser, moveAlarms, noteUser } from "@/lib/alarm/moveAlarms";
 import { cancelAlarmKit, scheduleAlarmKit } from "@/lib/alarmKitScheduler";
 import { cancelAlarmNotifications, scheduleAlarmNotifications } from "@/lib/alarmScheduler";
 import { ALARM_OCCURRENCE_NAMESPACE } from "@/lib/contracts/ids";
@@ -51,6 +51,7 @@ import { isBillingActive } from "@/lib/access";
 import { nativeAlarm } from "@/features/alarm";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
 import { cancelForSignOut } from "@/lib/alarm/signOut";
+import { leavePerson } from "@/features/settlement";
 
 // Required for OAuth on native — allows the browser to close and return to the app
 WebBrowser.maybeCompleteAuthSession();
@@ -104,7 +105,8 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<boolean>;
   signInWithApple: () => Promise<boolean>;
   signInAnonymously: () => Promise<void>;
-  signOut: () => Promise<void>;
+  /** `deleted`: the account no longer exists, so nothing of it is kept for a return. */
+  signOut: (options?: { deleted?: boolean }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -853,17 +855,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async ({ deleted = false }: { deleted?: boolean } = {}) => {
     let silent = true;
+    if (deleted) await leavePerson(userId, { drop: true });
     const done = await guestSession.changeIdentity(async () => {
       // Only here, where the user asked for it: an expired session must never cancel an alarm.
       if (userId) silent = await cancelForSignOut(AsyncStorage, userId, () => nativeAlarm.cancelAll("signed-out"));
+      // A guest can never come back for waiting practice. One who has just linked a login can, though
+      // the session may still say guest: the note is gone then.
+      const guest = user?.is_anonymous === true && (await isAnonymousUser(AsyncStorage, userId));
       await clearIdentity();
+      // After the session is gone, so nothing can take the phone back for them.
+      await leavePerson(userId, { drop: deleted || guest });
       return true;
     });
     if (!done) alarmSafeAlert(i18n.t("actions.tryAgain"), i18n.t("actions.sessionBusy"));
     else if (!silent) alarmSafeAlert(i18n.t("settingsV2.stillSetTitle"), i18n.t("settingsV2.stillSetBody"));
-  }, [clearIdentity, userId]);
+  }, [clearIdentity, userId, user?.is_anonymous]);
 
   const isAnonymous = isGuest || (user?.is_anonymous === true);
   const trialSubjectId = user?.id ?? (isGuest ? "guest" : null);

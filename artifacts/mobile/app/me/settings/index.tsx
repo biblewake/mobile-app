@@ -128,7 +128,7 @@ function Settings({ initial, notice, offer, openAccount }: {
       if (!canDelete(user.id, data.session?.user.id, safe())) return;
       const { error } = await supabase.rpc("delete_user");
       if (error) throw error;
-      await signOut();
+      await signOut({ deleted: true });
     } catch { fail(); }
     finally { removalLock.current=false; setDeleting(false); }
   };

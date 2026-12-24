@@ -50,9 +50,10 @@ export async function linkGuest(steps: LinkSteps): Promise<LinkResult> {
 }
 
 /**
- * Before another account is opened. Practice that is still waiting would be counted for whoever is
- * signed in, so a guest leaves only once all of it is sent; not knowing counts as waiting. With nobody
- * signed in there is nobody to send it for: it goes to the account being opened, like the alarms.
+ * Before a guest opens another account. Nobody can sign in as that guest again, so practice still
+ * waiting would never be counted: a guest leaves only once all of it is sent, and not knowing counts as
+ * waiting. With nobody signed in there is nobody to send it for: practice without an owner goes to the
+ * account being opened, like the alarms, and an earlier person's stays theirs.
  */
 export async function beforeSwitch<T>(leaving: boolean, allSent: () => Promise<boolean>, go: () => Promise<T>): Promise<T | "queued"> {
   if (leaving && !(await allSent().catch(() => false))) return "queued";
