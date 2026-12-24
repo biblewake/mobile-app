@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { ONBOARDING_PAGES } from "../contracts/navigation.ts";
 import { introProgress, STEPS_AFTER } from "./intro.ts";
 import {
-  differentOwner,
-  recoverRegistration,
   advance,
   previous,
   resumeJourney,
@@ -13,9 +11,6 @@ import {
   nextSub,
   onboardingProgress,
   SUBSTEPS,
-  reminderAction,
-  alarmAction,
-  verifiedGuest,
 } from "./journey.ts";
 
 test("all 29 pages are distinct and the old draft resumes at its corresponding chapter", () => {
@@ -23,8 +18,8 @@ test("all 29 pages are distinct and the old draft resumes at its corresponding c
   assert.equal(ONBOARDING_PAGES.length, 29);
   assert.equal(resumeJourney(null, "onboarding.alarmPermission").page, 21);
   assert.equal(resumeJourney({ page: 30 }, "constructor").page, 1);
-  assert.equal(resumeJourney({ page: 29 }).page, 27);
-  assert.equal(resumeJourney({ page: 28, preparedFor: "uid" }).page, 28);
+  assert.equal(resumeJourney({ page: 29 }).page, 26);
+  assert.equal(resumeJourney({ page: 28, preparedFor: "uid" }).page, 27);
 });
 test("relaunch drops malformed choices and credentials", () => {
   const j = resumeJourney({
@@ -45,59 +40,19 @@ test("back follows visited pages, correcting a skip clears its marker", () => {
   assert.equal(previous(alarm).page, 1);
   assert.deepEqual(advance(previous(alarm), 10).skipped, []);
 });
-test("back cannot replay a submission or register a second alarm", () => {
-  for (const p of [12, 15, 28]) {
+test("back cannot replay a submission or change an alarm that is already set", () => {
+  for (const p of [12, 15, 27]) {
     const j = advance(resumeJourney({ page: p - 1, history: [1] }), p);
     assert.equal(previous(j), j);
   }
-  const j = resumeJourney({ page: 29, preparedFor: "uid", history: [28] });
-  assert.equal(previous(j), j);
+  const preparing = advance(resumeJourney({ page: 25, history: [21] }), 26);
+  assert.equal(previous(preparing).page, 25, "nothing is set yet");
+  assert.equal(canGoBack({ ...preparing, alarmId: "a" }), false);
 });
-test("a returning user or interrupted alarm save never initiates another registration", () => {
-  assert.equal(alarmAction({}, true, true), "skip");
-  assert.equal(alarmAction({}, false, false), "skip");
-  assert.equal(alarmAction({ savingAlarm: true }, true, false), "reconcile");
-  assert.equal(alarmAction({ alarmId: "saved" }, true, false), "skip");
-  assert.equal(alarmAction({}, true, false), "add");
-});
-test("password setup requires the same verified account", () => {
-  const account = { id: "a", email_confirmed_at: "now", is_anonymous: false, email: "Me@example.org" };
-  assert.equal(verifiedGuest(account, "a", "me@example.org"), true);
-  for (const patch of [
-    { id: "b" },
-    { email_confirmed_at: undefined },
-    { is_anonymous: true },
-    { email: "other@example.org" },
-  ]) {
-    assert.equal(verifiedGuest({ ...account, ...patch }, "a", "me@example.org"), false);
-  }
-});
-test("Android notification denial after alarm setup goes to settings without a second prompt", () => {
-  assert.equal(reminderAction("android", "denied", true), "settings");
-  assert.equal(reminderAction("ios", "not_asked", true), "request");
-  assert.equal(reminderAction("ios", "granted", false), "enabled");
-  assert.equal(reminderAction("web", "granted", true), "unsupported");
-});
-
-test("interrupted registration is tied to the exact alarm and account", () => {
-  const j = resumeJourney({
-    page: 27,
-    savingAlarm: true,
-    registrationId: "unique-id",
-    registrationOwner: "first",
-  });
-  assert.equal(recoverRegistration(j, "first"), "unique-id");
-  assert.equal(recoverRegistration(j, "second"), undefined);
-  assert.equal(recoverRegistration({ ...j, savingAlarm: false }, "first"), undefined);
-  assert.equal(recoverRegistration({ ...j, registrationId: undefined }, "first"), undefined);
-});
-
-test("failed alarm saves remain bound to the first user even on retry", () => {
-  const failed = resumeJourney({ page: 27, savingAlarm: false, registrationOwner: "first" });
-  assert.equal(differentOwner(failed, "second"), true);
-  assert.equal(differentOwner(failed, null), true);
-  assert.equal(differentOwner(failed, "first"), false);
-  assert.equal(differentOwner(resumeJourney({ page: 27 }), "second"), false);
+test("a draft from before the alarm moved ahead of the account sets it first, under its old id", () => {
+  const j = resumeJourney({ page: 27, savingAlarm: true, registrationId: "unique-id", registrationOwner: "first" });
+  assert.deepEqual([j.page, j.registrationId, j.alarmId], [26, "unique-id", undefined]);
+  assert.equal(resumeJourney({ page: 27, preparedFor: "uid", alarmId: "a" }).page, 27);
 });
 test("a draft from the old intro goes on at the first question, and later ones stay put", () => {
   for (const page of [2, 5, 6, 8, 9]) {
