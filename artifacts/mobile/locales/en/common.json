@@ -415,7 +415,7 @@
       "passedWithSlips": "Well done, nearly word for word",
       "miss": "Here is the correct wording. It gets easier each time.",
       "nearMiss": "Some words came from another translation. This edition says:",
-      "practiseWords": "Words to practise: {{words}}"
+      "practiseWords": "Words to practice: {{words}}"
     },
     "hint": {
       "peek": "See the whole passage",
