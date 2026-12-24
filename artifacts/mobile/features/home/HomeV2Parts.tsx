@@ -1,6 +1,5 @@
 /**
- * The pieces of Home: the header over the woodland, whether today counts,
- * "Today in the Word" and the next alarm. Real data only: every number comes
+ * Home's header over the woodland, and the "Today in the Word" list Daily goals still uses. Real data only: every number comes
  * from the server's Home state or the user's own alarms.
  */
 import { Ionicons } from "@expo/vector-icons";
@@ -10,14 +9,15 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { Pressable } from "@/components/ui/TapTarget";
 
-import { ActivityRow, Card, SegmentedProgress, StreakPill, Text, WeekDots, useTheme } from "@/components/ui";
+import { ActivityRow, SegmentedProgress, StreakPill, Text, WeekDots, useTheme } from "@/components/ui";
 import type { Alarm } from "@/context/AlarmContext";
 import { currentBundle, localized, orderedPassages, usePassageRef } from "@/features/learn/content";
 import { useLearnProgress } from "@/features/learn/progress";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import type { CompanionTimeOfDay } from "@/lib/contracts/companion";
 import type { GoalPillar } from "@/lib/home/goals";
-import { nextAlarmDay, type TodayRows } from "@/lib/home/homeV2";
+import { type TodayRows } from "@/lib/home/homeV2";
+import type { DayPart } from "@/lib/home/homeV3";
 
 import { formatAlarmTime } from "./nextAlarm";
 
@@ -31,6 +31,8 @@ export function HomeHeader({
   weekActive,
   today,
   name,
+  part,
+  firstDay = false,
   onStreak,
   onProfile,
 }: {
@@ -43,13 +45,17 @@ export function HomeHeader({
   today: string;
   /** The display name, or "" for a guest. */
   name: string;
+  /** The greeting follows the clock, not the scene: 11 AM is still the morning. */
+  part: DayPart;
+  /** The first Scripture day: "Welcome" instead of the time of day. */
+  firstDay?: boolean;
   onStreak: () => void;
   onProfile: () => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const ink = timeOfDay === "night" ? { color: "#FFFFFF" } : undefined;
-  const greeting = t(`home.v2.greeting.${timeOfDay}`);
+  const greeting = firstDay ? t("homeV3.welcome") : t(`homeV3.greeting.${part}`);
   const initial = [...name][0]?.toLocaleUpperCase();
   return (
     <View style={{ gap: theme.space[3] }}>
@@ -73,20 +79,8 @@ export function HomeHeader({
         </Pressable>
       </View>
       {weekActive ? (
-        <WeekDots testID="home-week" dates={week} activeDates={weekActive} today={today} style={{ backgroundColor: GLASS }} />
+        <WeekDots markToday testID="home-week" dates={week} activeDates={weekActive} today={today} style={{ backgroundColor: GLASS }} />
       ) : null}
-    </View>
-  );
-}
-
-/** Whether today counts yet. One activity is enough, and only the server says so. */
-export function TodayCounts({ active }: { active: boolean }) {
-  const theme = useTheme();
-  const { t } = useTranslation();
-  return (
-    <View testID="home-today-counts" style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: theme.colors[active ? "bg.success" : "bg.info"] }}>
-      {active ? <Ionicons name="checkmark" size={16} color={theme.colors["text.success"]} /> : null}
-      <Text variant="label" color={active ? "text.success" : "text.link"} style={{ flexShrink: 1 }}>{t(active ? "home.v2.counts.yes" : "home.v2.counts.notYet")}</Text>
     </View>
   );
 }
@@ -192,70 +186,5 @@ export function TodayInTheWord({ today, nextAlarm, detail = false }: {
       />}
       <View style={{ gap: theme.layout.cardGap }}>{today.rows.map((r) => row(r.pillar, r.state))}</View>
     </View>
-  );
-}
-
-/** The next alarm (real alarms only), or the way to set one. */
-export function NextAlarmTile({ alarm }: { alarm: Alarm | null }) {
-  const theme = useTheme();
-  const { t, i18n } = useTranslation();
-  const router = useRouter();
-  if (!alarm) {
-    return (
-      <Card
-        testID="home-next-alarm"
-        padding={theme.space[3]}
-        onPress={() => router.push(hrefForScreen("alarms.new", {}) as Href)}
-        accessibilityLabel={`${t("home.v2.alarm.none")}. ${t("home.v2.alarm.set")}`}
-        style={{ flex: 1 }}
-      >
-        <View style={{ gap: theme.space[2] }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}>
-            <Ionicons name="alarm-outline" size={18} color={theme.colors["text.link"]} />
-            <Text variant="label" color="text.link">
-              {t("home.v2.alarm.label")}
-            </Text>
-          </View>
-          <Text variant="headline">{t("home.v2.alarm.none")}</Text>
-          <Text variant="footnote" color="text.link">
-            {t("home.v2.alarm.set")}
-          </Text>
-        </View>
-      </Card>
-    );
-  }
-  const date = new Date();
-  const days = nextAlarmDay(alarm, date);
-  date.setDate(date.getDate() + days);
-  const when =
-    days === 0
-      ? t("home.v2.alarm.today")
-      : days === 1
-        ? t("home.v2.alarm.tomorrow")
-        : t("home.v2.alarm.onDay", {
-            day: new Intl.DateTimeFormat(i18n.language, { weekday: "long" }).format(date),
-          });
-  const time = formatAlarmTime(alarm, i18n.language);
-  return (
-    <Card
-      testID="home-next-alarm"
-      padding={theme.space[3]}
-      onPress={() => router.push(hrefForScreen("tabs.alarms", {}) as Href)}
-      accessibilityLabel={`${t("home.v2.alarm.label")}: ${time}, ${when}`}
-      style={{ flex: 1 }}
-    >
-      <View style={{ gap: theme.space[2] }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}>
-          <Ionicons name="alarm-outline" size={18} color={theme.colors["text.link"]} />
-          <Text variant="label" color="text.link">
-            {t("home.v2.alarm.label")}
-          </Text>
-        </View>
-        <Text variant="title.3">{time}</Text>
-        <Text variant="footnote" color="text.secondary">
-          {when}
-        </Text>
-      </View>
-    </Card>
   );
 }

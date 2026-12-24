@@ -11,6 +11,7 @@ Phase 2 drafts awaiting muted visual evidence as of 2026-12-13 include My Script
 | Component kit v2 | all | `components/ui/` | A5 | done (#102) | AnswerFeedbackSheet, states: not in Figma, designed to match |
 | Assets + Companion/Scene stills | 0:1 | `assets/illustrations`, `features/companion` | A4 | done (#100) | |
 | Five tabs | 29:89 | `app/(tabs)` | A5 | done (#104), iOS update pending device QA | iOS 26 and later use the native Liquid Glass bar per D-035. Other platforms keep Figma 29:89. |
+| Home V3 | Home V3 H01–H08 (316:5–316:727) | `app/(tabs)/index.tsx` | Home session | UI+data (#131) | One primary card from `planHome()`. No friend birds or invite until Flock. Start confession opens the Confess tab. AA blue, 44 pt buttons. Missed only from a server record. Weekly goal card waits for #126. Gallery: /dev/home. |
 | Home V2 | 08 (29:2) | `app/(tabs)/index.tsx` | A5 | merged (#107) | Server week and chosen goals only. Confess shows paraphrase and reference. Missing progress has retry/account actions. Tiles stack for small screens and large type. |
 | Journey | 03 (16:27) | `app/journey` | A4 | merged (#106), chips updated | Reached discovery chips open a replay without awarding anything. |
 | Dove Profile | 04 (19:27) | `app/(tabs)/me/companion.tsx` | A4 | #121, device QA pending | Server XP, active days, discoveries and validated inline rename. No invented traits, wardrobe or collection page. |
