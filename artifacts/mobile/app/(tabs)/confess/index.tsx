@@ -1,162 +1,93 @@
-import { LinearGradient } from "expo-linear-gradient";
-import { useFocusEffect, useRouter, type Href } from "expo-router";
-import React, { useCallback, useReducer, useState } from "react";
+/** Confess (`tabs.confess`, Figma Confess V3 A01 to A03): one suggested session of three. */
+import { useRouter, type Href } from "expo-router";
+import React from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, ScrollView, View, useWindowDimensions } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, Card, EmptyState, ErrorState, LoadingState, SegmentedProgress, StreakPill, TAB_BAR_CLEARANCE, Text, useTheme } from "@/components/ui";
-import { useAuth } from "@/context/AuthContext";
-import { Companion } from "@/features/companion";
-import { localized, orderedPassages, useCurrentBundle, usePassageRef } from "@/features/learn/content";
-import { fetchHomeState, subscribeSettlement } from "@/features/settlement";
+import { Button, EmptyState, LoadingState, ProgressBar, TAB_BAR_CLEARANCE, Text, useTheme } from "@/components/ui";
+import { CurvedPanel } from "@/features/art/WoodlandHero";
+import { ConfessHero } from "@/features/confess/ConfessHero";
+import { useConfessDay } from "@/features/confess/confessDay";
+import { localized, orderedPassages, useCurrentBundle } from "@/features/learn/content";
 import { hrefForScreen } from "@/features/shell/deepLinks";
-import { homeWeekDates } from "@/lib/home/homeV2";
-import { dailyPlan, dailySet, settledConfessions } from "@/lib/learn/dailyConfessions";
-import { supabase } from "@/lib/supabase";
-
-type History = ReturnType<typeof settledConfessions> & { date: string; streak: number };
-
-function localDay() {
-  const now = new Date();
-  return homeWeekDates(now)[(now.getDay() + 6) % 7];
-}
-
-/** get_learning_history excludes confessions. Read only our own settled passage IDs and dates. */
-async function readHistory(userId: string): Promise<History | null> {
-  const home = await fetchHomeState();
-  if (!home) return null;
-  const date = home.today.localDate;
-  const monday = homeWeekDates(new Date(date + "T12:00:00"))[0];
-  const { data, error, count } = await supabase.from("activity_settlements")
-    .select("local_date,passage_path", { count: "exact" })
-    .eq("user_id", userId)
-    .eq("activity_type", "confession")
-    .eq("request->>completed", "true")
-    .gte("local_date", monday)
-    .lte("local_date", date);
-  // Never count a partial page as the full week.
-  if (error || !data || count !== data.length) return null;
-  return { ...settledConfessions(data, date), date, streak: home.streak.current };
-}
-
-function useConfessionHistory() {
-  const { isLoading, user } = useAuth();
-  const id = user?.id;
-  const [refresh, retry] = useReducer((n: number) => n + 1, 0);
-  const [snapshot, setSnapshot] = useState<{ id: string; value: History | null } | null>(null);
-  const [today, setToday] = useState(localDay);
-
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    const now = new Date();
-    setToday(localDay());
-    setSnapshot(null);
-    if (id && !isLoading) {
-      void readHistory(id).catch(() => null).then(value => {
-        if (active) setSnapshot({ id, value });
-      });
-    }
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const clock = setTimeout(retry, midnight.getTime() - now.getTime() + 1000);
-    const foreground = AppState.addEventListener("change", state => {
-      if (state === "active") retry();
-    });
-    const unsubscribe = subscribeSettlement(event => {
-      if (event.type === "settled") retry();
-    });
-    return () => {
-      active = false;
-      clearTimeout(clock);
-      foreground.remove();
-      unsubscribe();
-    };
-  }, [id, isLoading, refresh]));
-
-  const history = !isLoading && id && snapshot?.id === id ? snapshot.value : null;
-  return { history, date: history?.date ?? today, loading: isLoading || (!!id && snapshot?.id !== id), guest: !id, retry };
-}
+import { confessHome } from "@/lib/learn/confessionDay";
+import { dailySet } from "@/lib/learn/dailyConfessions";
 
 export default function ConfessScreen() {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const bundle = useCurrentBundle();
-  const refOf = usePassageRef();
-  const { history, date, loading, guest, retry } = useConfessionHistory();
-  const items = dailySet(orderedPassages(bundle).filter(p => p.confession), date);
-  const { done, session, complete } = dailyPlan(items, history?.paths ?? null);
-  const first = session[0];
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
-  const small = width < 355 || fontScale > 1.2;
-  const size = small ? 84 : 124;
-  const padding = theme.layout.screenPadding;
-  const canvas = theme.colors["bg.canvas"];
-  const progress = t("confessDaily.progress", { done, count: items.length });
+  const bundle = useCurrentBundle();
+  const { status, date, confirmed, dayActive, waiting: queued, retry } = useConfessDay();
+  const items = dailySet(orderedPassages(bundle).filter((p) => p.confession), date);
+  const { done, waiting, session, before, state } = confessHome(items, confirmed, queued);
+  const count = items.length;
+
   const start = () => {
+    const [first, ...rest] = session;
+    const query = [["more", rest], ["before", before]] as const;
+    const extra = query.filter(([, list]) => list.length).map(([name, list]) => `${name}=${encodeURIComponent(list.map((p) => p.slug).join(","))}`);
     const url = hrefForScreen("activity.confession", { confession: first.slug });
-    const extra = session.slice(1).map(p => p.slug).join(",");
-    router.push((extra ? url + "?more=" + encodeURIComponent(extra) : url) as Href);
+    router.push((extra.length ? `${url}?${extra.join("&")}` : url) as Href);
   };
 
+  const topic = localized(bundle.unit.title, i18n.language);
+  const about = state === "complete" ? t("confessV3.home.aboutDone", { topic, count })
+    : state === "resume" ? t("confessV3.home.aboutLeft", { topic, count: session.length })
+    : t("confessV3.home.about", { topic, count });
+  // Said only when the server agrees; queued items get their own line.
+  const note = waiting ? null
+    : state === "complete" ? t("confessV3.home.sessionDone")
+    : state === "resume" && dayActive ? t("confessV3.home.dayCounts")
+    : null;
+
   return (
-    <ScrollView testID="confess-screen" style={{ flex: 1, backgroundColor: canvas }} contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }}>
-      <LinearGradient colors={[canvas, "#F6E9D7"]} style={{ paddingHorizontal: padding, paddingTop: insets.top + 10, paddingBottom: 30 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+    <ScrollView testID="confess-screen" style={{ flex: 1, backgroundColor: theme.colors["bg.canvas"] }} bounces={false}
+      contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }} showsVerticalScrollIndicator={false}>
+      <ConfessHero height={insets.top + 320}>
+        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: theme.layout.screenPadding, gap: 2 }}>
           <Text variant="title.1" accessibilityRole="header">{t("confessTab.title")}</Text>
-          {history ? <StreakPill days={history.streak} /> : null}
+          <Text variant="callout">{t("confessV3.home.tagline")}</Text>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 }}>
-          <View style={{ flex: 1, gap: 10 }}>
-            <Text variant="title.1" style={{ fontSize: 29, lineHeight: 35 }}>{t("confessDaily.hero")}</Text>
-            <Text variant="footnote" color="text.secondary">{t("confessDaily.intro")}</Text>
-          </View>
-          <View style={{ width: size + 20, height: size + 20, borderRadius: size, alignItems: "center", justifyContent: "center", backgroundColor: "#FFF8EB" }}>
-            <Companion pose={complete ? "wingsOpen" : "holdingBranch"} expression={complete ? "happy" : "neutral"} size={complete ? size * 0.72 : size} />
-          </View>
-        </View>
-      </LinearGradient>
-      <View style={{ padding, gap: 12, backgroundColor: canvas, marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-          <Text variant="title.2" accessibilityRole="header">{t("confessDaily.title")}</Text>
-          <View style={{ borderRadius: 16, paddingVertical: 5, paddingHorizontal: 12, backgroundColor: theme.colors[complete ? "bg.success" : "bg.streak"] }}>
-            <Text variant="footnote" color={complete ? "text.success" : "text.primary"}>{t(complete ? "confessDaily.complete" : "confessDaily.goal")}</Text>
-          </View>
-        </View>
-        {loading ? <LoadingState /> : !first ? (
+      </ConfessHero>
+      <CurvedPanel>
+        {status === "loading" ? <LoadingState /> : !count ? (
           <EmptyState icon="book-outline" title={t("confessTab.empty.title")} body={t("confessTab.empty.body")} />
         ) : (
           <>
-            <Card>
-              <View style={{ gap: 12 }}>
-                <Text variant="label" color="text.link">{localized(bundle.pathway.title, i18n.language)}</Text>
-                <Text variant="callout" color="text.secondary">{t("confessDaily.items", { count: session.length })}</Text>
-                <View style={{ gap: 6, backgroundColor: theme.colors["bg.info"], padding: 12, borderRadius: theme.radius.md }}>
-                  <Text variant="headline">{localized(first.confession.text, i18n.language)}</Text>
-                  <Text variant="footnote" color="text.link">{t("confessTab.paraphrase", { ref: refOf(first.ref) })}</Text>
-                </View>
-                <Button testID="confess-start" fullWidth icon="book-outline" onPress={start}
-                  label={t(complete ? "confessDaily.again" : done ? "confessDaily.resume" : "confessDaily.start")} />
+            <View style={{ gap: 4 }}>
+              <Text variant="title.2" accessibilityRole="header">{t(`confessV3.home.title.${state === "complete" && waiting ? "saved" : state}`)}</Text>
+              <Text variant="callout" color="text.secondary">{about}</Text>
+            </View>
+            {done !== null ? (
+              <View style={{ gap: 6 }}>
+                <ProgressBar progress={done / count} fill="fill.brand" height={8} accessibilityLabel={t("confessV3.progress", { done, count })} />
+                <Text testID="confess-progress" variant="footnote" color={done ? "text.success" : "text.secondary"}>{t("confessV3.progress", { done, count })}</Text>
               </View>
-            </Card>
-            {history && done !== null ? (
-              <View style={{ flexDirection: small ? "column" : "row", gap: 10 }}>
-                <Card padding={12} style={{ flexGrow: 1 }}>
-                  <Text variant="headline">{progress}</Text>
-                  <SegmentedProgress count={items.length} done={done} accessibilityLabel={progress} style={{ marginTop: 8 }} />
-                </Card>
-                <Card padding={12} style={{ flexGrow: 1 }}>
-                  <Text variant="headline" color="text.success">{t("confessDaily.week", { count: history.weekly })}</Text>
-                  <Text variant="footnote" color="text.secondary">{t("confessDaily.weekLabel")}</Text>
-                </Card>
+            ) : null}
+            <Button testID="confess-start" fullWidth onPress={start} label={t(`confessV3.home.action.${state}`)} />
+            {waiting ? (
+              <Text testID="confess-waiting" variant="footnote" color="text.secondary" align="center">
+                {t(status === "guest" ? "confessV3.home.waitingGuest" : "confessV3.home.waiting", { count: waiting })}
+              </Text>
+            ) : status === "guest" ? (
+              <Text variant="footnote" color="text.secondary" align="center">{t("confessDaily.guest")}</Text>
+            ) : note ? (
+              <Text testID="confess-note" variant="footnote" color="text.success" align="center">{note}</Text>
+            ) : (
+              <Text variant="footnote" color="text.secondary" align="center">{t("confessV3.home.moment")}</Text>
+            )}
+            {status === "unavailable" ? (
+              <View style={{ alignItems: "center", gap: 4 }}>
+                <Text variant="footnote" color="text.secondary" align="center">{t("confessDaily.unavailable")}</Text>
+                <Button testID="confess-retry" variant="ghost" size="md" label={t("ui.state.retry")} onPress={retry} style={{ alignSelf: "center" }} />
               </View>
-            ) : guest ? (
-              <Text variant="callout" align="center" color="text.secondary">{t("confessDaily.guest")}</Text>
-            ) : <ErrorState body={t("confessDaily.unavailable")} onRetry={retry} />}
+            ) : null}
           </>
         )}
-      </View>
+      </CurvedPanel>
     </ScrollView>
   );
 }
