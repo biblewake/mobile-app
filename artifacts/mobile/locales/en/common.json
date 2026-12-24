@@ -1303,25 +1303,6 @@
     "nextSchedule": "Go to Alarms and schedule it again. Don't rely on it until it's confirmed.",
     "try": "Try a test alarm"
   },
-  "missedAlarm": {
-    "title": "Missed your alarm?",
-    "body": "You can still make today count.",
-    "openTitle": "Your Scripture day is still open",
-    "openBody": "Choose any one activity.",
-    "home": "Back to home",
-    "review": {
-      "title": "Review Scripture",
-      "body": "Keep a verse in your heart"
-    },
-    "memorize": {
-      "title": "Memorize",
-      "body": "Continue your pathway"
-    },
-    "confess": {
-      "title": "Confess",
-      "body": "Speak Scripture today"
-    }
-  },
   "alarmsHome": {
     "title": "Alarms",
     "add": "Add alarm",
@@ -2246,7 +2227,6 @@
       }
     }
   },
-<<<<<<< HEAD
   "onboardingIntro": {
     "progress": "Your progress",
     "skip": "Skip this question",
@@ -2426,7 +2406,27 @@
       "evening": "Evening",
       "eveningBody": "Review Scripture and strengthen your memory.",
       "one": "Any one of these makes your day count."
-=======
+    }
+  },
+  "missedAlarm": {
+    "title": "Missed your alarm?",
+    "body": "You can still make today count.",
+    "openTitle": "Your Scripture day is still open",
+    "openBody": "Choose any one activity.",
+    "home": "Back to home",
+    "review": {
+      "title": "Review Scripture",
+      "body": "Keep a verse in your heart"
+    },
+    "memorize": {
+      "title": "Memorize",
+      "body": "Continue your pathway"
+    },
+    "confess": {
+      "title": "Confess",
+      "body": "Speak Scripture today"
+    }
+  },
   "goals": {
     "title": "Your goals",
     "subtitle": "Set a pace that fits your life. You can change it any time.",
@@ -2484,7 +2484,6 @@
         "title": "Confess",
         "body": "Speak or read Scripture truths"
       }
->>>>>>> origin/main
     }
   }
 }
