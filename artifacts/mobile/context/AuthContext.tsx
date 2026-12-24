@@ -30,7 +30,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import i18n from "@/lib/i18n";
-import { guestSession, supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { endSession, guestSession, supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { wakeUpCheckRowSettings } from "@/lib/wakeUpChecks";
 import type { Alarm } from "@/context/AlarmContext";
 import { uuidv5 } from "@/features/alarm/occurrenceId";
@@ -288,6 +288,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }>({ subjectId: null, endsAt: null, loading: true, error: false });
   const authUserIdRef = useRef<string | null>(null);
   const authIdentityGenerationRef = useRef(0);
+  /** Signing out on purpose: a refresh that was just finishing must not bring the user back. */
+  const leavingRef = useRef(false);
   const reviewAccessRequestRef = useRef(0);
   const freeTrialRequestRef = useRef(0);
   const freeTrialStartingSubjectRef = useRef<string | null>(null);
@@ -539,6 +541,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Listen for changes — no awaited Supabase calls in this body, see note above.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
+        if (leavingRef.current && session) return;
         applySession(session);
       }
     );
@@ -827,6 +830,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // immediately and skipping the login screen entirely. Clearing all of this
     // state up front closes that window — AccountScreen always mounts with
     // session/user already null after a real sign-out.
+    leavingRef.current = true;
     authUserIdRef.current = null;
     authIdentityGenerationRef.current += 1;
     freeTrialRequestRef.current += 1;
@@ -846,13 +850,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setOnboardingComplete(false);
     // features/analytics drops the analytics identity on SIGNED_OUT, so the next
     // account's events are never merged with this user's.
-    await supabase.auth.signOut();
+    let told = Promise.resolve();
+    try {
+      ({ told } = await endSession());
+    } finally {
+      leavingRef.current = false;
+    }
     try {
       await AsyncStorage.removeItem(ONBOARDING_COMPLETE_KEY);
       await forgetAnonymous(AsyncStorage);
     } catch {
       // non-fatal — in-memory flag is already false
     }
+    return { told };
   }, []);
 
   const signOut = useCallback(async ({ deleted = false }: { deleted?: boolean } = {}) => {
@@ -864,9 +874,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // A guest can never come back for waiting practice. One who has just linked a login can, though
       // the session may still say guest: the note is gone then.
       const guest = user?.is_anonymous === true && (await isAnonymousUser(AsyncStorage, userId));
-      await clearIdentity();
+      const { told } = await clearIdentity();
       // After the session is gone, so nothing can take the phone back for them.
       await leavePerson(userId, { drop: deleted || guest });
+      // Last: nobody signs in on this phone until the server has ended the old session, or can't be told.
+      await told;
       return true;
     });
     if (!done) alarmSafeAlert(i18n.t("actions.tryAgain"), i18n.t("actions.sessionBusy"));

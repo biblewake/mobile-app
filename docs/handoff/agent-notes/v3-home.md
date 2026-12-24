@@ -10,7 +10,8 @@
 | #154 | Onboarding V2, part C: commitment, preparing, account | merged |
 | #155 | Deletes the old onboarding (navigation 4.0.0) | merged |
 | #156 | Guests save their progress, or sign in, from Settings | merged |
-| `claude/settlement-owner` | Waiting practice belongs to the person who did it (settlement 1.10.0) | open |
+| #157 | Waiting practice belongs to the person who did it (settlement 1.10.0) | merged |
+| `claude/offline-sign-out` | Signing out always removes the session, online or offline | open |
 
 ## How Home decides
 `planHome()` in `lib/home/homeV3.ts` is pure: input in, title, primary card, rows, tracker and bottom card out.
@@ -31,11 +32,17 @@ practice; if any is left, or the queue can't be read, the guest stays. Signed-ou
 session nothing can be sent. Practice without an owner goes to the account they open; an earlier person's stays theirs.
 Owners: `features/settlement/person.ts` (who), `queue.ts` (what they see and send), `transport.ts` (last check).
 
+## Signing out
+`endSession()` in `lib/supabase.ts` is the only way to sign out; never call `supabase.auth.signOut()` directly. The
+library keeps the session when the server can't be reached, so `lib/auth/leavingFetch.ts` answers it at once and tells
+the server separately. `lib/auth/signOut.test.mjs` runs the installed library; its first test shows the library's own
+behaviour, so if that one fails after an upgrade, the wrapper may no longer be needed.
+
 ## Open
 - A guest whose session is lost gets a new user id, so practice still waiting for the old one is never sent. It stays on
   the phone, unseen.
-- Signing out while the server can't be reached leaves the Supabase session stored on the phone, so a later refresh can
-  sign the person back in. Older than this work; belongs to AuthContext.
+- Signing out offline removes the session from the phone but can't end it on the server: that would mean keeping the
+  login to try later. Unused, it stays valid there until the project's own session limits end it.
 - The test alarm in `features/onboarding/useAlarmSetup.ts` is no longer reached by any screen. Left for the Alarms owner.
 - `lib/flight/homeFlight.ts` stays: `supabase/tests/loop-integration.mjs` uses it. The app doesn't.
 - Texts under `home.v2`, `story` and `keepsake` look unused and can go in a separate clean-up.
