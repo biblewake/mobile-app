@@ -8,7 +8,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { ActivityRow, Card, ProgressBar, SegmentedProgress, StreakPill, Text, WeekDots, useTheme } from "@/components/ui";
 import type { Alarm } from "@/context/AlarmContext";
@@ -112,7 +113,11 @@ const PILLAR_ICON: Record<GoalPillar, React.ComponentProps<typeof Ionicons>["nam
 };
 
 /** "Today in the Word": n of m, the segmented bar, and one row per chosen pillar. */
-export function TodayInTheWord({ today, nextAlarm }: { today: TodayRows; nextAlarm: Alarm | null | undefined }) {
+export function TodayInTheWord({ today, nextAlarm, detail = false }: {
+  detail?: boolean;
+  today: TodayRows;
+  nextAlarm: Alarm | null | undefined;
+}) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -134,7 +139,7 @@ export function TodayInTheWord({ today, nextAlarm }: { today: TodayRows; nextAla
           testID="home-row-wake"
           state={state}
           icon={PILLAR_ICON.wake}
-          title={t("home.v2.rows.wake.title")}
+          title={t(today.wakeOptional && nextAlarm !== undefined ? "dailyGoals.wakeTitle" : "home.v2.rows.wake.title")}
           subtitle={
             nextAlarm
               ? t(nextAlarm.alarmType === "normal" ? "home.v2.rows.wake.normal" : "home.v2.rows.wake.subtitle", { time: formatAlarmTime(nextAlarm, i18n.language) })
@@ -173,21 +178,33 @@ export function TodayInTheWord({ today, nextAlarm }: { today: TodayRows; nextAla
     );
   };
 
+  const countLabel = !today.count ? t("dailyGoals.title") : t("home.v2.today.count", { done: today.done, count: today.count });
   return (
     <View testID="home-today" style={{ gap: theme.space[3] }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between" }}>
         <Text variant="title.2" accessibilityRole="header">
-          {t("home.v2.today.title")}
+          {t(detail ? "dailyGoals.routine" : "home.v2.today.title")}
         </Text>
-        <Text variant="callout" color="text.success">
-          {t("home.v2.today.count", { done: today.done, count: today.count })}
-        </Text>
+        {detail ? (
+          <Text variant="callout" color="text.success">{countLabel}</Text>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[t("dailyGoals.title"), countLabel].join(", ")}
+            hitSlop={12}
+            onPress={() => go(hrefForScreen("me.goals", {}))}
+            style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+          >
+            <Text variant="callout" color="text.success">{countLabel}</Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.colors["text.success"]} />
+          </Pressable>
+        )}
       </View>
-      <SegmentedProgress
+      {!detail && today.count>0 && <SegmentedProgress
         count={today.count}
         done={today.done}
         accessibilityLabel={t("home.v2.today.progressA11y", { done: today.done, count: today.count })}
-      />
+      />}
       <View style={{ gap: theme.layout.cardGap }}>{today.rows.map((r) => row(r.pillar, r.state))}</View>
     </View>
   );

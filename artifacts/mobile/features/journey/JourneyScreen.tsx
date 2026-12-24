@@ -13,6 +13,7 @@ import { useRouter, type Href } from "expo-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import {
   Badge,
@@ -36,6 +37,8 @@ import { hrefForScreen } from "@/features/shell/deepLinks";
 import { CHAPTER_THUMB, daysToGo, journeyView, type ChapterView, type MilestoneView } from "@/lib/journey/journeyView";
 
 import { useJourney, type JourneyFetch } from "./useJourney";
+import { discoveries } from "@/lib/companion/profile";
+import { MilestoneCelebration } from "./MilestoneCelebration";
 
 function JourneyStreak() {
   const home = useServerHome();
@@ -47,6 +50,8 @@ export function JourneyScreen({ preview }: { preview?: () => Promise<JourneyFetc
   const { t } = useTranslation();
   const router = useRouter();
   const { status, journey, stale, reload } = useJourney(preview);
+  const [selected, select] = React.useState<string | null>(null);
+  const reward = selected && journey && discoveries(journey).find(row => row.reached && row.id === selected);
   const view = journey ? journeyView(journey) : null;
   // Story keys come from the server's rows (checked against the locale in lib/journey tests).
   const tk = (key: string, values?: Record<string, unknown>) => t(key as never, values as never) as unknown as string;
@@ -92,6 +97,10 @@ export function JourneyScreen({ preview }: { preview?: () => Promise<JourneyFetc
     );
   }
 
+  if (reward) {
+    return <MilestoneCelebration reward={reward} resume={() => select(null)}
+      home={() => router.replace(hrefForScreen("tabs.home", {}) as Href)} />;
+  }
   const next = view.next;
   const nextTitle = next ? tk(next.titleKey) : "";
   const helper = next ? t("journey.next", { count: daysToGo(next), title: nextTitle }) : t("journey.allReached");
@@ -141,7 +150,7 @@ export function JourneyScreen({ preview }: { preview?: () => Promise<JourneyFetc
 
       <View style={{ gap: theme.space[3] }}>
         {view.chapters.map((c, i) => (
-          <ChapterRow key={c.regionKey} chapter={c} last={i === view.chapters.length - 1} tk={tk} />
+          <ChapterRow key={c.regionKey} chapter={c} last={i === view.chapters.length - 1} tk={tk} select={select} />
         ))}
       </View>
 
@@ -154,7 +163,7 @@ export function JourneyScreen({ preview }: { preview?: () => Promise<JourneyFetc
 
 type Tk = (key: string, values?: Record<string, unknown>) => string;
 
-function ChapterRow({ chapter, last, tk }: { chapter: ChapterView; last: boolean; tk: Tk }) {
+function ChapterRow({ chapter, last, tk, select }: { chapter: ChapterView; last: boolean; tk: Tk; select: (id: string) => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const active = chapter.display === "current" || chapter.display === "completed";
@@ -199,7 +208,7 @@ function ChapterRow({ chapter, last, tk }: { chapter: ChapterView; last: boolean
                 </Text>
               </View>
               {chapter.current ? <MilestoneProgress milestone={chapter.current} tk={tk} /> : null}
-              {chapter.reached.length > 0 ? <Discoveries reached={chapter.reached} tk={tk} /> : null}
+              {chapter.reached.length > 0 ? <Discoveries reached={chapter.reached} tk={tk} select={select} /> : null}
             </View>
           </Card>
         ) : (
@@ -273,7 +282,7 @@ function MilestoneProgress({ milestone, tk }: { milestone: MilestoneView; tk: Tk
   );
 }
 
-function Discoveries({ reached, tk }: { reached: MilestoneView[]; tk: Tk }) {
+function Discoveries({ reached, tk, select }: { reached: MilestoneView[]; tk: Tk; select: (id: string) => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
   return (
@@ -283,9 +292,10 @@ function Discoveries({ reached, tk }: { reached: MilestoneView[]; tk: Tk }) {
       </Text>
       <View style={[styles.row, { flexWrap: "wrap", gap: theme.space[2] }]}>
         {reached.map((m) => (
-          <View
+          <Pressable
             key={m.milestone}
-            accessible
+            accessibilityRole="button"
+            onPress={() => select(m.milestone)}
             accessibilityLabel={`${tk(m.titleKey)}, ${t("journey.milestone.reached")}`}
             style={[
               styles.row,
@@ -293,6 +303,7 @@ function Discoveries({ reached, tk }: { reached: MilestoneView[]; tk: Tk }) {
                 gap: theme.space[2],
                 backgroundColor: theme.colors["bg.info"],
                 borderRadius: theme.radius.pill,
+                minHeight: 44,
                 paddingHorizontal: theme.space[3],
                 paddingVertical: theme.space[1],
               },
@@ -302,7 +313,7 @@ function Discoveries({ reached, tk }: { reached: MilestoneView[]; tk: Tk }) {
               <Image source={ILLUSTRATIONS[m.collectible]} style={{ width: 20, height: 20 }} contentFit="contain" />
             ) : null}
             <Text variant="footnote">{tk(m.titleKey)}</Text>
-          </View>
+          </Pressable>
         ))}
       </View>
     </View>

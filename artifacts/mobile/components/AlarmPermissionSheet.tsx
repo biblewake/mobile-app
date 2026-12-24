@@ -1,21 +1,10 @@
 import React, { useEffect, useRef } from "react";
-import {
-  Animated,
-  Dimensions,
-  Easing,
-  Image,
-  Linking,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, Dimensions, Easing, Image, Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { AlarmSafeModal } from "@/components/AlarmSafeModal";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Haptics } from "@/lib/haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import {
@@ -104,7 +93,6 @@ export default function AlarmPermissionSheet({
   }, [visible]);
 
   const handleOpenSettings = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (permissionType === "fullScreen" && Platform.OS === "android") {
       await openAndroidFullScreenSettings();
     } else if (permissionType === "notification" && Platform.OS === "android") {
@@ -115,7 +103,6 @@ export default function AlarmPermissionSheet({
   };
 
   const handleMaybeLater = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onClose();
   };
 
@@ -134,7 +121,7 @@ export default function AlarmPermissionSheet({
           style={[styles.backdrop, { opacity: backdropOpacity }]}
           pointerEvents="none"
         />
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable haptic="none" style={StyleSheet.absoluteFill} onPress={onClose} />
         <Animated.View
           style={[
             styles.sheet,
@@ -148,9 +135,8 @@ export default function AlarmPermissionSheet({
           <View style={styles.grabber} />
 
           <View style={styles.closeRow}>
-            <Pressable
+            <Pressable haptic="none"
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 onClose();
               }}
               hitSlop={10}

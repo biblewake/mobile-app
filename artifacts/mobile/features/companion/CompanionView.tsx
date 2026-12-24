@@ -15,7 +15,8 @@
 import { Image } from "expo-image";
 import React, { Component, Suspense, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, Easing, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Easing, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { artStageForGrowth, companionArtFor, POSE_FOR_STATE, POSE_FOR_TRIGGER } from "@/lib/companion/companionArt";
 import { companionPersistentState } from "@/lib/companion/companionMachine";

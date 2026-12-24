@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Animated, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Text, usePressMotion, useTheme } from "@/components/ui";
 
@@ -24,7 +25,7 @@ export interface ChoiceRowProps {
  */
 export function ChoiceRow({ title, body, icon, selected, onPress, role = "checkbox", testID }: ChoiceRowProps) {
   const theme = useTheme();
-  const { pressed, onPressIn, onPressOut } = usePressMotion({ reducedMotion: theme.reducedMotion, haptic: "selection" });
+  const { pressed, onPressIn, onPressOut } = usePressMotion({ reducedMotion: theme.reducedMotion });
   const translateY = pressed.interpolate({ inputRange: [0, 1], outputRange: [0, LIP] });
   const c = theme.colors;
   const edge = selected ? c["fill.brand"] : c["border.subtle"];

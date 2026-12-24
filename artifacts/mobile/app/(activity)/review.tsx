@@ -1,63 +1,74 @@
-/**
- * `activity.review` (navigation contract §3.2): today's due reviews in the current unit
- * (BW-G2-08). The list is frozen when the screen opens, so settling one review mid-session never
- * reorders the rest. When it ends, the results screen replaces it.
- */
 import { useRouter, type Href } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator } from "react-native";
+import { AppState } from "react-native";
 
-import { EmptyState, Screen, useTheme } from "@/components/ui";
-import { useCurrentBundle } from "@/features/learn/content";
-import { LessonHeader } from "@/features/learn/lesson/frame";
-import { useLearnProgressView } from "@/features/learn/progress";
+import { EmptyState, ErrorState, IconButton, LoadingState, Screen } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
+import { RELEASE_EDITION, useCurrentBundle } from "@/features/learn/content";
+import { refreshLearnProgress, useLearnProgressLoaded, useLearnProgressView, useProgressSource } from "@/features/learn/progress";
 import { ReviewFlow } from "@/features/learn/review/ReviewFlow";
-import { useDueReviews } from "@/features/learn/review/useDueReviews";
+import { ReviewOverview } from "@/features/learn/review/ReviewOverview";
 import { hrefForScreen } from "@/features/shell/deepLinks";
+import { localDateOf, reviewSchedule } from "@/lib/learn/reviewQueue";
 import type { Assignment } from "@/lib/learn/scheduler";
 
+/** An account change ends any active session before the next user's schedule appears. */
 export default function ReviewScreen() {
-  const theme = useTheme();
+  const { user, isLoading } = useAuth();
+  return <ReviewSession key={user?.id ?? "guest"} userId={user?.id} loading={isLoading} />;
+}
+
+function ReviewSession({ userId, loading }: { userId?: string; loading: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const bundle = useCurrentBundle();
   const progress = useLearnProgressView();
-  const { loaded, due } = useDueReviews(bundle);
-  // Frozen at the first render where progress is known.
-  const [frozen, setFrozen] = useState<{ assignments: Assignment[]; progress: typeof progress } | null>(null);
-  if (loaded && frozen === null) setFrozen({ assignments: due, progress });
+  const loaded = useLearnProgressLoaded();
+  const source = useProgressSource();
+  const [today, setToday] = useState(() => localDateOf(new Date()));
+  // Freeze content and assignments only when practice begins. Each completed passage
+  // settles individually and must not change the order while the user is reviewing.
+  const [frozen, setFrozen] = useState<{ bundle: typeof bundle; assignments: Assignment[]; progress: typeof progress } | null>(null);
+  useEffect(() => {
+    if (loading || !userId || frozen) return;
+    const refresh = () => {
+      setToday(localDateOf(new Date()));
+      void refreshLearnProgress();
+    };
+    refresh();
+    const subscription = AppState.addEventListener("change", state => { if (state === "active") refresh(); });
+    const timer = setInterval(() => setToday(localDateOf(new Date())), 30000);
+    return () => { subscription.remove(); clearInterval(timer); };
+  }, [loading, userId, frozen]);
 
+  const memorize = () => router.replace(hrefForScreen("tabs.memorize", {}) as Href);
   const close = () => {
     if (router.canGoBack()) router.back();
-    else router.replace(hrefForScreen("tabs.memorize", {}) as Href);
+    else memorize();
   };
 
-  if (!frozen) {
+  if (loading || !userId || !loaded || source.userId !== userId || !source.known) {
     return (
       <Screen testID="review-screen">
-        <LessonHeader progress={0} onClose={close} closeLabel={t("lesson.close")} />
-        <ActivityIndicator accessibilityLabel={t("review.loading")} color={theme.colors["fill.brand"]} />
+        <IconButton icon="chevron-back" variant="outlined" accessibilityLabel={t("review.close")} onPress={close} />
+        {loading || (userId && !loaded) ? <LoadingState label={t("review.loading")} /> : !userId ? (
+          <EmptyState icon="book-outline" title={t("review.title")} body={t("review.signedOut")}
+            actionLabel={t("lesson.backToLearn")} onAction={memorize} />
+        ) : <ErrorState title={t("review.unavailable")} onRetry={() => void refreshLearnProgress()} />}
       </Screen>
     );
   }
 
-  if (frozen.assignments.length === 0) {
-    return (
-      <Screen testID="review-screen">
-        <LessonHeader progress={0} onClose={close} closeLabel={t("lesson.close")} />
-        <EmptyState icon="leaf-outline" title={t("review.noneTitle")} body={t("review.noneBody")} actionLabel={t("lesson.backToLearn")} onAction={close} />
-      </Screen>
-    );
+  if (frozen) {
+    return <ReviewFlow {...frozen} onClose={close} onFinished={() => router.replace(hrefForScreen("activity.results", {}) as Href)} />;
   }
 
+  const schedule = reviewSchedule(progress.byPath.values(), bundle, RELEASE_EDITION, today);
   return (
-    <ReviewFlow
-      bundle={bundle}
-      assignments={frozen.assignments}
-      progress={frozen.progress}
-      onClose={close}
-      onFinished={() => router.replace(hrefForScreen("activity.results", {}) as Href)}
-    />
+    <ReviewOverview bundle={bundle} schedule={schedule} stale={source.failed}
+      retry={() => void refreshLearnProgress()} close={close} memorize={memorize}
+      library={() => router.replace(`${hrefForScreen("tabs.memorize", {})}?library=1` as Href)}
+      start={assignments => setFrozen({ bundle, assignments, progress })} />
   );
 }

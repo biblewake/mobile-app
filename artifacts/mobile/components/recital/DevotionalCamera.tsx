@@ -1,14 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Linking,
-  Pressable,
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { StatusBar } from "expo-status-bar";
 import {
   CameraView,
@@ -17,7 +9,8 @@ import {
 } from "expo-camera";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColors } from "@/hooks/useColors";
+import { lightColors as c } from "@/lib/contracts/tokens";
+import { useTranslation } from "react-i18next";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import * as FileSystem from "expo-file-system/legacy";
 import { verifyDevotionalPhoto } from "@/services/devotionalService";
@@ -46,7 +39,12 @@ interface DevotionalCameraProps {
 export default function DevotionalCamera({ onVerified, onRejected, onUnavailable }: DevotionalCameraProps) {
   const outcome = useRef({ onRejected, onUnavailable });
   outcome.current = { onRejected, onUnavailable };
-  const colors = useColors();
+  const {t}=useTranslation();
+  const colors = {
+    background:c["bg.canvas"],foreground:c["text.primary"],mutedForeground:c["text.secondary"],card:c["bg.surface"],
+    primary:c["fill.brand"],primaryForeground:c["bg.surface"],accent:c["fill.brand"],accentForeground:c["bg.surface"],
+    destructive:c["text.retry"],border:c["border.subtle"],secondary:c["bg.info"],
+  };
   const insets = useSafeAreaInsets();
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -80,7 +78,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
     const timer = setTimeout(() => {
       if (!mounted.current || cameraLifecycle.current.id !== id || cameraLifecycle.current.ready) return;
       cameraLifecycle.current.failed = true;
-      setCameraError("The camera didn't become ready. Tap Restart camera to try again.");
+      setCameraError(t("wakeFlow.cameraError"));
       outcome.current.onUnavailable?.("camera-failed");
     }, 12_000);
     return () => clearTimeout(timer);
@@ -102,7 +100,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
     requestRef.current?.abort();
     const controller = new AbortController();
     requestRef.current = controller;
-    setVerification({ status: "checking", message: "Checking your Bible photo…" });
+    setVerification({ status: "checking", message: t("wakeFlow.photoLoading") });
     try {
       const result = await verifyDevotionalPhoto(uri, controller.signal);
       if (mounted.current && requestRef.current === controller) {
@@ -112,7 +110,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
       }
     } catch {
       if (mounted.current && requestRef.current === controller) {
-        setVerification({ status: "unavailable", message: "Photo verification couldn't start. Retry verification; if it continues, contact support." });
+        setVerification({ status: "unavailable", message: t("wakeFlow.photoError") });
         outcome.current.onUnavailable?.("verification-unavailable");
       }
     }
@@ -161,7 +159,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
         lifecycle.ready = false;
         lifecycle.failed = true;
         setCameraReady(false);
-        setCameraError("Couldn't capture or prepare the photo. Tap Restart camera and try again.");
+        setCameraError(t("wakeFlow.cameraError"));
         outcome.current.onUnavailable?.("camera-failed");
       }
     } finally {
@@ -207,7 +205,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
         await Linking.openSettings();
       }
     } catch {
-      setCameraError("Couldn't open camera settings. Please try again.");
+      setCameraError(t("wakeFlow.settingsError"));
     }
   };
 
@@ -217,7 +215,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
         styles.screen,
         {
           backgroundColor: colors.background,
-          paddingTop: insets.top + 12,
+          paddingTop: 8,
           paddingBottom: Math.max(insets.bottom, 16) + 12,
         },
       ]}
@@ -225,7 +223,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
       <StatusBar style="dark" />
 
       <Text style={[styles.title, { color: colors.foreground }]}>
-        Take photo of your bible
+        {t("wakeFlow.photo")}
       </Text>
 
       <View
@@ -239,7 +237,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
             source={{ uri: capturedPhotoUri }}
             resizeMode="cover"
             style={StyleSheet.absoluteFill}
-            accessibilityLabel="Captured Bible photo"
+            accessibilityLabel={t("wakeFlow.photoLabel")}
           />
         ) : cameraPermissionRequired ? (
           <View style={styles.permissionContent}>
@@ -254,7 +252,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
                 { color: colors.foreground },
               ]}
             >
-              Camera access needed
+              {t("wakeFlow.camera")}
             </Text>
             <Text
               style={[
@@ -262,15 +260,15 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
                 { color: colors.mutedForeground },
               ]}
             >
-              Allow camera access to take a photo of your Bible.
+              {t("wakeFlow.allowBody")}
             </Text>
             <Pressable
               onPress={() => void permissionAction()}
               accessibilityRole="button"
               accessibilityLabel={
                 permission.canAskAgain || Platform.OS === "web"
-                  ? "Allow camera access"
-                  : "Open settings"
+                  ? t("wakeFlow.allow")
+                  : t("wakeFlow.settings")
               }
               testID="devotional-camera-permission"
               style={[
@@ -285,8 +283,8 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
                 ]}
               >
                 {permission.canAskAgain || Platform.OS === "web"
-                  ? "Allow camera"
-                  : "Open Settings"}
+                  ? t("wakeFlow.allow")
+                  : t("wakeFlow.settings")}
               </Text>
             </Pressable>
             {cameraError ? (
@@ -324,7 +322,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
                 cameraLifecycle.current.ready = false;
                 cameraLifecycle.current.failed = true;
                 setCameraReady(false);
-                setCameraError("Couldn't start this camera. Tap Restart camera to try again.");
+                setCameraError(t("wakeFlow.cameraError"));
               }}
             />
             {cameraError ? (
@@ -340,7 +338,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
                 <Pressable onPress={() => restartCamera()} disabled={isCapturing}
                   accessibilityRole="button" testID="devotional-camera-restart"
                   style={[styles.retakeButton, { backgroundColor: colors.primary }]}>
-                  <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>Restart camera</Text>
+                  <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>{t("wakeFlow.restart")}</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -351,9 +349,9 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
       {capturedPhotoUri ? (
         <View style={styles.capturedMessage}>
           <Text style={[styles.capturedTitle, { color: colors.foreground }]}>
-            {verification?.status === "accepted" ? "Bible photo accepted" :
-              verification?.status === "rejected" ? "Please retake your photo" :
-              verification?.status === "checking" ? "Checking photo" : "Verification unavailable"}
+            {verification?.status === "accepted" ? t("wakeFlow.accepted") :
+              verification?.status === "rejected" ? t("wakeFlow.retake") :
+              verification?.status === "checking" ? t("wakeFlow.photoLoading") : t("wakeFlow.photoError")}
           </Text>
           <Text
             style={[
@@ -387,14 +385,14 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
             }} accessibilityRole="button" testID="devotional-continue"
               style={[styles.retakeButton, { backgroundColor: colors.primary }]}>
               <Ionicons name="checkmark-circle" size={22} color={colors.primaryForeground} />
-              <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>Continue</Text>
+              <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>{t("actions.continue")}</Text>
             </Pressable>
           )}
           {verification?.status === "unavailable" && (
             <Pressable onPress={() => void verify(capturedPhotoUri)} accessibilityRole="button"
               testID="devotional-retry"
               style={[styles.retakeButton, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>Retry verification</Text>
+              <Text style={[styles.retakeText, { color: colors.primaryForeground }]}>{t("wakeFlow.retryPhoto")}</Text>
             </Pressable>
           )}
           <Pressable
@@ -408,7 +406,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
           >
             <Ionicons name="refresh-outline" size={18} color={colors.foreground} />
             <Text style={[styles.retakeText, { color: colors.foreground }]}>
-              Retake photo
+              {t("wakeFlow.retake")}
             </Text>
           </Pressable>
         </View>
@@ -419,7 +417,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
               onPress={() => setFlashEnabled((enabled) => !enabled)}
               disabled={!permission?.granted || facing !== "back" || !cameraReady || isCapturing}
               accessibilityRole="button"
-              accessibilityLabel={flashEnabled ? "Turn flash off" : "Turn flash on"}
+              accessibilityLabel={flashEnabled ? t("wakeFlow.flashOff") : t("wakeFlow.flashOn")}
               accessibilityState={{
                 disabled: !permission?.granted || facing !== "back" || !cameraReady || isCapturing,
                 selected: flashEnabled,
@@ -445,7 +443,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
               onPress={() => void handleCapture()}
               disabled={!permission?.granted || !cameraReady || isCapturing}
               accessibilityRole="button"
-              accessibilityLabel="Take Bible photo"
+              accessibilityLabel={t("wakeFlow.capture")}
               accessibilityState={{
                 disabled: !permission?.granted || !cameraReady || isCapturing,
               }}
@@ -481,7 +479,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
               onPress={handleFlipCamera}
               disabled={!permission?.granted || !cameraReady || isCapturing}
               accessibilityRole="button"
-              accessibilityLabel="Switch camera"
+              accessibilityLabel={t("wakeFlow.flip")}
               accessibilityState={{ disabled: !permission?.granted || !cameraReady || isCapturing }}
               testID="devotional-camera-flip"
               style={[
@@ -498,7 +496,7 @@ export default function DevotionalCamera({ onVerified, onRejected, onUnavailable
           </View>
 
           <Text style={[styles.helperText, { color: colors.mutedForeground }]}>
-            Photograph an open Bible or visible scripture.
+            {t("wakeFlow.photoPrivacy")}
           </Text>
         </>
       )}
@@ -510,7 +508,7 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     paddingHorizontal: 22,
-    gap: 18,
+    gap: 10,
   },
   title: {
     fontSize: 24,
@@ -521,7 +519,7 @@ const styles = StyleSheet.create({
   },
   cameraFrame: {
     flex: 1,
-    minHeight: 240,
+    minHeight: 156,
     borderWidth: 2,
     borderRadius: 24,
     overflow: "hidden",

@@ -6,7 +6,7 @@
  * `alarms.new` and `alarms.edit` (navigation contract §3.2) open the editor sheet here:
  * /alarms/new and /alarms/<id> redirect with `open`.
  */
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Platform } from "react-native";
@@ -18,13 +18,13 @@ import { Alarm, useAlarms } from "@/context/AlarmContext";
 import { alarmBridgeKind, nativeAlarm } from "@/features/alarm";
 import { AlarmsHomeView, AlarmTypeChoices } from "@/features/alarms/AlarmsHomeView";
 import { useAlarmPermissionState } from "@/features/home/AlarmPermissionBanner";
+import { hrefForScreen } from "@/features/shell/deepLinks";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
 import { alarmsHomeView, retryMissingSchedules } from "@/lib/alarm/alarmsHome";
 import { scheduleAlarmKit } from "@/lib/alarmKitScheduler";
 import { scheduleAlarmNotifications } from "@/lib/alarmScheduler";
 import { timeOfDayForHour } from "@/lib/companion/companionMachine";
 import type { ScheduledOccurrence } from "@/lib/contracts/alarm";
-import { Haptics } from "@/lib/haptics";
 
 type Engine = "available" | "unavailable" | "pending";
 
@@ -136,7 +136,6 @@ export default function AlarmsScreen() {
 
   // ── Actions ─────────────────────────────────────────────────────────────────
   const toggle = (alarm: { id: string }) => {
-    Haptics.selectionAsync();
     setBusyIds((ids) => new Set(ids).add(alarm.id));
     void toggleAlarm(alarm.id).catch(() => ({ success: false })).then((result) => {
       setBusyIds((ids) => {
@@ -169,7 +168,6 @@ export default function AlarmsScreen() {
   };
 
   const edit = (alarm: { id: string }) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const saved = alarms.find((a) => a.id === alarm.id);
     if (saved) setEditingAlarm(saved);
   };
@@ -184,7 +182,6 @@ export default function AlarmsScreen() {
   const testAlarm = () => {
     const target = view.kind === "list" && view.hero.kind === "next" ? view.hero.alarm : alarms.find((a) => a.enabled) ?? alarms[0];
     if (!target) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     router.push({ pathname: "/alarm/ringing", params: { alarmId: target.id, isTest: "true" } });
   };
 
@@ -203,6 +200,7 @@ export default function AlarmsScreen() {
         onToggle={toggle}
         onFixPermission={() => setPermissionSheet(true)}
         onRetrySchedule={() => void retrySchedule()}
+        onHelp={() => router.push(hrefForScreen("me.alarmHelp", {}) as Href)}
         onRetryLoad={retryLoadAlarms}
         onTest={Platform.OS !== "web" && alarms.length > 0 ? testAlarm : undefined}
       />

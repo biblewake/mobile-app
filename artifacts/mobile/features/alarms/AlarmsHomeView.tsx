@@ -10,7 +10,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, LoadingState, TAB_BAR_CLEARANCE, Text, Toggle, useTheme } from "@/components/ui";
@@ -38,6 +39,7 @@ export interface AlarmsHomeViewProps {
   onFixPermission: () => void;
   onRetrySchedule: () => void;
   onRetryLoad: () => void;
+  onHelp?: () => void;
   onTest?: () => void;
 }
 
@@ -120,6 +122,7 @@ export function AlarmsHomeView(props: AlarmsHomeViewProps) {
           <View style={{ marginTop: -HERO_OVERLAP / 2 }}>
             <Body {...props} />
           </View>
+          {props.onHelp ? <Button variant="secondary" icon="help-circle-outline" label={t("nav.me.alarmHelp")} onPress={props.onHelp} /> : null}
         </View>
       </ScrollView>
     </View>

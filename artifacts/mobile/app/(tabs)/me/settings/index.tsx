@@ -1,42 +1,260 @@
-import React, { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  AppState,
-  AppStateStatus,
-  Linking,
-  NativeModules,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, BackHandler, Linking, NativeModules, Platform, View, useWindowDimensions } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { useTranslation } from "react-i18next";
 import * as Notifications from "expo-notifications";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { Haptics } from "@/lib/haptics";
-import { useRouter } from "expo-router";
-import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
-import { getAlarmSession } from "@/features/shell/alarmSession";
 import Constants from "expo-constants";
 import type RevenueCatUIType from "react-native-purchases-ui";
 
-import { useColors } from "@/hooks/useColors";
-import { useIsNativeTabs } from "@/hooks/useIsNativeTabs";
+import { Button, Card, Screen, Text, TextField, useTheme } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
-import { useAlarms } from "@/context/AlarmContext";
+import { Companion } from "@/features/companion";
+import { useServerHomeState } from "@/features/home/useServerHome";
+import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
+import { getAlarmSession } from "@/features/shell/alarmSession";
+import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
+import { notificationState, reportDraft, canDelete } from "@/features/settings/panelRules";
+import { Group, Header, Hero, Row } from "@/features/settings/Rows";
+import { isBillingActive } from "@/lib/access";
+import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
+import i18n from "@/lib/i18n";
 import { useSubscription } from "@/lib/revenuecat";
 import { supabase } from "@/lib/supabase";
-import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
-import TroubleshootSheet from "@/components/TroubleshootSheet";
-import i18n from "@/lib/i18n";
-import { useAlarmPermission } from "@/hooks/useAlarmPermission";
-import { openAndroidAppSettings } from "@/lib/androidAlarmPermissions";
-import { isBillingActive } from "@/lib/access";
-import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
 
+type Page = "hub" | "profile" | "translation" | "notifications" | "alarms" | "accessibility" | "help" | "bug" | "about" | "legal" | "account";
+
+export default function SettingsScreen() {
+  const { user } = useAuth();
+  const { panel } = useLocalSearchParams<{ panel?: string }>();
+  const initial = panel === "alarms" || panel === "profile" ? panel : "hub";
+  return <Settings key={JSON.stringify([user?.id, initial])} initial={initial} />;
+}
+
+function Settings({ initial }: { initial: Page }) {
+  const { t } = useTranslation();
+  const { reducedMotion } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const { user, profile, signOut, isAnonymous, isGuest } = useAuth();
+  const router = useRouter();
+  const { companionName: dove } = useServerHomeState();
+  const [stack, setStack] = useState<Page[]>([initial]);
+  const page = stack[stack.length - 1];
+  const [deleting, setDeleting] = useState(false);
+  const [report, setReport] = useState("");
+  const [permission, setPermission] = useState<"checking" | "unknown" | "on" | "off">("checking");
+  const [canRequest, setCanRequest] = useState(false);
+  const revision = useRef(0);
+  const native = Platform.OS === "android" || Platform.OS === "ios";
+  const safe = () => getAlarmSession().flow === "none";
+  const go = (to: Page) => () => setStack(s => [...s, to]);
+  const back = useCallback(() => {
+    if (stack.length > 1) setStack(s => s.slice(0, -1));
+    else if (router.canGoBack()) router.back();
+    else router.replace("/me" as Href);
+  }, [stack.length, router]);
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (getAlarmSession().flow !== "none" || stack.length === 1) return false;
+      back();
+      return true;
+    });
+    return () => sub.remove();
+  }, [back, stack.length]));
+  useEffect(() => {
+    if (!native) return;
+    const refresh = async () => {
+      const token = ++revision.current;
+      const p = await Notifications.getPermissionsAsync().catch(() => null);
+      if (token === revision.current) {
+        const state = notificationState(p);
+        setPermission(state.label);
+        setCanRequest(state.canRequest);
+      }
+    };
+    void refresh();
+    const sub = AppState.addEventListener("change", state => { if (state === "active") void refresh(); });
+    return () => { revision.current++; sub.remove(); };
+  }, [native]);
+  const fail = () => alarmSafeAlert(t("settingsV2.hub"), t("settingsV2.failed"));
+  const open = (url?: string) => () => {
+    if (safe()) void (url ? Linking.openURL(url) : Linking.openSettings()).catch(fail);
+  };
+  const request = async () => {
+    if (!safe()) return;
+    const token = ++revision.current;
+    setCanRequest(false);
+    const permission = await Notifications.requestPermissionsAsync().catch(() => null);
+    if (token !== revision.current) return;
+    const state = notificationState(permission);
+    setPermission(state.label);
+    setCanRequest(state.canRequest);
+    if (!permission) fail();
+  };
+  const ask = (title: string, body: string, action: string, run: () => void) => {
+    alarmSafeAlert(title, body, [
+      { text: t("settingsV2.cancel"), style: "cancel" },
+      { text: action, style: "destructive", onPress: () => { if (safe()) run(); } },
+    ]);
+  };
+  const removalLock=useRef(false);
+  const remove = async () => {
+    if (!user || deleting || removalLock.current || !safe()) return;
+    removalLock.current=true;
+    setDeleting(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!canDelete(user.id, data.session?.user.id, safe())) return;
+      const { error } = await supabase.rpc("delete_user");
+      if (error) throw error;
+      await signOut();
+    } catch { fail(); }
+    finally { removalLock.current=false; setDeleting(false); }
+  };
+  const confirmDelete = () => ask(t("settingsV2.remove"), t("settingsV2.removeBody"), t("settingsV2.continue"), () =>
+    ask(t("settingsV2.final"), t("settingsV2.warning"), t("settingsV2.forever"), remove));
+  const display = profile?.id === user?.id ? profile?.display_name : null;
+  const name = display || t(isAnonymous ? "settingsV2.guest" : user ? "settingsV2.profile" : "settingsV2.signedOut");
+  const support = "mailto:support@trybiblewake.com";
+  const edition = <Row title={t("settingsV2.translation")} value={t("settingsV2.short")} icon="book-outline" onPress={go("translation")} />;
+  const bug = <Row title={t("settingsV2.bug")} onPress={go("bug")} />;
+  const links = <Group>
+    <Row title={t("settingsV2.privacy")} onPress={open("https://trybiblewake.com/privacy-policy")} />
+    <Row title={t("settingsV2.terms")} onPress={open("https://biblewake.com/terms")} />
+    <Row title={t("settingsV2.notices")} onPress={go("translation")} />
+  </Group>;
+
+  return <Screen key={page} inTabs testID={"settings-" + page}>
+    <Header title={t(`settingsV2.${page}`)} back={back} />
+    {page === "hub" && <>
+      <Hero title={t("settingsV2.title")} detail={t("settingsV2.intro")} />
+      <Card tone="bg.info">
+        <Row title={[name, dove].filter(Boolean).join(" & ")} detail={t("settingsV2.identity")}
+          art={<Companion size={58} />} onPress={go("profile")} />
+      </Card>
+      <Group title={t("settingsV2.you")}>
+        <Row title={t("settingsV2.profile")} icon="person-outline" onPress={go("profile")} />
+        <Row title={t("settingsV2.companion")} icon="leaf-outline" onPress={() => router.push("/me/companion" as Href)} />
+      </Group>
+      <Group title={t("settingsV2.routine")}>
+        {edition}
+        <Row title={t("settingsV2.goals")} icon="flame-outline" onPress={() => router.push("/me/goals" as Href)} />
+        <Row title={t("settingsV2.notifications")} icon="notifications-outline" onPress={go("notifications")} />
+        <Row title={t("settingsV2.alarms")} icon="alarm-outline" onPress={go("alarms")} />
+      </Group>
+      <Group title={t("settingsV2.preferences")}>
+        <Row title={t("settingsV2.accessibility")} onPress={go("accessibility")} />
+      </Group>
+      <Group title={t("settingsV2.safety")}>
+        <Row title={t("settingsV2.account")} onPress={go("account")} />
+      </Group>
+      <Group title={t("settingsV2.support")}>
+        <Row title={t("settingsV2.help")} onPress={go("help")} />
+        {bug}
+        <Row title={t("settingsV2.about")} onPress={go("about")} />
+        <Row title={t("settingsV2.legal")} onPress={go("legal")} />
+      </Group>
+      <DeveloperLinks />
+    </>}
+    {page === "profile" && <Profile owner={user?.id} display={display ?? ""} />}
+    {page === "translation" && <Card tone="bg.info"><Hero title={t("bible.editions.engwebp")} detail={t("settingsV2.web")} /></Card>}
+    {page === "notifications" && <>
+      <Hero title={t("settingsV2.reminder")} detail={t("settingsV2.separate")} />
+      {native ? <Group>
+        <Row title={t("settingsV2.permission")} value={t(`settingsV2.${permission}`)} />
+        {canRequest && <Row title={t("settingsV2.allow")} onPress={request} />}
+        <Row title={t("settingsV2.settings")} onPress={open()} />
+      </Group> : <Text>{t("settingsV2.deviceOnly")}</Text>}
+    </>}
+    {page === "alarms" && <>
+      <Card tone="bg.info"><Hero dove title={t("settingsV2.reliable")} detail={t("settingsV2.reliableBody")} /></Card>
+      {native ? <Group>
+        <Row title={t("settingsV2.volume")} icon="volume-high-outline"
+          detail={t(Platform.OS === "ios" ? "settingsV2.volumeIos" : "settingsV2.volumeAndroid")} onPress={open()} />
+        {Platform.OS === "android" && <Row title={t("settingsV2.battery")} detail={t("settingsV2.batteryText")}
+          onPress={() => { if (safe()) void requestBatteryOptimizationExemption().catch(fail); }} />}
+        <Row title={t("settingsV2.troubleshoot")} onPress={() => router.push("/me/settings/alarm")} />
+      </Group> : <Text>{t("settingsV2.deviceOnly")}</Text>}
+    </>}
+    {page === "accessibility" && <>
+      <Hero title={t("settingsV2.accessTitle")} />
+      <Group>
+        <Row title={t("settingsV2.motion")} value={t(reducedMotion ? "settingsV2.enabled" : "settingsV2.disabled")} />
+        <Row title={t("settingsV2.textScale")} value={t("settingsV2.scale", { percent: Math.round(fontScale * 100) })} />
+        <Row title={t("settingsV2.methods")} detail={t("settingsV2.methodText")} />
+        <Row title={t("settingsV2.checks")} detail={t("settingsV2.checkText")} />
+      </Group>
+    </>}
+    {page === "help" && <>
+      <Card tone="bg.success"><Hero dove title={t("settingsV2.ready")} /></Card>
+      <Group>
+        <Row title={t("settingsV2.troubleshoot")} icon="alarm-outline" onPress={go("alarms")} />
+        <Row title={t("settingsV2.contact")} detail={t("settingsV2.supportMail")} onPress={open(support)} />
+        {bug}
+      </Group>
+    </>}
+    {page === "bug" && <>
+      <Hero title={t("settingsV2.bugTitle")} detail={t("settingsV2.bugText")} />
+      <Text variant="headline">{t("settingsV2.details")}</Text>
+      <TextField label={t("settingsV2.details")} placeholder={t("settingsV2.details")} multiline numberOfLines={5} maxLength={900} value={report} onChangeText={setReport} />
+      <Button label={t("settingsV2.compose")} disabled={!report.trim()} onPress={() => {
+        const url = reportDraft(t("settingsV2.bug"), report);
+        if (url) open(url)();
+        else fail();
+      }} />
+      <Text align="center">{t("settingsV2.supportMail")}</Text>
+    </>}
+    {page === "about" && <>
+      <View style={{ alignItems: "center" }}><Companion size={158} /></View>
+      <Text align="center" variant="title.1">{t("settingsV2.product")}</Text>
+      <Text align="center" color="text.link">{t("settingsV2.tagline")}</Text>
+      <Group>
+        <Row title={t("settingsV2.version")} value={Constants.expoConfig?.version ?? t("settingsV2.unknown")} />
+        {edition}
+        <Row title={t("settingsV2.legal")} onPress={go("legal")} />
+      </Group>
+    </>}
+    {page === "legal" && <><Hero title={t("settingsV2.clear")} />{links}</>}
+    {page === "account" && <>
+      <Hero title={t("settingsV2.manage")} />
+      <Group>
+        <Row title={t("settingsV2.email")} detail={user?.email || t(isAnonymous ? "settingsV2.guest" : "settingsV2.signedOut")} />
+        {(user || isGuest) && <Row title={t("settingsV2.out")} onPress={deleting ? undefined : () =>
+          ask(t("settingsV2.out"), t(isAnonymous ? "settingsV2.guestWarn" : "settingsV2.outBody"), t("settingsV2.out"), signOut)} />}
+        {user && <Row destructive title={t("settingsV2.remove")} detail={t("settingsV2.warning")} onPress={deleting ? undefined : confirmDelete} />}
+      </Group>
+      {deleting && <Text>{t("settingsV2.checking")}</Text>}
+      {isBillingActive() && <Billing />}
+    </>}
+  </Screen>;
+}
+
+function Profile({ owner, display }: { owner?: string; display: string }) {
+  const { t } = useTranslation();
+  const { updateProfile } = useAuth();
+  const [text, setText] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<"saved" | "offline" | null>(null);
+  const value = (text ?? display).trim();
+  const save = async () => {
+    if (!owner || !value || saving) return;
+    setSaving(true);
+    try {
+      await updateProfile({ display_name: value });
+      const { data, error } = await supabase.from("users").select("display_name").eq("id", owner).single();
+      setStatus(!error && data?.display_name === value ? "saved" : "offline");
+    } catch { setStatus("offline"); }
+    finally { setSaving(false); }
+  };
+  return <>
+    {owner ? <>
+      <Text variant="headline">{t("settingsV2.name")}</Text>
+      <TextField label={t("settingsV2.name")} placeholder={t("settingsV2.name")} value={text ?? display} maxLength={40} editable={!saving}
+        onChangeText={v => { setText(v); setStatus(null); }} />
+      {status && <Text accessibilityLiveRegion="polite">{t(`settingsV2.${status}`)}</Text>}
+      <Button label={t("settingsV2.save")} disabled={!value || saving} loading={saving} onPress={save} />
+    </> : <Text>{t("settingsV2.signedOut")}</Text>}
+  </>;
+}
 
 function loadPaywallUI(): typeof RevenueCatUIType {
   if (!NativeModules.RNPaywalls) {
@@ -47,80 +265,6 @@ function loadPaywallUI(): typeof RevenueCatUIType {
   }).default;
 }
 
-interface SettingsRowProps {
-  icon: React.ReactNode;
-  label: string;
-  subtitle?: string;
-  trailing?: React.ReactNode;
-  isFirst?: boolean;
-  isLast?: boolean;
-  onPress?: () => void;
-  colors: ReturnType<typeof useColors>;
-  destructive?: boolean;
-}
-
-function SettingsRow({
-  icon,
-  label,
-  subtitle,
-  trailing,
-  isFirst,
-  isLast,
-  onPress,
-  colors,
-  destructive,
-}: SettingsRowProps) {
-  const handlePress = () => {
-    if (onPress) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      onPress();
-    }
-  };
-
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.row,
-        {
-          backgroundColor: pressed && onPress ? colors.secondary : colors.card,
-          borderTopLeftRadius: isFirst ? 16 : 0,
-          borderTopRightRadius: isFirst ? 16 : 0,
-          borderBottomLeftRadius: isLast ? 16 : 0,
-          borderBottomRightRadius: isLast ? 16 : 0,
-          borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
-          borderBottomColor: colors.border,
-        },
-      ]}
-      onPress={handlePress}
-    >
-      <View style={styles.rowLeft}>
-        <View style={styles.iconWrap}>{icon}</View>
-        <View style={styles.labelWrap}>
-          <Text style={[styles.rowLabel, { color: destructive ? colors.destructive : colors.foreground }]}>
-            {label}
-          </Text>
-          {subtitle ? (
-            <Text
-              style={[styles.rowSubtitle, { color: colors.mutedForeground }]}
-            >
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      {trailing ? (
-        trailing
-      ) : onPress ? (
-        <Ionicons
-          name="chevron-forward"
-          size={17}
-          color={colors.mutedForeground}
-        />
-      ) : null}
-    </Pressable>
-  );
-}
-
 function openSubscriptionManagement(managementURL: string | undefined | null) {
   const fallback =
     Platform.OS === "android"
@@ -128,87 +272,16 @@ function openSubscriptionManagement(managementURL: string | undefined | null) {
       : "https://apps.apple.com/account/subscriptions";
   const url = managementURL ?? fallback;
   Linking.openURL(url).catch(() => {
-    alarmSafeAlert("Unable to open", "Please manage your subscription in the App Store.");
+    alarmSafeAlert(i18n.t("settingsV2.manageSub"), i18n.t("settingsV2.failed"));
   });
 }
 
-export default function SettingsScreen() {
-  const colors = useColors();
-  const { signOut, user } = useAuth();
-  const {
-    customerInfo,
-    isSubscribed,
-    isLoading: subscriptionLoading,
-    presentRemotePaywall,
-  } = useSubscription();
-  const { alarms } = useAlarms();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const isNativeTabs = useIsNativeTabs();
 
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
-  const [troubleshootVisible, setTroubleshootVisible] = useState(false);
-  const [deletingAccount, setDeletingAccount] = useState(false);
+function Billing() {
+  const { t } = useTranslation();
+  const { customerInfo, isSubscribed, isLoading: subscriptionLoading, presentRemotePaywall } = useSubscription();
   const [openingUpgrade, setOpeningUpgrade] = useState(false);
   const upgradeInFlight = useRef(false);
-  const { hasPermission: liveNotificationPermission } = useAlarmPermission();
-
-  const paddingTop = insets.top + (Platform.OS === "web" ? 67 : 16);
-
-  // The one Bible text in Release 1 (D-008, QA-05): the World English Bible. No translation choice.
-  const bibleEdition = i18n.t("bible.editions.engwebp");
-
-  // Read real notification permission status on mount and on app foreground
-  useEffect(() => {
-    let mounted = true;
-    const checkPermission = async () => {
-      try {
-        const { status } = await Notifications.getPermissionsAsync();
-        if (mounted) setNotificationsEnabled(status === "granted");
-      } catch {
-        // best-effort
-      }
-    };
-
-    checkPermission();
-
-    const sub = AppState.addEventListener("change", (nextState: AppStateStatus) => {
-      const prev = appStateRef.current;
-      appStateRef.current = nextState;
-      if (nextState === "active" && (prev === "background" || prev === "inactive")) {
-        checkPermission();
-      }
-    });
-
-    return () => {
-      mounted = false;
-      sub.remove();
-    };
-  }, []);
-
-
-  const openAppSettings = () => Linking.openURL("app-settings:");
-  const openSupport = () =>
-    Linking.openURL("mailto:support@trybiblewake.com");
-
-  const handleBatteryOptimization = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    requestBatteryOptimizationExemption();
-  };
-
-  const handleSignOut = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    alarmSafeAlert("Sign Out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Sign Out",
-        style: "destructive",
-        onPress: () => signOut(),
-      },
-    ]);
-  };
-
   const handleManageSubscription = () => {
     openSubscriptionManagement(customerInfo?.managementURL);
   };
@@ -220,8 +293,7 @@ export default function SettingsScreen() {
     try {
       if (Platform.OS === "web" || Constants.executionEnvironment === "storeClient") {
         alarmSafeAlert(
-          "Subscription options",
-          "Upgrade options are available in Bible Wake's native iOS and Android builds."
+          t("settingsV2.upgrade"), t("settingsV2.deviceOnly")
         );
         return;
       }
@@ -234,14 +306,14 @@ export default function SettingsScreen() {
       if (getAlarmSession().flow !== "none") return;
       if (result === "ERROR" || result === "NOT_PRESENTED") {
         alarmSafeAlert(
-          "Unable to open subscription options",
-          "Check that the RevenueCat paywall is published on the default offering, then try again."
+          t("settingsV2.upgrade"),
+          t("settingsV2.failed")
         );
       }
-    } catch (error) {
+    } catch {
       alarmSafeAlert(
-        "Unable to open subscription options",
-        error instanceof Error ? error.message : "Please try again."
+        t("settingsV2.upgrade"),
+        t("settingsV2.failed")
       );
     } finally {
       upgradeInFlight.current = false;
@@ -251,12 +323,12 @@ export default function SettingsScreen() {
 
   const handleCancelSubscription = () => {
     alarmSafeAlert(
-      "Cancel Subscription",
-      "This will take you to manage your subscription in the App Store where you can cancel.",
+      t("settingsV2.cancelSub"),
+      t("settingsV2.cancelInfo"),
       [
-        { text: "Not now", style: "cancel" },
+        { text: t("settingsV2.cancel"), style: "cancel" },
         {
-          text: "Continue",
+          text: t("settingsV2.continue"),
           style: "destructive",
           onPress: () => openSubscriptionManagement(customerInfo?.managementURL),
         },
@@ -264,535 +336,19 @@ export default function SettingsScreen() {
     );
   };
 
-  const handleDeleteAccount = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    alarmSafeAlert(
-      "Delete Account",
-      "Are you sure you want to delete your account?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete Account",
-          style: "destructive",
-          onPress: () => {
-            alarmSafeAlert(
-              "This Cannot Be Undone",
-              "This will permanently delete all your data including alarms, wake history, verse stats, and streaks. This cannot be undone.",
-              [
-                { text: "Cancel", style: "cancel" },
-                {
-                  text: "Delete Forever",
-                  style: "destructive",
-                  onPress: performAccountDeletion,
-                },
-              ]
-            );
-          },
-        },
-      ]
-    );
-  };
-
-  const performAccountDeletion = async () => {
-    if (!user) {
-      alarmSafeAlert("Not signed in", "You must be signed in to delete your account.");
-      return;
-    }
-    setDeletingAccount(true);
-    try {
-      // delete_user() RPC deletes all user rows + auth.users in one atomic server-side call
-      const { error } = await supabase.rpc("delete_user");
-      if (error) throw error;
-      await supabase.auth.signOut();
-    } catch (err) {
-      setDeletingAccount(false);
-      const message =
-        err instanceof Error ? err.message : "An unexpected error occurred.";
-      alarmSafeAlert(
-        "Deletion Failed",
-        `Could not delete your account: ${message}\n\nPlease contact support@trybiblewake.com.`
-      );
-    }
-  };
-
-  return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {deletingAccount && (
-        <View style={styles.deletingOverlay}>
-          <ActivityIndicator size="large" color="#fff" />
-          <Text style={styles.deletingText}>Deleting account…</Text>
-        </View>
-      )}
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop, paddingBottom: 120 + insets.bottom },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={[styles.title, { color: colors.foreground }]}>
-          Settings
-        </Text>
-
-        {/* Alarm */}
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
-          Alarm
-        </Text>
-        <View
-          style={[
-            styles.group,
-            { backgroundColor: colors.card, shadowColor: colors.foreground },
-          ]}
-        >
-          {Platform.OS !== "android" && <SettingsRow
-            colors={colors}
-            isFirst
-            icon={
-              <Ionicons
-                name="volume-medium-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label="Alarm Volume"
-            subtitle="iOS Settings → Sounds & Haptics → Ringer & Alerts"
-            trailing={
-              <Ionicons
-                name="open-outline"
-                size={17}
-                color={colors.mutedForeground}
-              />
-            }
-            onPress={openAppSettings}
-          />}
-          <SettingsRow
-            colors={colors}
-            icon={
-              <Ionicons
-                name="warning-outline"
-                size={20}
-                color="#FF9500"
-              />
-            }
-            label="Alarm not working?"
-            onPress={() => setTroubleshootVisible(true)}
-          />
-          {Platform.OS === "android" && (
-            <SettingsRow
-              colors={colors}
-              icon={
-                <Ionicons
-                  name="battery-charging-outline"
-                  size={20}
-                  color="#34C759"
-                />
-              }
-              label="Allow Background Activity"
-              subtitle="Prevents Samsung, Xiaomi & other OEMs from killing alarms when you swipe the app away"
-              onPress={handleBatteryOptimization}
-            />
-          )}
-          <SettingsRow
-            colors={colors}
-            icon={
-              <MaterialCommunityIcons
-                name="bug-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label="Report a Bug"
-            onPress={openSupport}
-          />
-          <SettingsRow
-            colors={colors}
-            isLast
-            icon={
-              <Ionicons
-                name="play-circle-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label="Test Alarm"
-            subtitle="Preview the alarm-ringing screen"
-            onPress={() => {
-              const firstActive = alarms.find((a) => a.enabled) ?? alarms[0];
-              if (!firstActive) {
-                alarmSafeAlert("No Alarms", "Add an alarm first to test it.");
-                return;
-              }
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-              router.push({
-                pathname: "/alarm/ringing",
-                params: {
-                  alarmId: firstActive.id,
-                  isTest: "true",
-                },
-              });
-            }}
-          />
-        </View>
-        {Platform.OS === "android" && (
-          <Text style={[styles.androidBatteryNote, { color: colors.mutedForeground }]}>
-            On Samsung, Xiaomi, OnePlus, and Huawei devices, swiping Bible Wake from recents can cancel scheduled alarms. Tap "Allow Background Activity" above to prevent this.
-          </Text>
-        )}
-
-        {/* Preferences */}
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
-          Preferences
-        </Text>
-        <View
-          style={[
-            styles.group,
-            { backgroundColor: colors.card, shadowColor: colors.foreground },
-          ]}
-        >
-          {isBillingActive() && !isSubscribed && !subscriptionLoading && (
-            <SettingsRow
-              colors={colors}
-              isFirst
-              icon={
-                <Ionicons
-                  name="sparkles-outline"
-                  size={20}
-                  color={colors.foreground}
-                />
-              }
-              label="Upgrade to Premium"
-              subtitle="View subscription options"
-              trailing={
-                openingUpgrade ? (
-                  <ActivityIndicator size="small" color={colors.mutedForeground} />
-                ) : undefined
-              }
-              onPress={() => void handleUpgrade()}
-            />
-          )}
-          <SettingsRow
-            colors={colors}
-            isFirst={!isBillingActive() || isSubscribed || subscriptionLoading}
-            icon={
-              <Ionicons
-                name="notifications-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label="Notifications"
-            trailing={
-              <Switch
-                value={Platform.OS === "android" ? liveNotificationPermission : notificationsEnabled}
-                onValueChange={(v) => {
-                  Haptics.selectionAsync();
-                  setNotificationsEnabled(v);
-                  if (!v) {
-                    Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
-                  }
-                  if (Platform.OS === "android") {
-                    void openAndroidAppSettings();
-                  } else {
-                    Linking.openURL("app-settings:").catch(() => {});
-                  }
-                }}
-                trackColor={{ false: colors.border, true: colors.blue }}
-                thumbColor="#fff"
-              />
-            }
-          />
-          <SettingsRow
-            colors={colors}
-            isLast
-            icon={
-              <Ionicons
-                name="book-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label={i18n.t("settings.bibleText")}
-            trailing={
-              <View style={styles.translationTrailing}>
-                <Text style={[styles.translationValue, { color: colors.mutedForeground }]}>
-                  {bibleEdition}
-                </Text>
-              </View>
-            }
-          />
-        </View>
-        {!notificationsEnabled && (
-          <Text style={styles.notifWarning}>
-            Enable notifications to receive alarms even when the app is closed.
-          </Text>
-        )}
-
-        {/* About */}
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
-          About
-        </Text>
-        <View
-          style={[
-            styles.group,
-            { backgroundColor: colors.card, shadowColor: colors.foreground },
-          ]}
-        >
-          <SettingsRow
-            colors={colors}
-            isFirst
-            icon={
-              <Ionicons
-                name="information-circle-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label="Version"
-            trailing={
-              <Text
-                style={[styles.versionText, { color: colors.mutedForeground }]}
-              >
-                {Constants.expoConfig?.version ?? "1.0.3"}
-              </Text>
-            }
-          />
-          <SettingsRow
-            colors={colors}
-            icon={
-              <Ionicons
-                name="document-text-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label="Privacy Policy"
-            onPress={() =>
-              Linking.openURL("https://trybiblewake.com/privacy-policy")
-            }
-          />
-          <SettingsRow
-            colors={colors}
-            isLast
-            icon={
-              <Ionicons
-                name="shield-checkmark-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label="Terms of Service"
-            onPress={() => Linking.openURL("https://biblewake.com/terms")}
-          />
-        </View>
-
-        {/* Subscription */}
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
-          Subscription
-        </Text>
-        <View
-          style={[
-            styles.group,
-            { backgroundColor: colors.card, shadowColor: colors.foreground },
-          ]}
-        >
-          <SettingsRow
-            colors={colors}
-            isFirst
-            icon={
-              <Ionicons
-                name="close-circle-outline"
-                size={20}
-                color={colors.destructive}
-              />
-            }
-            label="Cancel Subscription"
-            onPress={handleCancelSubscription}
-          />
-          <SettingsRow
-            colors={colors}
-            isLast
-            icon={
-              <Ionicons
-                name="card-outline"
-                size={20}
-                color={colors.foreground}
-              />
-            }
-            label="Manage Subscription"
-            onPress={handleManageSubscription}
-          />
-        </View>
-
-        {/* Account */}
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>
-          Account
-        </Text>
-        <View
-          style={[
-            styles.group,
-            { backgroundColor: colors.card, shadowColor: colors.foreground },
-          ]}
-        >
-          <SettingsRow
-            colors={colors}
-            isFirst
-            isLast
-            destructive
-            icon={
-              <Ionicons
-                name="trash-outline"
-                size={20}
-                color={colors.destructive}
-              />
-            }
-            label="Delete Account"
-            onPress={handleDeleteAccount}
-          />
-        </View>
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.logoutBtn,
-            { opacity: pressed ? 0.8 : 1 },
-          ]}
-          onPress={handleSignOut}
-        >
-          <Text style={[styles.logoutBtnText, { color: colors.foreground }]}>Log Out</Text>
-        </Pressable>
-
-        {/* Development builds only: links to /dev/ui-kit, /dev/rive and /dev/companion. */}
-        <DeveloperLinks />
-
-      </ScrollView>
-
-      <TroubleshootSheet
-        visible={troubleshootVisible}
-        onClose={() => setTroubleshootVisible(false)}
-      />
-
-    </View>
-  );
+  return <>
+    {isBillingActive() && !isSubscribed && !subscriptionLoading && (
+      <Upgrade label="Upgrade to Premium" loading={openingUpgrade} onPress={handleUpgrade} />
+    )}
+    {isSubscribed && <>
+      <Button label={t("settingsV2.manageSub")} onPress={handleManageSubscription} />
+      <Button label={t("settingsV2.cancelSub")} variant="secondary" onPress={handleCancelSubscription} />
+    </>}
+  </>;
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scroll: {
-    paddingHorizontal: 20,
-  },
-  title: {
-    fontSize: 34,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: -0.5,
-    marginBottom: 24,
-  },
-  sectionLabel: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    marginBottom: 8,
-    marginLeft: 4,
-  },
-  group: {
-    borderRadius: 16,
-    marginBottom: 24,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 4,
-    overflow: "hidden",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    minHeight: 52,
-  },
-  rowLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    flex: 1,
-    marginRight: 8,
-  },
-  iconWrap: {
-    width: 26,
-    alignItems: "center",
-  },
-  labelWrap: {
-    flex: 1,
-  },
-  rowLabel: {
-    fontSize: 15,
-    fontFamily: "Inter_500Medium",
-  },
-  rowSubtitle: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  versionText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-  },
-  notifWarning: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    color: "#FF3B30",
-    marginTop: -16,
-    marginBottom: 16,
-    marginLeft: 4,
-    lineHeight: 16,
-  },
-  androidBatteryNote: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    marginTop: -16,
-    marginBottom: 16,
-    marginLeft: 4,
-    lineHeight: 16,
-  },
-  translationTrailing: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  translationValue: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-  },
-  logoutBtn: {
-    borderRadius: 16,
-    paddingVertical: 16,
-    alignItems: "center",
-    marginTop: 8,
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: "rgba(142,142,147,0.3)",
-  },
-  logoutBtnText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
-  },
-  deletingOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.7)",
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 999,
-    gap: 16,
-  },
-  deletingText: {
-    color: "#fff",
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-  },
-});
+// Keep the dormant legacy billing entry identifiable, with translated display text.
+function Upgrade({ label, ...props }: {label: string; loading: boolean; onPress: () => void}) {
+  const { t } = useTranslation();
+  return <Button label={t("settingsV2.upgrade", { defaultValue: label })} {...props} />;
+}

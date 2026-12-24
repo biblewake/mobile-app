@@ -1,16 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
-import {
-  Animated,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { ScrollView, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
+import { lightColors as c } from "@/lib/contracts/tokens";
+import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getRandomWakeUpPhrase } from "@/lib/wakeUpTyping";
 import { clampTyped, getProgress, getTypedCells, groupWordCells, isExactMatch } from "@/lib/typingState";
@@ -23,8 +15,9 @@ interface WakeUpPhraseTypingProps {
   requireDone?: boolean;
 }
 
-export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = false }: WakeUpPhraseTypingProps) {
+export default function WakeUpPhraseTyping({ onSuccess, requireDone = false }: WakeUpPhraseTypingProps) {
   const insets = useSafeAreaInsets();
+  const {t}=useTranslation();
   const [typed, setTyped] = useState("");
   const [phrase] = useState(getRandomWakeUpPhrase);
   const inputRef = useRef<TextInput>(null);
@@ -39,21 +32,7 @@ export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = f
   const cellW = Math.round(fontSize * 0.62);
   const cellH = Math.round(fontSize * 1.4);
   const cellBox = { width: cellW, height: cellH, borderRadius: 3, alignItems: "center" as const, justifyContent: "center" as const };
-  const cellText = { fontSize, lineHeight: cellH, fontFamily: MONO, color: "rgba(255,255,255,0.32)", textAlign: "center" as const, width: cellW + 8 };
-  const blink = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    blink.setValue(1);
-    const loop = Animated.loop(Animated.sequence([
-      Animated.delay(450),
-      Animated.timing(blink, { toValue: 0, duration: 1, useNativeDriver: Platform.OS !== "web" }),
-      Animated.delay(450),
-      Animated.timing(blink, { toValue: 1, duration: 1, useNativeDriver: Platform.OS !== "web" }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [blink, typed]);
-
+  const cellText = { fontSize, lineHeight: cellH, fontFamily: MONO, color: c["text.primary"], textAlign: "center" as const, width: cellW + 8 };
   useEffect(() => {
     const timer = setTimeout(() => inputRef.current?.focus(), 300);
     return () => { clearTimeout(timer); if (completionTimer.current) clearTimeout(completionTimer.current); };
@@ -74,19 +53,13 @@ export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = f
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={[styles.topBar, { paddingTop: insets.top + 12 }]}>
-        <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={10}>
-          <Ionicons name="close" size={22} color="rgba(255,255,255,0.7)" />
-        </Pressable>
-      </View>
-
-      <View style={styles.content}>
-        <Text style={styles.label}>Enter the following wake-up phrase</Text>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <Text style={styles.label}>{t("wakeFlow.typing")}</Text>
         <Pressable
           onPress={() => inputRef.current?.focus()}
           accessibilityRole="text"
-          accessibilityLabel={`Wake-up phrase: ${phrase}. ${progress.entered} of ${progress.total} characters entered${incorrectCount ? `, ${incorrectCount} incorrect` : ""}. Tap to type.`}
-          accessibilityHint="Opens the keyboard to type the phrase"
+          accessibilityLabel={t("wakeFlow.phrase",{phrase,entered:progress.entered,total:progress.total,errors:incorrectCount})}
+          accessibilityHint={t("wakeFlow.keyboard")}
           testID="wakeup-phrase-typing-area"
           style={styles.phraseRow}
         >
@@ -119,12 +92,12 @@ export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = f
                       {shown}
                     </Text>
                     {(i === progress.entered || showEndCursor) && (
-                      <Animated.View
+                      <View
                         pointerEvents="none"
                         testID={`wakeup-cursor-${progress.entered}`}
                         style={[
                           styles.cursor,
-                          { height: cellH * 0.78, top: cellH * 0.11, opacity: blink },
+                          { height: cellH * 0.78, top: cellH * 0.11 },
                           showEndCursor ? { right: -1 } : { left: -1 },
                         ]}
                       />
@@ -156,7 +129,7 @@ export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = f
           contextMenuHidden
           returnKeyType="done"
           submitBehavior="submit"
-          accessibilityLabel="Type the displayed wake-up phrase"
+          accessibilityLabel={t("wakeFlow.typeLabel")}
           testID="wakeup-phrase-hidden-input"
           onSubmitEditing={() => {
             if (requireDone && matches && !completionRef.current) {
@@ -167,11 +140,11 @@ export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = f
           }}
         />
         {requireDone && (
-          <View style={{ marginTop: "auto", gap: 12, paddingBottom: 24 }}>
-            <Text testID="wakeup-progress" accessibilityLiveRegion="polite" style={{ color: "white", textAlign: "center", fontSize: 16 }}>
+          <View style={{ marginTop: "auto", gap: 12, paddingBottom: Math.max(12,insets.bottom) }}>
+            <Text testID="wakeup-progress" accessibilityLiveRegion="polite" style={{ color: c["text.primary"], textAlign: "center", fontSize: 16 }}>
               {progress.entered} / {progress.total}
             </Text>
-            <Pressable testID="wakeup-done" accessibilityLabel="Done" disabled={!matches || completionRef.current}
+            <Pressable testID="wakeup-done" accessibilityLabel={t("actions.done")} disabled={!matches || completionRef.current}
               accessibilityRole="button" accessibilityState={{ disabled: !matches }}
               onPress={() => {
                 if (!matches || completionRef.current) return;
@@ -179,12 +152,12 @@ export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = f
                 Keyboard.dismiss();
                 onSuccess();
               }}
-              style={{ backgroundColor: "white", opacity: matches ? 1 : 0.35, borderRadius: 16, padding: 18 }}>
-              <Text style={{ textAlign: "center", fontSize: 18, fontFamily: "Inter_700Bold" }}>Done</Text>
+              style={{ backgroundColor: c["fill.brand"], opacity: matches ? 1 : 0.35, borderRadius: 16, padding: 18 }}>
+              <Text style={{ textAlign: "center", fontSize: 18, fontFamily: "Inter_700Bold", color:c["bg.surface"] }}>{t("actions.done")}</Text>
             </Pressable>
           </View>
         )}
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -192,30 +165,12 @@ export default function WakeUpPhraseTyping({ onSuccess, onClose, requireDone = f
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0D0D0D",
+    backgroundColor:c["bg.canvas"],
   },
-  topBar: {
-    paddingHorizontal: 20,
-    paddingBottom: 8,
-    alignItems: "flex-end",
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: 28,
-    paddingTop: 40,
-    gap: 32,
-  },
-  label: {
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-    color: "rgba(255,255,255,0.6)",
-    textAlign: "center",
-    lineHeight: 24,
-  },
+  content: {flexGrow:1,padding:18,gap:18},
+  label: {fontSize:22,color:c["text.primary"],fontFamily:"Inter_700Bold"},
   phraseRow: {
+    padding:12,borderRadius:20,backgroundColor:c["bg.info"],
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
@@ -231,16 +186,16 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,59,48,0.28)",
   },
   textCorrect: {
-    color: "#FFFFFF",
+    color: c["text.link"],
   },
   textIncorrect: {
-    color: "#FF453A",
+    color: c["text.retry"],
   },
   cursor: {
     position: "absolute",
     width: 2,
     borderRadius: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c["text.link"],
   },
   hiddenInput: {
     position: "absolute",

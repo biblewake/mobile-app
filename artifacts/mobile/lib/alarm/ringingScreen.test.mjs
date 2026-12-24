@@ -8,10 +8,12 @@ import fs from "node:fs";
 import {
   adoptOccurrenceId,
   cleanRingParams,
+  confirmSilence,
   isTestRing,
   primaryAction,
   recitalVerse,
   ringAlarmId,
+  returnToAlarmHelp,
   ringingRouteParams,
   ringParamsForRecital,
   secondRingOffered,
@@ -134,8 +136,8 @@ test("safety rules, read from the screen's source", () => {
   assert.ok(guard !== -1 && guard < stopAt, "Stop sits only behind the good-morning caption");
   assert.doesNotMatch(ring.slice(guard, stopAt), /ringing ===|ringing &&|alarm &&|ring &&/);
   // Stopping uses the native module, silences first, and never waits on the recital or network.
-  assert.match(screen, /await nativeAlarm\.stop\(\{ occurrenceId: ring\?\.occurrenceId, reason \}\);/);
-  assert.match(screen, /if \(plan\.stopRingingNow\) await stopAlarm\(\);\n\s+if \(Platform\.OS === "android" && !\(await requestAndroidDeviceUnlock\(\)\)\) return;/);
+  assert.match(screen, /await Promise\.all\(\[\s+nativeAlarm\.stop\(\{ occurrenceId: ring\?\.occurrenceId, reason \}\),/);
+  assert.match(screen, /if \(plan\.stopRingingNow && !await stopAlarm\(true\)\.then\(\(\) => stillCurrent\(\), \(\) => false\)\) return;\n\s+if \(Platform\.OS === "android" && !\(await requestAndroidDeviceUnlock\(\)\)\) return;/);
   // D-024 and D-003: checks keep ringing (no stop before them); the verse recital stops the sound.
   assert.match(screen, /if \(phase === "recital" && alarmType === "verse"\) void stopAlarm\(\);/);
   // No Rive, no flight engine, no access, billing, paywall or gate on this screen.
@@ -221,7 +223,7 @@ test("QA-11a: another ring during the checks or recital gets an in-app Stop; the
   assert.equal(secondRingOffered("recital", null, V.occurrenceId), false);
   assert.equal(secondRingOffered("ringing", other, V.occurrenceId), false, "the ring screen has its own Stop");
   assert.equal((screen.match(/return withSecondRingStop\(/g) ?? []).length, 2, "checks and recital");
-  assert.match(screen, /onPress=\{\(\) => void nativeAlarm\.stop\(\{ occurrenceId: ring\?\.occurrenceId, reason: "slide" \}\)\}/);
+  assert.match(screen, /onPress=\{\(\) => void nativeAlarm\.stop\(\{ occurrenceId: ring\?\.occurrenceId, reason: "slide" \}\)\.catch\(\(\) => \{\}\)\}/);
 });
 
 test("QA-11b: a crash on the ringing screen keeps a Stop instead of the app-wide Restart screen", () => {
@@ -251,4 +253,56 @@ test("QA-11c: while an alarm is up, the app doesn't wait for fonts, and finds a 
   assert.match(root, /const alarmUp = useAlarmSession\(\)\.flow !== "none";/);
   assert.match(root, /if \(fonts\.settled \|\| alarmUp\) \{\s+SplashScreen\.hideAsync\(\);/);
   assert.equal((layout.match(/useNativeRingingSession\(\);/g) ?? []).length, 1, "mounted once");
+});
+
+test("only a troubleshooting test returns to the test result, never a real interruption", () => {
+  const params = cleanRingParams({ isTest: "true", fromHelp: "1" });
+  assert.equal(returnToAlarmHelp(params, false), true);
+  assert.equal(returnToAlarmHelp({ ...params, kind: "scheduled" }, false), false);
+  assert.equal(returnToAlarmHelp({ ...params, occurrenceId: V.occurrenceId }, false), false);
+  assert.equal(returnToAlarmHelp(params, true), false);
+  assert.equal(returnToAlarmHelp({ fromHelp: "1" }, false), false);
+  assert.equal(returnToAlarmHelp({ isTest: "true" }, false), false);
+  assert.equal(returnToAlarmHelp(cleanRingParams({ ...params, fromHelp: ["1"] }), false), false);
+  assert.match(screen, /sawRealRing\.current = true/);
+  assert.match(screen, /testFinished=1/);
+});
+
+test("the native pause completes before a recital appears and loading shows only Stop", () => {
+  const stop = screen.slice(screen.indexOf("const stopAlarm = async"), screen.indexOf("const leave = async"));
+  assert.match(stop, /nativeAlarm\.stop[\s\S]*soundRef.current\?\.pause\(\)[\s\S]*await playbackTaskRef\.current[\s\S]*setSilent\(true\)/);
+  assert.match(screen, /if \(!silent\) return[\s\S]+<RecitalFlow/);
+  assert.match(screen, /const canBegin = alarmsLoaded && action === "recital" && alarmType === "verse"/);
+  assert.match(screen, /alarmsLoaded && !!verse && snoozeOffered/);
+  assert.match(screen, /const alarm = startedAlarm \?\? nativeRecord/);
+});
+
+test("interrupted tests retain test status but consumption follows only the live alarm", () => {
+  assert.match(screen, /markOneTimeAlarmConsumed\(nativeRecord.id\)/);
+  assert.match(screen, /isTest=\{\(startedTest \?\? isTest\)/);
+  assert.match(screen, /if \(!stillCurrent\(\)\) throw[\s\S]*await Promise.all\(\[\s+nativeAlarm.stop/);
+  assert.match(screen, /"stopped" \|\| event.type === "snoozed"\) \{\s+signalled = true/);
+});
+
+test("ambiguous native results require silence and stale callbacks cannot advance", async () => {
+  await assert.rejects(confirmSilence({wasRinging:false}, async () => ringing(), () => true));
+  await assert.rejects(confirmSilence({wasRinging:true}, async () => null, () => false));
+  await assert.rejects(confirmSilence({wasRinging:false}, async () => { throw Error(); }, () => true));
+  await confirmSilence({wasRinging:false}, async () => null, () => true);
+  assert.match(screen, /await confirmSilence[\s\S]*setSilent\(true\)[\s\S]*if \(requirePause\) throw error/);
+});
+
+test("the confirmed Stop caption never waits for a second stop or dismisses a new ring", () => {
+  assert.match(screen, /setTimeout\(\(\) => void leave\(true\), 900\)/);
+  assert.match(screen, /alreadyStopped \? Promise.resolve\(\) : stopAlarm\(true\)/);
+  assert.match(screen, /navigateHome: \(\) => stillCurrent\(\) && router.replace/);
+});
+
+test("a Stop held while native first names the ring is never void", () => {
+  // Cold start: the hold begins before getRinging() answers. The answer is not a new ring, and the
+  // hold runs the latest Stop, not the one from the render it started in.
+  assert.match(screen, /if \(identified\.current\) generation\.current\+\+;\s+lastNativeId\.current = value\.occurrenceId;/);
+  assert.match(screen, /setGoodMorning\(false\);\s+\}\s+identified\.current = true;/);
+  assert.match(screen, /if \(finished\) void stopHeld\.current\(\);/);
+  assert.match(screen, /stopHeld\.current = stopAndLeave;/);
 });

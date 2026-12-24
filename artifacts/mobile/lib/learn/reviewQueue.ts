@@ -5,7 +5,7 @@
  */
 import type { ContentBundle } from "../contracts/content-schema.ts";
 import type { PassagePath } from "../contracts/ids.ts";
-import { planDay, type Assignment, type LocalDate, type PassageProgress } from "./scheduler.ts";
+import { addDays, DEFAULT_MAX_REVIEWS, planDay, type Assignment, type LocalDate, type PassageProgress } from "./scheduler.ts";
 
 /** The device's local calendar date, `YYYY-MM-DD` (what settlement attributes the review to). */
 export function localDateOf(date: Date): LocalDate {
@@ -35,4 +35,27 @@ export function dueReviews(
     maxReviews,
     maxNewLessons: 0,
   }).reviews;
+}
+
+/**
+ * Five local calendar days from the current schedule. Each known due date appears once,
+ * carrying excess forward at the same cap as the session. Do not predict future scores.
+ */
+export function reviewSchedule(progress: Iterable<PassageProgress>, bundle: ContentBundle, edition: string, today: LocalDate) {
+  const entries = [...progress];
+  const available = dueReviews(entries, bundle, edition, today, entries.length);
+  const due = available.slice(0, DEFAULT_MAX_REVIEWS);
+  const paths = new Set<string>(bundle.passages.map(p => p.path));
+  const future = entries.filter(p => p.edition === edition && paths.has(p.passagePath) && p.dueOn && p.dueOn > today);
+  let carry = 0;
+  const forecast = Array.from({ length: 5 }, (_, offset) => {
+    const day = addDays(today, offset);
+    const scheduled = offset ? future.filter(p => p.dueOn === day).length : available.length;
+    const count = Math.min(DEFAULT_MAX_REVIEWS, scheduled + carry);
+    carry += scheduled - count;
+    return { day, count };
+  });
+  const nextDay = future.map(p => p.dueOn as LocalDate).sort()[0] ?? null;
+  const nextPaths = nextDay ? future.filter(p => p.dueOn === nextDay).slice(0, DEFAULT_MAX_REVIEWS).map(p => p.passagePath) : [];
+  return { due, deferred: available.length - due.length, forecast, nextDay, nextPaths };
 }

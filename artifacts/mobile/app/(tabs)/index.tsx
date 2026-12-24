@@ -4,7 +4,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, ErrorState, LoadingState, TAB_BAR_CLEARANCE, Text, useTheme } from "@/components/ui";
@@ -16,7 +17,7 @@ import { useChosenPillars } from "@/features/home/pillars";
 import { useServerHomeState } from "@/features/home/useServerHome";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import { timeOfDayForHour } from "@/lib/companion/companionMachine";
-import { homeWeekDates, nextHomeAlarm, todayRows } from "@/lib/home/homeV2";
+import { hasScriptureAlarmToday, homeWeekDates, nextHomeAlarm, todayRows } from "@/lib/home/homeV2";
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -28,7 +29,9 @@ export default function HomeScreen() {
   const { home, companionName, weekActive, status, retry } = useServerHomeState();
   const name = companionName ?? t("companion.defaultName");
   const pillars = useChosenPillars();
-  const rows = todayRows(home?.today, pillars);
+  const rows = todayRows(home?.today, pillars,
+    isLoaded && !alarmsFetchError && hasScriptureAlarmToday(alarms, home?.today.localDate),
+  );
   const chapter = home?.journey?.chapter ?? home?.story.unlockedRegions.at(-1) ?? "ark";
   const [now, setNow] = useState(() => new Date());
   useFocusEffect(useCallback(() => {
@@ -87,7 +90,7 @@ export default function HomeScreen() {
           </>
         ) : null}
         {status === "unavailable" ? <ErrorState body={t("home.v2.unavailable")} onRetry={retry} /> : null}
-        {rows ? <TodayInTheWord today={rows} nextAlarm={alarm} /> : null}
+        {rows ? <TodayInTheWord today={rows} nextAlarm={isLoaded && !alarmsFetchError ? nextHomeAlarm(alarms.filter(a=>a.alarmType!=="normal"),now):undefined} /> : null}
         {alarmsFetchError ? <ErrorState body={t("home.v2.alarm.unavailable")} onRetry={retryLoadAlarms} /> : null}
         <View style={{ flexDirection: width < 355 || fontScale > 1.2 ? "column" : "row", gap: 10 }}>
           {home?.journey ? <JourneyTile journey={home.journey} /> : null}

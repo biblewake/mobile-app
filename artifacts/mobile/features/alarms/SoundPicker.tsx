@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Pressable, StyleSheet, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import { Text, useTheme } from "@/components/ui";
 import { ALARM_SOUNDS, type AlarmSound } from "@/constants/alarmSounds";

@@ -1,5 +1,6 @@
 import React from "react";
-import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable } from "@/components/ui/TapTarget";
 
 import type { ColorRole } from "@/lib/contracts/tokens";
 
@@ -31,7 +32,6 @@ export function Card({ children, onPress, accessibilityLabel, tone = "bg.surface
   const theme = useTheme();
   const { pressed, onPressIn, onPressOut } = usePressMotion({
     reducedMotion: theme.reducedMotion,
-    haptic: "selection",
     disabled: !onPress,
   });
   const surface = {

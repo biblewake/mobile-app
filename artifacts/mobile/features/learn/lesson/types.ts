@@ -3,6 +3,7 @@ import type React from "react";
 import type { ContentBundle } from "@/lib/contracts/content-schema";
 import type { Exercise, PassageMaterial } from "@/lib/learn/exercises";
 import type { ExerciseOutcome } from "@/lib/learn/session";
+import type { WordResult } from "@/lib/learn/recital";
 
 /** What every exercise screen gets from the lesson flow. */
 export interface StepProps<E extends Exercise = Exercise> {
@@ -17,5 +18,5 @@ export interface StepProps<E extends Exercise = Exercise> {
   hints: number;
   onHint: () => void;
   /** Finishes the exercise; the flow moves to the next one. */
-  onDone: (outcome: ExerciseOutcome) => void;
+  onDone: (outcome: ExerciseOutcome, words?: readonly WordResult[]) => void;
 }

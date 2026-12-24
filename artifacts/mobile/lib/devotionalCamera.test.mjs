@@ -38,6 +38,8 @@ function harness(overrides = {}) {
   } };
   const jsx = (type, props, key) => ({ type, props: props ?? {}, key });
   const component = load("../components/recital/DevotionalCamera.tsx", {
+    "@/lib/contracts/tokens": {lightColors:{}},
+    "react-i18next": {useTranslation:()=>({t:key=>key})},
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
     react: {
       useState: initial => {
@@ -62,6 +64,7 @@ function harness(overrides = {}) {
         }
       },
     },
+    "@/components/ui/TapTarget": { Pressable: "Pressable" },
     "react-native": {
       ActivityIndicator: "ActivityIndicator", Image: "Image", Pressable: "Pressable",
       Text: "Text", View: "View", Linking: { openSettings: async () => {} },

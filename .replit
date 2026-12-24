@@ -102,8 +102,6 @@ REVENUECAT_PROJECT_ID = "proj4b4ff689"
 REVENUECAT_TEST_STORE_APP_ID = "app8576dab305"
 REVENUECAT_APPLE_APP_STORE_APP_ID = "appde341465fd"
 REVENUECAT_GOOGLE_PLAY_STORE_APP_ID = "app03aa2a6a79"
-EXPO_PUBLIC_SUPABASE_URL = "https://cmaysraaclfvofiynctl.supabase.co"
-EXPO_PUBLIC_SUPABASE_ANON_KEY = "sb_publishable_8TV1RczxgWVusyqdaJeaNg_Ayi1x6lD"
 
 [nix]
 channel = "stable-25_05"
