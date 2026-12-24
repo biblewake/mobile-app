@@ -47,6 +47,7 @@ const STATES: Record<string, Partial<AlarmsHomeInput>> = {
   "all-off": { alarms: [{ ...MORNING, enabled: false }, { ...WEEKEND, enabled: false }, BACKUP], scheduled: [] },
   permission: { permissionIssue: true },
   scheduling: { scheduled: [occ(WEEKEND, 12, 7, 45)] },
+  undeleted: { undeleted: new Set(["morning"]) },
   unverified: { scheduled: null },
   unsupported: { platform: "ios", engine: "unavailable" },
   "fetch-error": { alarms: [], fetchError: true },
@@ -71,6 +72,7 @@ export default function AlarmsHomeGallery() {
         onToggle={noop}
         onFixPermission={noop}
         onRetrySchedule={noop}
+        onDeleteAgain={noop}
         onRetryLoad={noop}
         onHelp={noop}
         onTest={noop}

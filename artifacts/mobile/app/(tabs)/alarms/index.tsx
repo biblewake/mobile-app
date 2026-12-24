@@ -6,7 +6,6 @@
  * `alarms.new` and `alarms.edit` (navigation contract §3.2) open the editor sheet here:
  * /alarms/new and /alarms/<id> redirect with `open`.
  */
-import * as Crypto from "expo-crypto";
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,14 +14,14 @@ import { AppState, Platform } from "react-native";
 import AlarmEditSheet from "@/components/AlarmEditSheet";
 import AlarmPermissionSheet from "@/components/AlarmPermissionSheet";
 import { Sheet } from "@/components/ui";
-import { Alarm, useAlarms, type AddAlarmResult } from "@/context/AlarmContext";
+import { Alarm, useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { alarmBridgeKind, nativeAlarm } from "@/features/alarm";
 import { AlarmsHomeView, AlarmTypeChoices } from "@/features/alarms/AlarmsHomeView";
 import { useAlarmPermissionState } from "@/features/home/AlarmPermissionBanner";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
-import { alarmsHomeView, needsNewId, retryMissingSchedules } from "@/lib/alarm/alarmsHome";
+import { alarmsHomeView, retryMissingSchedules } from "@/lib/alarm/alarmsHome";
 import { scheduleAlarmKit } from "@/lib/alarmKitScheduler";
 import { scheduleAlarmNotifications } from "@/lib/alarmScheduler";
 import type { ScheduledOccurrence } from "@/lib/contracts/alarm";
@@ -51,6 +50,7 @@ export default function AlarmsScreen() {
     addAlarm,
     updateAlarm,
     deleteAlarm,
+    undeletedIds,
     toggleAlarm,
     alarmKitConfigureError,
     clearAlarmKitConfigureError,
@@ -134,10 +134,11 @@ export default function AlarmsScreen() {
         alarms: read?.alarms ?? [],
         scheduled: read?.list ?? null,
         permissionIssue: permission.issue,
+        undeleted: undeletedIds,
         configureError: Platform.OS === "ios" && alarmKitConfigureError,
         now,
       }),
-    [engine, isLoaded, alarmsFetchError, read, permission.issue, alarmKitConfigureError, now],
+    [engine, isLoaded, alarmsFetchError, read, permission.issue, undeletedIds, alarmKitConfigureError, now],
   );
 
   // ── Links into the editor ───────────────────────────────────────────────────
@@ -163,9 +164,7 @@ export default function AlarmsScreen() {
   // ── Actions ─────────────────────────────────────────────────────────────────
   const toggle = (alarm: { id: string }) => {
     setBusyIds((ids) => new Set(ids).add(alarm.id));
-    const saved = alarms.find((a) => a.id === alarm.id);
-    const change = saved && !saved.enabled && needsNewId(PLATFORM, saved) ? replaceAlarm({ ...saved, enabled: true }) : toggleAlarm(alarm.id);
-    void change.catch(() => ({ success: false })).then((result) => {
+    void toggleAlarm(alarm.id).catch(() => ({ success: false })).then((result) => {
       setBusyIds((ids) => {
         const next = new Set(ids);
         next.delete(alarm.id);
@@ -178,16 +177,17 @@ export default function AlarmsScreen() {
     });
   };
 
-  /** Without an account the context would pick an id AlarmKit refuses, so the id comes from here. */
-  const create = (alarm: Omit<Alarm, "id">) =>
-    addAlarm(alarm, user ? undefined : { id: Crypto.randomUUID().toLowerCase(), owner: "local" });
-
-  /** Saves an alarm again under an id the iPhone accepts. The old record goes only once that worked. */
-  const replaceAlarm = async ({ id, supabaseId: _cloudId, ...rest }: Alarm): Promise<AddAlarmResult> => {
-    const saved = await addAlarm(rest, { id: Crypto.randomUUID().toLowerCase(), owner });
-    if (!saved.success) return saved;
-    deleteAlarm(id);
-    return saved;
+  /** Gone from the list only once the phone has let go of it. Otherwise it stays, and says so. */
+  const remove = async (alarm: { id: string }) => {
+    setBusyIds((ids) => new Set(ids).add(alarm.id));
+    const { success } = await deleteAlarm(alarm.id).catch(() => ({ success: false }));
+    setBusyIds((ids) => {
+      const next = new Set(ids);
+      next.delete(alarm.id);
+      return next;
+    });
+    if (!success) alarmSafeAlert(t("alarmsHome.undeleted.title"), t("alarmsHome.undeleted.alert"));
+    refreshSchedule();
   };
 
   /** Retry the existing local schedule without rewriting the saved alarm or its cloud record. */
@@ -197,7 +197,6 @@ export default function AlarmsScreen() {
     const repaired = await retryMissingSchedules(view.rows, alarmKitConfigureError, async (id) => {
       const saved = alarms.find((a) => a.id === id);
       if (!saved?.enabled) return false;
-      if (needsNewId(PLATFORM, saved)) return (await replaceAlarm(saved)).success;
       if (Platform.OS === "ios") return (await scheduleAlarmKit(saved)) === "ok";
       await scheduleAlarmNotifications(saved);
       return true;
@@ -239,6 +238,7 @@ export default function AlarmsScreen() {
         onToggle={toggle}
         onFixPermission={() => setPermissionSheet(true)}
         onRetrySchedule={() => void retrySchedule()}
+        onDeleteAgain={(alarm) => void remove(alarm)}
         onHelp={() => router.push(hrefForScreen("me.alarmHelp", {}) as Href)}
         onRetryLoad={retryLoadAlarms}
         onTest={Platform.OS !== "web" ? testAlarm : undefined}
@@ -257,7 +257,7 @@ export default function AlarmsScreen() {
           setNewAlarmType(null);
           setInitialPassagePath(undefined);
         }}
-        onSave={(alarm: Omit<Alarm, "id">) => create(alarm)}
+        onSave={(alarm: Omit<Alarm, "id">) => addAlarm(alarm)}
         alarmType={newAlarmType ?? "verse"}
       />
 
@@ -265,13 +265,10 @@ export default function AlarmsScreen() {
         visible={!!editingAlarm}
         onClose={() => setEditingAlarm(null)}
         alarm={editingAlarm}
-        onSave={(alarm: Omit<Alarm, "id">) => {
-          if (!editingAlarm) return undefined;
-          return needsNewId(PLATFORM, editingAlarm) ? replaceAlarm({ ...editingAlarm, ...alarm }) : updateAlarm(editingAlarm.id, alarm);
-        }}
+        onSave={(alarm: Omit<Alarm, "id">) => (editingAlarm ? updateAlarm(editingAlarm.id, alarm) : undefined)}
         onDelete={() => {
           if (!editingAlarm) return;
-          deleteAlarm(editingAlarm.id);
+          void remove(editingAlarm);
           setEditingAlarm(null);
         }}
       />

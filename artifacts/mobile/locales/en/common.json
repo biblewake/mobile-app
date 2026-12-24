@@ -1375,7 +1375,8 @@
       "toggle": "{{time}}, {{name}}",
       "edit": "Edit {{time}}, {{name}}",
       "notScheduled": "Not scheduled on this phone",
-      "unknown": "Not confirmed by this phone"
+      "unknown": "Not confirmed by this phone",
+      "undeleted": "Not deleted. It may still ring"
     },
     "repeat": {
       "everyDay": "Every day",
@@ -1388,6 +1389,12 @@
       "unverified": "{{time}} · {{name}} is saved, but this phone's schedule can't be checked right now.",
       "check": "Check setup",
       "footer": "Don't rely on an alarm until it's scheduled."
+    },
+    "undeleted": {
+      "title": "Alarm not deleted",
+      "body": "{{time}} · {{name}} may still ring. This phone didn't confirm that it was removed.",
+      "action": "Delete again",
+      "alert": "This phone didn't confirm that the alarm was removed, so it may still ring. It's still in your list. Try deleting it again."
     }
   },
   "introChapter": {

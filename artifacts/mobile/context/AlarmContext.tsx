@@ -10,6 +10,7 @@
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Crypto from "expo-crypto";
 import * as Notifications from "expo-notifications";
 import React, {
   createContext,
@@ -23,6 +24,7 @@ import React, {
 } from "react";
 import { Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
+import { finishDeletes, setDeleted, withUsableId } from "@/lib/alarm/savedAlarms";
 import { encodeRecoveryCache } from "@/lib/alarm/recoveryCache";
 import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
@@ -69,8 +71,9 @@ const STORAGE_KEY = "@bible_wake_alarms";
 /** Written for both guest and authenticated users so the background task can read it. */
 export const ALARM_CACHE_KEY = "@bible_wake_alarms_cache";
 
+/** Always a UUID: AlarmKit refuses anything else, and occurrence ids are derived from it. */
 function generateId(): string {
-  return Date.now().toString() + Math.random().toString(36).substr(2, 9);
+  return Crypto.randomUUID().toLowerCase();
 }
 
 
@@ -89,7 +92,10 @@ interface AlarmContextType {
   alarms: Alarm[];
   addAlarm: (alarm: Omit<Alarm, "id">, registration?: { id: string; owner: string }) => Promise<AddAlarmResult>;
   updateAlarm: (id: string, updates: Partial<Alarm>) => Promise<AddAlarmResult>;
-  deleteAlarm: (id: string) => void;
+  /** Succeeds only once the phone has let go of the alarm. On failure it stays listed (`undeletedIds`). */
+  deleteAlarm: (id: string) => Promise<AddAlarmResult>;
+  /** Alarms the user deleted that the phone may still ring. */
+  undeletedIds: ReadonlySet<string>;
   toggleAlarm: (id: string) => Promise<AddAlarmResult>;
   markOneTimeAlarmConsumed: (id: string) => void;
   getNextAlarm: () => Alarm | null;
@@ -135,7 +141,8 @@ const AlarmContext = createContext<AlarmContextType>({
   alarms: [],
   addAlarm: () => Promise.resolve({ success: true }),
   updateAlarm: () => Promise.resolve({ success: true }),
-  deleteAlarm: () => {},
+  deleteAlarm: () => Promise.resolve({ success: true }),
+  undeletedIds: new Set(),
   toggleAlarm: () => Promise.resolve({ success: true }),
   markOneTimeAlarmConsumed: () => {},
   getNextAlarm: () => null,
@@ -242,6 +249,16 @@ function cancelForPlatform(alarmId: string): Promise<void> {
   return cancelAlarmNotifications(alarmId);
 }
 
+/** Deletes the account's copy. False when it couldn't (offline), never throws. */
+async function dropRow(id: string, userId: string): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("alarms").delete().eq("id", id).eq("user_id", userId);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 // ── Week helpers ───────────────────────────────────────────────────────────────
 
 /** Returns ISO strings for the start (Sunday 00:00) and end (next Sunday 00:00) of the current week. */
@@ -273,6 +290,16 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   const [alarmKitConfigureError, setAlarmKitConfigureError] = useState(false);
   const [alarmsFetchError, setAlarmsFetchError] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [undeletedIds, setUndeletedIds] = useState<ReadonlySet<string>>(new Set());
+  const markUndeleted = useCallback((id: string, failed: boolean) => {
+    setUndeletedIds((ids) => {
+      if (ids.has(id) === failed) return ids;
+      const next = new Set(ids);
+      if (failed) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
 
 
   // ── iOS legacy notification migration (runs once on first AlarmKit launch) ────
@@ -302,6 +329,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     if (ownerRef.current !== userId) {
       ownerRef.current = userId;
       setAlarms([]);
+      setUndeletedIds(new Set());
     }
     setLoaded(false);
     setAlarmsFetchError(false);
@@ -315,15 +343,20 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           .eq("user_id", userId)
           .order("created_at", { ascending: true })
       )
-        .then(({ data, error }) => {
+        .then(async ({ data, error }) => {
           if (!live) return;
           if (error) {
             console.warn("[BibleWake] Failed to load alarms from Supabase:", error);
             setAlarmsFetchError(true);
             return;
           }
+          // Alarms deleted earlier (offline, say) stay deleted, unless the phone still holds them.
+          const { gone, held } = await finishDeletes(AsyncStorage, userId, { cancel: cancelForPlatform, drop: (id) => dropRow(id, userId) });
+          if (!live) return;
+          held.forEach((id) => markUndeleted(id, true));
+          const kept = (data ?? []).filter((row) => !gone.has(row.id as string));
           // Every alarm verse is a seeded WEB passage (QA-05, D-008), whatever an older version saved.
-          setAlarms(data && data.length > 0 ? data.map((row) => withWebVerse(rowToAlarm(row))) : []);
+          setAlarms(kept.map((row) => withWebVerse(rowToAlarm(row))));
         })
         .catch((err) => {
           console.warn("[BibleWake] Failed to load alarms from Supabase (network):", err);
@@ -339,7 +372,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
             if (live) setAlarms([]);
             return;
           }
-          const restored = (JSON.parse(data) as Alarm[]).map((a) => withWebVerse(normalizeAlarmChecks(a)));
+          const restored = (JSON.parse(data) as Alarm[]).map((a) =>
+            withUsableId(Platform.OS, withWebVerse(normalizeAlarmChecks(a)), generateId));
           if (live) setAlarms(restored);
         })
         .catch(() => {
@@ -350,7 +384,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     return () => {
       live = false;
     };
-  }, [userId, reloadNonce]);
+  }, [userId, reloadNonce, markUndeleted]);
 
   const retryLoadAlarms = useCallback(() => {
     setReloadNonce((n) => n + 1);
@@ -471,7 +505,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         if (!error && data) {
           newAlarm = rowToAlarm(data);
           const scheduled = valid() ? await scheduleOnPlatform(newAlarm) : {success:false, error:undefined};
-          if (!valid() && scheduled.success) await cancelForPlatform(newAlarm.id);
+          if (!valid() && scheduled.success) await cancelForPlatform(newAlarm.id).catch(() => {});
           if (!valid() || !scheduled.success) {
             await supabase.from("alarms").delete().eq("id", newAlarm.id).eq("user_id", userId);
             return { success: false, error: scheduled.error };
@@ -488,7 +522,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       if (!scheduled.success) {
         return { success: false, error: scheduled.error };
       }
-      if (!valid()) { await cancelForPlatform(newAlarm.id); return {success:false}; }
+      if (!valid()) { await cancelForPlatform(newAlarm.id).catch(() => {}); return {success:false}; }
       setAlarms((prev) => [...prev, newAlarm]);
       return { success: true, alarmId: newAlarm.id };
     },
@@ -565,28 +599,37 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (currentGeneration.current !== generation) return { success: false };
+      markUndeleted(id, false);
       setAlarms((prev) => prev.map((a) => (a.id === id ? alarmToSchedule : a)));
       return { success: true };
     },
-    [alarms, userId, generation, scheduleOnPlatform]
+    [alarms, userId, generation, scheduleOnPlatform, markUndeleted]
   );
 
   const deleteAlarm = useCallback(
-    (id: string) => {
-      setAlarms((prev) => prev.filter((a) => a.id !== id));
-      cancelForPlatform(id).catch(() => {});
-
-      if (userId) {
-        Promise.resolve(
-          supabase
-            .from("alarms")
-            .delete()
-            .eq("id", id)
-            .eq("user_id", userId)
-        ).catch(() => {});
+    async (id: string): Promise<AddAlarmResult> => {
+      if (currentGeneration.current !== generation) return { success: false };
+      // Remembered first, so closing the app halfway can't bring the alarm back unnoticed.
+      if (userId) await setDeleted(AsyncStorage, userId, id, true);
+      try {
+        await cancelForPlatform(id);
+      } catch (error) {
+        console.warn("[BibleWake] The phone did not cancel a deleted alarm:", error);
+        if (userId) await setDeleted(AsyncStorage, userId, id, false);
+        if (currentGeneration.current === generation) markUndeleted(id, true);
+        return { success: false };
       }
+      // The phone has let go. The account can catch up later.
+      if (userId) {
+        void dropRow(id, userId).then((dropped) => (dropped ? setDeleted(AsyncStorage, userId, id, false) : undefined));
+      }
+      if (currentGeneration.current === generation) {
+        markUndeleted(id, false);
+        setAlarms((prev) => prev.filter((a) => a.id !== id));
+      }
+      return { success: true };
     },
-    [userId]
+    [userId, generation, markUndeleted]
   );
 
   const toggleAlarm = useCallback(
@@ -687,6 +730,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         addAlarm,
         updateAlarm,
         deleteAlarm,
+        undeletedIds,
         toggleAlarm,
       markOneTimeAlarmConsumed,
         getNextAlarm,
