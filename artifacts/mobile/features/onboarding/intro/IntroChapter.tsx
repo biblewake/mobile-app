@@ -122,12 +122,12 @@ export function IntroChapter(props: IntroChapterProps) {
   }
 }
 
-function Heading({ text, center }: { text: string; center?: boolean }) {
+export function Heading({ text, center }: { text: string; center?: boolean }) {
   return <Text variant="display.headline" accessibilityRole="header" align={center ? "center" : undefined} style={{ fontSize: 32, lineHeight: 38 }}>{text}</Text>;
 }
 
 /** Scripture from the seeded content, always with its reference and edition. */
-function Verse({ slug, center }: { slug: string; center?: boolean }) {
+export function Verse({ slug, center }: { slug: string; center?: boolean }) {
   const { t } = useTranslation();
   const bundle = useCurrentBundle();
   const refOf = usePassageRef();
@@ -153,7 +153,7 @@ function Welcome() {
   );
 }
 
-function Question({ id, picked, onPick }: { id: QuestionId; picked: readonly string[]; onPick: (choice: string) => void }) {
+export function Question({ id, picked, onPick }: { id: QuestionId; picked: readonly string[]; onPick: (choice: string) => void }) {
   const { t } = useTranslation();
   const { choices, multiple } = QUESTIONS[id];
   // The keys are built from QUESTIONS; intro.test.mjs checks that every one exists.

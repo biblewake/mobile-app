@@ -13,6 +13,7 @@ import {
   recoverRegistration,
   alarmAction,
   advance,
+  nextSub,
   previous,
   resumeJourney,
   PRACTICE_PAGE,
@@ -63,7 +64,7 @@ function Host() {
   const { t } = useTranslation();
   const draft = useOnboardingDraft();
   const state = draft.journey ?? resumeJourney(null);
-  const { page, skipped, intro } = state;
+  const { page, intro } = state;
   const { user, isLoading, isGuest, signInAnonymously } = useAuth();
   const { isLoaded, alarmsFetchError, addAlarm, retryLoadAlarms } = useAlarms();
   const owner = user?.id ?? (isGuest ? "local" : null);
@@ -97,8 +98,13 @@ function Host() {
     if (target === 25 && skip && page >= 18 && page < 24) updateOnboardingDraft({ alarm: null });
     save(advance(current, target, skip));
   };
+  const nextScreen = () => {
+    const current = getOnboardingDraft().journey;
+    if (!canAct() || locked || !current || current.page !== page || current.sub !== state.sub) return;
+    const to = nextSub(current);
+    if (to) void save(to);
+  };
   const back = useCallback(() => {
-    if (page === 24 && draft.alarm?.testAt && Date.now() - draft.alarm.testAt < 9000) return;
     if (locked || differentOwner(state, owner) || state.savingAlarm || getAlarmSession().flow !== "none")
       return;
     if (login) {
@@ -109,7 +115,7 @@ function Host() {
     if (!current || current.page !== page) return;
     const step = page === 1 ? previousIntroStep(current.intro.step) : null;
     updateOnboardingDraft({ journey: step ? { ...current, intro: { ...current.intro, step } } : previous(current) });
-  }, [page, login, locked, state, owner, draft.alarm]);
+  }, [page, login, locked, state, owner]);
 
   useFocusEffect(
     useCallback(() => {
@@ -299,8 +305,8 @@ function Host() {
         signIn={() => setLogin(true)}
       />
     );
-  if (page <= 17) return <PracticeChapter page={page} next={next} back={back} skipped={skipped} />;
-  if (page <= 24) return <AlarmChapter page={page} next={next} back={back} />;
+  if (page <= 17) return <PracticeChapter journey={state} next={next} nextScreen={nextScreen} back={back} answer={answer} />;
+  if (page <= 24) return <AlarmChapter journey={state} next={next} back={back} />;
   if (page === 25) return <Commitment next={next} back={back} />;
   if (page === 26) return <Reminders next={next} back={back} />;
   return (
