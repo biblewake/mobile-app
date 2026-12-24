@@ -22,10 +22,10 @@ test("the eight Figma states", () => {
   assert.deepEqual(summary({ hour: 6, active: true, done: wake }), ["today", "review", "wake+confess", "library"], "H02");
   assert.deepEqual(summary({ due: 0 }), ["makeTime", "lesson", "wake+confess", "library"], "H03");
   assert.deepEqual(summary({ hour: 16, active: true, done: two, due: 0 }), ["speak", "confess", "wake+memorize", "nextAlarm"], "H04");
-  assert.deepEqual(summary({ hour: 9, active: true, done: two, due: 0 }), ["counted", "success", ALL.join("+"), "library"], "H05");
+  assert.deepEqual(summary({ hour: 9, active: true, done: two, due: 0 }), ["counted", "success", ALL.join("+"), null], "H05");
   assert.deepEqual(summary({ hour: 20 }), ["stillTime", "confess", "wake+memorize", "nextAlarm"], "H06");
   assert.deepEqual(summary({ hour: 21, active: true, done: { wake: true, memorize: true, confess: true }, due: 0 }),
-    ["rest", "success", ALL.join("+"), "library"], "H07");
+    ["rest", "success", ALL.join("+"), null], "H07");
   assert.deepEqual(summary({ hour: 8, active: true, done: { ...NONE, memorize: true }, due: 0, activeDays: 1, alarmInMinutes: null, mastered: 0 }),
     ["build", "setAlarm", "memorize+confess", null], "H08");
 });
@@ -78,6 +78,8 @@ test("the card under the rows", () => {
   assert.equal(plan({ mastered: 0 }).tile, "nextAlarm");
   assert.equal(plan({ mastered: null, alarmInMinutes: undefined }).tile, null, "nothing is guessed while loading");
   assert.equal(plan({ alarmInMinutes: undefined }).alarmLine, false);
+  const finished = plan({ chosen: ["memorize"], active: true, done: { ...NONE, memorize: true }, alarmInMinutes: null });
+  assert.deepEqual([finished.tile, finished.alarmLine], ["library", false], "a finished day without an alarm");
 });
 
 test("the setup card is for the first day only", () => {

@@ -111,11 +111,13 @@ function tileFor(input: HomeInput, primary: HomePrimary, wantsWake: boolean, par
   const { alarmInMinutes, weekly, mastered } = input;
   if (alarmInMinutes === null && wantsWake && primary !== "setAlarm") return "setAlarm";
   const alarm = typeof alarmInMinutes === "number" && primary !== "alarm";
-  // Later in the day the next alarm is what matters; a finished day has it as a line instead.
-  if (alarm && primary !== "success" && part !== "morning") return "nextAlarm";
+  // A finished day ends with one quiet line about the next alarm (H05, H07).
+  if (alarm && primary === "success") return null;
+  // Later in the day the next alarm is what matters.
+  if (alarm && part !== "morning") return "nextAlarm";
   if (weekly) return "weeklyGoal";
   if (mastered) return "library";
-  return alarm && primary !== "success" ? "nextAlarm" : null;
+  return alarm ? "nextAlarm" : null;
 }
 
 export function planHome(input: HomeInput): HomePlan {

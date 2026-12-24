@@ -118,7 +118,7 @@ function Row({ pillar, done, active, due, lessonRef, doneToday, sessionSize, ala
     target = alarm === null && !isDone ? "newAlarm" : "alarms";
     body = isDone ? t("homeV3.row.wake.done")
       : missed ? t("homeV3.row.wake.missed")
-      : alarm ? alarmText.when(alarm)
+      : alarm ? t("homeV3.alarmLine", { when: alarmText.when(alarm) })
       : t(alarm === null ? "homeV3.row.wake.none" : "homeV3.row.wake.open");
   } else if (pillar === "memorize") {
     target = due ? "review" : lessonRef ? "lesson" : "memorize";

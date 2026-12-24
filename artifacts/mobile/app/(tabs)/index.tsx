@@ -124,7 +124,7 @@ export default function HomeScreen() {
       >
         <View style={{ marginTop: top, marginHorizontal: theme.layout.screenPadding }} onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
           <HomeHeader timeOfDay={timeOfDay} streak={home?.streak.current ?? null} week={homeWeekDates(new Date(today + "T12:00:00"))} weekActive={weekActive} today={today}
-            name={name} firstDay={firstDay}
+            name={name} part={dayPart(now.getHours())} firstDay={firstDay}
             onStreak={() => go(hrefForScreen("me.progress", {}))}
             onProfile={() => go(hrefForScreen("me.hub", {}))} />
         </View>

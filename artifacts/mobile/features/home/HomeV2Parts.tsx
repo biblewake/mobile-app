@@ -17,6 +17,7 @@ import { hrefForScreen } from "@/features/shell/deepLinks";
 import type { CompanionTimeOfDay } from "@/lib/contracts/companion";
 import type { GoalPillar } from "@/lib/home/goals";
 import { type TodayRows } from "@/lib/home/homeV2";
+import type { DayPart } from "@/lib/home/homeV3";
 
 import { formatAlarmTime } from "./nextAlarm";
 
@@ -30,6 +31,7 @@ export function HomeHeader({
   weekActive,
   today,
   name,
+  part,
   firstDay = false,
   onStreak,
   onProfile,
@@ -43,6 +45,8 @@ export function HomeHeader({
   today: string;
   /** The display name, or "" for a guest. */
   name: string;
+  /** The greeting follows the clock, not the scene: 11 AM is still the morning. */
+  part: DayPart;
   /** The first Scripture day: "Welcome" instead of the time of day. */
   firstDay?: boolean;
   onStreak: () => void;
@@ -51,7 +55,7 @@ export function HomeHeader({
   const theme = useTheme();
   const { t } = useTranslation();
   const ink = timeOfDay === "night" ? { color: "#FFFFFF" } : undefined;
-  const greeting = firstDay ? t("homeV3.welcome") : t(`home.v2.greeting.${timeOfDay}`);
+  const greeting = firstDay ? t("homeV3.welcome") : t(`homeV3.greeting.${part}`);
   const initial = [...name][0]?.toLocaleUpperCase();
   return (
     <View style={{ gap: theme.space[3] }}>

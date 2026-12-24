@@ -1751,6 +1751,11 @@
   },
   "homeV3": {
     "welcome": "Welcome",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
     "title": {
       "start": "Start with Scripture",
       "today": "Today in the Word",
@@ -1809,7 +1814,7 @@
       },
       "success": {
         "title": "Nice work today!",
-        "body": "You can keep practising, or enjoy your day."
+        "body": "You can keep practicing, or enjoy your day."
       },
       "rest": {
         "title": "Today is yours to rest",
@@ -1833,7 +1838,7 @@
         "due_one": "{{count}} review ready · about {{count}} min",
         "due_other": "{{count}} reviews ready · about {{count}} min",
         "next": "Next: {{ref}}",
-        "open": "Practise your verses"
+        "open": "Practice your verses"
       },
       "confess": {
         "title": "Confess",

@@ -48,9 +48,9 @@ export default function HomeGallery() {
   const streak = input.activeDays + (input.active && input.activeDays > 1 ? 1 : 0);
   return (
     <ScrollView style={{ flex: 1, backgroundColor: theme.colors["bg.canvas"] }} contentContainerStyle={{ paddingBottom: 24 }}>
-      <WoodlandHero timeOfDay={timeOfDay} height={40 + 114 + 232} birds={[{ id: "me", label: "You", me: true }]} action={<HeroPill label="Flock" onPress={noop} />}>
+      <WoodlandHero timeOfDay={timeOfDay} height={40 + 124 + 232} birds={[{ id: "me", label: "You", me: true }]} action={<HeroPill label="Flock" onPress={noop} />}>
         <View style={{ marginTop: 40, marginHorizontal: 20 }}>
-          <HomeHeader timeOfDay={timeOfDay} streak={streak} week={WEEK} weekActive={new Set(input.active ? [...past, WEEK[3]] : past)} today={WEEK[3]} name="Sam" firstDay={input.activeDays <= 1} onStreak={noop} onProfile={noop} />
+          <HomeHeader timeOfDay={timeOfDay} streak={streak} week={WEEK} weekActive={new Set(input.active ? [...past, WEEK[3]] : past)} today={WEEK[3]} name="Sam" part={dayPart(input.hour)} firstDay={input.activeDays <= 1} onStreak={noop} onProfile={noop} />
         </View>
       </WoodlandHero>
       <CurvedPanel>
