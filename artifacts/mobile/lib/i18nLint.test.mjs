@@ -108,9 +108,9 @@ export default function Screen() {
     "app/(tabs)/confess/index.tsx",
     "app/(tabs)/alarms/index.tsx",
     "app/me/settings/alarm.tsx",
-    "app/onboarding/name-companion.tsx",
     "app/onboarding/index.tsx",
-    "app/onboarding/notifications.tsx",
+    "features/onboarding/PrepareStep.tsx",
+    "features/onboarding/account/AccountStep.tsx",
     "features/home/HomeV2Parts.tsx",
     "components/ui/Button.tsx",
   ];

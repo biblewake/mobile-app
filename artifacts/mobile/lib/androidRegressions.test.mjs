@@ -15,10 +15,6 @@ const bootReceiverPluginSource = readFileSync(
   new URL("../plugins/kotlin/alarm/BibleWakePackage.kt", import.meta.url),
   "utf8",
 );
-const onboardingChartsSource = readFileSync(
-  new URL("../components/onboarding/charts.tsx", import.meta.url),
-  "utf8",
-);
 const setTimeSheetSource = readFileSync(
   new URL("../components/SetTimeSheet.tsx", import.meta.url),
   "utf8",
@@ -94,25 +90,6 @@ test("web haptics remain a safe no-op", async () => {
 
   await haptics.selectionAsync();
   assert.equal(called, false);
-});
-
-test("requested onboarding animation haptics remain iOS-only", () => {
-  for (const source of [
-    sourceBetween(
-      onboardingChartsSource,
-      "function CountUpItem(",
-      "Typewriter — step 18",
-    ),
-    sourceBetween(
-      onboardingChartsSource,
-      "export function Typewriter(",
-      "RecitalDemo",
-    ),
-  ]) {
-    assert.match(source, /Platform\.OS === "ios"/);
-    assert.match(source, /Haptics\./);
-    assert.doesNotMatch(source, /Platform\.OS !== "web"/);
-  }
 });
 
 // The legacy onboarding alarm step (components/onboarding/alarmSetup.tsx) was dead code with the

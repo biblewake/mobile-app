@@ -206,7 +206,8 @@ test("links: anything invalid falls back to Home with a reason", () => {
   const cases = [
     ["https://example.com/lesson/a/unit-01/jhn-3-16", "scheme"],
     ["biblewake://nowhere", "unknownPath"],
-    ["biblewake://onboarding/welcome", "notLinkable"],
+    ["biblewake://onboarding", "notLinkable"],
+    ["biblewake://onboarding/welcome", "unknownPath"],
     ["biblewake://paywall", "notLinkable"],
     ["biblewake://results", "notLinkable"],
     [`biblewake://alarm/ringing?alarmId=${ALARM_ID}&occurrenceId=${OCCURRENCE_ID}&scheduledForUtc=2026-12-08T06:30:15Z`, "badParam"],
