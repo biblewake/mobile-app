@@ -21,7 +21,7 @@ export function Splash() {
   const sweep = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
-    if (played) return;
+    // No early return: if the effect runs twice, the second run must still end the splash.
     played = true;
     let active = true;
     const done = () => {

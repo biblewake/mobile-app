@@ -101,7 +101,7 @@ export function IntroChapter(props: IntroChapterProps) {
       return (
         <IntroFrame {...frame} center tint="sun">
           <Heading text={t("onboardingIntro.heart.title")} center />
-          <View style={{ alignItems: "center", paddingVertical: 12 }}><Art name="E12-open-bible" height={150} /></View>
+          <View style={{ alignItems: "center", paddingVertical: 12 }}><Art name="E12-open-bible" height={190} style={{ borderRadius: 24, overflow: "hidden" }} /></View>
           <Verse slug={HEART_PASSAGE} center />
         </IntroFrame>
       );
