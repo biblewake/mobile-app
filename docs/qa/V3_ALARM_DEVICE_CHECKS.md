@@ -22,3 +22,4 @@ About 40 minutes, mostly waiting. Use a build that has the latest alarm changes.
 | 14 | iPhone Settings, turn Alarms off for Bible Wake, reopen Alarms. | "Alarm needs attention", with a button that leads to settings. Turn it on again. |
 | 15 | Alarms, Alarm help, Run test. | It rings, ends on "Practice only", and your XP doesn't change. |
 | 16 | Set the text size to its largest and repeat steps 5 and 7. | Nothing is cut off, and every button can be reached. |
+| 17 | Sign out and continue without an account. Set an alarm ten minutes ahead, then sign in with Google or Apple. | The alarm is in your list once, and rings once. |

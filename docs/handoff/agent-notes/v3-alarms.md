@@ -14,9 +14,10 @@
 | #139 | Delete succeeds only when the phone confirms it; ids are always UUIDs |
 | #140 | Alarm recitals settle with their passage (D-043) |
 | #142 | Missed alarm (E03) |
+| #147 | Signing in moves alarms made without an account |
 
 ## Next
-1. **Signing in can leave old alarms armed.** `AuthContext.migrateLocalDataToSupabase` copies alarms under new ids and nothing cancels the old ones, so one could ring twice and not be listed. Insert each row with its existing id when that is a UUID.
+1. Signing in moves alarms to the account since #147 (`lib/alarm/moveAlarms.ts`). Check it with Google and Apple on a phone.
 2. **Signing out cancels nothing.** `nativeAlarm.cancelAll("signed-out")` has no caller, although the alarm contract (Q5) asks for it. An expired session must not trigger it.
 3. An alarm saved locally after a failed cloud save leaves the list on the next load while the phone still holds it.
 4. "Add alarm" can open the editor directly: the type is chosen in Options.
