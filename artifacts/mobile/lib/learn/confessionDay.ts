@@ -107,3 +107,14 @@ export function dayCredit(
   if (streak.lastActiveLocalDate !== localDate || streak.asOfLocalDate !== localDate) return "recorded";
   return activeBefore ? "already" : "earned";
 }
+
+/**
+ * The day's line for a finished session. `resumed`: earlier items may be what made today count, so
+ * that isn't "already active"; it is this session's own work.
+ */
+export function sessionDay(entries: readonly { outcome: Parameters<typeof dayCredit>[0]; activeBefore: boolean }[], resumed: boolean): "earned" | "already" | "recorded" {
+  const credits = entries.map((e) => dayCredit(e.outcome, e.activeBefore));
+  if (credits.includes("earned")) return "earned";
+  if (!credits.includes("already")) return "recorded";
+  return resumed ? "earned" : "already";
+}

@@ -11,11 +11,14 @@
  */
 import type { ContentBundle, Localized, Passage } from "../contracts/content-schema.ts";
 import type { PassageRef } from "../contracts/ids.ts";
+import type { AlarmScripture } from "../contracts/reward-settlement.ts";
 import { passageText } from "./exercises.ts";
 
 export interface AlarmVerseChoice {
   passagePath: string;
   ref: PassageRef;
+  /** The version of the unit it came from, for settlement. */
+  contentVersionRef: string;
   /** The unit it belongs to, for grouping in the picker. */
   unitTitle: Localized<string>;
   /** The passage text in the edition, exactly as seeded. */
@@ -34,7 +37,7 @@ export function alarmVerseChoices(bundles: readonly ContentBundle[], edition: st
       if (!passage) continue;
       const text = passageText(bundle, passage, edition);
       if (!text) continue;
-      out.push({ passagePath: passage.path, ref: passage.ref, unitTitle: bundle.unit.title, text });
+      out.push({ passagePath: passage.path, ref: passage.ref, contentVersionRef: bundle.unit.contentVersionRef, unitTitle: bundle.unit.title, text });
     }
   }
   return out;
@@ -75,6 +78,23 @@ export function resolveAlarmVerse(
   const found = key ? choices.find((c) => refKey(formatRef(c.ref)) === key) : undefined;
   const choice = found ?? choices[0];
   return { choice, verseRef: formatRef(choice.ref), verseText: choice.text, matched: !!found };
+}
+
+/**
+ * The content passage an alarm's recital practised, for settlement (D-043), or null. It must be the
+ * passage with this reference, word for word as it was recited: a verse that merely fell back to
+ * the default, or an older text, never counts toward someone's mastery of another one.
+ */
+export function recitedPassage(
+  recited: { reference: string; text: string },
+  choices: readonly AlarmVerseChoice[],
+  edition: string,
+  formatRef: (ref: PassageRef) => string,
+): AlarmScripture | null {
+  const found = recited.text ? resolveAlarmVerse({ verseRef: recited.reference }, choices, formatRef) : null;
+  if (!found?.matched || found.choice.text !== recited.text) return null;
+  const { passagePath, contentVersionRef, ref } = found.choice;
+  return { passagePath, contentVersionRef, ref, edition } as AlarmScripture;
 }
 
 /** Choices whose reference or text contains the query (case-insensitive). */

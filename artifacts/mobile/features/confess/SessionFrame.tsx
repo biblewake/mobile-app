@@ -80,7 +80,7 @@ export function OriginalVerse({ bundle, passage }: { bundle: ContentBundle; pass
 }
 
 /** The confession in large words, labelled as a paraphrase, with the original a tap away. */
-export function ConfessionWords({ bundle, passage }: { bundle: ContentBundle; passage: Passage }) {
+export function ConfessionWords({ bundle, passage, children }: { bundle: ContentBundle; passage: Passage; children?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const { height } = useWindowDimensions();
   const refOf = usePassageRef();
@@ -90,6 +90,7 @@ export function ConfessionWords({ bundle, passage }: { bundle: ContentBundle; pa
       <Text testID="confession-words" variant="scripture.lg" align="center">{localized(passage.confession.text, i18n.language)}</Text>
       <Text testID="confession-paraphrase" variant="footnote" color="text.secondary" align="center">{t("confessTab.paraphrase", { ref: refOf(passage.ref) })}</Text>
       <Button testID="confession-original" variant="ghost" size="md" label={t("confessV3.viewOriginal")} onPress={() => setOpen(true)} style={{ alignSelf: "center" }} />
+      {children}
       <BottomSheet visible={open} onClose={() => setOpen(false)} closeLabel={t("confessV3.close")} testID="confession-original-sheet">
         <ScrollView style={{ maxHeight: height * 0.55 }}>
           <OriginalVerse bundle={bundle} passage={passage} />

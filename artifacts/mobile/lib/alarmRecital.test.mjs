@@ -14,12 +14,18 @@ import {
 } from "./alarmRecital.ts";
 import { occurrenceIdFor } from "../features/alarm/occurrenceId.ts";
 import { ALARM_OCCURRENCE_TEST_VECTORS } from "./contracts/ids.ts";
+import { alarmVerseChoices, recitedPassage } from "./learn/alarmVerses.ts";
+import { applyAttempt, addDays, emptyProgress, isDue, recallAttemptFromRequest } from "./learn/scheduler.ts";
 import { SCORING_VERSION } from "./learn/recital.ts";
 
 const bundle = JSON.parse(fs.readFileSync(new URL("../fixtures/content/unit-01-gods-love.json", import.meta.url), "utf8"));
 const verse = (book, chapter, v) => bundle.verses.find((x) => x.book === book && x.chapter === chapter && x.verse === v).text;
 const JOHN = verse("JHN", 3, 16);
 const FIRST_JOHN = verse("1JN", 4, 19);
+const choices = alarmVerseChoices([bundle], "engwebp");
+const formatRef = (r) => `${r.book} ${r.chapter}:${r.verse}`;
+const JOHN_CHOICE = choices.find((c) => c.passagePath.endsWith("/jhn-3-16"));
+const SCRIPTURE = recitedPassage({ reference: formatRef(JOHN_CHOICE.ref), text: JOHN_CHOICE.text }, choices, "engwebp", formatRef);
 const words = (t) => t.split(/\s+/);
 const plain = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}'’\s]/gu, "").replace(/\s+/g, " ").trim();
 
@@ -79,7 +85,7 @@ test("the settlement body: scores only, scripture null, the scoring version reco
   const attempt = plain(JOHN);
   const result = scoreAlarmRecital(JOHN, attempt, "memory", "typed");
   const body = alarmRecitalBody({
-    occurrence, verseMode: "memory", outcome: alarmAttemptOutcome("memory", result), result, attempt: 2, scoredOffline: true,
+    occurrence, verseMode: "memory", outcome: alarmAttemptOutcome("memory", result), result, attempt: 2, scoredOffline: true, scripture: SCRIPTURE,
     activitySessionId: "0b6a1f9e-3c2d-4e5f-8a7b-9c0d1e2f3a4b", startedAtUtc: "2026-12-08T06:31:00.000Z", completedAtUtc: "2026-12-08T06:33:00.000Z",
   });
   assert.deepEqual(body, {
@@ -89,7 +95,7 @@ test("the settlement body: scores only, scripture null, the scoring version reco
     occurrence,
     mode: "memory",
     outcome: "recited_passed",
-    scripture: null,
+    scripture: SCRIPTURE,
     evidence: { method: "typed", score: 1, passMark: 0.85, scoredOffline: true, attempts: 2, hintsUsed: 0, scoringVersion: SCORING_VERSION },
   });
   assert.ok(!JSON.stringify(body).includes(attempt.slice(0, 15)), "no transcript");
@@ -113,4 +119,69 @@ test("stop first: nothing on the stop path depends on the recital, and the recit
   const flow = read("../components/recital/RecitalFlow.tsx");
   assert.doesNotMatch(flow, /recordWakeEvent|wake_history|verse_stats|from\("streaks"\)|incrementStreak|recitalTranscript/);
   assert.doesNotMatch(flow, /0\.70?\b/);
+});
+
+// ── D-043: a Memory recital counts as learning ───────────────────────────────
+
+/** The attempt the scheduler and the server read from one try at an alarm. */
+function tryAt(date, attempt, { verseMode = "memory", n = 1, session = `${date}-${n}` } = {}) {
+  const result = scoreAlarmRecital(JOHN, attempt, verseMode, "speech");
+  const body = alarmRecitalBody({
+    occurrence: { occurrenceId: "o", alarmId: "a", scheduledForUtc: `${date}T06:30:00Z`, kind: "scheduled", snoozeCount: 0 },
+    verseMode, outcome: alarmAttemptOutcome(verseMode, result), scripture: SCRIPTURE, result, attempt: n, scoredOffline: false,
+    activitySessionId: session, startedAtUtc: `${date}T06:31:00.000Z`, completedAtUtc: `${date}T06:33:00.000Z`,
+  });
+  return { body, read: recallAttemptFromRequest({ ...body, activityType: "alarm_recital" }, date) };
+}
+const review = (date) => ({ source: "review", activitySessionId: `review-${date}`, localDate: date, edition: "engwebp", completed: true, score: 1, passed: true, hintsUsed: 0 });
+const learned = () => {
+  const start = emptyProgress(JOHN_CHOICE.passagePath, "engwebp");
+  return applyAttempt(start, { ...review("2026-12-01"), source: "lesson", activitySessionId: "lesson" }).progress;
+};
+
+test("the passage is the exact verse recited, or none", () => {
+  assert.equal(SCRIPTURE.passagePath, JOHN_CHOICE.passagePath);
+  assert.equal(SCRIPTURE.edition, "engwebp");
+  assert.equal(SCRIPTURE.contentVersionRef, bundle.unit.contentVersionRef);
+  const find = (reference, text) => recitedPassage({ reference, text }, choices, "engwebp", formatRef);
+  assert.equal(find("PSA 46:1", "God is our refuge"), null, "a verse outside the content never becomes the default one");
+  assert.equal(find("JHN 3:16", "For God so loved the world, NIV"), null, "other words for the same reference");
+  assert.equal(find("JHN 3:16", ""), null);
+});
+
+test("one alarm advances a due review once, whatever is practised after it that day", () => {
+  const p = learned();
+  const day = p.dueOn;
+  const alarm = tryAt(day, JOHN).read.attempt;
+  const once = applyAttempt(p, alarm).progress;
+  assert.equal(once.step, p.step + 1);
+  assert.equal(isDue(once, day), false, "no longer due, so the review isn't offered or paid as scheduled");
+  const again = applyAttempt(once, review(day)).progress;
+  assert.deepEqual([again.step, again.dueOn, again.successDays], [once.step, once.dueOn, once.successDays]);
+  const second = applyAttempt(again, tryAt(day, JOHN, { n: 2 }).read.attempt).progress;
+  assert.deepEqual([second.step, second.dueOn, second.successDays], [once.step, once.dueOn, once.successDays], "a second alarm the same day");
+  assert.equal(applyAttempt(once, alarm).changed, false, "the same session replayed");
+});
+
+test("failed tries leave the review where it was, and Declare is never recall", () => {
+  const p = learned();
+  const miss = tryAt(p.dueOn, words(JOHN).slice(0, 12).join(" "));
+  assert.equal(miss.body.outcome, "recited_failed");
+  assert.equal(miss.body.scripture, null);
+  assert.equal(miss.read, null);
+  const declared = tryAt(p.dueOn, JOHN, { verseMode: "declare" });
+  assert.equal(declared.body.scripture.passagePath, SCRIPTURE.passagePath);
+  const after = applyAttempt(p, declared.read.attempt).progress;
+  assert.deepEqual([after.step, after.dueOn, after.successDays], [p.step, p.dueOn, p.successDays]);
+});
+
+test("two mornings at 90% or more master the verse once", () => {
+  let p = emptyProgress(JOHN_CHOICE.passagePath, "engwebp");
+  const got = [];
+  for (const d of [0, 1, 2]) {
+    const r = applyAttempt(p, tryAt(addDays("2026-12-01", d), JOHN).read.attempt);
+    p = r.progress;
+    got.push(r.milestones);
+  }
+  assert.deepEqual(got, [[], ["verse_mastered"], []]);
 });
