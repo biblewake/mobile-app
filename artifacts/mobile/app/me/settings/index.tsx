@@ -36,7 +36,6 @@ function Settings({ initial }: { initial: Page }) {
   const { fontScale } = useWindowDimensions();
   const { user, profile, signOut, isAnonymous, isGuest } = useAuth();
   const router = useRouter();
-  const { companionName: dove } = useServerHomeState();
   const [stack, setStack] = useState<Page[]>([initial]);
   const page = stack[stack.length - 1];
   const [deleting, setDeleting] = useState(false);
@@ -123,17 +122,16 @@ function Settings({ initial }: { initial: Page }) {
     <Row title={t("settingsV2.notices")} onPress={go("translation")} />
   </Group>;
 
-  return <Screen key={page} inTabs testID={"settings-" + page}>
+  return <Screen key={page} testID={"settings-" + page}>
     <Header title={t(`settingsV2.${page}`)} back={back} />
     {page === "hub" && <>
       <Hero title={t("settingsV2.title")} detail={t("settingsV2.intro")} />
       <Card tone="bg.info">
-        <Row title={[name, dove].filter(Boolean).join(" & ")} detail={t("settingsV2.identity")}
+        <Row title={name} detail={t("settingsV2.identity")}
           art={<Companion size={58} />} onPress={go("profile")} />
       </Card>
       <Group title={t("settingsV2.you")}>
         <Row title={t("settingsV2.profile")} icon="person-outline" onPress={go("profile")} />
-        <Row title={t("settingsV2.companion")} icon="leaf-outline" onPress={() => router.push("/me/companion" as Href)} />
       </Group>
       <Group title={t("settingsV2.routine")}>
         {edition}

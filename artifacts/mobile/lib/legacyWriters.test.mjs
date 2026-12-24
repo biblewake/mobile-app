@@ -28,7 +28,7 @@ test("no app code writes the legacy streak, wake history or verse stats tables",
 });
 
 test("Me → Progress reads the server, not a local or legacy streak", () => {
-  const screen = fs.readFileSync(path.join(root, "app/(tabs)/me/progress.tsx"), "utf8");
+  const screen = fs.readFileSync(path.join(root, "app/me/progress.tsx"), "utf8");
   assert.match(screen, /useServerProgress/);
   assert.doesNotMatch(screen, /useAlarms|useInsightsData|wake_history|verse_stats/);
   const reads = fs.readFileSync(path.join(root, "features/progress/serverProgress.ts"), "utf8");

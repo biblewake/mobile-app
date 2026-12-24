@@ -98,3 +98,8 @@ test("failed alarm saves remain bound to the first user even on retry", () => {
   assert.equal(differentOwner(failed, "first"), false);
   assert.equal(differentOwner(resumeJourney({ page: 27 }), "second"), false);
 });
+test("a draft saved on a retired story page goes on to the rhythm page (D-038)", () => {
+  for (const page of [6, 7, 8]) assert.equal(resumeJourney({ page }).page, 9);
+  assert.equal(resumeJourney(null, "onboarding.meetCompanion").page, 9);
+  assert.equal(resumeJourney({ page: 5 }).page, 5);
+});

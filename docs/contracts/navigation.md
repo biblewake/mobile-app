@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 2.3.0 |
+| **Version** | 3.0.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -14,7 +14,7 @@
 
 This contract covers:
 
-- every Release 1 screen and the four tabs
+- every Release 1 screen and the five tabs
 - the expo-router file layout G2 builds
 - how a link becomes a screen
 - **the gating rule**: a ringing alarm sits above onboarding, sign-in, the paywall and every loading state, so none of them can cover it ([EXECUTION_PLAN §4](../product/EXECUTION_PLAN.md#4-rules-every-agent-follows) rule 2, D-003, D-006)
@@ -39,7 +39,7 @@ wins and this document is fixed.
 
 ### 3.1 Tabs
 
-Five tabs (D-029) use localized labels and icons. On iOS 26 and later, the previous app’s native Liquid Glass tab bar uses SF Symbols and the redesign’s blue tint (D-035). Other platforms use the Figma bar from `29:89` with a blue pill for the selected tab.
+Five tabs (D-037) use localized labels and icons. On iOS 26 and later, the previous app’s native Liquid Glass tab bar uses SF Symbols and the redesign’s blue tint (D-035). Other platforms use the Figma bar from `29:89` with a blue pill for the selected tab.
 
 | Order | Screen id | Path | Title key |
 |---|---|---|---|
@@ -47,7 +47,9 @@ Five tabs (D-029) use localized labels and icons. On iOS 26 and later, the previ
 | 2 | `tabs.memorize` | `/memorize` | `nav.tabs.memorize` |
 | 3 | `tabs.confess` | `/confess` | `nav.tabs.confess` |
 | 4 | `tabs.alarms` | `/alarms` | `nav.tabs.alarms` |
-| 5 | `tabs.me` | `/me` | `nav.tabs.me` |
+| 5 | `tabs.flock` | `/flock` | `nav.tabs.flock` |
+
+Me (`me.hub`) is not a tab: it opens from the Home avatar, over the tabs, at the same `/me` path.
 
 **Legacy paths (2.0.0):** `LEGACY_PATH_ALIASES` rewrites an old first path segment before
 matching, so links sent before 2.0.0 keep working: `/learn` opens `tabs.memorize`, and
@@ -71,12 +73,11 @@ matching, so links sent before 2.0.0 keep working: `/learn` opens `tabs.memorize
 | activity | `activity.confession` | `/confession/:confession` | confession slug *(placeholder)* | full-screen modal | yes |
 | activity | `activity.results` | `/results` | none: reads the settled session from the activity store (session ids stay out of URLs, ids.md) | push | no |
 | activity | `streak.today` | `/streak` | — | sheet | yes |
-| activity | `adventure.return` | `/adventure` | none: reads the current `ready` run from the flight store (run ids stay out of URLs, flight contract Q6) | full-screen modal | yes |
-| tabs | `journey` | `/journey` | — | push (from Home, not a tab) | yes |
 | tabs | `memorize.unit` | `/memorize/:pathway/:unit` | pathway and unit slugs | push | yes |
 | tabs | `alarms.new` | `/alarms/new` | — | sheet | yes |
 | tabs | `alarms.edit` | `/alarms/:alarmId` | alarm UUID | sheet | yes |
-| tabs | `me.progress`, `me.journal`, `me.companion`, `me.settings` | `/me/<name>` | — | push | yes |
+| tabs | `me.hub` | `/me` | — | push (from the Home avatar) | yes |
+| tabs | `me.goals`, `me.progress`, `me.journal`, `me.settings`, `me.alarmHelp` | `/me/<name>` | — | push | yes |
 | tabs | `me.alarmHelp` | `/me/settings/alarm` | — | push | yes |
 
 Phase 3 runs inside the non-linkable /onboarding gate. ONBOARDING_PAGES defines the order of the 29 page designs. The page number and visited history resume locally. The first lesson owns its internal exercise sequence. Page 29 is an optional preview. Returning sign-in preserves account data and alarms. Internal page positions are never parsed from links. Only page slugs and zero-based positions may leave this flow as step events, with analytics still disabled.
@@ -120,8 +121,6 @@ app/
   auth/
     sign-in.tsx  callback.tsx
   paywall.tsx                 dormant
-  journey/
-    index.tsx                 journey: the Journey pathway, a push from Home (D-020)
   (activity)/
     _layout.tsx               full-screen modal stack, close ✕ top-left
     lesson/[pathway]/[unit]/[passage].tsx
@@ -130,15 +129,16 @@ app/
     confession/[confession].tsx
     results.tsx
     streak.tsx
-    adventure.tsx
   (tabs)/
     _layout.tsx               five tabs (§3.1)
     index.tsx                 Home
     memorize/index.tsx  memorize/[pathway]/[unit].tsx
     confess/index.tsx
     alarms/index.tsx  alarms/new.tsx  alarms/[alarmId].tsx
-    me/index.tsx  me/progress.tsx  me/journal.tsx  me/companion.tsx
-    me/settings/index.tsx  me/settings/alarm.tsx
+    flock/index.tsx
+  me/                         over the tabs, from the Home avatar
+    index.tsx  goals.tsx  progress.tsx  journal.tsx
+    settings/index.tsx  settings/alarm.tsx
 ```
 
 ### 3.4 The gating rule
@@ -328,6 +328,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 3.0.0 | 2026-12-23 | **Breaking (D-037, D-038).** The fifth tab is `tabs.flock` (`/flock`). `tabs.me` becomes `me.hub`: a push from the Home avatar, its files move from `(tabs)/me/` to `me/`, and every `/me…` link keeps working. `journey`, `adventure.return` and `me.companion` are removed; their old links open Home. **Alarm links and the gating rule are unchanged.** |
 | 2.3.0 | 2026-12-19 | Native Liquid Glass on iOS 26 and later. The five routes and alarm precedence are unchanged. Versions 2.1 and 2.2 are reserved for onboarding and Daily Goals. |
 | 2.1.0 | 2026-12-14 | Add the internal onboarding sequence, preserve legacy routes and alarm precedence. |
 | 2.0.0 | 2026-12-12 | **Breaking: five tabs (D-029), G3.5 Phase 1.** Home, Memorize, Confess, Alarms, Me. `tabs.learn` → `tabs.memorize` (`/memorize`, file `(tabs)/memorize/index.tsx`); `learn.unit` → `memorize.unit` (`/memorize/:pathway/:unit`); new `tabs.confess` (`/confess`, file `(tabs)/confess/index.tsx`, a confession list until Phase 2). `LEGACY_PATH_ALIASES` keeps `/learn` links working. The tab bar follows Figma `29:89`. **Alarm links and the gating rule are unchanged.** |

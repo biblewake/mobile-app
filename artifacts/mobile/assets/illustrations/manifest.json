@@ -529,6 +529,149 @@
       "height": 425,
       "transparent": true,
       "bytes": 26094
+    },
+    {
+      "id": "dove-v3-wave",
+      "file": "assets/illustrations/v3/dove-v3-wave.webp",
+      "figmaName": "Mascot / waving welcome",
+      "figmaTileId": "213:16",
+      "figmaNodeId": "213:16",
+      "width": 684,
+      "height": 1024,
+      "transparent": true,
+      "bytes": 66866
+    },
+    {
+      "id": "forest-dawn",
+      "file": "assets/illustrations/v3/forest-dawn.webp",
+      "figmaName": "Dawn / wake",
+      "figmaTileId": "314:6",
+      "figmaNodeId": "314:6",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false,
+      "bytes": 131950
+    },
+    {
+      "id": "forest-day",
+      "file": "assets/illustrations/v3/forest-day.webp",
+      "figmaName": "Daylight / memorize",
+      "figmaTileId": "314:8",
+      "figmaNodeId": "314:8",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false,
+      "bytes": 167234
+    },
+    {
+      "id": "forest-golden",
+      "file": "assets/illustrations/v3/forest-golden.webp",
+      "figmaName": "Golden hour / confess",
+      "figmaTileId": "314:10",
+      "figmaNodeId": "314:10",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false,
+      "bytes": 120188
+    },
+    {
+      "id": "forest-twilight",
+      "file": "assets/illustrations/v3/forest-twilight.webp",
+      "figmaName": "Twilight / rest",
+      "figmaTileId": "314:12",
+      "figmaNodeId": "314:12",
+      "width": 1024,
+      "height": 1024,
+      "transparent": false,
+      "bytes": 127866
+    },
+    {
+      "id": "scripture-tree",
+      "file": "assets/illustrations/v3/scripture-tree.webp",
+      "figmaName": "The living tree",
+      "figmaTileId": "321:2",
+      "figmaNodeId": "321:2",
+      "width": 1024,
+      "height": 1280,
+      "transparent": false,
+      "bytes": 162710
+    },
+    {
+      "id": "scripture-branch",
+      "file": "assets/illustrations/v3/scripture-branch.webp",
+      "figmaName": "Branch by branch",
+      "figmaTileId": "321:4",
+      "figmaNodeId": "321:4",
+      "width": 1024,
+      "height": 1280,
+      "transparent": false,
+      "bytes": 226178
+    },
+    {
+      "id": "open-bible",
+      "file": "assets/illustrations/v3/open-bible.webp",
+      "figmaName": "Mastery / scripture in the heart",
+      "figmaTileId": "321:3",
+      "figmaNodeId": "321:3",
+      "width": 1024,
+      "height": 1280,
+      "transparent": false,
+      "bytes": 122356
+    },
+    {
+      "id": "golden-grove",
+      "file": "assets/illustrations/v3/golden-grove.webp",
+      "figmaName": "Golden grove / confession hero",
+      "figmaTileId": "328:7",
+      "figmaNodeId": "328:7",
+      "width": 1024,
+      "height": 1280,
+      "transparent": false,
+      "bytes": 386210
+    },
+    {
+      "id": "streak-flame",
+      "file": "assets/illustrations/v3/streak-flame.webp",
+      "figmaName": "User supplied orange streak flame",
+      "figmaTileId": "272:24",
+      "figmaNodeId": "272:24",
+      "width": 435,
+      "height": 512,
+      "transparent": true,
+      "bytes": 17214
+    },
+    {
+      "id": "mastery-book",
+      "file": "assets/illustrations/v3/mastery-book.webp",
+      "figmaName": "Verse mastery medallion",
+      "figmaTileId": "349:1007",
+      "figmaNodeId": "349:1007",
+      "width": 768,
+      "height": 702,
+      "transparent": true,
+      "bytes": 56828
+    },
+    {
+      "id": "golden-olive-tree",
+      "file": "assets/illustrations/v3/golden-olive-tree.webp",
+      "figmaName": "Pathway crown / golden tree",
+      "figmaTileId": "349:1233",
+      "figmaNodeId": "349:1233",
+      "width": 688,
+      "height": 768,
+      "transparent": true,
+      "bytes": 50550
+    },
+    {
+      "id": "twin-stars",
+      "file": "assets/illustrations/v3/twin-stars.webp",
+      "figmaName": "Two interlocking Scripture stars",
+      "figmaTileId": "349:1766",
+      "figmaNodeId": "349:1766",
+      "width": 707,
+      "height": 680,
+      "transparent": true,
+      "bytes": 32268
     }
   ]
 }

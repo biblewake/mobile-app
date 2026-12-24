@@ -24,7 +24,11 @@ import {
   type CompanionPose,
 } from "@/lib/companion/companionArt";
 
+import { stillFor } from "@/lib/art/artRegistry";
+
 import { ILLUSTRATIONS, ILLUSTRATION_SIZE } from "./illustrations";
+
+const V3_DOVE = stillFor("M01-neutral");
 
 /**
  * Where an accessory sits on the front-facing standing art, as shares of the drawn
@@ -49,6 +53,8 @@ export interface CompanionProps {
   /** Height of the box in points; the width follows the drawing's aspect ratio. */
   size: number;
   accessory?: CompanionAccessory | null;
+  /** Development gallery only: draw the older library pose itself. */
+  libraryArt?: boolean;
   style?: StyleProp<ViewStyle>;
   /** The dove is decoration unless a label is given. */
   accessibilityLabel?: string;
@@ -62,6 +68,7 @@ export function Companion({
   growthStage,
   size,
   accessory = null,
+  libraryArt = false,
   style,
   accessibilityLabel,
   testID,
@@ -71,10 +78,12 @@ export function Companion({
     expression,
     stage: stage ?? (growthStage !== undefined ? artStageForGrowth(growthStage) : "dove"),
   });
-  const intrinsic = ILLUSTRATION_SIZE[art.id];
+  // One bird everywhere (D-038): until its other poses are drawn, every pose is the V3 dove's.
+  const id = libraryArt ? art.id : V3_DOVE;
+  const intrinsic = ILLUSTRATION_SIZE[id];
   const width = Math.round((size * intrinsic.width) / intrinsic.height);
   const place =
-    accessory && art.stage === "dove" && ACCESSORY_POSES.includes(art.pose) ? ACCESSORY_PLACEMENT[accessory] : null;
+    libraryArt && accessory && art.stage === "dove" && ACCESSORY_POSES.includes(art.pose) ? ACCESSORY_PLACEMENT[accessory] : null;
   const accessorySize = accessory ? ILLUSTRATION_SIZE[accessory] : null;
 
   return (
@@ -87,7 +96,7 @@ export function Companion({
       importantForAccessibility={accessibilityLabel ? "yes" : "no-hide-descendants"}
     >
       <Image
-        source={ILLUSTRATIONS[art.id]}
+        source={ILLUSTRATIONS[id]}
         style={StyleSheet.absoluteFill}
         contentFit="contain"
         contentPosition="bottom"

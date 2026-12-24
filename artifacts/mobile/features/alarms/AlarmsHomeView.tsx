@@ -97,7 +97,7 @@ export function AlarmsHomeView(props: AlarmsHomeViewProps) {
           </View>
         </View>
         <Scene
-          chapter="ark"
+          chapter="woodland"
           timeOfDay={timeOfDay}
           height={SCENE_HEIGHT}
           widthHint={width}

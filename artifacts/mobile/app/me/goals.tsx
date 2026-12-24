@@ -70,7 +70,7 @@ export default function DailyGoals() {
     ? t("dailyGoals.progress", { done: today.done, total: today.count })
     : t(alarm === undefined ? "home.v2.alarm.open" : "dailyGoals.optionalWake");
   return (
-    <Screen inTabs testID="daily-goals">
+    <Screen testID="daily-goals">
       <View style={{ flexDirection: "row", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <IconButton
           variant="outlined"
@@ -110,7 +110,7 @@ export default function DailyGoals() {
           <Text>{t("home.v2.signedOut")}</Text>
           <Button
             label={t("home.v2.account")}
-            onPress={() => router.replace(hrefForScreen("tabs.me", {}) as Href)}
+            onPress={() => router.replace(hrefForScreen("me.hub", {}) as Href)}
           />
         </>
       )}

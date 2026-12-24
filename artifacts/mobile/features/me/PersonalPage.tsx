@@ -9,7 +9,7 @@ export function PersonalPage({ title, children, back }: { title: string; childre
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const { t } = useTranslation();
-  return <Screen inTabs>
+  return <Screen>
     <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
       <IconButton accessibilityLabel={t("onboarding.back")} icon="chevron-back"
         onPress={back ?? (() => router.canGoBack() ? router.back() : router.replace("/me"))} />

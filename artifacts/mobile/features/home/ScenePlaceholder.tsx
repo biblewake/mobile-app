@@ -16,7 +16,7 @@ export function ScenePlaceholder({ caption }: { caption: string }) {
   return (
     <Scene
       testID="home-scene"
-      chapter="ark"
+      chapter="woodland"
       timeOfDay="morning"
       height={260}
       style={[styles.scene, { borderRadius: theme.radius.xl, borderColor: theme.colors["border.subtle"] }]}

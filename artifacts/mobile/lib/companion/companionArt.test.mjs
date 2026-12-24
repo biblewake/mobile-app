@@ -10,8 +10,10 @@ import {
   COMPANION_POSES,
   POSE_FOR_STATE,
   POSE_FOR_TRIGGER,
+  WOODLAND_BRANCH,
   artStageForGrowth,
   companionArtFor,
+  placeWoodland,
   sceneArtFor,
 } from "./companionArt.ts";
 import { COMPANION_INPUT_TRIGGERS, COMPANION_PERSISTENT_STATES, COMPANION_TIMES_OF_DAY } from "../contracts/companion.ts";
@@ -22,9 +24,9 @@ const manifest = JSON.parse(readFileSync(`${root}assets/illustrations/manifest.j
 const ids = new Set(manifest.assets.map((a) => a.id));
 const source = readFileSync(`${root}features/companion/illustrations.ts`, "utf8");
 
-test("the manifest has the 48 library assets, each file on disk, ids unique", () => {
-  assert.equal(manifest.assets.length, 48);
-  assert.equal(ids.size, 48);
+test("the manifest has the 48 library assets and the 13 V3 assets, each file on disk, ids unique", () => {
+  assert.equal(manifest.assets.length, 61);
+  assert.equal(ids.size, 61);
   for (const a of manifest.assets) {
     assert.ok(existsSync(root + a.file), a.file);
     assert.match(a.figmaNodeId, /^\d+:\d+$/);
@@ -87,4 +89,19 @@ test("every chapter × time of day has a backdrop, props and sky from the librar
     }
   assert.equal(sceneArtFor("ark", "day").release, "R1");
   assert.deepEqual(sceneArtFor("ark", "night").sky, ["moon", "star"]);
+});
+
+test("the woodland has a painting per time of day and always covers its slot, with the branch in place", () => {
+  assert.equal(new Set(COMPANION_TIMES_OF_DAY.map((tod) => sceneArtFor("woodland", tod).backdrop)).size, 4);
+  for (const tod of COMPANION_TIMES_OF_DAY) {
+    assert.ok(ids.has(sceneArtFor("woodland", tod).backdrop));
+    for (const [width, height, share] of [[390, 420, 0.77], [320, 192, 0.8], [768, 240, 0.8], [1024, 700, 0.9], [390, 180, 0.8]]) {
+      const branchY = height * share;
+      const p = placeWoodland({ width, height }, branchY, tod);
+      const at = `${tod} ${width}x${height}`;
+      assert.ok(p.left <= 0.01 && p.left + p.size >= width - 0.01, `${at}: sides`);
+      assert.ok(p.top <= 0.01 && p.top + p.size >= height - 0.01, `${at}: top and bottom`);
+      assert.ok(Math.abs(p.top + p.size * WOODLAND_BRANCH[tod] - branchY) < 0.01, `${at}: branch`);
+    }
+  }
 });

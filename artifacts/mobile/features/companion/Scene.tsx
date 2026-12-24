@@ -13,7 +13,7 @@ import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyl
 
 import type { CompanionTimeOfDay } from "@/lib/contracts/companion";
 import { sceneTints } from "@/lib/contracts/tokens";
-import { sceneArtFor, type IllustrationId, type SceneChapter } from "@/lib/companion/companionArt";
+import { WOODLAND_BRANCH, placeWoodland, sceneArtFor, type IllustrationId, type SceneChapter } from "@/lib/companion/companionArt";
 
 import { ILLUSTRATIONS, ILLUSTRATION_SIZE } from "./illustrations";
 
@@ -34,7 +34,7 @@ interface ChapterLayout {
 }
 
 /** Where things sit on each backdrop (measured on the exported art). */
-const LAYOUT: Readonly<Record<SceneChapter, ChapterLayout>> = {
+const LAYOUT: Readonly<Record<Exclude<SceneChapter, "woodland">, ChapterLayout>> = {
   // The bow of the Ark: the dove on the deck, the nest on the starboard rail shelf (as in "ark with nest").
   ark: { perch: { x: 0.6, y: 0.93, w: 0.16 }, props: { nest: { x: 0.885, y: 0.71, w: 0.13 } }, anchorX: 0.85 },
   first_shore: { perch: { x: 0.62, y: 0.92, w: 0.16 }, props: {}, anchorX: 0.6 },
@@ -89,14 +89,19 @@ export function Scene({
   const [measured, setWidth] = useState(0);
   const width = measured > 0 ? measured : widthHint;
   const art = sceneArtFor(chapter, timeOfDay);
-  const layout = LAYOUT[chapter];
+  const woodland = chapter === "woodland";
+  const layout: ChapterLayout = woodland
+    ? { perch: { x: 0.5, y: WOODLAND_BRANCH[timeOfDay], w: 0.24 }, props: {}, anchorX: 0.5 }
+    : LAYOUT[chapter];
   const backdrop = ILLUSTRATION_SIZE[art.backdrop];
   // Cover the slot; when the slot is wider than the art, crop the sky, not the deck.
   const s = width > 0 ? Math.max(width / backdrop.width, height / backdrop.height) : 0;
-  const drawnW = backdrop.width * s;
-  const drawnH = backdrop.height * s;
-  const offsetX = (width - drawnW) * layout.anchorX;
-  const offsetY = height - drawnH;
+  // The woodland keeps its branch in the slot, four fifths of the way down.
+  const forest = woodland && width > 0 ? placeWoodland({ width, height }, height * 0.8, timeOfDay) : null;
+  const drawnW = forest?.size ?? backdrop.width * s;
+  const drawnH = forest?.size ?? backdrop.height * s;
+  const offsetX = forest?.left ?? (width - drawnW) * layout.anchorX;
+  const offsetY = forest?.top ?? height - drawnH;
   const at = (p: Placement, id?: IllustrationId) => {
     const w = p.w * drawnW;
     const size = id ? ILLUSTRATION_SIZE[id] : null;
@@ -109,7 +114,7 @@ export function Scene({
       top: offsetY + p.y * drawnH - h,
     };
   };
-  const tint = sceneTints[timeOfDay];
+  const tint = woodland ? { color: "transparent", opacity: 0 } : sceneTints[timeOfDay];
   // The dove's width: its share of the backdrop, but never more than a quarter of the slot.
   const perchWidth = Math.min(layout.perch.w * drawnW, width * 0.25);
   /** Room around the perch for wider poses (open wings) and the take-off. */

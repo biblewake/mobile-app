@@ -15,7 +15,7 @@
  * answered.
  */
 
-export const DESIGN_TOKENS_VERSION = "2.0.1" as const;
+export const DESIGN_TOKENS_VERSION = "2.1.0" as const;
 export const DESIGN_TOKENS_STATUS: "draft" | "frozen" = "draft";
 
 /** A 6-digit hex colour, upper case, e.g. `#3F7D3A`. */
@@ -360,8 +360,8 @@ export const typeScale: Readonly<Record<TypeRole, TypeStyle>> = {
   "display.stat": { family: "display", size: 30, lineHeight: 36, weight: 800, tabularNumbers: true },
   // UI numbers in cards: the alarm time on an alarm row.
   stat: { family: "ui", size: 30, lineHeight: 36, weight: 800, tabularNumbers: true },
-  "title.1": { family: "ui", size: 28, lineHeight: 34, weight: 700 },
-  "title.2": { family: "ui", size: 21, lineHeight: 26, weight: 700 },
+  "title.1": { family: "display", size: 28, lineHeight: 34, weight: 800 },
+  "title.2": { family: "display", size: 22, lineHeight: 28, weight: 800 },
   "title.3": { family: "ui", size: 19, lineHeight: 24, weight: 700 },
   headline: { family: "ui", size: 15, lineHeight: 20, weight: 700 },
   button: { family: "ui", size: 17, lineHeight: 22, weight: 700 },

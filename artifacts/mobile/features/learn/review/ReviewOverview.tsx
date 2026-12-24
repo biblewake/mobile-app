@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, Card, IconButton, SegmentedProgress, Text, useTheme } from "@/components/ui";
 import { ILLUSTRATIONS } from "@/features/companion/illustrations";
+import { stillFor } from "@/lib/art/artRegistry";
 import type { ContentBundle } from "@/lib/contracts/content-schema";
 import type { reviewSchedule } from "@/lib/learn/reviewQueue";
 import type { Assignment } from "@/lib/learn/scheduler";
@@ -102,7 +103,7 @@ export function ReviewOverview({ bundle, schedule, stale, retry, close, start, m
             </View>
             <View style={{ width: "32%", maxWidth: 126, aspectRatio: 1, borderRadius: 100, backgroundColor: colors["bg.canvas"] }}>
               <Image accessible={false} style={{ width: "100%", height: "100%" }} contentFit="contain"
-                source={ILLUSTRATIONS[caughtUp ? "dove-front-wings-open-happy" : "dove-waving"]} />
+                source={ILLUSTRATIONS[stillFor(caughtUp ? "M15-relaxed" : "M03-wave")]} />
             </View>
           </View>
         </View>

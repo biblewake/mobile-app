@@ -21,7 +21,7 @@ const REBUILD_FILES = [
   "app/(tabs)/memorize/**",
   "app/(tabs)/confess/**",
   "app/(tabs)/alarms/**",
-  "app/(tabs)/me/**",
+  "app/me/**",
   "app/journey/**",
   "app/onboarding/**",
   "features/**",
@@ -29,7 +29,7 @@ const REBUILD_FILES = [
 ];
 // Legacy files inside a rebuild folder. Delete each line when the file is rewritten.
 const LEGACY_IN_REBUILD_FOLDERS = [
-  "app/(tabs)/me/settings/index.tsx",
+  "app/me/settings/index.tsx",
 ];
 
 module.exports = defineConfig([

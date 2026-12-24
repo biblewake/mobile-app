@@ -19,7 +19,6 @@ import { companionPersistentState, msUntilNextBand, timeOfDayForHour } from "@/l
 
 import { refreshHomeState, sendCompanionEvent, syncHomeCompanion } from "./companionStore";
 import { CompanionView } from "./CompanionView";
-import { FlightChip } from "./FlightChip";
 import { Scene } from "./Scene";
 import { useCompanionValues, useFlight } from "./hooks";
 
@@ -112,7 +111,7 @@ export function CompanionScene({ height = 300, name = null, variant = "home", on
   return (
     <Scene
       testID={testID}
-      chapter="ark"
+      chapter="woodland"
       timeOfDay={values.timeOfDay}
       height={height}
       widthHint={width}
@@ -145,9 +144,6 @@ export function CompanionScene({ height = 300, name = null, variant = "home", on
               </Text>
             </View>
           </View>
-          <View style={[styles.chip, { padding: theme.space[3] }]}>
-            <FlightChip name={displayName} />
-          </View>
         </>
       ) : null}
     </Scene>
@@ -168,5 +164,4 @@ function captionKey(state: ReturnType<typeof companionPersistentState>, chip: st
 const styles = StyleSheet.create({
   scene: { overflow: "hidden", borderWidth: 2 },
   caption: { position: "absolute", top: 0, left: 0, right: 0 },
-  chip: { position: "absolute", bottom: 0, left: 0 },
 });

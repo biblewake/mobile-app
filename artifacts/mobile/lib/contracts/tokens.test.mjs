@@ -173,7 +173,7 @@ test("the whole dark theme is provisional until founder question 10", () => {
 
 test("tokens 2.0: Figma's palette and fonts (D-030)", () => {
   const light = colorThemes.light;
-  assert.equal(tokens.DESIGN_TOKENS_VERSION, "2.0.1");
+  assert.equal(tokens.DESIGN_TOKENS_VERSION, "2.1.0");
   // 2.0.1: Scripture is set in Inter Bold as in Figma, and the celebration's past-day gold is exact.
   assert.equal(tokens.fontFamilies.scripture.family, "Inter");
   assert.equal(typeScale["scripture.lg"].weight, 700);

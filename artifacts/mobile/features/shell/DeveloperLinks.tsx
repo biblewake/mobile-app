@@ -9,13 +9,14 @@ import { Card, Text, useTheme } from "@/components/ui";
 type DevPage = {
   /** Development-only routes, outside the navigation contract's route table on purpose: they never ship. */
   href: Href;
-  labelKey: "dev.links.uiKit" | "dev.links.rive" | "dev.links.companion";
+  labelKey: "dev.links.uiKit" | "dev.links.rive" | "dev.links.companion" | "dev.links.celebrations";
   icon: React.ComponentProps<typeof Ionicons>["name"];
   testID: string;
 };
 
 const PAGES: readonly DevPage[] = [
   { href: "/dev/ui-kit" as Href, labelKey: "dev.links.uiKit", icon: "color-palette-outline", testID: "dev-link-ui-kit" },
+  { href: "/dev/celebrations" as Href, labelKey: "dev.links.celebrations", icon: "trophy-outline", testID: "dev-link-celebrations" },
   { href: "/dev/rive" as Href, labelKey: "dev.links.rive", icon: "sparkles-outline", testID: "dev-link-rive" },
   { href: "/dev/companion" as Href, labelKey: "dev.links.companion", icon: "game-controller-outline", testID: "dev-link-companion" },
 ];

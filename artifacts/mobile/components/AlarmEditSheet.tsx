@@ -727,7 +727,7 @@ export default function AlarmEditSheet({
         <ScrollView key={panel} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 20 }}>
           {landscape && (
             <Scene
-              chapter="ark"
+              chapter="woodland"
               height={insets.top + 192}
               timeOfDay={timeOfDayForHour(new Date(now).getHours())}
               perch={(w) => <Companion pose="standing" size={w * 1.35} />}

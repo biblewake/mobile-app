@@ -259,6 +259,6 @@ test("billing stays dormant while everything is free: RevenueCat, trial calls, r
   assert.match(auth, /const refreshFreeTrial = useCallback\(async \(\) => \{\s*\/\/[^\n]*\n\s*if \(!isBillingActive\(\)\)/);
   assert.match(auth, /const startFreeTrial = useCallback\(async \(\): Promise<string> => \{(\s*\/\/[^\n]*\n)*\s*if \(!isBillingActive\(\)\) return "";/);
   assert.match(auth, /if \(!isBillingActive\(\) \|\| !userId \|\| user\?\.is_anonymous === true\)/);
-  const settings = fs.readFileSync(path.join(ROOT, "app/(tabs)/me/settings/index.tsx"), "utf8");
+  const settings = fs.readFileSync(path.join(ROOT, "app/me/settings/index.tsx"), "utf8");
   assert.match(settings, /\{isBillingActive\(\) && !isSubscribed && !subscriptionLoading &&/);
 });

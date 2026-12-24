@@ -76,8 +76,8 @@ test("gating: links into the alarm layer open now, even behind a gate", () => {
   assert.equal(deepLinkTiming("alarm.ringing", gate), "openNow");
   assert.equal(deepLinkTiming("activity.lesson", gate), "afterGate");
   const ringing = resolveRootLayer({ alarmFlow: "ringing", access: "open" });
-  assert.equal(deepLinkTiming("tabs.me", ringing), "afterAlarm");
-  assert.equal(deepLinkTiming("tabs.me", { layer: "app" }), "openNow");
+  assert.equal(deepLinkTiming("me.hub", ringing), "afterAlarm");
+  assert.equal(deepLinkTiming("me.hub", { layer: "app" }), "openNow");
 });
 
 // ── Agreement with the IDs contract ─────────────────────────────────────────
@@ -148,8 +148,8 @@ test("routes: the ringing screen is a full-screen alarm-layer screen reachable b
   assert.equal(ringing.params.occurrenceId.kind, "uuid");
 });
 
-test("routes: exactly five tabs, in order, all in the tabs layer (D-029)", () => {
-  assert.deepEqual([...TABS], ["tabs.home", "tabs.memorize", "tabs.confess", "tabs.alarms", "tabs.me"]);
+test("routes: exactly five tabs, in order, all in the tabs layer (D-037)", () => {
+  assert.deepEqual([...TABS], ["tabs.home", "tabs.memorize", "tabs.confess", "tabs.alarms", "tabs.flock"]);
   for (const id of TABS) {
     const s = screenById(id);
     assert.equal(s.layer, "tabs");
@@ -255,14 +255,14 @@ test("onboarding: first value before tomorrow, then the alarm offer (design dire
   }
 });
 
-test("adventure.return takes no param: run ids stay out of URLs (1.3.0, flight contract Q6)", () => {
-  const spec = screenById("adventure.return");
-  assert.equal(spec.path, "/adventure");
-  assert.deepEqual(spec.params, {});
-  assert.equal(buildDeepLink("adventure.return"), "biblewake://adventure");
-  assert.deepEqual(parseDeepLink("biblewake://adventure"), { ok: true, screen: "adventure.return", params: {} });
-  // The 1.2.0 slug form is no longer a route and lands on Home.
-  assert.equal(parseDeepLink("biblewake://adventure/along-the-shore").ok, false);
+test("3.0.0: Me keeps its links outside the tabs, and retired story links open Home (D-037, D-038)", () => {
+  assert.deepEqual(parseDeepLink("biblewake://me"), { ok: true, screen: "me.hub", params: {} });
+  assert.deepEqual(parseDeepLink("biblewake://me/settings/alarm"), { ok: true, screen: "me.alarmHelp", params: {} });
+  assert.equal(screenById("me.hub").presentation, "push");
+  assert.deepEqual(parseDeepLink("biblewake://flock"), { ok: true, screen: "tabs.flock", params: {} });
+  for (const retired of ["journey", "adventure", "me/companion"]) {
+    assert.deepEqual(parseDeepLink(`biblewake://${retired}`), { ok: false, screen: FALLBACK_SCREEN, reason: "unknownPath" }, retired);
+  }
 });
 
 test("2.0.0: Learn is Memorize, Confess has its own tab, and old /learn links still open Memorize", async () => {

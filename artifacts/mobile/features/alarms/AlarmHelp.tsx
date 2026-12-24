@@ -134,7 +134,7 @@ export default function AlarmHelp() {
     <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
       <IconButton
         icon="chevron-back"
-        accessibilityLabel={t("journey.back")}
+        accessibilityLabel={t("onboarding.back")}
         onPress={back}
       />
       <Text variant="title.2" accessibilityRole="header" style={{ flex: 1 }}>
@@ -144,7 +144,7 @@ export default function AlarmHelp() {
   );
   if (!device || !isLoaded)
     return (
-      <Screen inTabs>
+      <Screen>
         {header}
         <LoadingState />
       </Screen>
@@ -257,7 +257,6 @@ export default function AlarmHelp() {
   const warning = blocked || schedule === "unconfirmed" || answer === "no";
   return (
     <Screen
-      inTabs
       testID="alarm-help"
       footer={
         result ? (

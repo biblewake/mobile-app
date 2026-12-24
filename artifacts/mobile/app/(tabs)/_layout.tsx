@@ -13,7 +13,7 @@ const destinations = [
   { route: "memorize", label: "nav.tabs.memorize", icon: "book", selected: "book.fill" },
   { route: "confess", label: "nav.tabs.confess", icon: "mic", selected: "mic.fill" },
   { route: "alarms", label: "nav.tabs.alarms", icon: "alarm", selected: "alarm.fill" },
-  { route: "me", label: "nav.tabs.me", icon: "person.crop.circle", selected: "person.crop.circle.fill" },
+  { route: "flock", label: "nav.tabs.flock", icon: "person.2", selected: "person.2.fill" },
 ] as const;
 
 export default function TabLayout() {
