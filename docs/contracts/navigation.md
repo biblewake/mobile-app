@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 3.0.0 |
+| **Version** | 3.1.0 |
 | **Status** | draft (becomes `frozen` when A0 merges it at G1 exit) |
 | **Owner** | A5 Frontend |
 | **Ticket** | BW-G1-03 |
@@ -329,6 +329,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 3.1.0 | 2026-12-24 | Adds `memorize.branches` (`/memorize/branches`, linkable) and `activity.wakeResult` (`/wake-result`, not linkable). The wake result is deliberately outside `/alarm`, so a second alarm can still open its own screen over it. |
 | 3.0.0 | 2026-12-23 | **Breaking (D-037, D-038).** The fifth tab is `tabs.flock` (`/flock`). `tabs.me` becomes `me.hub`: a push from the Home avatar, its files move from `(tabs)/me/` to `me/`, and every `/me…` link keeps working. `journey`, `adventure.return` and `me.companion` are removed; their old links open Home. **Alarm links and the gating rule are unchanged.** |
 | 2.3.0 | 2026-12-19 | Native Liquid Glass on iOS 26 and later. The five routes and alarm precedence are unchanged. Versions 2.1 and 2.2 are reserved for onboarding and Daily Goals. |
 | 2.1.0 | 2026-12-14 | Add the internal onboarding sequence, preserve legacy routes and alarm precedence. |

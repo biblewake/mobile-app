@@ -6,9 +6,9 @@
 
 - **Base:** #124 (`eee9eec`) landed the combined version behind iPhone build 8, plus a fix for a held Stop being ignored on a cold start. It includes #91, #113 to #118 and #120 to #123, which are closed. Their branches are kept.
 - **Read before building:** `docs/private/REDESIGN_V3_PLAN.md` (plan, conflicts, waves), `docs/private/playbooks-2026-12-23/`, and `docs/private/figma-v3/` (full-size captures of the current Figma pages). `docs/private/figma-export/` and `docs/design/redesign/` describe the previous design.
-- **Database (NEW project):** migrations 001 to 027 applied; next free number 028. The project now has 3 auth users from device testing, so "0 users" checks no longer apply: confirm the count is unchanged instead.
+- **Database (NEW project):** migrations 001 to 029 applied; next free number 030. The project now has 3 auth users from device testing, so "0 users" checks no longer apply: confirm the count is unchanged instead.
 - **Wave 0 is done: #125.** Five tabs with Flock, Me from the Home avatar (navigation 3.0.0), woodland scenes (`WoodlandHero`, `CurvedPanel`), the art registry (`lib/art/artRegistry.ts`), one `Celebration` component (preview: Settings, Developer, Celebrations), the Ark story removed. Results screens still use the old layout until Wave 3.
-- **Next, Wave 1:** Home states, Memorize tree and lessons, Confess sessions of three, Alarms, weekly goal, onboarding V2 with an email code. The old 29-page onboarding and the flight code it uses go then.
+- **Wave 1 is under way.** Merged: Home (#131), Memorize home and tree (#129), lessons (#134), Alarms home (#127), editor (#128), recital and results (#133), reliability (#135), weekly goal and saved confessions on the server (#126, #132). Sessions: `v3-home`, `v3-memorize`, `v3-confess`, `v3-alarms`; shared brief in `docs/private/WAVE1_BRIEF.md`.
 - **Content:** `docs/content/CONTENT_SYSTEM.md`; the passage list in its section 5 waits for the founder.
 - **Worktree:** `C:\dev\bw-v3\base`. Start new branches there from `origin/main`.
 - **Not verified on a device:** real alarms, speech, haptics and Google sign-in on build 8. The #124 Stop fix is JavaScript only.
