@@ -641,6 +641,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       const scheduled = await scheduleOnPlatform(alarmToSchedule);
       if (!scheduled.success) return { success: false, error: scheduled.error };
       if (currentGeneration.current !== generation) return { success: false };
+      markUndeleted(id, false);
       setAlarms((prev) => prev.map((a) => (a.id === id ? alarmToSchedule : a)));
       if (alarmToSchedule) {
         if (userId) {
@@ -655,7 +656,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       }
       return { success: true };
     },
-    [alarms, userId, generation, scheduleOnPlatform]
+    [alarms, userId, generation, scheduleOnPlatform, markUndeleted]
   );
 
   const markOneTimeAlarmConsumed = useCallback(
