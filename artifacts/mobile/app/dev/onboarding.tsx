@@ -5,7 +5,7 @@
  * /dev/onboarding?page=12&result=recalled|practised|waiting, ?page=16&sub=spark|streak,
  * ?page=21&access=ready|denied|error|unsupported (a made-up answer: no alarm engine is called)
  * /dev/onboarding?page=25, ?page=26&alarm=working|done|failed, ?page=27&mode=options|email|code|switch, &who=member
- * Email and Google are drawn but talk to nothing that exists here.
+ * The account buttons are real: "Send code" would start a guest session and send an email. Only look.
  */
 import { Redirect, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
