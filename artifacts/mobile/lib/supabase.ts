@@ -41,6 +41,7 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createLeavingFetch } from "./auth/leavingFetch";
 import { guestSessionManager } from "./guestSession";
 import { resolveSupabaseConfig } from "./supabaseConfig";
 
@@ -95,6 +96,8 @@ console.log(`[BibleWake] Supabase configured: ${isSupabaseConfigured}`);
 // lifetime naturally matches the app's lifetime (unlike SecureStore / Keychain,
 // which iOS preserves across uninstalls).
 
+const leavingFetch = createLeavingFetch((input, init) => fetch(input, init));
+
 // ── Supabase client ───────────────────────────────────────────────────────────
 /**
  * The Supabase client. When `isSupabaseConfigured` is false this is a no-op
@@ -110,6 +113,7 @@ export const supabase: SupabaseClient = isSupabaseConfigured
         detectSessionInUrl: false,
         flowType: "pkce",
       },
+      global: { fetch: leavingFetch.fetch },
     })
   : // ── Stub client ── returned when secrets are not configured.
     // Auth methods return "no session"; DB methods return an error payload.
@@ -153,3 +157,9 @@ export const supabase: SupabaseClient = isSupabaseConfigured
     } as unknown as SupabaseClient);
 
 export const guestSession = guestSessionManager(supabase.auth);
+
+/**
+ * Signing out on purpose: the only way to call the library's signOut. The session is gone from this
+ * phone when it resolves, online or offline (lib/auth/leavingFetch.ts).
+ */
+export const endSession = () => leavingFetch.leave(() => supabase.auth.signOut());
