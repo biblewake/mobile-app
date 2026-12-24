@@ -5,7 +5,7 @@
  */
 import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
 import { confessionBody, type ConfessionMode } from "@/lib/learn/confession";
-import { newActivitySessionId, pendingSettlements, settle, type SettleOutcome } from "@/features/settlement";
+import { newActivitySessionId, pendingRequests, pendingSettlements, settle, type SettleOutcome } from "@/features/settlement";
 
 export interface ConfessionStart {
   activitySessionId: string;
@@ -41,29 +41,37 @@ export function settleConfession(input: ConfessionInput): Promise<SettleOutcome>
 /** How long a slow connection may hold the screen before the result is shown as waiting. */
 const PATIENCE_MS = 6000;
 
-/**
- * Settles, but never holds the screen on a slow connection: the request is already stored, so
- * after a few seconds it is "waiting to sync" and the result arrives through subscribeSettlement.
- */
-export function settleOrWait(input: ConfessionInput): Promise<SettleOutcome> {
+function holdFor(settling: Promise<SettleOutcome>, activitySessionId: string): Promise<SettleOutcome> {
   let timer: ReturnType<typeof setTimeout>;
   const patience = new Promise<SettleOutcome>((resolve) => {
     timer = setTimeout(() => resolve({
       status: "pending",
-      activitySessionId: input.start.activitySessionId as Extract<SettleOutcome, { status: "pending" }>["activitySessionId"],
+      activitySessionId: activitySessionId as Extract<SettleOutcome, { status: "pending" }>["activitySessionId"],
       activityType: "confession",
       queuedAtUtc: new Date().toISOString(),
       attempts: 0,
     }), PATIENCE_MS);
   });
-  return Promise.race([settleConfession(input), patience]).finally(() => clearTimeout(timer));
+  return Promise.race([settling, patience]).finally(() => clearTimeout(timer));
 }
 
-/** Tries queued confessions again now. The queue keeps their original bodies, so nothing settles twice. */
-export async function retryConfessions(inputs: readonly ConfessionInput[]): Promise<void> {
-  for (const input of inputs) {
+/**
+ * Settles, but never holds the screen on a slow connection: the request is already stored, so
+ * after a few seconds it is "waiting to sync" and the result arrives through subscribeSettlement.
+ */
+export function settleOrWait(input: ConfessionInput): Promise<SettleOutcome> {
+  return holdFor(settleConfession(input), input.start.activitySessionId);
+}
+
+/**
+ * Tries every queued confession again now, including ones from an earlier visit. The queue keeps
+ * each original body and ignores the one passed here, so nothing settles twice.
+ */
+export async function retryConfessions(): Promise<void> {
+  for (const request of await pendingRequests()) {
+    if (request.activityType !== "confession") continue;
     // Only while it is still queued: settling a finished session again would be a different request.
-    const queued = (await pendingSettlements()).some((p) => p.activitySessionId === input.start.activitySessionId);
-    if (queued) await settleOrWait(input).catch(() => {});
+    const queued = (await pendingSettlements()).some((p) => p.activitySessionId === request.activitySessionId);
+    if (queued) await holdFor(settle("confession", request), request.activitySessionId).catch(() => {});
   }
 }

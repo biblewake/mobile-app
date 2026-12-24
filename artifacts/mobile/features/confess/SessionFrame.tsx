@@ -13,17 +13,18 @@ export function SessionFrame({ testID, progress, label, onClose, footer, centere
   progress: number | null;
   label?: string;
   onClose?: () => void;
-  footer: ReactNode;
+  /** Leave out when the actions are part of the content, so they can scroll into view. */
+  footer?: ReactNode;
   centered?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
   return (
-    <Screen testID={testID} footer={<View style={{ gap: theme.space[2] }}>{footer}</View>} contentStyle={{ flexGrow: 1, gap: 16 }}>
+    <Screen testID={testID} footer={footer ? <View style={{ gap: theme.space[2] }}>{footer}</View> : undefined} contentStyle={{ flexGrow: 1, gap: 16 }}>
       {onClose || progress !== null ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 42 }}>
-          {onClose ? <IconButton testID="confession-close" icon="close" variant="ghost" accessibilityLabel={t("lesson.close")} onPress={onClose} /> : null}
+          {onClose ? <IconButton testID="confession-close" icon="close" variant="ghost" accessibilityLabel={t("confessV3.closeSession")} onPress={onClose} /> : null}
           <View style={{ flex: 1, gap: 6 }}>
             {progress !== null ? <ProgressBar progress={progress} fill="fill.brand" height={8} accessibilityLabel={label} /> : null}
             {label ? <Text variant="caption" color="text.secondary" align="center">{label}</Text> : null}
@@ -89,11 +90,11 @@ export function ConfessionWords({ bundle, passage }: { bundle: ContentBundle; pa
       <Text testID="confession-words" variant="scripture.lg" align="center">{localized(passage.confession.text, i18n.language)}</Text>
       <Text testID="confession-paraphrase" variant="footnote" color="text.secondary" align="center">{t("confessTab.paraphrase", { ref: refOf(passage.ref) })}</Text>
       <Button testID="confession-original" variant="ghost" size="md" label={t("confessV3.viewOriginal")} onPress={() => setOpen(true)} style={{ alignSelf: "center" }} />
-      <BottomSheet visible={open} onClose={() => setOpen(false)} closeLabel={t("lesson.close")} testID="confession-original-sheet">
+      <BottomSheet visible={open} onClose={() => setOpen(false)} closeLabel={t("confessV3.close")} testID="confession-original-sheet">
         <ScrollView style={{ maxHeight: height * 0.55 }}>
           <OriginalVerse bundle={bundle} passage={passage} />
         </ScrollView>
-        <Button variant="secondary" label={t("lesson.close")} onPress={() => setOpen(false)} fullWidth haptic="none" />
+        <Button variant="secondary" label={t("confessV3.close")} onPress={() => setOpen(false)} fullWidth haptic="none" />
       </BottomSheet>
     </View>
   );

@@ -1750,6 +1750,8 @@
     }
   },
   "confessV3": {
+    "close": "Close",
+    "closeSession": "Close session",
     "progress": "{{done}} of {{count}} completed",
     "position": "Confession {{position}} of {{count}} · {{step}}",
     "edition": "{{name}} ({{short}})",

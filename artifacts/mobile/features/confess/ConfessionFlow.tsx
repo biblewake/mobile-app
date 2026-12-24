@@ -5,9 +5,10 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, BackHandler, View } from "react-native";
+import { AccessibilityInfo, BackHandler, Platform, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
-import { Button, Card, ProgressBar, SelectionCard, Text } from "@/components/ui";
+import { Button, Card, ProgressBar, Text, useTheme } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { Art } from "@/features/art/Art";
 import { usePassageRef } from "@/features/learn/content";
@@ -56,6 +57,7 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
   const [session] = useState(() => ({ bundle, passages, before }));
   const { t, i18n } = useTranslation();
   const refOf = usePassageRef();
+  const theme = useTheme();
   const userId = useAuth().user?.id;
   const total = session.before.length + session.passages.length;
 
@@ -111,6 +113,7 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
   }, [step, remaining, onClose]);
 
   useEffect(() => {
+    if (Platform.OS !== "android") return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       if (saving) return true;
       if (paused) setPaused(false);
@@ -148,7 +151,9 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
         setStart(beginConfession());
         return;
       }
-      setEntries((previous) => [...previous, { input, outcome, activeBefore: activeBefore.current }]);
+      // Read now: this item is about to make today count itself.
+      const entry: SessionEntry = { input, outcome, activeBefore: activeBefore.current };
+      setEntries((previous) => [...previous, entry]);
       if (outcome.status === "settled") {
         if (outcome.response.streak.lastActiveLocalDate === outcome.response.localDate) activeBefore.current = true;
         if (userId) void rememberConfirmed(userId, passage.path, outcome.response);
@@ -173,7 +178,7 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
   if (step === "complete") {
     return (
       <SessionComplete entries={entries} total={total} waitingBefore={waitingBefore} guest={!userId}
-        onRetry={() => retryConfessions(entries.map((e) => e.input))} onDone={onClose} />
+        onRetry={retryConfessions} onDone={onClose} />
     );
   }
 
@@ -183,7 +188,8 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
   const progress = single ? null : finished / total;
   const upNext = session.passages[entries.length];
   const progressText = t("confessV3.progress", { done: confirmed, count: total });
-  const countBlock = confirmed ? (
+  // Left out while anything waits, so it never disagrees with the session bar above it.
+  const countBlock = confirmed && confirmed === finished ? (
     <View style={{ gap: 8 }}>
       <ProgressBar progress={confirmed / total} fill="fill.brand" height={8} accessibilityLabel={progressText} />
       <Text variant="footnote" color="text.secondary" align="center">{progressText}</Text>
@@ -263,18 +269,27 @@ export function ConfessionFlow({ bundle, passages, before, onClose, onHome }: {
 
   if (step === "choose") {
     return (
-      <SessionFrame key={`choose-${index}`} testID="confession-choose" progress={progress} label={label("speak")} onClose={requestClose}
-        footer={<Button testID="confession-back" variant="ghost" haptic="none" label={t("confessV3.choose.back")} onPress={() => setStep("read")} fullWidth />}>
+      <SessionFrame key={`choose-${index}`} testID="confession-choose" progress={progress} label={label("speak")} onClose={requestClose}>
         <Heading title={t("confessV3.choose.title")} body={t("confessV3.choose.body")} />
         <ConfessionWords bundle={session.bundle} passage={passage} />
         <View style={{ gap: 10 }}>
           {WAYS.map((way) => (
-            <SelectionCard key={way.mode} testID={`confession-mode-${way.mode}`} icon={way.icon} selected={false}
-              title={t(`confessV3.way.${way.mode}.title`)} subtitle={t(`confessV3.way.${way.mode}.body`)}
-              onPress={() => { setMode(way.mode); setError(false); setStep("practise"); }} />
+            <Card key={way.mode} testID={`confession-mode-${way.mode}`} padding={14}
+              accessibilityLabel={`${t(`confessV3.way.${way.mode}.title`)}, ${t(`confessV3.way.${way.mode}.body`)}`}
+              onPress={() => { setMode(way.mode); setError(false); setStep("practise"); }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                <Ionicons name={way.icon} size={24} color={theme.colors["text.link"]} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="headline">{t(`confessV3.way.${way.mode}.title`)}</Text>
+                  <Text variant="footnote" color="text.secondary">{t(`confessV3.way.${way.mode}.body`)}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={theme.colors["text.secondary"]} />
+              </View>
+            </Card>
           ))}
         </View>
         <Text variant="footnote" color="text.secondary" align="center">{t("confessDaily.private")}</Text>
+        <Button testID="confession-back" variant="ghost" haptic="none" label={t("confessV3.choose.back")} onPress={() => setStep("read")} fullWidth />
       </SessionFrame>
     );
   }

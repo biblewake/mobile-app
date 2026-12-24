@@ -2,7 +2,7 @@
 import { useRouter, type Href } from "expo-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, EmptyState, LoadingState, ProgressBar, TAB_BAR_CLEARANCE, Text, useTheme } from "@/components/ui";
@@ -19,6 +19,7 @@ export default function ConfessScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const bundle = useCurrentBundle();
   const { status, date, confirmed, dayActive, waiting: queued, retry } = useConfessDay();
   const items = dailySet(orderedPassages(bundle).filter((p) => p.confession), date);
@@ -46,7 +47,7 @@ export default function ConfessScreen() {
   return (
     <ScrollView testID="confess-screen" style={{ flex: 1, backgroundColor: theme.colors["bg.canvas"] }} bounces={false}
       contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE + insets.bottom }} showsVerticalScrollIndicator={false}>
-      <ConfessHero height={insets.top + 320}>
+      <ConfessHero height={insets.top + Math.min(380, Math.max(280, height * 0.42))}>
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: theme.layout.screenPadding, gap: 2 }}>
           <Text variant="title.1" accessibilityRole="header">{t("confessTab.title")}</Text>
           <Text variant="callout">{t("confessV3.home.tagline")}</Text>
