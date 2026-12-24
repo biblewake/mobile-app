@@ -1,0 +1,487 @@
+{
+  "schemaVersion": "1.2.0",
+  "pathway": {
+    "slug": "gratitude",
+    "position": 6,
+    "title": {
+      "en": "Gratitude"
+    },
+    "reviewStatus": "draft",
+    "use": "confession"
+  },
+  "unit": {
+    "slug": "unit-01",
+    "path": "gratitude/unit-01",
+    "pathway": "gratitude",
+    "position": 1,
+    "contentVersion": 1,
+    "contentVersionRef": "gratitude/unit-01@1",
+    "reviewStatus": "draft",
+    "title": {
+      "en": "A Thankful Heart"
+    },
+    "passages": [
+      "2co-9-15",
+      "psa-103-2",
+      "psa-107-1",
+      "psa-118-24",
+      "psa-100-4",
+      "col-3-17",
+      "jas-1-17"
+    ]
+  },
+  "editions": [
+    {
+      "id": "engwebp",
+      "locale": "en",
+      "nameKey": "bible.editions.engwebp",
+      "textDirection": "ltr",
+      "source": {
+        "url": "https://ebible.org/engwebp/",
+        "retrievedOn": "2026-12-24",
+        "format": "usfm"
+      },
+      "license": "public_domain"
+    }
+  ],
+  "verses": [
+    {
+      "edition": "engwebp",
+      "book": "2CO",
+      "chapter": 9,
+      "verse": 15,
+      "text": "Now thanks be to God for his unspeakable gift!"
+    },
+    {
+      "edition": "engwebp",
+      "book": "PSA",
+      "chapter": 103,
+      "verse": 2,
+      "text": "Praise the LORD, my soul, and don’t forget all his benefits,"
+    },
+    {
+      "edition": "engwebp",
+      "book": "PSA",
+      "chapter": 107,
+      "verse": 1,
+      "text": "Give thanks to the LORD, for he is good, for his loving kindness endures forever."
+    },
+    {
+      "edition": "engwebp",
+      "book": "PSA",
+      "chapter": 118,
+      "verse": 24,
+      "text": "This is the day that the LORD has made. We will rejoice and be glad in it!"
+    },
+    {
+      "edition": "engwebp",
+      "book": "PSA",
+      "chapter": 100,
+      "verse": 4,
+      "text": "Enter into his gates with thanksgiving, and into his courts with praise. Give thanks to him, and bless his name."
+    },
+    {
+      "edition": "engwebp",
+      "book": "COL",
+      "chapter": 3,
+      "verse": 17,
+      "text": "Whatever you do, in word or in deed, do all in the name of the Lord Jesus, giving thanks to God the Father through him."
+    },
+    {
+      "edition": "engwebp",
+      "book": "JAS",
+      "chapter": 1,
+      "verse": 17,
+      "text": "Every good gift and every perfect gift is from above, coming down from the Father of lights, with whom can be no variation nor turning shadow."
+    }
+  ],
+  "passages": [
+    {
+      "slug": "2co-9-15",
+      "path": "gratitude/unit-01/2co-9-15",
+      "position": 1,
+      "ref": {
+        "book": "2CO",
+        "chapter": 9,
+        "verse": 15
+      },
+      "difficulty": 1,
+      "chunks": {
+        "engwebp": [
+          "Now thanks be to God",
+          "for his unspeakable gift!"
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "unspeakable",
+            "meaning": "too great for words"
+          }
+        ]
+      },
+      "context": {
+        "en": "Paul has been writing about generous giving. He ends by thanking God for a gift too great for words. He doesn't name it here. Many readers understand it as Jesus."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I thank God for His gift. It is greater than my words can say, and I never want to take it for granted."
+        },
+        "themes": [
+          "gratitude"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "unspeakable gift",
+            "accepted": [
+              "indescribable gift",
+              "inexpressible gift"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "psa-103-2",
+      "path": "gratitude/unit-01/psa-103-2",
+      "position": 2,
+      "ref": {
+        "book": "PSA",
+        "chapter": 103,
+        "verse": 2
+      },
+      "difficulty": 1,
+      "chunks": {
+        "engwebp": [
+          "Praise the LORD, my soul,",
+          "and don’t forget all his benefits,"
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "benefits",
+            "meaning": "good things God has done"
+          }
+        ]
+      },
+      "context": {
+        "en": "The heading names David. The singer talks to his own soul, telling it to remember. The next lines list what God does for His people."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I praise the LORD with everything in me. I don't want to forget the good things He has done for me."
+        },
+        "themes": [
+          "gratitude"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "praise the lord my soul",
+            "accepted": [
+              "bless the lord o my soul"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "psa-107-1",
+      "path": "gratitude/unit-01/psa-107-1",
+      "position": 3,
+      "ref": {
+        "book": "PSA",
+        "chapter": 107,
+        "verse": 1
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "Give thanks to the LORD,",
+          "for he is good,",
+          "for his loving kindness endures forever."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "loving kindness",
+            "meaning": "loyal, steadfast love"
+          }
+        ]
+      },
+      "context": {
+        "en": "The opening of a song for people God had brought home. It goes on to tell how He rescued some from the desert, prison, sickness and storms."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I give thanks to the LORD because He is good. His loving kindness never runs out, so I always have a reason to thank Him."
+        },
+        "themes": [
+          "gratitude"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "loving kindness endures forever",
+            "accepted": [
+              "mercy endureth for ever",
+              "love endures forever",
+              "steadfast love endures forever"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "psa-118-24",
+      "path": "gratitude/unit-01/psa-118-24",
+      "position": 4,
+      "ref": {
+        "book": "PSA",
+        "chapter": 118,
+        "verse": 24
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "This is the day that the LORD has made.",
+          "We will rejoice and be glad in it!"
+        ]
+      },
+      "explanations": {
+        "en": []
+      },
+      "context": {
+        "en": "From a song of thanks after God's rescue. In the song, the day is first of all the day of that rescue."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "The LORD made this day, and I thank Him for it. Even if today is hard, I can be glad that He is a God who rescues."
+        },
+        "themes": [
+          "gratitude"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "that the lord has made",
+            "accepted": [
+              "which the lord hath made"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "psa-100-4",
+      "path": "gratitude/unit-01/psa-100-4",
+      "position": 5,
+      "ref": {
+        "book": "PSA",
+        "chapter": 100,
+        "verse": 4
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "Enter into his gates with thanksgiving,",
+          "and into his courts with praise.",
+          "Give thanks to him, and bless his name."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "courts",
+            "meaning": "the open areas around the temple"
+          }
+        ]
+      },
+      "context": {
+        "en": "A song for people on their way in to worship at the temple in Jerusalem."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I come to God with thanks and praise. I thank Him because He is good, and I honor His name."
+        },
+        "themes": [
+          "gratitude"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": []
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "col-3-17",
+      "path": "gratitude/unit-01/col-3-17",
+      "position": 6,
+      "ref": {
+        "book": "COL",
+        "chapter": 3,
+        "verse": 17
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "Whatever you do, in word or in deed,",
+          "do all in the name of the Lord Jesus,",
+          "giving thanks to God the Father through him."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "deed",
+            "meaning": "something you do"
+          }
+        ]
+      },
+      "context": {
+        "en": "Paul writing to believers in Colossae about ordinary daily life, not only worship."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "Whatever I say and do today, I do it in the name of the Lord Jesus. I give thanks to God the Father through Him."
+        },
+        "themes": [
+          "gratitude"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "in word or in deed",
+            "accepted": [
+              "in word or deed"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "jas-1-17",
+      "path": "gratitude/unit-01/jas-1-17",
+      "position": 7,
+      "ref": {
+        "book": "JAS",
+        "chapter": 1,
+        "verse": 17
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "Every good gift and every perfect gift",
+          "is from above,",
+          "coming down from the Father of lights,",
+          "with whom can be no variation nor turning shadow."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "the Father of lights",
+            "meaning": "God, who made the sun, moon and stars"
+          },
+          {
+            "term": "variation",
+            "meaning": "change"
+          },
+          {
+            "term": "turning shadow",
+            "meaning": "a shadow that moves and changes"
+          }
+        ]
+      },
+      "context": {
+        "en": "James has just said that God never tempts anyone to do wrong. God gives good gifts, and He does not change."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "Every good gift in my life comes from God. He doesn't change the way shadows do. I thank Him for what is good today."
+        },
+        "themes": [
+          "gratitude"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "no variation nor turning shadow",
+            "accepted": [
+              "no variableness neither shadow of turning"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    }
+  ],
+  "scoring": [
+    {
+      "edition": "engwebp",
+      "normalization": [
+        "unify_apostrophes",
+        "lowercase",
+        "strip_quote_marks",
+        "strip_punctuation",
+        "collapse_whitespace"
+      ],
+      "equivalences": [
+        {
+          "forms": [
+            "don't",
+            "do not"
+          ]
+        },
+        {
+          "forms": [
+            "loving kindness",
+            "lovingkindness"
+          ]
+        }
+      ]
+    }
+  ]
+}

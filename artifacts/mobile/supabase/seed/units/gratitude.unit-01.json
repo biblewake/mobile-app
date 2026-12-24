@@ -1,0 +1,141 @@
+{
+  "pathway": {
+    "slug": "gratitude",
+    "position": 6,
+    "title": "Gratitude",
+    "use": "confession"
+  },
+  "unit": {
+    "slug": "unit-01",
+    "position": 1,
+    "title": "A Thankful Heart",
+    "contentVersion": 1,
+    "reviewStatus": "draft"
+  },
+  "theme": "gratitude",
+  "passages": [
+    {
+      "ref": "2CO 9:15",
+      "cuts": [
+        5,
+        4
+      ],
+      "confession": "I thank God for His gift. It is greater than my words can say, and I never want to take it for granted.",
+      "context": "Paul has been writing about generous giving. He ends by thanking God for a gift too great for words. He doesn't name it here. Many readers understand it as Jesus.",
+      "terms": {
+        "unspeakable": "too great for words"
+      },
+      "nearMisses": {
+        "unspeakable gift": [
+          "indescribable gift",
+          "inexpressible gift"
+        ]
+      }
+    },
+    {
+      "ref": "PSA 103:2",
+      "cuts": [
+        5,
+        6
+      ],
+      "confession": "I praise the LORD with everything in me. I don't want to forget the good things He has done for me.",
+      "context": "The heading names David. The singer talks to his own soul, telling it to remember. The next lines list what God does for His people.",
+      "terms": {
+        "benefits": "good things God has done"
+      },
+      "nearMisses": {
+        "praise the lord my soul": [
+          "bless the lord o my soul"
+        ]
+      }
+    },
+    {
+      "ref": "PSA 107:1",
+      "cuts": [
+        5,
+        4,
+        6
+      ],
+      "confession": "I give thanks to the LORD because He is good. His loving kindness never runs out, so I always have a reason to thank Him.",
+      "context": "The opening of a song for people God had brought home. It goes on to tell how He rescued some from the desert, prison, sickness and storms.",
+      "terms": {
+        "loving kindness": "loyal, steadfast love"
+      },
+      "nearMisses": {
+        "loving kindness endures forever": [
+          "mercy endureth for ever",
+          "love endures forever",
+          "steadfast love endures forever"
+        ]
+      }
+    },
+    {
+      "ref": "PSA 118:24",
+      "cuts": [
+        9,
+        8
+      ],
+      "confession": "The LORD made this day, and I thank Him for it. Even if today is hard, I can be glad that He is a God who rescues.",
+      "context": "From a song of thanks after God's rescue. In the song, the day is first of all the day of that rescue.",
+      "terms": {},
+      "nearMisses": {
+        "that the lord has made": [
+          "which the lord hath made"
+        ]
+      }
+    },
+    {
+      "ref": "PSA 100:4",
+      "cuts": [
+        6,
+        6,
+        8
+      ],
+      "confession": "I come to God with thanks and praise. I thank Him because He is good, and I honor His name.",
+      "context": "A song for people on their way in to worship at the temple in Jerusalem.",
+      "terms": {
+        "courts": "the open areas around the temple"
+      },
+      "nearMisses": {}
+    },
+    {
+      "ref": "COL 3:17",
+      "cuts": [
+        8,
+        9,
+        8
+      ],
+      "confession": "Whatever I say and do today, I do it in the name of the Lord Jesus. I give thanks to God the Father through Him.",
+      "context": "Paul writing to believers in Colossae about ordinary daily life, not only worship.",
+      "terms": {
+        "deed": "something you do"
+      },
+      "nearMisses": {
+        "in word or in deed": [
+          "in word or deed"
+        ]
+      }
+    },
+    {
+      "ref": "JAS 1:17",
+      "cuts": [
+        7,
+        3,
+        7,
+        9
+      ],
+      "confession": "Every good gift in my life comes from God. He doesn't change the way shadows do. I thank Him for what is good today.",
+      "context": "James has just said that God never tempts anyone to do wrong. God gives good gifts, and He does not change.",
+      "terms": {
+        "the Father of lights": "God, who made the sun, moon and stars",
+        "variation": "change",
+        "turning shadow": "a shadow that moves and changes"
+      },
+      "nearMisses": {
+        "no variation nor turning shadow": [
+          "no variableness neither shadow of turning"
+        ]
+      }
+    }
+  ]
+}

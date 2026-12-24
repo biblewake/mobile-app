@@ -3,7 +3,7 @@
  * `branches.test.mjs` runs it in Node; the screens are in features/memorize.
  *
  * A branch is a pathway from the content data: every unit of the same pathway, in order. A new
- * pathway in the content is a new branch, with no code change. The tree is a catalogue. It never
+ * pathway in the content is a new branch, with no code change, unless it is marked for Confess only. The tree is a catalogue. It never
  * grows, ranks or locks anything by XP.
  *
  * Numbers come from the server's learning history (progressView.ts). A lesson still waiting to
@@ -43,6 +43,7 @@ export interface Branch {
 export function branchesOf(bundles: readonly ContentBundle[]): Branch[] {
   const bySlug = new Map<string, Branch>();
   for (const bundle of bundles) {
+    if (bundle.pathway.use === "confession") continue;
     let branch = bySlug.get(bundle.pathway.slug);
     if (!branch) {
       branch = { slug: bundle.pathway.slug, title: bundle.pathway.title, unit: bundle.unit.slug, passages: [] };

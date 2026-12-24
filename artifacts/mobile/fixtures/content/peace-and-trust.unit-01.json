@@ -1,0 +1,562 @@
+{
+  "schemaVersion": "1.2.0",
+  "pathway": {
+    "slug": "peace-and-trust",
+    "position": 3,
+    "title": {
+      "en": "Peace & Trust"
+    },
+    "reviewStatus": "draft"
+  },
+  "unit": {
+    "slug": "unit-01",
+    "path": "peace-and-trust/unit-01",
+    "pathway": "peace-and-trust",
+    "position": 1,
+    "contentVersion": 1,
+    "contentVersionRef": "peace-and-trust/unit-01@1",
+    "reviewStatus": "draft",
+    "title": {
+      "en": "Rest for Today"
+    },
+    "passages": [
+      "1pe-5-7",
+      "psa-46-1",
+      "isa-26-3",
+      "mat-11-28",
+      "jhn-14-27",
+      "pro-3-5-6",
+      "php-4-6-7"
+    ]
+  },
+  "editions": [
+    {
+      "id": "engwebp",
+      "locale": "en",
+      "nameKey": "bible.editions.engwebp",
+      "textDirection": "ltr",
+      "source": {
+        "url": "https://ebible.org/engwebp/",
+        "retrievedOn": "2026-12-24",
+        "format": "usfm"
+      },
+      "license": "public_domain"
+    }
+  ],
+  "verses": [
+    {
+      "edition": "engwebp",
+      "book": "1PE",
+      "chapter": 5,
+      "verse": 7,
+      "text": "casting all your worries on him, because he cares for you."
+    },
+    {
+      "edition": "engwebp",
+      "book": "PSA",
+      "chapter": 46,
+      "verse": 1,
+      "text": "God is our refuge and strength, a very present help in trouble."
+    },
+    {
+      "edition": "engwebp",
+      "book": "ISA",
+      "chapter": 26,
+      "verse": 3,
+      "text": "You will keep whoever’s mind is steadfast in perfect peace, because he trusts in you."
+    },
+    {
+      "edition": "engwebp",
+      "book": "MAT",
+      "chapter": 11,
+      "verse": 28,
+      "text": "“Come to me, all you who labor and are heavily burdened, and I will give you rest."
+    },
+    {
+      "edition": "engwebp",
+      "book": "JHN",
+      "chapter": 14,
+      "verse": 27,
+      "text": "Peace I leave with you. My peace I give to you; not as the world gives, I give to you. Don’t let your heart be troubled, neither let it be fearful."
+    },
+    {
+      "edition": "engwebp",
+      "book": "PRO",
+      "chapter": 3,
+      "verse": 5,
+      "text": "Trust in the LORD with all your heart, and don’t lean on your own understanding."
+    },
+    {
+      "edition": "engwebp",
+      "book": "PRO",
+      "chapter": 3,
+      "verse": 6,
+      "text": "In all your ways acknowledge him, and he will make your paths straight."
+    },
+    {
+      "edition": "engwebp",
+      "book": "PHP",
+      "chapter": 4,
+      "verse": 6,
+      "text": "In nothing be anxious, but in everything, by prayer and petition with thanksgiving, let your requests be made known to God."
+    },
+    {
+      "edition": "engwebp",
+      "book": "PHP",
+      "chapter": 4,
+      "verse": 7,
+      "text": "And the peace of God, which surpasses all understanding, will guard your hearts and your thoughts in Christ Jesus."
+    }
+  ],
+  "passages": [
+    {
+      "slug": "1pe-5-7",
+      "path": "peace-and-trust/unit-01/1pe-5-7",
+      "position": 1,
+      "ref": {
+        "book": "1PE",
+        "chapter": 5,
+        "verse": 7
+      },
+      "difficulty": 1,
+      "chunks": {
+        "engwebp": [
+          "casting all your worries on him,",
+          "because he cares for you."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "casting",
+            "meaning": "throwing, handing over"
+          }
+        ]
+      },
+      "context": {
+        "en": "Peter writing to believers under pressure. He has just asked them to humble themselves before God. Handing Him their worries is part of that."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I give my worries to God, every one of them. I don't have to carry them alone, because He cares for me."
+        },
+        "themes": [
+          "peace-and-trust"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "all your worries",
+            "accepted": [
+              "all your anxiety",
+              "all your anxieties",
+              "all your care"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "The passage starts mid-sentence, exactly as in the source."
+        }
+      ]
+    },
+    {
+      "slug": "psa-46-1",
+      "path": "peace-and-trust/unit-01/psa-46-1",
+      "position": 2,
+      "ref": {
+        "book": "PSA",
+        "chapter": 46,
+        "verse": 1
+      },
+      "difficulty": 1,
+      "chunks": {
+        "engwebp": [
+          "God is our refuge and strength,",
+          "a very present help in trouble."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "refuge",
+            "meaning": "a safe place"
+          },
+          {
+            "term": "very present",
+            "meaning": "close by and ready to help"
+          }
+        ]
+      },
+      "context": {
+        "en": "The start of a song about God staying steady when everything else shakes: the earth, the sea and the nations."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God is my refuge and my strength. When trouble comes, He is not far away. He is with me, and I can run to Him."
+        },
+        "themes": [
+          "peace-and-trust"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "a very present help",
+            "accepted": [
+              "an ever present help"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "isa-26-3",
+      "path": "peace-and-trust/unit-01/isa-26-3",
+      "position": 3,
+      "ref": {
+        "book": "ISA",
+        "chapter": 26,
+        "verse": 3
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "You will keep whoever’s mind is steadfast",
+          "in perfect peace,",
+          "because he trusts in you."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "steadfast",
+            "meaning": "firmly set, not easily moved"
+          }
+        ]
+      },
+      "context": {
+        "en": "Part of a song in the book of Isaiah. It looks ahead to a day when the people of Judah will sing about how God keeps them safe."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I set my mind on God, and I trust Him. When worry comes, I can turn back to Him as often as I need to. He is the One who gives perfect peace."
+        },
+        "themes": [
+          "peace-and-trust"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "whoever's mind is steadfast in perfect peace",
+            "accepted": [
+              "him in perfect peace whose mind is stayed on thee",
+              "in perfect peace those whose minds are steadfast"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "The peace here is for a mind that rests on God. The confession avoids promising that anxiety will go away. Check the tone for people who live with anxiety."
+        }
+      ]
+    },
+    {
+      "slug": "mat-11-28",
+      "path": "peace-and-trust/unit-01/mat-11-28",
+      "position": 4,
+      "ref": {
+        "book": "MAT",
+        "chapter": 11,
+        "verse": 28
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "Come to me,",
+          "all you who labor and are heavily burdened,",
+          "and I will give you rest."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "heavily burdened",
+            "meaning": "carrying too much"
+          }
+        ]
+      },
+      "context": {
+        "en": "Jesus has just been thanking His Father. Now He invites everyone who is worn out to come to Him. He goes on to say that His burden is light."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "Jesus invites me to come to Him, tired as I am. I bring Him what is heavy today, and I receive the rest He gives."
+        },
+        "themes": [
+          "peace-and-trust"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "labor and are heavily burdened",
+            "accepted": [
+              "labor and are heavy laden",
+              "are weary and burdened"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": [
+          {
+            "kind": "unclosed_quote",
+            "handling": "as_source",
+            "status": "provisional"
+          }
+        ]
+      },
+      "notes": []
+    },
+    {
+      "slug": "jhn-14-27",
+      "path": "peace-and-trust/unit-01/jhn-14-27",
+      "position": 5,
+      "ref": {
+        "book": "JHN",
+        "chapter": 14,
+        "verse": 27
+      },
+      "difficulty": 4,
+      "chunks": {
+        "engwebp": [
+          "Peace I leave with you.",
+          "My peace I give to you;",
+          "not as the world gives, I give to you.",
+          "Don’t let your heart be troubled,",
+          "neither let it be fearful."
+        ]
+      },
+      "explanations": {
+        "en": []
+      },
+      "context": {
+        "en": "Jesus speaking to His closest friends the night before He died. The peace He gives does not depend on things going well."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "Jesus has given me His peace. It isn't the kind the world gives. When my heart is troubled or afraid, I can hold on to the peace He gives."
+        },
+        "themes": [
+          "peace-and-trust"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "neither let it be fearful",
+            "accepted": [
+              "neither let it be afraid",
+              "and do not be afraid"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "pro-3-5-6",
+      "path": "peace-and-trust/unit-01/pro-3-5-6",
+      "position": 6,
+      "ref": {
+        "book": "PRO",
+        "chapter": 3,
+        "verse": 5,
+        "endChapter": 3,
+        "endVerse": 6
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "Trust in the LORD with all your heart,",
+          "and don’t lean on your own understanding.",
+          "In all your ways acknowledge him,",
+          "and he will make your paths straight."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "lean on",
+            "meaning": "depend on"
+          },
+          {
+            "term": "acknowledge him",
+            "meaning": "know Him and let Him lead"
+          }
+        ]
+      },
+      "context": {
+        "en": "A father teaching his son how to live wisely."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I trust the LORD with all my heart. I don't rely only on what I can figure out. In everything I do today, I look to Him to lead me."
+        },
+        "themes": [
+          "peace-and-trust"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "don't lean on your own understanding",
+            "accepted": [
+              "lean not on your own understanding",
+              "lean not unto thine own understanding"
+            ]
+          },
+          {
+            "expected": "make your paths straight",
+            "accepted": [
+              "direct your paths",
+              "direct thy paths"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "php-4-6-7",
+      "path": "peace-and-trust/unit-01/php-4-6-7",
+      "position": 7,
+      "ref": {
+        "book": "PHP",
+        "chapter": 4,
+        "verse": 6,
+        "endChapter": 4,
+        "endVerse": 7
+      },
+      "difficulty": 5,
+      "chunks": {
+        "engwebp": [
+          "In nothing be anxious,",
+          "but in everything, by prayer and petition with thanksgiving,",
+          "let your requests be made known to God.",
+          "And the peace of God,",
+          "which surpasses all understanding,",
+          "will guard your hearts and your thoughts",
+          "in Christ Jesus."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "petition",
+            "meaning": "asking God for what you need"
+          },
+          {
+            "term": "surpasses",
+            "meaning": "goes beyond"
+          }
+        ]
+      },
+      "context": {
+        "en": "From a letter Paul wrote in prison. He is not pretending life is easy. He is telling his friends where to take their worry."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "When I am anxious, I can bring everything to God, with thanks. His peace is bigger than I can understand, and it guards my heart and my mind."
+        },
+        "themes": [
+          "peace-and-trust"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "in nothing be anxious",
+            "accepted": [
+              "be anxious for nothing",
+              "be careful for nothing",
+              "do not be anxious about anything"
+            ]
+          },
+          {
+            "expected": "surpasses all understanding",
+            "accepted": [
+              "passeth all understanding",
+              "transcends all understanding"
+            ]
+          },
+          {
+            "expected": "your thoughts",
+            "accepted": [
+              "your minds"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "Check the tone for people who live with anxiety: this must never sound like blame."
+        }
+      ]
+    }
+  ],
+  "scoring": [
+    {
+      "edition": "engwebp",
+      "normalization": [
+        "unify_apostrophes",
+        "lowercase",
+        "strip_quote_marks",
+        "strip_punctuation",
+        "collapse_whitespace"
+      ],
+      "equivalences": [
+        {
+          "forms": [
+            "don't",
+            "do not"
+          ]
+        }
+      ]
+    }
+  ]
+}

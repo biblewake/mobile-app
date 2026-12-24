@@ -3,7 +3,10 @@
 // content fixtures in fixtures/content/.
 //
 //   node supabase/seed/build-content-seed.mjs --usfm <dir with *engwebp.usfm> \
-//     --source-sha256 <sha256 of engwebp_usfm.zip> --retrieved-on YYYY-MM-DD --out <migration.sql>
+//     --source-sha256 <sha256 of engwebp_usfm.zip> --retrieved-on YYYY-MM-DD --out <migration.sql> \
+//     [--only <fixture.json,fixture.json>]
+//
+// `--only` seeds just those fixtures, for a migration that adds units to a seeded database.
 //
 // Get the source with:
 //   curl -sSLf -o engwebp_usfm.zip https://ebible.org/Scriptures/engwebp_usfm.zip
@@ -54,8 +57,11 @@ function loadSource(dir) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const books = loadSource(args.usfm);
+  const only = args.only?.split(",");
+  const missing = only?.filter((f) => !readdirSync(FIXTURE_DIR).includes(f)) ?? [];
+  if (missing.length) throw new Error(`no such fixture: ${missing.join(", ")}`);
   const fixtures = readdirSync(FIXTURE_DIR)
-    .filter((f) => f.endsWith(".json"))
+    .filter((f) => f.endsWith(".json") && (!only || only.includes(f)))
     .sort()
     .map((f) => ({ file: f, bundle: JSON.parse(readFileSync(join(FIXTURE_DIR, f), "utf8")) }));
 

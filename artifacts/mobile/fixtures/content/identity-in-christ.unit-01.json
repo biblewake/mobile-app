@@ -1,0 +1,531 @@
+{
+  "schemaVersion": "1.2.0",
+  "pathway": {
+    "slug": "identity-in-christ",
+    "position": 2,
+    "title": {
+      "en": "Identity in Christ"
+    },
+    "reviewStatus": "draft"
+  },
+  "unit": {
+    "slug": "unit-01",
+    "path": "identity-in-christ/unit-01",
+    "pathway": "identity-in-christ",
+    "position": 1,
+    "contentVersion": 1,
+    "contentVersionRef": "identity-in-christ/unit-01@1",
+    "reviewStatus": "draft",
+    "title": {
+      "en": "Who I Am in Christ"
+    },
+    "passages": [
+      "gal-3-26",
+      "jhn-1-12",
+      "2co-5-17",
+      "rom-8-1",
+      "eph-2-10",
+      "gal-2-20",
+      "1pe-2-9"
+    ]
+  },
+  "editions": [
+    {
+      "id": "engwebp",
+      "locale": "en",
+      "nameKey": "bible.editions.engwebp",
+      "textDirection": "ltr",
+      "source": {
+        "url": "https://ebible.org/engwebp/",
+        "retrievedOn": "2026-12-24",
+        "format": "usfm"
+      },
+      "license": "public_domain"
+    }
+  ],
+  "verses": [
+    {
+      "edition": "engwebp",
+      "book": "GAL",
+      "chapter": 3,
+      "verse": 26,
+      "text": "For you are all children of God, through faith in Christ Jesus."
+    },
+    {
+      "edition": "engwebp",
+      "book": "JHN",
+      "chapter": 1,
+      "verse": 12,
+      "text": "But as many as received him, to them he gave the right to become God’s children, to those who believe in his name:"
+    },
+    {
+      "edition": "engwebp",
+      "book": "2CO",
+      "chapter": 5,
+      "verse": 17,
+      "text": "Therefore if anyone is in Christ, he is a new creation. The old things have passed away. Behold, all things have become new."
+    },
+    {
+      "edition": "engwebp",
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 1,
+      "text": "There is therefore now no condemnation to those who are in Christ Jesus, who don’t walk according to the flesh, but according to the Spirit."
+    },
+    {
+      "edition": "engwebp",
+      "book": "EPH",
+      "chapter": 2,
+      "verse": 10,
+      "text": "For we are his workmanship, created in Christ Jesus for good works, which God prepared before that we would walk in them."
+    },
+    {
+      "edition": "engwebp",
+      "book": "GAL",
+      "chapter": 2,
+      "verse": 20,
+      "text": "I have been crucified with Christ, and it is no longer I who live, but Christ lives in me. That life which I now live in the flesh, I live by faith in the Son of God, who loved me and gave himself up for me."
+    },
+    {
+      "edition": "engwebp",
+      "book": "1PE",
+      "chapter": 2,
+      "verse": 9,
+      "text": "But you are a chosen race, a royal priesthood, a holy nation, a people for God’s own possession, that you may proclaim the excellence of him who called you out of darkness into his marvelous light."
+    }
+  ],
+  "passages": [
+    {
+      "slug": "gal-3-26",
+      "path": "identity-in-christ/unit-01/gal-3-26",
+      "position": 1,
+      "ref": {
+        "book": "GAL",
+        "chapter": 3,
+        "verse": 26
+      },
+      "difficulty": 1,
+      "chunks": {
+        "engwebp": [
+          "For you are all children of God,",
+          "through faith in Christ Jesus."
+        ]
+      },
+      "explanations": {
+        "en": []
+      },
+      "context": {
+        "en": "Paul writing to churches in Galatia, where some said that non-Jewish believers also had to keep the Jewish law. He tells them that faith in Jesus makes them one family."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I am a child of God through faith in Christ Jesus. I belong in His family, and so does every believer I meet."
+        },
+        "themes": [
+          "identity-in-christ"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": []
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "jhn-1-12",
+      "path": "identity-in-christ/unit-01/jhn-1-12",
+      "position": 2,
+      "ref": {
+        "book": "JHN",
+        "chapter": 1,
+        "verse": 12
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "But as many as received him,",
+          "to them he gave the right",
+          "to become God’s children,",
+          "to those who believe in his name:"
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "received",
+            "meaning": "welcomed"
+          }
+        ]
+      },
+      "context": {
+        "en": "From the opening of John's Gospel, about Jesus coming into the world. Many did not welcome Him. This is about those who did."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I have received Jesus, and I believe in His name. God gave me the right to become His child, and that is who I am."
+        },
+        "themes": [
+          "identity-in-christ"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "the right to become god's children",
+            "accepted": [
+              "the right to become children of god",
+              "power to become the sons of god"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "2co-5-17",
+      "path": "identity-in-christ/unit-01/2co-5-17",
+      "position": 3,
+      "ref": {
+        "book": "2CO",
+        "chapter": 5,
+        "verse": 17
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "Therefore if anyone is in Christ,",
+          "he is a new creation.",
+          "The old things have passed away.",
+          "Behold, all things have become new."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "Behold",
+            "meaning": "look"
+          }
+        ]
+      },
+      "context": {
+        "en": "Paul writing to the church in Corinth about what changes when someone belongs to Christ."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I am in Christ, so I am a new creation. The old has passed away. I don't have to live the way I used to."
+        },
+        "themes": [
+          "identity-in-christ"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "new creation",
+            "accepted": [
+              "new creature"
+            ]
+          },
+          {
+            "expected": "all things have become new",
+            "accepted": [
+              "all things are become new",
+              "the new has come"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "rom-8-1",
+      "path": "identity-in-christ/unit-01/rom-8-1",
+      "position": 4,
+      "ref": {
+        "book": "ROM",
+        "chapter": 8,
+        "verse": 1
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "There is therefore now no condemnation",
+          "to those who are in Christ Jesus,",
+          "who don’t walk according to the flesh,",
+          "but according to the Spirit."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "condemnation",
+            "meaning": "a guilty verdict"
+          },
+          {
+            "term": "the flesh",
+            "meaning": "the old way of living, apart from God"
+          }
+        ]
+      },
+      "context": {
+        "en": "Paul has just described struggling to do what is right. This is his answer: people who belong to Jesus are not under a guilty verdict. Some Bibles end this verse after \"Christ Jesus\", because some early copies don't have the last part."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "There is no condemnation for me in Christ Jesus. God does not hold a guilty verdict over me, and I want to walk by the Spirit."
+        },
+        "themes": [
+          "identity-in-christ"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "to those who are in christ jesus",
+            "accepted": [
+              "for those who are in christ jesus",
+              "to them which are in christ jesus"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "Someone who learned a Bible that stops after \"Christ Jesus\" will score too low if they stop there. My recommendation is to keep the full WEB verse and tell people in the background note, as written."
+        }
+      ]
+    },
+    {
+      "slug": "eph-2-10",
+      "path": "identity-in-christ/unit-01/eph-2-10",
+      "position": 5,
+      "ref": {
+        "book": "EPH",
+        "chapter": 2,
+        "verse": 10
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "For we are his workmanship,",
+          "created in Christ Jesus for good works,",
+          "which God prepared before",
+          "that we would walk in them."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "workmanship",
+            "meaning": "something made with skill and care"
+          }
+        ]
+      },
+      "context": {
+        "en": "This comes right after Paul says we are saved by grace. Good works are not how we are saved. They are what He made us for."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I am God's workmanship, made in Christ Jesus. He has good works ready for me, and I want to walk in them today."
+        },
+        "themes": [
+          "identity-in-christ"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "workmanship",
+            "accepted": [
+              "handiwork",
+              "masterpiece"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "gal-2-20",
+      "path": "identity-in-christ/unit-01/gal-2-20",
+      "position": 6,
+      "ref": {
+        "book": "GAL",
+        "chapter": 2,
+        "verse": 20
+      },
+      "difficulty": 5,
+      "chunks": {
+        "engwebp": [
+          "I have been crucified with Christ,",
+          "and it is no longer I who live,",
+          "but Christ lives in me.",
+          "That life which I now live in the flesh,",
+          "I live by faith in the Son of God,",
+          "who loved me and gave himself up for me."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "crucified with Christ",
+            "meaning": "Paul's old life ended when Christ died on the cross"
+          },
+          {
+            "term": "in the flesh",
+            "meaning": "in this body, here and now"
+          }
+        ]
+      },
+      "context": {
+        "en": "Paul explaining why he no longer tries to earn a right standing with God by keeping the Jewish law."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "Christ loved me and gave Himself up for me. My old life is not in charge anymore. Christ lives in me, and I live by faith in Him."
+        },
+        "themes": [
+          "identity-in-christ"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "that life which i now live",
+            "accepted": [
+              "the life which i now live",
+              "the life i now live"
+            ]
+          },
+          {
+            "expected": "gave himself up for me",
+            "accepted": [
+              "gave himself for me"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "1pe-2-9",
+      "path": "identity-in-christ/unit-01/1pe-2-9",
+      "position": 7,
+      "ref": {
+        "book": "1PE",
+        "chapter": 2,
+        "verse": 9
+      },
+      "difficulty": 4,
+      "chunks": {
+        "engwebp": [
+          "But you are a chosen race,",
+          "a royal priesthood, a holy nation,",
+          "a people for God’s own possession,",
+          "that you may proclaim the excellence of him",
+          "who called you out of darkness",
+          "into his marvelous light."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "chosen race",
+            "meaning": "a people God has chosen. It is not about skin color or ethnic group"
+          },
+          {
+            "term": "priesthood",
+            "meaning": "people set apart to serve and worship God"
+          },
+          {
+            "term": "proclaim",
+            "meaning": "tell openly"
+          }
+        ]
+      },
+      "context": {
+        "en": "Peter writing to scattered believers who were treated as outsiders. He uses words first spoken to Israel to tell them that they belong to God."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I belong to God's people, chosen by Him. He called me out of darkness into His light, and I want my life to tell others how good He is."
+        },
+        "themes": [
+          "identity-in-christ"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "chosen race",
+            "accepted": [
+              "chosen generation",
+              "chosen people"
+            ]
+          },
+          {
+            "expected": "a people for god's own possession",
+            "accepted": [
+              "a peculiar people",
+              "god's special possession"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "\"Race\" here means a people chosen by God. The app explains that when the word is tapped."
+        }
+      ]
+    }
+  ],
+  "scoring": [
+    {
+      "edition": "engwebp",
+      "normalization": [
+        "unify_apostrophes",
+        "lowercase",
+        "strip_quote_marks",
+        "strip_punctuation",
+        "collapse_whitespace"
+      ],
+      "equivalences": [
+        {
+          "forms": [
+            "don't",
+            "do not"
+          ]
+        }
+      ]
+    }
+  ]
+}

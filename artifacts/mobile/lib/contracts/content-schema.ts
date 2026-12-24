@@ -1,5 +1,5 @@
 /**
- * Content schema contract, v1.1.0 (draft). Human-readable version: docs/contracts/content-schema.md.
+ * Content schema contract, v1.2.0 (draft). Human-readable version: docs/contracts/content-schema.md.
  *
  * Plain types and constants only. Fixture: artifacts/mobile/fixtures/content/unit-01-gods-love.json.
  */
@@ -17,9 +17,9 @@ import type {
   UsfmBook,
 } from "./ids";
 
-export const CONTENT_SCHEMA_VERSION = "1.1.0";
-/** Versions this contract describes. A 1.0.0 bundle stays valid: 1.1.0 only adds an optional field. */
-export const CONTENT_SCHEMA_VERSIONS = ["1.0.0", "1.1.0"] as const;
+export const CONTENT_SCHEMA_VERSION = "1.2.0";
+/** Versions this contract describes. A 1.0.0 bundle stays valid: later versions only add optional fields. */
+export const CONTENT_SCHEMA_VERSIONS = ["1.0.0", "1.1.0", "1.2.0"] as const;
 
 /** Confession themes, in display order (1.1.0). Labels are `confessV3.theme.<slug>.title`. */
 export const CONFESSION_THEMES = ["peace-and-trust", "identity-in-christ", "faith-and-courage", "prayer-and-hope", "gratitude"] as const;
@@ -67,6 +67,8 @@ export interface VerseText {
 
 export interface Pathway {
   slug: PathwaySlug;
+  /** Added in 1.2.0. `confession`: only for Confess, so it is never a branch of the Scripture tree. Absent means both. */
+  use?: "confession";
   /** Order among pathways, from 1. */
   position: number;
   title: Localized<string>;

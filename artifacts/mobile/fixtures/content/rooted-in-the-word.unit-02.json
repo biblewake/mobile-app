@@ -1,0 +1,314 @@
+{
+  "schemaVersion": "1.2.0",
+  "pathway": {
+    "slug": "rooted-in-the-word",
+    "position": 1,
+    "title": {
+      "en": "Rooted in the Word"
+    },
+    "reviewStatus": "draft"
+  },
+  "unit": {
+    "slug": "unit-02",
+    "path": "rooted-in-the-word/unit-02",
+    "pathway": "rooted-in-the-word",
+    "position": 2,
+    "contentVersion": 1,
+    "contentVersionRef": "rooted-in-the-word/unit-02@1",
+    "reviewStatus": "draft",
+    "title": {
+      "en": "First Truths"
+    },
+    "passages": [
+      "gen-1-1",
+      "psa-119-105",
+      "eph-2-8-9",
+      "jhn-14-6"
+    ]
+  },
+  "editions": [
+    {
+      "id": "engwebp",
+      "locale": "en",
+      "nameKey": "bible.editions.engwebp",
+      "textDirection": "ltr",
+      "source": {
+        "url": "https://ebible.org/engwebp/",
+        "retrievedOn": "2026-12-24",
+        "format": "usfm"
+      },
+      "license": "public_domain"
+    }
+  ],
+  "verses": [
+    {
+      "edition": "engwebp",
+      "book": "GEN",
+      "chapter": 1,
+      "verse": 1,
+      "text": "In the beginning, God created the heavens and the earth."
+    },
+    {
+      "edition": "engwebp",
+      "book": "PSA",
+      "chapter": 119,
+      "verse": 105,
+      "text": "Your word is a lamp to my feet, and a light for my path."
+    },
+    {
+      "edition": "engwebp",
+      "book": "EPH",
+      "chapter": 2,
+      "verse": 8,
+      "text": "for by grace you have been saved through faith, and that not of yourselves; it is the gift of God,"
+    },
+    {
+      "edition": "engwebp",
+      "book": "EPH",
+      "chapter": 2,
+      "verse": 9,
+      "text": "not of works, that no one would boast."
+    },
+    {
+      "edition": "engwebp",
+      "book": "JHN",
+      "chapter": 14,
+      "verse": 6,
+      "text": "Jesus said to him, “I am the way, the truth, and the life. No one comes to the Father, except through me."
+    }
+  ],
+  "passages": [
+    {
+      "slug": "gen-1-1",
+      "path": "rooted-in-the-word/unit-02/gen-1-1",
+      "position": 1,
+      "ref": {
+        "book": "GEN",
+        "chapter": 1,
+        "verse": 1
+      },
+      "difficulty": 1,
+      "chunks": {
+        "engwebp": [
+          "In the beginning,",
+          "God created the heavens and the earth."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "the heavens",
+            "meaning": "the sky and everything beyond it"
+          }
+        ]
+      },
+      "context": {
+        "en": "The first sentence of the Bible. Before it says anything about people, it says who made everything."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God made everything I can see and everything I can't. My life begins with Him, and so does today."
+        }
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "the heavens and the earth",
+            "accepted": [
+              "the heaven and the earth"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "psa-119-105",
+      "path": "rooted-in-the-word/unit-02/psa-119-105",
+      "position": 2,
+      "ref": {
+        "book": "PSA",
+        "chapter": 119,
+        "verse": 105
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "Your word is a lamp to my feet,",
+          "and a light for my path."
+        ]
+      },
+      "explanations": {
+        "en": []
+      },
+      "context": {
+        "en": "From the longest psalm, a long prayer about loving God's word. People then carried small oil lamps to see in the dark."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God's word lights my way. I may not see the whole road, but He gives me light for the next step, and I will follow it."
+        }
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "to my feet",
+            "accepted": [
+              "unto my feet",
+              "for my feet"
+            ]
+          },
+          {
+            "expected": "for my path",
+            "accepted": [
+              "unto my path",
+              "on my path",
+              "to my path"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "eph-2-8-9",
+      "path": "rooted-in-the-word/unit-02/eph-2-8-9",
+      "position": 3,
+      "ref": {
+        "book": "EPH",
+        "chapter": 2,
+        "verse": 8,
+        "endChapter": 2,
+        "endVerse": 9
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "for by grace you have been saved through faith,",
+          "and that not of yourselves;",
+          "it is the gift of God,",
+          "not of works,",
+          "that no one would boast."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "grace",
+            "meaning": "kindness we did not earn"
+          },
+          {
+            "term": "works",
+            "meaning": "good things people do"
+          },
+          {
+            "term": "boast",
+            "meaning": "brag"
+          }
+        ]
+      },
+      "context": {
+        "en": "Paul writing to believers in Ephesus. Being saved is God's gift, received by faith. It is not a reward for good behavior."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God saved me by grace, through faith. I didn't earn it, and I can't take credit for it. It is His gift to me."
+        }
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "that no one would boast",
+            "accepted": [
+              "lest any man should boast",
+              "so that no one can boast",
+              "lest anyone should boast"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "The passage starts mid-sentence, so it begins with a small letter, exactly as in the source."
+        }
+      ]
+    },
+    {
+      "slug": "jhn-14-6",
+      "path": "rooted-in-the-word/unit-02/jhn-14-6",
+      "position": 4,
+      "ref": {
+        "book": "JHN",
+        "chapter": 14,
+        "verse": 6
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "Jesus said to him,",
+          "I am the way, the truth, and the life.",
+          "No one comes to the Father,",
+          "except through me."
+        ]
+      },
+      "explanations": {
+        "en": []
+      },
+      "context": {
+        "en": "Jesus speaking to His closest friends the night before He died. Thomas had just said that they didn't know the way."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "Jesus is the way, the truth and the life. I don't have to find my own way to the Father. I come to Him through Jesus."
+        }
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "except through me",
+            "accepted": [
+              "but by me"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": [
+          {
+            "kind": "unclosed_quote",
+            "handling": "as_source",
+            "status": "provisional"
+          }
+        ]
+      },
+      "notes": []
+    }
+  ],
+  "scoring": [
+    {
+      "edition": "engwebp",
+      "normalization": [
+        "unify_apostrophes",
+        "lowercase",
+        "strip_quote_marks",
+        "strip_punctuation",
+        "collapse_whitespace"
+      ],
+      "equivalences": []
+    }
+  ]
+}

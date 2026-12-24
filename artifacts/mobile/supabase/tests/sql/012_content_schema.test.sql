@@ -24,7 +24,7 @@ end $$;
 -- 2. Publishing guards: verse copy must be exact, the hash must match, published is immutable.
 do $$
 declare
-  b jsonb := (select bundle from public.content_unit_versions where unit_slug = 'unit-01' and version = 1);
+  b jsonb := (select bundle from public.content_unit_versions where pathway_slug = 'rooted-in-the-word' and unit_slug = 'unit-01' and version = 1);
   altered jsonb;
 begin
   begin
@@ -42,7 +42,7 @@ begin
   begin
     -- A wrong hash is refused.
     update public.content_unit_versions set bundle_sha256 = repeat('0', 64)
-    where unit_slug = 'unit-01' and version = 1;
+    where pathway_slug = 'rooted-in-the-word' and unit_slug = 'unit-01' and version = 1;
     raise exception 'FAIL: wrong bundle hash accepted';
   exception when raise_exception then
     if sqlerrm not like 'bundle_sha256 does not match%' then raise; end if;
@@ -51,15 +51,15 @@ begin
   begin
     -- Publishing the exact copy works; afterwards the row is immutable and can't be deleted.
     update public.content_unit_versions set review_status = 'published', published_at = now()
-    where unit_slug = 'unit-01' and version = 1;
+    where pathway_slug = 'rooted-in-the-word' and unit_slug = 'unit-01' and version = 1;
     begin
-      update public.content_unit_versions set reviewed_at = now() where unit_slug = 'unit-01' and version = 1;
+      update public.content_unit_versions set reviewed_at = now() where pathway_slug = 'rooted-in-the-word' and unit_slug = 'unit-01' and version = 1;
       raise exception 'FAIL: published version was updated';
     exception when raise_exception then
       if sqlerrm not like 'published content versions are immutable%' then raise; end if;
     end;
     begin
-      delete from public.content_unit_versions where unit_slug = 'unit-01' and version = 1;
+      delete from public.content_unit_versions where pathway_slug = 'rooted-in-the-word' and unit_slug = 'unit-01' and version = 1;
       raise exception 'FAIL: published version was deleted';
     exception when raise_exception then
       if sqlerrm not like 'published content versions are immutable%' then raise; end if;
@@ -69,9 +69,18 @@ begin
     if sqlerrm <> 'ROLLBACK_SENTINEL' then raise; end if;
   end;
 
-  if (select review_status from public.content_unit_versions where unit_slug = 'unit-01' and version = 1) <> 'draft' then
+  if (select review_status from public.content_unit_versions where pathway_slug = 'rooted-in-the-word' and unit_slug = 'unit-01' and version = 1) <> 'draft' then
     raise exception 'FAIL: test left the version published';
   end if;
+end $$;
+
+-- 2b. Every seeded unit could be published as it is: its verses equal bible_verses and its hash matches.
+do $$
+begin
+  update public.content_unit_versions set review_status = 'published', published_at = now();
+  raise exception 'ROLLBACK_SENTINEL';
+exception when raise_exception then
+  if sqlerrm <> 'ROLLBACK_SENTINEL' then raise; end if;
 end $$;
 
 -- 3. RLS and grants: clients read, never write.
@@ -93,7 +102,7 @@ begin
 end $$;
 
 -- 4. As anon: verses and (with content_preview on) the draft bundle are visible; with the flag
---    off, no draft bundle is. Expected: anon_verses 8, with_preview 1, without_preview 0.
+--    off, no draft bundle is. Expected: every seeded verse and unit, then 0 units.
 begin;
 set local role anon;
 create temp table _r1 on commit drop as select

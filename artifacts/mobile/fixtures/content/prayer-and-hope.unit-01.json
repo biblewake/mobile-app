@@ -1,0 +1,567 @@
+{
+  "schemaVersion": "1.2.0",
+  "pathway": {
+    "slug": "prayer-and-hope",
+    "position": 5,
+    "title": {
+      "en": "Prayer & Hope"
+    },
+    "reviewStatus": "draft"
+  },
+  "unit": {
+    "slug": "unit-01",
+    "path": "prayer-and-hope/unit-01",
+    "pathway": "prayer-and-hope",
+    "position": 1,
+    "contentVersion": 1,
+    "contentVersionRef": "prayer-and-hope/unit-01@1",
+    "reviewStatus": "draft",
+    "title": {
+      "en": "Hope That Holds"
+    },
+    "passages": [
+      "1th-5-16-18",
+      "mat-7-7",
+      "psa-34-18",
+      "heb-4-16",
+      "rom-15-13",
+      "jer-29-11",
+      "isa-40-31"
+    ]
+  },
+  "editions": [
+    {
+      "id": "engwebp",
+      "locale": "en",
+      "nameKey": "bible.editions.engwebp",
+      "textDirection": "ltr",
+      "source": {
+        "url": "https://ebible.org/engwebp/",
+        "retrievedOn": "2026-12-24",
+        "format": "usfm"
+      },
+      "license": "public_domain"
+    }
+  ],
+  "verses": [
+    {
+      "edition": "engwebp",
+      "book": "1TH",
+      "chapter": 5,
+      "verse": 16,
+      "text": "Always rejoice."
+    },
+    {
+      "edition": "engwebp",
+      "book": "1TH",
+      "chapter": 5,
+      "verse": 17,
+      "text": "Pray without ceasing."
+    },
+    {
+      "edition": "engwebp",
+      "book": "1TH",
+      "chapter": 5,
+      "verse": 18,
+      "text": "In everything give thanks, for this is the will of God in Christ Jesus toward you."
+    },
+    {
+      "edition": "engwebp",
+      "book": "MAT",
+      "chapter": 7,
+      "verse": 7,
+      "text": "“Ask, and it will be given you. Seek, and you will find. Knock, and it will be opened for you."
+    },
+    {
+      "edition": "engwebp",
+      "book": "PSA",
+      "chapter": 34,
+      "verse": 18,
+      "text": "The LORD is near to those who have a broken heart, and saves those who have a crushed spirit."
+    },
+    {
+      "edition": "engwebp",
+      "book": "HEB",
+      "chapter": 4,
+      "verse": 16,
+      "text": "Let’s therefore draw near with boldness to the throne of grace, that we may receive mercy and may find grace for help in time of need."
+    },
+    {
+      "edition": "engwebp",
+      "book": "ROM",
+      "chapter": 15,
+      "verse": 13,
+      "text": "Now may the God of hope fill you with all joy and peace in believing, that you may abound in hope in the power of the Holy Spirit."
+    },
+    {
+      "edition": "engwebp",
+      "book": "JER",
+      "chapter": 29,
+      "verse": 11,
+      "text": "For I know the thoughts that I think toward you,” says the LORD, “thoughts of peace, and not of evil, to give you hope and a future."
+    },
+    {
+      "edition": "engwebp",
+      "book": "ISA",
+      "chapter": 40,
+      "verse": 31,
+      "text": "but those who wait for the LORD will renew their strength. They will mount up with wings like eagles. They will run, and not be weary. They will walk, and not faint."
+    }
+  ],
+  "passages": [
+    {
+      "slug": "1th-5-16-18",
+      "path": "prayer-and-hope/unit-01/1th-5-16-18",
+      "position": 1,
+      "ref": {
+        "book": "1TH",
+        "chapter": 5,
+        "verse": 16,
+        "endChapter": 5,
+        "endVerse": 18
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "Always rejoice.",
+          "Pray without ceasing.",
+          "In everything give thanks,",
+          "for this is the will of God",
+          "in Christ Jesus toward you."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "without ceasing",
+            "meaning": "again and again, all the time"
+          }
+        ]
+      },
+      "context": {
+        "en": "Short closing words from Paul to a young church facing opposition. He says to give thanks in everything, which is not the same as for everything."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I can rejoice in God, even on a hard day. I keep talking with Him, and in every situation I look for a reason to thank Him."
+        },
+        "themes": [
+          "prayer-and-hope",
+          "gratitude"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "always rejoice",
+            "accepted": [
+              "rejoice evermore",
+              "rejoice always"
+            ]
+          },
+          {
+            "expected": "without ceasing",
+            "accepted": [
+              "continually"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "mat-7-7",
+      "path": "prayer-and-hope/unit-01/mat-7-7",
+      "position": 2,
+      "ref": {
+        "book": "MAT",
+        "chapter": 7,
+        "verse": 7
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "Ask, and it will be given you.",
+          "Seek, and you will find.",
+          "Knock, and it will be opened for you."
+        ]
+      },
+      "explanations": {
+        "en": []
+      },
+      "context": {
+        "en": "Jesus teaching about prayer. He goes on to compare God to a good father who gives good gifts to his children."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I can ask, seek and knock. God is a good Father, and He hears me. I will keep coming to Him and trust Him with the answer."
+        },
+        "themes": [
+          "prayer-and-hope"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "opened for you",
+            "accepted": [
+              "opened to you",
+              "opened unto you"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": [
+          {
+            "kind": "unclosed_quote",
+            "handling": "as_source",
+            "status": "provisional"
+          }
+        ]
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "The confession avoids suggesting that God gives whatever is asked for."
+        }
+      ]
+    },
+    {
+      "slug": "psa-34-18",
+      "path": "prayer-and-hope/unit-01/psa-34-18",
+      "position": 3,
+      "ref": {
+        "book": "PSA",
+        "chapter": 34,
+        "verse": 18
+      },
+      "difficulty": 2,
+      "chunks": {
+        "engwebp": [
+          "The LORD is near",
+          "to those who have a broken heart,",
+          "and saves those who have a crushed spirit."
+        ]
+      },
+      "explanations": {
+        "en": []
+      },
+      "context": {
+        "en": "The heading names David. The psalm doesn't say that hearts won't break. It says where God is when they do."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "When my heart is broken, the LORD is near me. I don't have to hide my hurt from Him. He is close, and He saves."
+        },
+        "themes": [
+          "prayer-and-hope"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "to those who have a broken heart",
+            "accepted": [
+              "to the brokenhearted",
+              "unto them that are of a broken heart"
+            ]
+          },
+          {
+            "expected": "those who have a crushed spirit",
+            "accepted": [
+              "such as be of a contrite spirit",
+              "those who are crushed in spirit"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "heb-4-16",
+      "path": "prayer-and-hope/unit-01/heb-4-16",
+      "position": 4,
+      "ref": {
+        "book": "HEB",
+        "chapter": 4,
+        "verse": 16
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "Let’s therefore draw near with boldness",
+          "to the throne of grace,",
+          "that we may receive mercy",
+          "and may find grace for help",
+          "in time of need."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "boldness",
+            "meaning": "confidence, without fear"
+          },
+          {
+            "term": "grace",
+            "meaning": "kindness we did not earn"
+          }
+        ]
+      },
+      "context": {
+        "en": "The writer has just said that Jesus understands our weakness, because He was tempted too, yet never sinned. That is why we can come close."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I can come to God boldly, because Jesus understands me. When I need help, I will find mercy and grace with Him."
+        },
+        "themes": [
+          "prayer-and-hope"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "draw near with boldness",
+            "accepted": [
+              "come boldly",
+              "draw near with confidence"
+            ]
+          },
+          {
+            "expected": "in time of need",
+            "accepted": [
+              "in our time of need"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "rom-15-13",
+      "path": "prayer-and-hope/unit-01/rom-15-13",
+      "position": 5,
+      "ref": {
+        "book": "ROM",
+        "chapter": 15,
+        "verse": 13
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "Now may the God of hope",
+          "fill you with all joy and peace in believing,",
+          "that you may abound in hope",
+          "in the power of the Holy Spirit."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "abound",
+            "meaning": "have more than enough"
+          }
+        ]
+      },
+      "context": {
+        "en": "A prayer near the end of Paul's letter to the believers in Rome."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "My God is the God of hope. I ask Him to fill me with joy and peace as I trust Him, so that hope overflows in me by His Spirit."
+        },
+        "themes": [
+          "prayer-and-hope"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "abound in hope",
+            "accepted": [
+              "overflow with hope"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": []
+    },
+    {
+      "slug": "jer-29-11",
+      "path": "prayer-and-hope/unit-01/jer-29-11",
+      "position": 6,
+      "ref": {
+        "book": "JER",
+        "chapter": 29,
+        "verse": 11
+      },
+      "difficulty": 3,
+      "chunks": {
+        "engwebp": [
+          "For I know the thoughts",
+          "that I think toward you,",
+          "says the LORD,",
+          "thoughts of peace, and not of evil,",
+          "to give you hope and a future."
+        ]
+      },
+      "explanations": {
+        "en": []
+      },
+      "context": {
+        "en": "Part of a letter from the prophet Jeremiah to people taken from Jerusalem to Babylon. God told them that their return would come after seventy years. It was a promise to a people, not a guarantee of quick success."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "God's thoughts toward His people are for peace, not for harm. I put my hope in Him, even when the wait is long."
+        },
+        "themes": [
+          "prayer-and-hope"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "the thoughts that i think toward you",
+            "accepted": [
+              "the plans i have for you"
+            ]
+          },
+          {
+            "expected": "thoughts of peace and not of evil",
+            "accepted": [
+              "plans to prosper you and not to harm you"
+            ]
+          },
+          {
+            "expected": "hope and a future",
+            "accepted": [
+              "an expected end",
+              "a future and a hope"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "Often used as a personal promise of success. The context says who it was spoken to and how long they waited. The source has uneven quote marks, because God's speech runs on."
+        }
+      ]
+    },
+    {
+      "slug": "isa-40-31",
+      "path": "prayer-and-hope/unit-01/isa-40-31",
+      "position": 7,
+      "ref": {
+        "book": "ISA",
+        "chapter": 40,
+        "verse": 31
+      },
+      "difficulty": 4,
+      "chunks": {
+        "engwebp": [
+          "but those who wait for the LORD",
+          "will renew their strength.",
+          "They will mount up with wings like eagles.",
+          "They will run, and not be weary.",
+          "They will walk, and not faint."
+        ]
+      },
+      "explanations": {
+        "en": [
+          {
+            "term": "wait for",
+            "meaning": "trust and hope in"
+          },
+          {
+            "term": "faint",
+            "meaning": "give up from tiredness"
+          }
+        ]
+      },
+      "context": {
+        "en": "From a part of Isaiah that speaks to people who were worn out and thought that God had forgotten them."
+      },
+      "confession": {
+        "kind": "paraphrase",
+        "text": {
+          "en": "I wait for the LORD and put my hope in Him. When I am worn out, I look to Him to renew my strength and help me keep going."
+        },
+        "themes": [
+          "prayer-and-hope"
+        ]
+      },
+      "nearMisses": {
+        "engwebp": [
+          {
+            "expected": "wait for the lord",
+            "accepted": [
+              "wait upon the lord",
+              "hope in the lord"
+            ]
+          },
+          {
+            "expected": "with wings like eagles",
+            "accepted": [
+              "with wings as eagles",
+              "on wings like eagles"
+            ]
+          }
+        ]
+      },
+      "display": {
+        "engwebp": []
+      },
+      "notes": [
+        {
+          "audience": "reviewer",
+          "text": "The passage starts mid-sentence, exactly as in the source."
+        }
+      ]
+    }
+  ],
+  "scoring": [
+    {
+      "edition": "engwebp",
+      "normalization": [
+        "unify_apostrophes",
+        "lowercase",
+        "strip_quote_marks",
+        "strip_punctuation",
+        "collapse_whitespace"
+      ],
+      "equivalences": [
+        {
+          "forms": [
+            "let's",
+            "let us"
+          ]
+        }
+      ]
+    }
+  ]
+}

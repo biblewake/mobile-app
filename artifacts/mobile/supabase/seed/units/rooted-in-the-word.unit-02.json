@@ -1,0 +1,97 @@
+{
+  "pathway": {
+    "slug": "rooted-in-the-word",
+    "position": 1,
+    "title": "Rooted in the Word"
+  },
+  "unit": {
+    "slug": "unit-02",
+    "position": 2,
+    "title": "First Truths",
+    "contentVersion": 1,
+    "reviewStatus": "draft"
+  },
+  "theme": null,
+  "passages": [
+    {
+      "ref": "GEN 1:1",
+      "cuts": [
+        3,
+        7
+      ],
+      "confession": "God made everything I can see and everything I can't. My life begins with Him, and so does today.",
+      "context": "The first sentence of the Bible. Before it says anything about people, it says who made everything.",
+      "terms": {
+        "the heavens": "the sky and everything beyond it"
+      },
+      "nearMisses": {
+        "the heavens and the earth": [
+          "the heaven and the earth"
+        ]
+      }
+    },
+    {
+      "ref": "PSA 119:105",
+      "cuts": [
+        8,
+        6
+      ],
+      "confession": "God's word lights my way. I may not see the whole road, but He gives me light for the next step, and I will follow it.",
+      "context": "From the longest psalm, a long prayer about loving God's word. People then carried small oil lamps to see in the dark.",
+      "terms": {},
+      "nearMisses": {
+        "to my feet": [
+          "unto my feet",
+          "for my feet"
+        ],
+        "for my path": [
+          "unto my path",
+          "on my path",
+          "to my path"
+        ]
+      }
+    },
+    {
+      "ref": "EPH 2:8-9",
+      "cuts": [
+        9,
+        5,
+        6,
+        3,
+        5
+      ],
+      "confession": "God saved me by grace, through faith. I didn't earn it, and I can't take credit for it. It is His gift to me.",
+      "context": "Paul writing to believers in Ephesus. Being saved is God's gift, received by faith. It is not a reward for good behavior.",
+      "terms": {
+        "grace": "kindness we did not earn",
+        "works": "good things people do",
+        "boast": "brag"
+      },
+      "nearMisses": {
+        "that no one would boast": [
+          "lest any man should boast",
+          "so that no one can boast",
+          "lest anyone should boast"
+        ]
+      },
+      "reviewerNote": "The passage starts mid-sentence, so it begins with a small letter, exactly as in the source."
+    },
+    {
+      "ref": "JHN 14:6",
+      "cuts": [
+        4,
+        9,
+        6,
+        3
+      ],
+      "confession": "Jesus is the way, the truth and the life. I don't have to find my own way to the Father. I come to Him through Jesus.",
+      "context": "Jesus speaking to His closest friends the night before He died. Thomas had just said that they didn't know the way.",
+      "terms": {},
+      "nearMisses": {
+        "except through me": [
+          "but by me"
+        ]
+      }
+    }
+  ]
+}
