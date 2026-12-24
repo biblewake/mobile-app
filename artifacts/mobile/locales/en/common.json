@@ -1039,55 +1039,28 @@
     }
   },
   "alarmEditor": {
-    "create": "Create alarm",
+    "create": "Set your alarm",
+    "createBody": "Wake with the Word.",
+    "createNormal": "Set a normal alarm",
+    "createNormalBody": "An ordinary alarm, without Scripture recital.",
     "edit": "Edit alarm",
-    "panels": {
-      "type": "Alarm type",
-      "mode": "Recital mode",
-      "source": "Scripture source",
-      "settings": "Alarm settings",
-      "remove": "Delete alarm",
-      "sound": "Alarm sounds",
-      "checks": "Wake-up checks",
-      "scripture": "Choose Scripture",
-      "pathway": "From your pathway",
-      "passage": "Confirm passage"
-    },
-    "time": "Alarm time",
     "back": "Back",
     "am": "AM",
     "pm": "PM",
     "repeat": "Repeat",
-    "verse": "Scripture",
-    "normal": "Normal",
-    "afterStop": "Read after stopping",
-    "challenge": "Scripture challenge",
-    "options": "Sound, snooze & label",
     "save": "Save alarm",
     "retry": "Retry save",
     "error": "Couldn’t save this alarm. Check alarm access and your connection, then try again.",
     "off": "This alarm will stay off.",
-    "next": "Next wake-up preview · {{when}}",
+    "next": "Rings {{when}} once saved",
     "defaultSound": "Default sound",
-    "minutes": "{{minutes}} minutes",
     "label": "Alarm label",
-    "snooze": "Snooze duration",
-    "draft": "Changes are saved with the alarm.",
-    "deleteNote": "Remove this alarm and its future schedule? Your Scripture history will stay.",
-    "how": "How will you wake up?",
     "verseBody": "Stop the alarm, then read or recite a passage.",
     "normalBody": "Wake up without a recital or wake-up checks.",
-    "none": "None",
-    "choose": "What will you wake up to?",
     "search": "Search by reference or words",
-    "path": "Choose a passage from your pathway",
-    "snapshot": "This passage stays on your alarm until you change it.",
     "noResults": "No matching passage on this device. Try a different reference.",
-    "recite": "How will you recite?",
     "declare": "Read the passage aloud with the words visible.",
-    "memory": "Recite from memory with the words hidden.",
     "hidden": "Words hidden during recall",
-    "optional": "Optional wake-up checks",
     "safety": "Your alarm keeps ringing during checks. If a photo check can’t run, you’ll get math instead. You can stop after three failed tries or two minutes. The alarm stops before you recite.",
     "check": {
       "typing": "Type a short phrase.",
@@ -1095,12 +1068,97 @@
       "devotional": "Photograph a Bible passage. The photo isn’t saved."
     },
     "difficulty": "Math difficulty · easy to hard",
-    "use": "Use this passage",
     "useChoice": "Use {{choice}}",
     "soundHint": "Preview volume may differ from the alarm. Your phone controls the alarm volume.",
     "play": "Preview {{sound}}",
     "stop": "Stop preview",
-    "soundError": "Couldn’t preview this sound. Try another one."
+    "soundError": "Couldn’t preview this sound. Try another one.",
+    "saveChanges": "Save changes",
+    "hour": "Hour",
+    "minute": "Minute",
+    "meridiem": "AM or PM",
+    "type": "Alarm type",
+    "scripture": "Scripture",
+    "recital": "Recital mode",
+    "snooze": "Snooze",
+    "snoozeValue": "{{minutes}} minutes, up to {{times}} times",
+    "noChecks": "None, straight to Scripture",
+    "optionsScripture": "Sound, label and wake-up checks",
+    "optionsNormal": "Sound and label",
+    "noCreditTitle": "No Scripture credit",
+    "noCreditBody": "This alarm works as a regular alarm.",
+    "use": "Use this verse",
+    "apply": "Apply",
+    "keep": "Keep alarm",
+    "remove": "Delete alarm",
+    "historyTitle": "Your Scripture history stays",
+    "historyBody": "Past recitals, XP, mastery and streak history aren't deleted.",
+    "countTitle": "Make it count",
+    "countBody": "Finishing either one can make your day count. Only reciting from memory builds toward mastery.",
+    "flowTitle": "Your wake-up flow",
+    "flowAlarm": "Alarm",
+    "flowRecite": "Recite",
+    "modes": {
+      "memory": {
+        "name": "Memory",
+        "short": "Recite unaided",
+        "body": "Recite the verse without seeing it."
+      },
+      "declare": {
+        "name": "Declare",
+        "short": "Read aloud",
+        "body": "Read the verse aloud."
+      }
+    },
+    "presets": {
+      "weekdays": "Weekdays",
+      "weekdaysBody": "Monday to Friday",
+      "everyDay": "Every day",
+      "once": "Once",
+      "onceBody": "The next time only"
+    },
+    "pages": {
+      "options": {
+        "title": "Alarm options",
+        "body": "Customize your morning only if you want to."
+      },
+      "scripture": {
+        "title": "Choose Scripture",
+        "body": "It stays on this alarm until you change it."
+      },
+      "mode": {
+        "title": "How will you recite?",
+        "body": "Choose the way you want to wake with Scripture."
+      },
+      "sound": {
+        "title": "Alarm sound",
+        "body": "Play a sound to preview it.",
+        "action": "Use this sound"
+      },
+      "checks": {
+        "title": "Wake-up checks",
+        "body": "Optional steps before reciting Scripture.",
+        "action": "Use these checks"
+      }
+    },
+    "sheets": {
+      "repeat": {
+        "title": "Repeat",
+        "body": "Choose which mornings."
+      },
+      "type": {
+        "title": "Alarm type",
+        "body": "Choose the purpose of this alarm."
+      },
+      "label": {
+        "title": "Alarm label",
+        "body": "A name to recognize it by."
+      },
+      "remove": {
+        "title": "Delete alarm?",
+        "body": "Only this alarm's future schedule will be removed."
+      }
+    }
   },
   "alarmCheck": {
     "heading": "Alarm checkup",
