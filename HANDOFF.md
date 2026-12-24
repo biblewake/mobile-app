@@ -10,7 +10,7 @@
 - **Wave 0 is done: #125.** Five tabs with Flock, Me from the Home avatar (navigation 3.0.0), woodland scenes (`WoodlandHero`, `CurvedPanel`), the art registry (`lib/art/artRegistry.ts`), one `Celebration` component (preview: Settings, Developer, Celebrations), the Ark story removed. Results screens still use the old layout until Wave 3.
 - **Wave 1 is under way.** Merged: Home (#131), Memorize home and tree (#129), lessons (#134), Alarms home (#127), editor (#128), recital and results (#133), reliability (#135), weekly goal and saved confessions on the server (#126, #132). Sessions: `v3-home`, `v3-memorize`, `v3-confess`, `v3-alarms`; shared brief in `docs/private/WAVE1_BRIEF.md`.
 - **Content:** `docs/content/CONTENT_SYSTEM.md`; the passage list in its section 5 waits for the founder.
-- **Worktree:** `C:\dev\bw-v3\base`. Start new branches there from `origin/main`.
+- **Worktree:** `C:\dev\bw-v3\base` follows main, for the founder's phone tests.
 - **Not verified on a device:** real alarms, speech, haptics and Google sign-in on build 8. The #124 Stop fix is JavaScript only.
 
 ## Coordinator transfer, 2026-12-23
