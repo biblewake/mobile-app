@@ -2,14 +2,18 @@
 
 ## A0 is now Claude (the founder's desktop profile), since 2026-12-23
 
-**Stage: V3 redesign, Wave 0 (D-036 to D-041).** Codex and the other Claude profile are paused.
+**Stage: V3 redesign, Wave 1 (D-036 to D-044).** Codex and the other Claude profile are paused.
 
 - **Base:** #124 (`eee9eec`) landed the combined version behind iPhone build 8, plus a fix for a held Stop being ignored on a cold start. It includes #91, #113 to #118 and #120 to #123, which are closed. Their branches are kept.
 - **Read before building:** `docs/private/REDESIGN_V3_PLAN.md` (plan, conflicts, waves), `docs/private/playbooks-2026-12-23/`, and `docs/private/figma-v3/` (full-size captures of the current Figma pages). `docs/private/figma-export/` and `docs/design/redesign/` describe the previous design.
 - **Database (NEW project):** migrations 001 to 029 applied; next free number 030. The project now has 3 auth users from device testing, so "0 users" checks no longer apply: confirm the count is unchanged instead.
 - **Wave 0 is done: #125.** Five tabs with Flock, Me from the Home avatar (navigation 3.0.0), woodland scenes (`WoodlandHero`, `CurvedPanel`), the art registry (`lib/art/artRegistry.ts`), one `Celebration` component (preview: Settings, Developer, Celebrations), the Ark story removed. Results screens still use the old layout until Wave 3.
-- **Wave 1 is under way.** Merged: Home (#131), Memorize home and tree (#129), lessons (#134), Alarms home (#127), editor (#128), recital and results (#133), reliability (#135), weekly goal and saved confessions on the server (#126, #132). Sessions: `v3-home`, `v3-memorize`, `v3-confess`, `v3-alarms`; shared brief in `docs/private/WAVE1_BRIEF.md`.
-- **Content:** `docs/content/CONTENT_SYSTEM.md`; the passage list in its section 5 waits for the founder.
+- **Wave 1 is nearly done.** Everything in #126 to #152 is merged, except #148 (content): Home, weekly goal and daily routine, Memorize (tree, lessons, reviews, results, My Scriptures), Confess (session, celebration, saved, themes, focus), Alarms (home, editor, recital, reliability, missed alarm, deletes, sign-in), and onboarding parts A and B.
+- **Still in Wave 1:** onboarding part C (`v3-home`): commitment, account linking, final plan, and removing the old pages. Shared brief: `docs/private/WAVE1_BRIEF.md`.
+- **Content:** the passage list is approved (D-044, recorded in #148). **#148 stays open until the founder has reviewed the wording** in `docs/content/review/`. Then: apply their changes, set the units to `reviewed`, merge, apply migration 030 with `apply_migration`, and compare the stored text with the file by hash, because the SQL passes through an agent.
+- **Phone test:** `docs/qa/V3_ALARM_DEVICE_CHECKS.md`, 16 steps, not run yet.
+- **Founder setup in Supabase (new project):** Manual Linking, needed for part C. Custom SMTP and 6-digit code templates, needed only for email sign-in.
+- **Founder decisions waiting:** snooze lengths; "Follow my pathway" (`docs/handoff/agent-notes/v3-alarms-pathway-and-snooze.md`).
 - **Worktree:** `C:\dev\bw-v3\base` follows main, for the founder's phone tests.
 - **Not verified on a device:** real alarms, speech, haptics and Google sign-in on build 8. The #124 Stop fix is JavaScript only.
 

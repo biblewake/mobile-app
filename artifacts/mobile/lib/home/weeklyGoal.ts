@@ -18,3 +18,15 @@ export function readWeeklyGoal(value: unknown): WeeklyGoal | null {
   if (typeof weekStart !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) return null;
   return { goal, masteredThisWeek, weekStart };
 }
+
+/**
+ * What to do with a goal kept on the device since onboarding: save it, wait (the server doesn't send
+ * goals yet), or drop it (another account's, already set, or unreadable). A goal chosen before any
+ * account existed (`userId` null) goes to the first account that opens Home.
+ */
+export function goalToRestore(kept: unknown, userId: string, server: WeeklyGoal | null): WeeklyVerseGoal | "wait" | "drop" {
+  const { goal, userId: owner } = (kept && typeof kept === "object" ? kept : {}) as Record<string, unknown>;
+  if (!isWeeklyVerseGoal(goal) || (owner !== null && owner !== userId)) return "drop";
+  if (!server) return "wait";
+  return server.goal === null ? goal : "drop";
+}

@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 
 import { isAlarmRoute } from "../rootGate.ts";
 import { screenById } from "../contracts/navigation.ts";
-import { percentShown, wakeResultView } from "./wakeResult.ts";
+import { milestoneEvents } from "../celebration/milestoneEvents.ts";
+import { percentShown, wakeEvents, wakeResultView } from "./wakeResult.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -66,6 +67,31 @@ test("mastering a verse leads the screen, with the recital as a fact", () => {
   assert.equal(v.plan.lead.value, "2/2");
   assert.deepEqual(v.plan.alongside.map((e) => e.milestone).sort(), ["level_up", "wake_recited"]);
   assert.equal(at(result({ outcome: settled({ milestones: [{ kind: "retention_confirmed", value: "p" }] }) })).plan.lead.milestone, "retention");
+});
+
+test("an alarm and a review reporting the same passage give the same event, so it is celebrated once", () => {
+  const passage = "rooted-in-the-word/unit-01/jhn-3-16";
+  for (const kind of ["verse_mastered", "retention_confirmed"]) {
+    const milestones = [{ kind, value: passage }];
+    const [, fromAlarm] = wakeEvents(result(), response({ milestones }));
+    const [fromReview] = milestoneEvents({ activitySessionId: "22222222-2222-4222-8222-222222222222", milestones });
+    assert.equal(fromAlarm.eventId, fromReview.eventId, kind);
+    // Celebrated by the review already: the alarm shows its own recital only.
+    const v = at(result({ outcome: settled({ milestones }) }), { seen: new Set([fromReview.eventId]) });
+    assert.equal(v.plan.lead.milestone, "wake_recited");
+    assert.deepEqual(v.plan.alongside, []);
+  }
+  const [, mastery] = wakeEvents(result(), response({ milestones: [{ kind: "verse_mastered", value: passage }] }));
+  assert.deepEqual([mastery.previousValue, mastery.value], ["1/2", "2/2"]);
+});
+
+test("every milestone the server can send has its words", () => {
+  const en = JSON.parse(read("../../locales/en/common.json")).wakeResult;
+  const kinds = ["verse_mastered", "retention_confirmed", "pathway_completed", "streak_milestone", "level_up"];
+  for (const e of wakeEvents(result(), response({ milestones: kinds.map((kind) => ({ kind, value: 1 })) }))) {
+    assert.ok(en.headline[e.milestone], e.milestone);
+    assert.ok(en.stats[e.milestone], e.milestone);
+  }
 });
 
 test("an older day synced late shows no streak", () => {

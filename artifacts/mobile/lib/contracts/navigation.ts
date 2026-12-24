@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "3.3.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "3.4.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -109,6 +109,8 @@ export type ScreenId =
   | "tabs.home"
   | "tabs.memorize"
   | "memorize.branches"
+  | "memorize.library"
+  | "memorize.passage"
   | "memorize.unit"
   | "tabs.confess"
   | "confess.saved"
@@ -369,6 +371,28 @@ export const SCREENS: readonly ScreenSpec[] = [
     presentation: "push",
     deepLink: true,
     titleKey: "nav.memorize.branches",
+  },
+  {
+    // My Scriptures (V3): every passage the user has started.
+    id: "memorize.library",
+    layer: "tabs",
+    file: "(tabs)/memorize/library.tsx",
+    path: "/memorize/library",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: true,
+    titleKey: "nav.memorize.library",
+  },
+  {
+    // One passage: its text, what the user has done with it and what they can do next.
+    id: "memorize.passage",
+    layer: "tabs",
+    file: "(tabs)/memorize/[pathway]/[unit]/[passage].tsx",
+    path: "/memorize/:pathway/:unit/:passage",
+    params: CONTENT_PARAMS,
+    presentation: "push",
+    deepLink: true,
+    titleKey: "nav.memorize.passage",
   },
   {
     id: "memorize.unit",

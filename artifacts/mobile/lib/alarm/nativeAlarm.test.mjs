@@ -511,6 +511,17 @@ test("ios: a cancel AlarmKit didn't do is an error, and the alarm stays listed",
   await t.module.cancel(ALARM); // Already gone: false from AlarmKit, but nothing is held.
 });
 
+test("ios: sign-out reports alarms AlarmKit didn't cancel, and still cancels the rest", async () => {
+  const t = iosModule();
+  const other = "00000000-0000-4000-8000-00000000000b";
+  await t.module.schedule(spec());
+  await t.module.schedule(spec({ alarmId: other }));
+  const remove = t.sim.alarms.delete.bind(t.sim.alarms);
+  t.sim.alarms.delete = (id) => (id === ALARM ? false : remove(id));
+  await assert.rejects(t.module.cancelAll("signed-out"), /did not cancel 1/);
+  assert.deepEqual([...t.sim.alarms.keys()], [ALARM]);
+});
+
 test("ios: a test ring is a UUIDv4 test occurrence and never interrupts a real alarm", async () => {
   const t = iosModule();
   await t.module.schedule(spec());

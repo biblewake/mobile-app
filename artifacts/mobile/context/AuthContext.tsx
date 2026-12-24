@@ -48,7 +48,9 @@ import {
   withFreeAccessTimeout,
 } from "@/lib/freeAccess";
 import { isBillingActive } from "@/lib/access";
+import { nativeAlarm } from "@/features/alarm";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
+import { cancelForSignOut } from "@/lib/alarm/signOut";
 
 // Required for OAuth on native — allows the browser to close and return to the app
 WebBrowser.maybeCompleteAuthSession();
@@ -852,12 +854,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    let silent = true;
     const done = await guestSession.changeIdentity(async () => {
+      // Only here, where the user asked for it: an expired session must never cancel an alarm.
+      if (userId) silent = await cancelForSignOut(AsyncStorage, userId, () => nativeAlarm.cancelAll("signed-out"));
       await clearIdentity();
       return true;
     });
     if (!done) alarmSafeAlert(i18n.t("actions.tryAgain"), i18n.t("actions.sessionBusy"));
-  }, [clearIdentity]);
+    else if (!silent) alarmSafeAlert(i18n.t("settingsV2.stillSetTitle"), i18n.t("settingsV2.stillSetBody"));
+  }, [clearIdentity, userId]);
 
   const isAnonymous = isGuest || (user?.is_anonymous === true);
   const trialSubjectId = user?.id ?? (isGuest ? "guest" : null);

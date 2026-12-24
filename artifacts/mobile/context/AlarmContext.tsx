@@ -27,9 +27,11 @@ import { supabase } from "@/lib/supabase";
 import { finishDeletes, setDeleted, withUsableId } from "@/lib/alarm/savedAlarms";
 import { onAlarmsMoved } from "@/lib/alarm/moveAlarms";
 import { encodeRecoveryCache } from "@/lib/alarm/recoveryCache";
+import { readUnsaved, saveUnsaved, withUnsaved, writeUnsaved } from "@/lib/alarm/unsavedAlarms";
 import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
 import { withWebVerse } from "@/features/learn/alarmVerses";
+import { restoreAfterSignOut } from "@/lib/alarm/signOut";
 import {
   cancelAlarmNotifications,
   scheduleAlarmNotifications,
@@ -250,6 +252,22 @@ function cancelForPlatform(alarmId: string): Promise<void> {
   return cancelAlarmNotifications(alarmId);
 }
 
+/** Saves an alarm the phone already has. False when it couldn't (offline), never throws. */
+async function saveRow(alarm: Alarm, userId: string): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("alarms").upsert({ ...alarmToRow(alarm, userId), id: alarm.id }, { onConflict: "id" });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** Sets a saved alarm on this phone without asking for anything. */
+async function rearm(alarm: Alarm): Promise<void> {
+  if (Platform.OS === "ios") await scheduleAlarmKit(alarm, { skipAuth: true });
+  else await scheduleAlarmNotifications(alarm);
+}
+
 /** Deletes the account's copy. False when it couldn't (offline), never throws. */
 async function dropRow(id: string, userId: string): Promise<boolean> {
   try {
@@ -291,6 +309,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   const [alarmKitConfigureError, setAlarmKitConfigureError] = useState(false);
   const [alarmsFetchError, setAlarmsFetchError] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
+  /** Alarms this phone rings that the account doesn't have yet. */
+  const unsaved = useRef<ReadonlySet<string>>(new Set());
   const [undeletedIds, setUndeletedIds] = useState<ReadonlySet<string>>(new Set());
   const markUndeleted = useCallback((id: string, failed: boolean) => {
     setUndeletedIds((ids) => {
@@ -331,11 +351,20 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       ownerRef.current = userId;
       setAlarms([]);
       setUndeletedIds(new Set());
+      unsaved.current = new Set();
     }
     setLoaded(false);
     setAlarmsFetchError(false);
 
     if (userId) {
+      // The account can't be reached: the alarms only this phone knows about still ring, so show them.
+      const failed = async () => {
+        const waiting = await readUnsaved<Alarm>(AsyncStorage, userId);
+        if (!live) return;
+        unsaved.current = new Set(waiting.map((a) => a.id));
+        setAlarms((prev) => withUnsaved(prev, waiting));
+        setAlarmsFetchError(true);
+      };
       // Authenticated — load from Supabase
       Promise.resolve(
         supabase
@@ -348,7 +377,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           if (!live) return;
           if (error) {
             console.warn("[BibleWake] Failed to load alarms from Supabase:", error);
-            setAlarmsFetchError(true);
+            await failed();
             return;
           }
           // Alarms deleted earlier (offline, say) stay deleted, unless the phone still holds them.
@@ -357,11 +386,21 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           held.forEach((id) => markUndeleted(id, true));
           const kept = (data ?? []).filter((row) => !gone.has(row.id as string));
           // Every alarm verse is a seeded WEB passage (QA-05, D-008), whatever an older version saved.
-          setAlarms(kept.map((row) => withWebVerse(rowToAlarm(row))));
+          const joined = await saveUnsaved<Alarm>(AsyncStorage, userId, kept.map(rowToAlarm), { deleted: gone, save: (a) => saveRow(a, userId) });
+          const changed = new Map(kept.map((row) => [row.id as string, Math.max(Date.parse(row.created_at ?? "") || 0, Date.parse(row.updated_at ?? "") || 0)]));
+          const saved = joined.alarms.map((a) => ({ ...withWebVerse(a), changedAt: changed.get(a.id) ?? 0 }));
+          // Signing out cancelled them on this phone, unsaved ones too: set them again, before the list says anything.
+          const passed = await restoreAfterSignOut(AsyncStorage, userId, saved, rearm);
+          if (passed.size) {
+            void Promise.resolve(supabase.from("alarms").update({ enabled: false }).in("id", [...passed]).eq("user_id", userId)).catch(() => {});
+          }
+          if (!live) return;
+          unsaved.current = joined.waiting;
+          setAlarms(saved.map(({ changedAt: _changedAt, ...alarm }) => (passed.has(alarm.id) ? { ...alarm, enabled: false } : alarm)));
         })
         .catch((err) => {
           console.warn("[BibleWake] Failed to load alarms from Supabase (network):", err);
-          if (live) setAlarmsFetchError(true);
+          return failed();
         })
         .finally(finish);
 
@@ -399,6 +438,14 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(alarms)).catch(() => {});
     }
   }, [alarms, loaded, userId, loadedFor, authLoading, alarmsFetchError]);
+
+  // Edits, switches and deletes of alarms the account doesn't have yet are kept with them.
+  useEffect(() => {
+    if (!userId || !loaded || authLoading || loadedFor !== userId || !unsaved.current.size) return;
+    const waiting = alarms.filter((a) => unsaved.current.has(a.id));
+    unsaved.current = new Set(waiting.map((a) => a.id));
+    void writeUnsaved(AsyncStorage, userId, waiting);
+  }, [alarms, loaded, userId, loadedFor, authLoading]);
 
   // Streaks and the week row are the server's (settlement is the only writer,
   // streak contract rule 1; QA-03): this context keeps no streak of its own.
@@ -486,6 +533,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
       if (!valid()) return {success:false};
       let newAlarm: Alarm;
+      // One id for the phone and the account, so a save whose answer got lost can't leave two alarms.
+      const id = registration?.id ?? generateId();
 
       if (userId) {
         // If this is a verse alarm, try to pick a random background image
@@ -501,7 +550,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         );
         const { data, error } = await supabase
           .from("alarms")
-          .insert({ ...row, ...(registration ? { id: registration.id } : {}) })
+          .insert({ ...row, id })
           .select()
           .single();
 
@@ -520,12 +569,18 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
       // Guest mode or Supabase error — local only
       if (!valid() || (registration && userId)) return {success:false};
-      newAlarm = { ...alarm, id: registration?.id ?? generateId() };
+      newAlarm = { ...alarm, id };
       const scheduled = await scheduleOnPlatform(newAlarm);
       if (!scheduled.success) {
         return { success: false, error: scheduled.error };
       }
       if (!valid()) { await cancelForPlatform(newAlarm.id).catch(() => {}); return {success:false}; }
+      if (userId) {
+        // The account didn't take it, but it will ring: keep it listed and save it with the next load.
+        unsaved.current = new Set([...unsaved.current, id]);
+        await writeUnsaved(AsyncStorage, userId, [...(await readUnsaved(AsyncStorage, userId)).filter((a) => a.id !== id), newAlarm]);
+        if (!valid()) return { success: true, alarmId: id };
+      }
       setAlarms((prev) => [...prev, newAlarm]);
       return { success: true, alarmId: newAlarm.id };
     },
@@ -563,7 +618,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       const scheduled = await scheduleOnPlatform(alarmToSchedule);
       if (!scheduled.success) return { success: false, error: scheduled.error };
 
-      if (userId) {
+      if (userId && !unsaved.current.has(id)) {
         // Convert camelCase updates to snake_case for Supabase
         const patch: Record<string, unknown> = {};
         if ("name" in updates) patch.name = updates.name;
