@@ -25,11 +25,11 @@ import React, {
 import { Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { finishDeletes, setDeleted, withUsableId } from "@/lib/alarm/savedAlarms";
-import { restoreAfterSignOut } from "@/lib/alarm/signOut";
 import { encodeRecoveryCache } from "@/lib/alarm/recoveryCache";
 import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
 import { withWebVerse } from "@/features/learn/alarmVerses";
+import { restoreAfterSignOut } from "@/lib/alarm/signOut";
 import {
   cancelAlarmNotifications,
   scheduleAlarmNotifications,
