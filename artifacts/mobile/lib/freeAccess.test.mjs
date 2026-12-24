@@ -122,7 +122,7 @@ test("onboarding has no rendered paywall or RevenueCat hook, and saves free acce
   assert.doesNotMatch(finish, /addAlarm|useAlarms/);
   const prepare = fs.readFileSync(new URL("../features/onboarding/usePrepare.ts", import.meta.url), "utf8");
   assert.match(prepare, /await savePatch\(\{ registrationId: plan\.id \}\)[\s\S]*?addAlarm\([\s\S]*?\{ id: plan\.id, owner \}\)/);
-  const last = fs.readFileSync(new URL("../app/onboarding/notifications.tsx", import.meta.url), "utf8");
+  const last = fs.readFileSync(new URL("../features/onboarding/Onboarding.tsx", import.meta.url), "utf8");
   assert.match(last, /failed/);
 });
 

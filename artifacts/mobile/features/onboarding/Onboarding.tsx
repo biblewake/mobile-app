@@ -11,7 +11,7 @@ import { guestSession, isSupabaseConfigured } from "@/lib/supabase";
 
 import { AccountStep } from "./account/AccountStep";
 import { AlarmChapter } from "./AlarmChapter";
-import { trackIntroStep, trackPage } from "./analytics";
+import { trackStep } from "./analytics";
 import { CommitStep } from "./CommitStep";
 import { getOnboardingDraft, loadOnboardingDraft, updateOnboardingDraft, useOnboardingDraft } from "./draft";
 import { useFinishOnboarding } from "./finish";
@@ -58,13 +58,13 @@ function Host() {
   const goIntro = (step: IntroStep, skip = false) => {
     const current = getOnboardingDraft().journey;
     if (!canAct() || locked || !current || current.page !== 1 || current.intro.step !== intro.step) return;
-    trackIntroStep(intro.step, skip);
+    trackStep(intro.step, skip);
     void save({ ...current, intro: { ...current.intro, step } });
   };
   const next = (target: number, skip = false) => {
     const current = getOnboardingDraft().journey;
     if (!canAct() || !current || current.page !== page || locked) return;
-    if (target > page) trackPage(page, skip);
+    if (target > page) trackStep(page, skip);
     if (target === 25 && skip && page >= 18 && page < 24) updateOnboardingDraft({ alarm: null });
     void save(advance(current, target, skip));
   };
@@ -115,7 +115,7 @@ function Host() {
       return goIntro("guide");
     }
     updateOnboardingDraft({ returning: result === "existing" });
-    trackPage(27, result === "kept" && user?.is_anonymous !== false);
+    trackStep(27, result === "kept" && user?.is_anonymous !== false);
     void finish();
   };
 

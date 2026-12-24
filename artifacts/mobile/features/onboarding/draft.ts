@@ -1,8 +1,6 @@
 /**
- * What the user has chosen so far in onboarding (BW-G2-07). Kept on the
- * device so a user who leaves mid-way resumes where they were. The server
- * gets the parts it owns at the finish: the dove's name through
- * `set_companion_name`, the alarm through the alarm store.
+ * What the user has chosen so far in onboarding. Kept on the device, so leaving at any moment resumes
+ * at the same screen. Answers never leave it (D-032).
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
@@ -17,19 +15,12 @@ export { DEFAULT_ALARM, onboardingAlarmSettings, type AlarmDraft } from "@/lib/a
 
 export interface OnboardingDraft {
   journey?: Journey;
-  /** Resume a guest upgrade without storing any credentials. */
-  pendingUpgrade?: string;
   pillars: Pillar[];
-  companionName: string | null;
-  /** Device clock when the name was chosen (set_companion_name's chosenAtUtc). */
-  companionNameChosenAtUtc: string | null;
-  /** Optional; null when skipped. */
-  userName: string | null;
-  /** The alarm to create at the finish; null when the user chose "Not now". */
+  /** The alarm to set on the preparing screen; null when the user chose "Not now". */
   alarm: AlarmDraft | null;
-  /** Signed in with an existing account: the short version, and alarms are never reset. */
+  /** Finished by opening an existing account: its own settings stay as they are. */
   returning: boolean;
-  /** The step the user last saw, so a relaunch resumes there (a screen id from ONBOARDING_STEPS). */
+  /** The last screen of a draft from before the pages were numbered (journey.ts places it). */
   lastStep: string | null;
   /** Steps already sent as `onboarding_step_completed` (each once). */
   completedSteps: string[];
@@ -38,7 +29,7 @@ export interface OnboardingDraft {
 }
 
 const KEY = "@bible_wake_onboarding_v2";
-const EMPTY: OnboardingDraft = { pillars: [...PILLARS], companionName: null, companionNameChosenAtUtc: null, userName: null, alarm: null, returning: false, lastStep: null, completedSteps: [], skippedSteps: [] };
+const EMPTY: OnboardingDraft = { pillars: [...PILLARS], alarm: null, returning: false, lastStep: null, completedSteps: [], skippedSteps: [] };
 
 let draft: OnboardingDraft = EMPTY;
 let loaded = false;
@@ -63,12 +54,8 @@ async function readDraft(): Promise<OnboardingDraft> {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<OnboardingDraft>;
       draft = {
-        pendingUpgrade: typeof parsed.pendingUpgrade === 'string' ? parsed.pendingUpgrade : undefined,
         journey: resumeJourney(parsed.journey, parsed.lastStep ?? null),
         pillars: Array.isArray(parsed.pillars) ? parsed.pillars.filter((p): p is Pillar => PILLARS.includes(p as Pillar)) : EMPTY.pillars,
-        companionName: typeof parsed.companionName === "string" ? parsed.companionName : null,
-        companionNameChosenAtUtc: typeof parsed.companionNameChosenAtUtc === "string" ? parsed.companionNameChosenAtUtc : null,
-        userName: typeof parsed.userName === "string" ? parsed.userName : null,
         alarm: validAlarm(parsed.alarm),
         returning: parsed.returning === true,
         lastStep: typeof parsed.lastStep === "string" ? parsed.lastStep : null,
