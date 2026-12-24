@@ -2252,7 +2252,8 @@
       "streak_milestone": "Day streak!",
       "level_up": "New level!",
       "mastery": "Mastered!",
-      "retention": "Still with you!"
+      "retention": "Still with you!",
+      "pathway": "Pathway complete!"
     },
     "title": {
       "memory": "Morning victory!",
@@ -2270,7 +2271,8 @@
       "streak": "Day streak",
       "mastery": "Recall days",
       "retention": "Remembered",
-      "wake_declared": "Declared"
+      "wake_declared": "Declared",
+      "pathway": "Pathway complete"
     }
   },
   "homeV3": {
