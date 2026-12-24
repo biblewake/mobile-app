@@ -1,17 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
 import { getRecordingPermissionsAsync } from "expo-audio";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Keyboard, Linking, View } from "react-native";
-import { Pressable } from "@/components/ui/TapTarget";
 import { useTranslation } from "react-i18next";
 
-import { Button, Card, ConfirmDialog, Screen, Text, TextField, useTheme } from "@/components/ui";
+import { Button, Card, ConfirmDialog, SelectionCard, Sheet, Text, TextField, useTheme } from "@/components/ui";
+import { Art } from "@/features/art/Art";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { firstLetters, type FirstLettersExercise, type RecallExercise } from "@/lib/learn/exercises";
 import { planRecitalInput, type RecitalMethod, type TranscriptionFailure } from "@/lib/learn/recital";
 import { elapsedTime, METER_BARS, nextLevels } from "@/lib/learn/recitalDisplay";
 
-import { LessonTip } from "./frame";
+import { ExerciseFrame, LessonTip, VerseCard } from "./frame";
 import type { StepProps } from "./types";
 
 export interface RecitalAttempt {
@@ -20,7 +19,7 @@ export interface RecitalAttempt {
   scoredOffline: boolean;
 }
 
-/** Sample real recorder levels, including silence. Never save or send the meter history. */
+/** The recorder at work (Figma Memorize B08): real levels, including silence. Never saved or sent. */
 function Listening({ level }: { level: number }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -38,17 +37,14 @@ function Listening({ level }: { level: number }) {
     return () => clearInterval(timer);
   }, []);
   return (
-    <View style={{ alignItems: "center", gap: theme.space[2] }}>
-      <Card padding={theme.space[2]}>
-        <Text variant="label">{t("lesson.recital.timer", { time: elapsedTime(elapsed) })}</Text>
-      </Card>
+    <>
       <View accessible={false} style={{ height: 56, flexDirection: "row", alignItems: "center", gap: 4 }}>
         {samples.map((value, index) => (
           <View key={index} style={{ height: 4 + 52 * value, width: 4, borderRadius: 2, backgroundColor: theme.colors["fill.brandBright"] }} />
         ))}
       </View>
-      <Text align="center" variant="footnote" color="text.secondary">{t("lesson.recital.levels")}</Text>
-    </View>
+      <Text variant="title.2" accessibilityLabel={t("lesson.recital.timer", { time: elapsedTime(elapsed) })}>{elapsedTime(elapsed)}</Text>
+    </>
   );
 }
 
@@ -60,9 +56,11 @@ type Props = Pick<StepProps<FirstLettersExercise | RecallExercise>, "exercise" |
 export function RecitalInput({ exercise, material, header, reference, hints, onHint, onCheck }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { colors, space } = theme;
+  const { space } = theme;
   const [failures, setFailures] = useState<TranscriptionFailure[]>([]);
   const [prefersTyping, setPrefersTyping] = useState(false);
+  // The choice on the ready screen. Nothing starts until the button is pressed.
+  const [method, setMethod] = useState<RecitalMethod>("speech");
   const [micDenied, setMicDenied] = useState(false);
   const [explain, setExplain] = useState(false);
   const [typed, setTyped] = useState("");
@@ -166,104 +164,112 @@ export function RecitalInput({ exercise, material, header, reference, hints, onH
     setHelp(false);
   }
 
-  const title = help ? t("lesson.recital.help") : typing ? t("lesson.recital.typedTitle")
-    : recording ? t("lesson.recital.listening") : checking ? t("lesson.recital.transcribing")
-    : starting ? t("lesson.recital.starting") : serviceRetry ? t("lesson.recital.serviceRetry") : retry ? t("lesson.recital.unclear")
-    : practice ? t("lesson.prompt.firstLetters") : t("lesson.recital.ready");
-  const micLabel = recording ? t("lesson.recital.finish") : retry ? t("lesson.recital.retry") : t("lesson.recital.start");
+  const title = typing ? t("lesson.recital.typedTitle") : active ? t("lesson.recital.speakTitle")
+    : retry ? (serviceRetry ? t("lesson.recital.serviceRetry") : t("lesson.recital.unclear"))
+    : practice ? t("lesson.prompt.firstLetters") : t("lesson.prompt.recall");
+  const status = recording ? t("lesson.recital.listening") : starting ? t("lesson.recital.starting") : t("lesson.recital.transcribing");
   const fallback = plan.reason === "prefers_typing" || plan.reason === "speech" || plan.reason === "retry_speech" ? null : plan.reason;
-  const allowHelp = !practice && !checking && !starting && !help;
+  const switchToTyping = () => { discard(); setPrefersTyping(true); };
+  const switchToSpeech = () => { Keyboard.dismiss(); setMethod("speech"); setPrefersTyping(false); };
+  const openHelp = () => { Keyboard.dismiss(); discard(); setHelp(true); };
+
+  const helpButton = !practice && !starting && !checking ? (
+    <Button testID="lesson-help" variant="ghost" size="md" style={{ alignSelf: "center" }} label={t("lesson.recital.hint")} onPress={openHelp} />
+  ) : null;
   const footer = (
-    <View style={{ gap: space[1] }}>
-      {help ? (
-        <Button label={t("lesson.recital.resume")} onPress={() => { setHint(null); setHelp(false); }} />
-      ) : typing ? (
+    <View style={{ gap: space[2] }}>
+      {typing ? (
         <Button testID="lesson-check" label={t("lesson.recital.checkTyped")} disabled={!typed.trim()} onPress={() => {
           setInvalid(!onCheck({ text: typed, method: "typed", scoredOffline: plan.scoredOffline }));
         }} />
+      ) : active ? (
+        <>
+          <Button testID="lesson-check" disabled={!recording} label={recording ? t("lesson.recital.finish") : status} onPress={() => void mic()} />
+          {recording ? <Button testID="lesson-discard" variant="ghost" label={t("lesson.recital.discard")} onPress={discard} /> : null}
+        </>
+      ) : retry ? (
+        <>
+          <Button testID="lesson-check" label={t("lesson.recital.retry")} onPress={() => void mic()} />
+          <Button testID="lesson-cant-speak" variant="secondary" label={t("lesson.recital.typeInstead")} onPress={switchToTyping} />
+        </>
       ) : (
-        <Button testID="lesson-check" disabled={starting || checking} label={starting || checking ? title : micLabel} onPress={() => void mic()} />
+        <Button testID="lesson-check" label={t("lesson.recital.start")} onPress={() => (method === "typed" ? setPrefersTyping(true) : void mic())} />
       )}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
-        {!typing ? (
-          <Button testID="lesson-cant-speak" variant="ghost" size="md" fullWidth={false}
-            label={recording ? t("lesson.recital.discard") : t("lesson.recital.typeInstead")}
-            onPress={() => { discard(); setHelp(false); if (!recording) setPrefersTyping(true); }} />
-        ) : plan.speechAvailable ? (
-          <Button testID="lesson-speak-instead" label={t("lesson.recital.speakInstead")} variant="ghost" size="md" fullWidth={false}
-            onPress={() => { Keyboard.dismiss(); setHelp(false); setPrefersTyping(false); }} />
-        ) : null}
-        {allowHelp ? (
-          <Button variant="ghost" size="md" fullWidth={false} label={recording ? t("lesson.recital.stopHelp") : t("lesson.recital.hint")}
-            onPress={() => { Keyboard.dismiss(); discard(); setHelp(true); }} />
-        ) : null}
-      </View>
+      {helpButton}
     </View>
   );
+
+  const shownText = cues ? cues.join(" ") : hint === "verse" ? exercise.expectedText : null;
+  const cueCard = shownText && (!active || practice) ? (
+    <VerseCard eyebrow={practice ? t("lesson.recital.cues") : t("lesson.recital.hintShown")}>
+      <Text variant="scripture.md">{shownText}</Text>
+    </VerseCard>
+  ) : null;
+
   return (
-    <Screen testID={`lesson-step-${exercise.kind}`} footer={footer}>
-      {header}
-      <Text variant="title.1" accessibilityRole="header" align="center" accessibilityLiveRegion="polite">{title}</Text>
-      <Text variant="headline" align="center">{reference}</Text>
-      {help ? (
+    <ExerciseFrame testID={`lesson-step-${exercise.kind}`} header={header} prompt={title} subtitle={reference} footer={footer}>
+      {cueCard}
+      {hints > 0 && !active ? <Text variant="footnote" color="text.secondary">{t("lesson.recital.assisted")}</Text> : null}
+      {typing ? (
         <>
-          <Card>
-            <Button variant="secondary" icon="book-outline" label={t("lesson.recital.letters")} onPress={() => showHint("letters")} />
-            <Button testID="lesson-peek" variant="ghost" icon="eye-outline" label={t("lesson.hint.peek")} onPress={() => showHint("verse")} />
+          {fallback ? (
+            <Card tone="bg.info">
+              <Text>{t(`lesson.recital.reason.${fallback}`)}</Text>
+              {micDenied ? <Button label={t("lesson.recital.settings")} variant="ghost" onPress={() => void Linking.openSettings().catch(() => {})} /> : null}
+            </Card>
+          ) : null}
+          <TextField testID="lesson-recital-text" label={t("lesson.recital.typeLabel")} multiline
+            numberOfLines={5} textAlignVertical="top" placeholder={t("lesson.recital.typeHint")}
+            autoCapitalize="none" autoCorrect={false} spellCheck={false} autoComplete="off"
+            value={typed} error={invalid ? t("lesson.recital.heardNothing") : null}
+            onChangeText={text => { setTyped(text); setInvalid(false); }} />
+          <Text variant="footnote" color="text.secondary">{t("lesson.recital.typeTip")}</Text>
+          {plan.speechAvailable ? (
+            <Button testID="lesson-speak-instead" variant="secondary" label={t("lesson.recital.speakInstead")} onPress={switchToSpeech} />
+          ) : null}
+        </>
+      ) : active ? (
+        <>
+          <Card tone="bg.info">
+            <View accessibilityLiveRegion="polite" style={{ alignItems: "center", justifyContent: "center", gap: space[3], minHeight: 150 }}>
+              <Text variant="label" color="text.link">{status}</Text>
+              {recording ? <Listening level={recorder.metering} /> : <ActivityIndicator color={theme.colors["fill.brandBright"]} />}
+            </View>
           </Card>
-          <LessonTip text={t("lesson.recital.assisted")} />
+          <Text variant="title.3" accessibilityRole="header">{t("lesson.recital.sayWhole")}</Text>
+          <Text color="text.secondary">{t("lesson.recital.sayBody")}</Text>
+          {recording ? <Button testID="lesson-cant-speak" variant="secondary" label={t("lesson.recital.typeInstead")} onPress={switchToTyping} /> : null}
+        </>
+      ) : retry ? (
+        <>
+          <View style={{ alignItems: "center", paddingVertical: space[3] }}><Art name="M04-listening" height={132} /></View>
+          <Text align="center" color="text.secondary">{serviceRetry ? t("lesson.recital.serviceTip") : t("lesson.recital.unclearBody")}</Text>
+          {serviceRetry ? null : (
+            <Card tone="bg.info">
+              <Text variant="headline">{t("lesson.recital.quieter")}</Text>
+              <Text color="text.secondary">{t("lesson.recital.quieterBody")}</Text>
+            </Card>
+          )}
         </>
       ) : (
         <>
-          {(!active || practice) && (hint || practice) ? (
-            <Card tone="bg.info">
-              <Text variant="scripture.md">{cues ? cues.join(" ") : exercise.expectedText}</Text>
-            </Card>
-          ) : null}
-          {hints > 0 && !active ? <Text align="center" variant="footnote" color="text.secondary">{t("lesson.recital.assisted")}</Text> : null}
-          {typing ? (
-            <>
-              {fallback ? (
-                <Card tone="bg.info">
-                  <Text>{t(`lesson.recital.reason.${fallback}`)}</Text>
-                  {micDenied ? <Button label={t("lesson.recital.settings")} variant="ghost" onPress={() => void Linking.openSettings().catch(() => {})} /> : null}
-                </Card>
-              ) : null}
-              <TextField testID="lesson-recital-text" label={t("lesson.recital.typeLabel")} multiline
-                numberOfLines={5} textAlignVertical="top" placeholder={t("lesson.recital.typeHint")}
-                autoCapitalize="none" autoCorrect={false} spellCheck={false} autoComplete="off"
-                value={typed} error={invalid ? t("lesson.recital.heardNothing") : null}
-                onChangeText={text => { setTyped(text); setInvalid(false); }} />
-              <LessonTip text={t("lesson.recital.typeTip")} />
-            </>
-          ) : (
-            <>
-              {retry ? <Text align="center" color="text.secondary">{serviceRetry ? t("lesson.recital.serviceTip") : t("lesson.recital.reason.retry_speech")}</Text> : null}
-              <View style={{ alignItems: "center", gap: space[3] }}>
-                <View style={{ padding: 18, borderRadius: 120, backgroundColor: colors["bg.info"] }}>
-                  <View style={{ padding: 18, borderRadius: 96, backgroundColor: colors["border.brand"] }}>
-                    <Pressable testID="lesson-mic" accessibilityRole="button" accessibilityLabel={starting || checking ? title : micLabel}
-                      accessibilityState={{ busy: starting || checking, disabled: starting || checking }}
-                      disabled={starting || checking} onPress={() => void mic()}
-                      style={{ width: 108, height: 108, borderRadius: 54, justifyContent: "center", alignItems: "center", backgroundColor: colors["fill.brand"] }}>
-                      {starting || checking ? <ActivityIndicator color={colors["text.onBrand"]} /> :
-                        <Ionicons name={recording ? "stop" : "mic-outline"} size={48} color={colors["text.onBrand"]} />}
-                    </Pressable>
-                  </View>
-                </View>
-                {recording ? <Listening level={recorder.metering} /> : !starting && !checking ? (
-                  <Text variant="callout" color="text.secondary">{t("lesson.recital.micOff")}</Text>
-                ) : null}
-              </View>
-              {!active ? <LessonTip text={t("lesson.recital.takeTime")} /> : null}
-            </>
-          )}
+          <LessonTip text={t(practice ? "lesson.recital.practiceTip" : "lesson.recital.readyTip")} />
+          <SelectionCard testID="lesson-method-speech" icon="mic-outline" title={t("lesson.recital.speak")} selected={method === "speech"} onPress={() => setMethod("speech")} />
+          <SelectionCard testID="lesson-method-typed" icon="create-outline" title={t("lesson.recital.type")} selected={method === "typed"} onPress={() => setMethod("typed")} />
         </>
       )}
+      <Sheet visible={help} onClose={() => setHelp(false)} title={t("lesson.recital.help")} closeLabel={t("lesson.recital.resume")} testID="lesson-help-sheet">
+        <Text color="text.secondary">{t("lesson.recital.helpBody")}</Text>
+        <View style={{ gap: space[2] }}>
+          <Button testID="lesson-letters" label={t("lesson.recital.letters")} onPress={() => showHint("letters")} />
+          <Button testID="lesson-peek" variant="secondary" label={t("lesson.hint.peek")} onPress={() => showHint("verse")} />
+          <Button testID="lesson-keep-recalling" variant="ghost" label={t("lesson.recital.resume")} onPress={() => setHelp(false)} />
+        </View>
+      </Sheet>
       <ConfirmDialog visible={explain} title={t("lesson.recital.permissionTitle")} message={t("lesson.recital.permissionBody")}
         confirmLabel={t("lesson.continue")} cancelLabel={t("lesson.recital.typeInstead")}
         onConfirm={() => { setExplain(false); void mic(true); }}
         onCancel={() => { setExplain(false); setPrefersTyping(true); }} />
-    </Screen>
+    </ExerciseFrame>
   );
 }

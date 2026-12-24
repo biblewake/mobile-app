@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.8.0 |
+| Version | 1.9.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
@@ -231,6 +231,29 @@ a qualifying activity (`private.settlement_qualifies`). Grace days are not activ
 - **Flights (D-019, superseded by D-031):** `settle_adventure_step`, `nextStart`, `activeRun`, the
   energy balance and `story_milestones` keep working unchanged until the redesigned app stops
   calling them; they are deprecated and retired in a later migration (flight contract 1.2.0).
+
+### Weekly verse goal (1.9.0)
+
+A person may choose to master **1, 3, 5 or 7 passages a week** (`WEEKLY_VERSE_GOALS`). It is a
+preference, never a requirement: nothing is lost when a week ends short.
+
+- **The choice** is `users.weekly_verse_goal`. Null means not chosen yet, and the client never fills
+  in a default. Clients can't write the column; `set_weekly_verse_goal({ goal })` (`HOME_FUNCTIONS`)
+  is the only way to change it. It returns `{ status: "saved", weeklyGoal }`, or `rejected` with
+  `invalid_goal` or `not_authenticated`. Repeating a call is harmless.
+- **Progress** is `HomeState.weeklyGoal`: `{ goal, masteredThisWeek, weekStart }`. `masteredThisWeek`
+  counts the user's `verse_mastered` ledger rows (above) whose `local_date` falls in the current week.
+  There is no second definition of mastery, so:
+  - a passage of several verses counts as one;
+  - a later weak recall never lowers the number;
+  - relearning, retention and practice never add to it.
+- **The week** runs Monday to Sunday in the user's stored time zone, around the streak's own
+  `asOfLocalDate`. `weekStart` is that Monday. The number may be higher than the goal, and changing
+  the goal never changes the number.
+- **Late syncs:** a first mastery keeps the local date of the settlement that completed it (1.5.0).
+  An activity that syncs after its week has ended counts toward the week it was done in.
+- `weeklyGoal` is optional in the type. A server without migration 028 doesn't send it, and the client
+  then hides the weekly goal.
 
 ### Learning history (1.6.0)
 
@@ -565,6 +588,7 @@ $$;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.9.0 | 2026-12-24 | Additive (V3 Wave 1): the weekly verse goal (§ "Weekly verse goal"): `HomeState.weeklyGoal` (`WeeklyGoal`, optional) and `set_weekly_verse_goal()` (`HOME_FUNCTIONS`, `WEEKLY_VERSE_GOALS`). Implemented in migration 028. Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.8.0 | 2026-12-12 | Additive (G3.5, D-031, D-033): Journey milestones by Scripture-active days (§ "Journey by Scripture-active days"): the `journey_milestone` milestone kind, `HomeState.journey` (`JourneySummary`) and the read-only `get_journey()` (`JOURNEY_FUNCTIONS`, `JourneyState`). Implemented in migration 026. Flights and energy are deprecated, not removed. Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.7.0 | 2026-12-10 | Additive (BW-G2-07): `HomeState.today` (`localDate`, `wake`, `memorize`, `confess`), today's Scripture pillars by the streak's own qualifying decision, for Home's goal rings. Implemented in migration 023 (`private.settlement_qualifies`). Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.6.0 | 2026-12-10 | Additive (BW-G2-08): the read-only `get_learning_history()` RPC (`LEARNING_FUNCTIONS`, `LearningHistoryRequest` / `LearningHistoryPage` / `LearningHistoryEntry`), the source of per-passage progress. Implemented in migration 022. Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |

@@ -3,14 +3,13 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View, useWindowDimensions } from "react-native";
 
-import { AnswerFeedbackSheet, ConfirmDialog, IconButton, ProgressBar, Screen, SegmentedProgress, Text, useTheme } from "@/components/ui";
+import { AnswerFeedbackSheet, Button, Card, IconButton, ProgressBar, Screen, Sheet, Text, useTheme, type CardTone } from "@/components/ui";
+import { Art } from "@/features/art/Art";
 import { ILLUSTRATIONS } from "@/features/companion/illustrations";
 import { stillFor } from "@/lib/art/artRegistry";
 import { Haptics } from "@/lib/haptics";
-import type { LessonStage } from "@/lib/learn/exercises";
-import { lessonStageNumber } from "@/lib/learn/lessonPresentation";
 
-/** The review, confession and unavailable-content screens still use continuous progress. */
+/** Close and progress, for the confession and unavailable-content screens. */
 export function LessonHeader({ progress, onClose, closeLabel }: { progress: number; onClose: () => void; closeLabel: string }) {
   const theme = useTheme();
   return (
@@ -23,26 +22,36 @@ export function LessonHeader({ progress, onClose, closeLabel }: { progress: numb
   );
 }
 
-/** One segment per teaching stage. A long passage may have many exercises within one stage. */
-export function StageHeader({ stage, pathway, onClose }: { stage: LessonStage; pathway: string; onClose: () => void }) {
-  const [confirm, setConfirm] = useState(false);
+/**
+ * The top of a lesson (Figma Memorize B01 to B09): close, progress over every step, and the
+ * passage being learned. Closing asks first: a saved lesson can be picked up later, a brief or
+ * just-opened one can't.
+ */
+export function LessonChrome({ progress, step, total, caption, saved, onClose }: {
+  progress: number; step: number; total: number; caption: string;
+  /** Something is saved, so leaving keeps the user's place. */
+  saved: boolean;
+  onClose: () => void;
+}) {
+  const [leaving, setLeaving] = useState(false);
   const { t } = useTranslation();
-  const { space } = useTheme();
-  const number = lessonStageNumber(stage);
-  const label = t("lesson.progress", { number });
+  const theme = useTheme();
   return (
-    <View style={{ gap: space[5] }}>
-      <View style={{ flexDirection: "row", gap: space[3], alignItems: "center" }}>
-        <IconButton testID="lesson-close" icon="close" variant="outlined" accessibilityLabel={t("lesson.close")} onPress={() => setConfirm(true)} />
-        <View style={{ flex: 1, gap: space[1] }}>
-          <SegmentedProgress count={4} done={number - 1} showCurrent label={label} accessibilityLabel={label} />
-          <Text variant="eyebrow" color="text.secondary">{pathway}</Text>
+    <View style={{ gap: theme.space[1] }}>
+      <View style={{ flexDirection: "row", gap: theme.space[3], alignItems: "center" }}>
+        <IconButton testID="lesson-close" icon="close" accessibilityLabel={t("lesson.close")} onPress={() => setLeaving(true)} />
+        <View style={{ flex: 1 }}>
+          <ProgressBar progress={progress} fill="fill.brandBright" height={10} accessibilityLabel={t("lesson.stepOf", { step, total })} />
         </View>
       </View>
-      <Text variant="eyebrow" color="text.link">{t("lesson.step", { number, stage: t(`lesson.stages.${stage}`) })}</Text>
-      <ConfirmDialog visible={confirm} title={t("lesson.exitTitle")} message={t("lesson.exitMessage")}
-        confirmLabel={t("lesson.leave")} cancelLabel={t("lesson.stay")} onConfirm={onClose}
-        onCancel={() => setConfirm(false)} testID="lesson-exit" />
+      <Text variant="caption" color="text.secondary" align="center">{caption}</Text>
+      <Sheet visible={leaving} onClose={() => setLeaving(false)} title={t(saved ? "lesson.pause.title" : "lesson.exitTitle")} closeLabel={t("lesson.pause.keep")} testID="lesson-pause">
+        <Text color="text.secondary">{t(saved ? "lesson.pause.body" : "lesson.exitMessage")}</Text>
+        <View style={{ gap: theme.space[2] }}>
+          <Button testID="lesson-stay" label={t("lesson.pause.keep")} onPress={() => setLeaving(false)} />
+          <Button testID="lesson-leave" variant="secondary" label={t(saved ? "lesson.pause.leave" : "lesson.leave")} onPress={onClose} />
+        </View>
+      </Sheet>
     </View>
   );
 }
@@ -50,11 +59,9 @@ export function StageHeader({ stage, pathway, onClose }: { stage: LessonStage; p
 export function LessonTip({ text }: { text: string }) {
   const theme = useTheme();
   return (
-    <View style={{ backgroundColor: theme.colors["bg.info"], borderRadius: theme.radius.md, padding: theme.space[3],
+    <View style={{ backgroundColor: theme.colors["bg.info"], borderRadius: theme.radius.lg, padding: theme.space[3],
       gap: theme.space[3], flexDirection: "row", alignItems: "center" }}>
-      <View style={{ backgroundColor: theme.colors["bg.surface"], borderRadius: 28, padding: 4 }}>
-        <Image source={ILLUSTRATIONS[stillFor("M03-wave")]} style={{ width: 48, height: 48 }} contentFit="contain" accessible={false} />
-      </View>
+      <Art name="M03-wave" height={56} />
       <Text variant="callout" style={{ flex: 1 }}>{text}</Text>
     </View>
   );
@@ -63,22 +70,41 @@ export function LessonTip({ text }: { text: string }) {
 export interface ExerciseFrameProps {
   header: React.ReactNode;
   prompt: string;
+  /** One line under the title. */
+  subtitle?: string;
   children: React.ReactNode;
   footer: React.ReactNode;
   testID?: string;
 }
 
-export function ExerciseFrame({ header, prompt, children, footer, testID }: ExerciseFrameProps) {
+export function ExerciseFrame({ header, prompt, subtitle, children, footer, testID }: ExerciseFrameProps) {
   return (
     <Screen testID={testID} footer={footer}>
       {header}
-      <Text variant="title.1" accessibilityRole="header">{prompt}</Text>
+      <View style={{ gap: 2 }}>
+        <Text variant="title.1" accessibilityRole="header">{prompt}</Text>
+        {subtitle ? <Text color="text.secondary">{subtitle}</Text> : null}
+      </View>
       {children}
     </Screen>
   );
 }
 
 export type FeedbackTone = "success" | "close" | "retry";
+
+/** A verse, or part of one, on a tinted card. */
+export function VerseCard({ eyebrow, note, tone = "bg.info", children }: { eyebrow?: string; note?: string; tone?: CardTone; children: React.ReactNode }) {
+  const theme = useTheme();
+  return (
+    <Card tone={tone}>
+      <View style={{ gap: theme.space[2] }}>
+        {eyebrow ? <Text variant="eyebrow">{eyebrow}</Text> : null}
+        {children}
+        {note ? <Text variant="callout" color="text.secondary">{note}</Text> : null}
+      </View>
+    </Card>
+  );
+}
 
 /** Bound the feedback height so a long correction never pushes the action off the screen. */
 export function FeedbackPanel({ tone, title, children, actionLabel, onAction }: {

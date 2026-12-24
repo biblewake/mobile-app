@@ -52,7 +52,8 @@ test("test action requires a known alarm on a supported phone", () => {
     { platform: "ios", bridge: "unavailable" },
   ])
     assert.equal(check(input).testId, undefined);
-  assert.equal(check({ platform: "ios", bridge: "ios-alarmkit", scheduled: [] }).schedule, "unknown");
+  // An iPhone alarm the schedule doesn't have is unconfirmed, whatever its id looks like.
+  assert.equal(check({ platform: "ios", bridge: "ios-alarmkit", scheduled: [] }).schedule, "unconfirmed");
 });
 test("checkup reads permissions without prompts and uses an unrewarded test route", () => {
   const source = readFileSync(new URL("../../features/alarms/AlarmHelp.tsx", import.meta.url), "utf8");
