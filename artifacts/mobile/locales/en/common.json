@@ -313,6 +313,30 @@
       "body": "Tap to let alarms show on the lock screen."
     }
   },
+  "alarmAccess": {
+    "how": "Turn it on",
+    "why": "Why we ask",
+    "open": "Continue to settings",
+    "later": "Not now",
+    "notification": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need notification permission to ring.",
+      "steps": "In settings, open Notifications and allow them for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose. Without it, your alarms stay silent."
+    },
+    "alarmKit": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need the Alarms permission to ring.",
+      "steps": "In settings, turn on Alarms for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose, even when your phone is on silent."
+    },
+    "fullScreen": {
+      "title": "Show alarms on your lock screen",
+      "body": "Your alarm can still ring, but it may appear as a small notification.",
+      "steps": "In settings, allow full-screen notifications for Bible Wake.",
+      "why": "So the alarm opens over your lock screen, where you can stop it straight away."
+    }
+  },
   "learn": {
     "placeholder": {
       "title": "Your path is on its way",
@@ -1253,10 +1277,9 @@
     }
   },
   "alarmCheck": {
-    "heading": "Alarm checkup",
-    "intro": "Check your phone before relying on an alarm.",
-    "checks": "Device checks",
-    "attention": "Action needed",
+    "heading": "Alarm reliability",
+    "intro": "Check the things that can affect your alarm.",
+    "attention": "Alarm needs attention",
     "check": "Check again",
     "permission": "Alarm permission",
     "notifications": "Notifications",
@@ -1269,11 +1292,11 @@
     "camera": "Camera for photo checks",
     "optional": "Microphone and camera access are optional. You can always stop a ringing alarm.",
     "allowed": "Allowed",
-    "blocked": "Check settings",
+    "blocked": "Not available",
     "unknown": "Unknown",
     "off": "No alarm is switched on",
-    "scheduled": "Scheduled locally",
-    "unconfirmed": "Not confirmed. Check your alarms and try again.",
+    "scheduled": "Confirmed by this phone",
+    "unconfirmed": "Not confirmed",
     "readFailed": "Couldn’t load saved alarms. Tap to retry.",
     "unsupported": "This build has no alarm engine on this device.",
     "older": "Alarms require iOS 26 or later.",
@@ -1282,8 +1305,8 @@
     "support": "Email support",
     "help": "Still having trouble?",
     "tip": "Review the alarm time, repeat days and sound in Alarms.",
-    "test": "Run a test alarm",
-    "testNote": "This plays your alarm sound now. Tests never earn XP or streak credit.",
+    "test": "Run test",
+    "testNote": "Optional. It plays your alarm sound now and won't count toward your Scripture day.",
     "result": "Did you hear the alarm?",
     "yes": "Yes, I heard it",
     "no": "No, help me fix it",
@@ -1293,7 +1316,15 @@
     "manage": "Manage alarms",
     "error": "Couldn’t open this action. Please try again.",
     "busy": "Finish the active alarm before starting a test.",
-    "warning": "Check the settings marked below."
+    "warning": "Check what happened before relying on it.",
+    "back": "Alarms",
+    "finished": "Your test is finished",
+    "practice": "Practice only",
+    "practiceBody": "This test did not earn a Scripture day, XP or mastery.",
+    "next": "Next step",
+    "nextAccess": "Open your device settings and allow alarms, then check again.",
+    "nextSchedule": "Go to Alarms and schedule it again. Don't rely on it until it's confirmed.",
+    "try": "Try a test alarm"
   },
   "alarmsHome": {
     "title": "Alarms",
