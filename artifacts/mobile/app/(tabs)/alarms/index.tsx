@@ -19,6 +19,7 @@ import { Alarm, useAlarms, type AddAlarmResult } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { alarmBridgeKind, nativeAlarm } from "@/features/alarm";
 import { AlarmsHomeView, AlarmTypeChoices } from "@/features/alarms/AlarmsHomeView";
+import { useMissedToday } from "@/features/alarms/useMissedToday";
 import { useAlarmPermissionState } from "@/features/home/AlarmPermissionBanner";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
@@ -59,6 +60,7 @@ export default function AlarmsScreen() {
   } = useAlarms();
   const { user } = useAuth();
   const permission = useAlarmPermissionState();
+  const missed = useMissedToday();
   const [editingAlarm, setEditingAlarm] = useState<Alarm | null>(null);
   const [newAlarmType, setNewAlarmType] = useState<"verse" | "normal" | null>(null);
   const [choosingType, setChoosingType] = useState(false);
@@ -241,6 +243,7 @@ export default function AlarmsScreen() {
         onRetrySchedule={() => void retrySchedule()}
         onHelp={() => router.push(hrefForScreen("me.alarmHelp", {}) as Href)}
         onRetryLoad={retryLoadAlarms}
+        onMissed={missed.status === "missed" ? () => router.push(hrefForScreen("alarms.missed", {}) as Href) : undefined}
         onTest={Platform.OS !== "web" ? testAlarm : undefined}
       />
 

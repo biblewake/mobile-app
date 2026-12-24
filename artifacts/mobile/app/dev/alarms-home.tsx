@@ -47,6 +47,7 @@ const STATES: Record<string, Partial<AlarmsHomeInput>> = {
   "all-off": { alarms: [{ ...MORNING, enabled: false }, { ...WEEKEND, enabled: false }, BACKUP], scheduled: [] },
   permission: { permissionIssue: true },
   scheduling: { scheduled: [occ(WEEKEND, 12, 7, 45)] },
+  missed: {},
   unverified: { scheduled: null },
   unsupported: { platform: "ios", engine: "unavailable" },
   "fetch-error": { alarms: [], fetchError: true },
@@ -73,6 +74,7 @@ export default function AlarmsHomeGallery() {
         onRetrySchedule={noop}
         onRetryLoad={noop}
         onHelp={noop}
+        onMissed={state === "missed" ? noop : undefined}
         onTest={noop}
       />
     </View>

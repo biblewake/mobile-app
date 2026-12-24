@@ -206,7 +206,8 @@
     },
     "alarms": {
       "new": "New alarm",
-      "edit": "Edit alarm"
+      "edit": "Edit alarm",
+      "missed": "Missed alarm"
     },
     "me": {
       "goals": "Daily goals",
@@ -1301,6 +1302,25 @@
     "nextAccess": "Open your device settings and allow alarms, then check again.",
     "nextSchedule": "Go to Alarms and schedule it again. Don't rely on it until it's confirmed.",
     "try": "Try a test alarm"
+  },
+  "missedAlarm": {
+    "title": "Missed your alarm?",
+    "body": "You can still make today count.",
+    "openTitle": "Your Scripture day is still open",
+    "openBody": "Choose any one activity.",
+    "home": "Back to home",
+    "review": {
+      "title": "Review Scripture",
+      "body": "Keep a verse in your heart"
+    },
+    "memorize": {
+      "title": "Memorize",
+      "body": "Continue your pathway"
+    },
+    "confess": {
+      "title": "Confess",
+      "body": "Speak Scripture today"
+    }
   },
   "alarmsHome": {
     "title": "Alarms",
