@@ -2,6 +2,7 @@
  * The woodland at the top of a screen (V3 Home, Flock): full bleed behind the status bar, with birds
  * standing on the branch, and the curved panel that rises over it.
  */
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { type ReactNode } from "react";
@@ -116,8 +117,9 @@ export function HeroPill({ label, onPress, testID }: { label: string; onPress: (
   const theme = useTheme();
   return (
     <Pressable testID={testID} accessibilityRole="button" onPress={onPress} hitSlop={10}
-      style={({ pressed }) => ({ minHeight: 28, paddingHorizontal: 16, borderRadius: 14, justifyContent: "center", backgroundColor: theme.colors["bg.surface"], opacity: pressed ? 0.8 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 28, paddingHorizontal: 16, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: theme.colors["bg.surface"], opacity: pressed ? 0.8 : 1 })}>
       <Text variant="label" color="text.link">{label}</Text>
+      <Ionicons name="chevron-forward" size={12} color={theme.colors["text.link"]} />
     </Pressable>
   );
 }

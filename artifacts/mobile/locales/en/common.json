@@ -313,30 +313,6 @@
       "body": "Tap to let alarms show on the lock screen."
     }
   },
-  "alarmAccess": {
-    "how": "Turn it on",
-    "why": "Why we ask",
-    "open": "Continue to settings",
-    "later": "Not now",
-    "notification": {
-      "title": "Allow alarm access",
-      "body": "Your alarms need notification permission to ring.",
-      "steps": "In settings, open Notifications and allow them for Bible Wake.",
-      "why": "So Bible Wake can ring at the time you chose. Without it, your alarms stay silent."
-    },
-    "alarmKit": {
-      "title": "Allow alarm access",
-      "body": "Your alarms need the Alarms permission to ring.",
-      "steps": "In settings, turn on Alarms for Bible Wake.",
-      "why": "So Bible Wake can ring at the time you chose, even when your phone is on silent."
-    },
-    "fullScreen": {
-      "title": "Show alarms on your lock screen",
-      "body": "Your alarm can still ring, but it may appear as a small notification.",
-      "steps": "In settings, allow full-screen notifications for Bible Wake.",
-      "why": "So the alarm opens over your lock screen, where you can stop it straight away."
-    }
-  },
   "learn": {
     "placeholder": {
       "title": "Your path is on its way",
@@ -1928,6 +1904,153 @@
       "body": "Practise Scripture with friends, celebrate their wins and keep a streak together. Your own progress always stays yours.",
       "building": "Friends are being built",
       "buildingBody": "This is a development version. Everything else in Bible Wake works on your own."
+    }
+  },
+  "homeV3": {
+    "welcome": "Welcome",
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "title": {
+      "start": "Start with Scripture",
+      "today": "Today in the Word",
+      "makeTime": "Make time for the Word",
+      "speak": "Speak Scripture today",
+      "counted": "You’ve made today count",
+      "stillTime": "There’s still time today",
+      "rest": "Rest in the Word",
+      "build": "Build your own rhythm"
+    },
+    "counts": {
+      "notYet": "One Scripture activity makes today count",
+      "kept": "Today counts · you kept your streak",
+      "started": "Today counts · your streak has started",
+      "syncing": "Saved, syncing"
+    },
+    "tracker": "{{done}} of {{count}} in your daily routine",
+    "doneToday": "done today",
+    "alarmLine": "Next alarm · {{when}}",
+    "alarmVerse": "{{time}} · {{verse}}",
+    "when": {
+      "today": "today at {{time}}",
+      "tomorrow": "tomorrow at {{time}}",
+      "day": "{{day}} at {{time}}"
+    },
+    "lead": {
+      "alarm": {
+        "title": "Your Scripture alarm",
+        "action": "View alarm"
+      },
+      "setAlarm": {
+        "title": "Wake up with Scripture",
+        "body": "Set a Scripture alarm for tomorrow",
+        "action": "Set your alarm"
+      },
+      "review": {
+        "title": "Keep it in your heart",
+        "body_one": "{{count}} passage due · about {{count}} min",
+        "body_other": "{{count}} passages due · about {{count}} min",
+        "action": "Review Scripture"
+      },
+      "lesson": {
+        "title": "Learn your next verse",
+        "body": "{{ref}} · about 3 min",
+        "action": "Start memorizing"
+      },
+      "confess": {
+        "title": "Truth to carry today",
+        "body": "Daily confession · about 2 min",
+        "action": "Start confession"
+      },
+      "evening": {
+        "title": "A moment in the Word",
+        "body": "One short confession is enough",
+        "action": "Speak Scripture"
+      },
+      "success": {
+        "title": "Nice work today!",
+        "body": "You can keep practicing, or enjoy your day."
+      },
+      "rest": {
+        "title": "Today is yours to rest",
+        "body": "You’ve kept your Scripture habit today."
+      }
+    },
+    "row": {
+      "wake": {
+        "title": "Wake",
+        "done": "Scripture alarm completed",
+        "missed": "Missed today · there’s always tomorrow",
+        "none": "Set a Scripture alarm",
+        "open": "Open your alarms"
+      },
+      "memorize": {
+        "title": "Memorize",
+        "reviewed_one": "{{count}} review completed",
+        "reviewed_other": "{{count}} reviews completed",
+        "learned": "Lesson complete",
+        "done": "Review again whenever you like",
+        "due_one": "{{count}} review ready · about {{count}} min",
+        "due_other": "{{count}} reviews ready · about {{count}} min",
+        "next": "Next: {{ref}}",
+        "open": "Practice your verses"
+      },
+      "confess": {
+        "title": "Confess",
+        "done": "Confession complete",
+        "some": "{{done}} of {{count}} · continue whenever you like",
+        "optional": "Daily confession · optional",
+        "open": "Daily confession · 2 min"
+      }
+    },
+    "tile": {
+      "view": "View",
+      "setAlarm": {
+        "label": "Wake with Scripture",
+        "title": "Set a Scripture alarm",
+        "action": "Set"
+      },
+      "nextAlarm": {
+        "today": "Today’s Scripture alarm",
+        "tomorrow": "Tomorrow’s Scripture alarm",
+        "day": "Scripture alarm on {{day}}",
+        "action": "Edit"
+      },
+      "weekly": {
+        "label": "Weekly goal",
+        "title": "{{done}} of {{count}} mastered"
+      },
+      "library": {
+        "label": "Your Scripture library",
+        "title_one": "{{count}} passage mastered",
+        "title_other": "{{count}} passages mastered"
+      }
+    }
+  },
+  "alarmAccess": {
+    "how": "Turn it on",
+    "why": "Why we ask",
+    "open": "Continue to settings",
+    "later": "Not now",
+    "notification": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need notification permission to ring.",
+      "steps": "In settings, open Notifications and allow them for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose. Without it, your alarms stay silent."
+    },
+    "alarmKit": {
+      "title": "Allow alarm access",
+      "body": "Your alarms need the Alarms permission to ring.",
+      "steps": "In settings, turn on Alarms for Bible Wake.",
+      "why": "So Bible Wake can ring at the time you chose, even when your phone is on silent."
+    },
+    "fullScreen": {
+      "title": "Show alarms on your lock screen",
+      "body": "Your alarm can still ring, but it may appear as a small notification.",
+      "steps": "In settings, allow full-screen notifications for Bible Wake.",
+      "why": "So the alarm opens over your lock screen, where you can stop it straight away."
     }
   },
   "wakeResult": {
