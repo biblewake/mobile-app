@@ -185,6 +185,8 @@ export function TimePicker({ alarm, military, onChange }: { alarm: AlarmDraft; m
           <View key={type} style={{ flex: 1 }}>
             {[-STEP[type], 0, STEP[type]].map((delta) => {
               const value = part(moved(type, delta), military, type);
+              // AM and PM are only two: the other one goes under the chosen one.
+              if (type === "dayPeriod" && delta < 0) return <View key={delta} style={{ height: 48 }} />;
               if (delta === 0) {
                 return (
                   <View key={delta} style={{ height: 60, alignItems: "center", justifyContent: "center" }}>

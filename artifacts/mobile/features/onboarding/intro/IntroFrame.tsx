@@ -36,7 +36,7 @@ export function IntroFrame({ progress, onBack, tint = "white", children, action,
   const insets = useSafeAreaInsets();
   return (
     <View testID={testID} style={{ flex: 1, backgroundColor: TINT[tint], paddingTop: insets.top }}>
-      <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12, paddingRight: 24, width: "100%", maxWidth: 560, alignSelf: "center" }}>
+      <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: onBack ? 12 : 24, paddingRight: 24, width: "100%", maxWidth: 560, alignSelf: "center" }}>
         {onBack ? <IconButton icon="chevron-back" accessibilityLabel={t("onboarding.back")} onPress={onBack} /> : null}
         {progress !== null ? (
           <View style={{ flex: 1 }}>
