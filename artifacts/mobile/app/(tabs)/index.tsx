@@ -16,7 +16,7 @@ import { formatAlarmTime } from "@/features/home/nextAlarm";
 import { useChosenPillars } from "@/features/home/pillars";
 import { useHomePractice } from "@/features/home/useHomePractice";
 import { useServerHomeState } from "@/features/home/useServerHome";
-import { orderedPassages, usePassageRef } from "@/features/learn/content";
+import { orderedPassages, useCurrentBundle, usePassageRef } from "@/features/learn/content";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import { timeOfDayForHour } from "@/lib/companion/companionMachine";
 import { GOAL_PILLARS } from "@/lib/home/goals";
@@ -56,6 +56,7 @@ export default function HomeScreen() {
 
   const today = home?.today.localDate ?? deviceDay;
   const practice = useHomePractice(today);
+  const bundle = useCurrentBundle();
   const alarmsKnown = isLoaded && !alarmsFetchError;
   const next = alarmsKnown ? nextHomeAlarm(alarms.filter((a) => a.alarmType !== "normal"), now) : undefined;
   const alarm = next && describeAlarm(next, now, i18n.language);
@@ -68,7 +69,7 @@ export default function HomeScreen() {
   const go = (href: string) => router.push(href as Href);
 
   const open = (target: HomeTarget) => {
-    const { bundle, lesson } = practice;
+    const { lesson } = practice;
     switch (target) {
       case "alarm":
         return go(next ? `${hrefForScreen("tabs.alarms", {})}?open=${encodeURIComponent(next.id)}` : hrefForScreen("tabs.alarms", {}));
@@ -79,7 +80,7 @@ export default function HomeScreen() {
       case "review":
         return go(hrefForScreen("activity.review", {}));
       case "lesson":
-        return go(lesson ? hrefForScreen("activity.lesson", { pathway: bundle.pathway.slug, unit: bundle.unit.slug, passage: lesson.slug }) : hrefForScreen("tabs.memorize", {}));
+        return go(lesson ? hrefForScreen("activity.lesson", { pathway: lesson.bundle.pathway.slug, unit: lesson.bundle.unit.slug, passage: lesson.passage.slug }) : hrefForScreen("tabs.memorize", {}));
       case "memorize":
         return go(hrefForScreen("tabs.memorize", {}));
       case "library":
@@ -154,9 +155,9 @@ export default function HomeScreen() {
             streak={home.streak.current}
             syncing={syncing}
             due={practice.due}
-            lessonRef={practice.lesson ? refOf(practice.lesson.ref) : null}
+            lessonRef={practice.lesson ? refOf(practice.lesson.passage.ref) : null}
             doneToday={detail?.done ?? null}
-            sessionSize={dailySet(orderedPassages(practice.bundle).filter((p) => p.confession), today).length}
+            sessionSize={dailySet(orderedPassages(bundle).filter((p) => p.confession), today).length}
             alarm={alarm}
             missed={detail?.missed ?? false}
             weekly={weekly}
