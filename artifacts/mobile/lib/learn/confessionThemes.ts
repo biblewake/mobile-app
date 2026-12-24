@@ -2,13 +2,11 @@
  * Confession themes, the daily focus and searching saved confessions (Confess V3, A04, 5D, 5E). Pure.
  *
  * A confession names its themes in an optional `confession.themes` list in the content bundle
- * (proposed content schema addition). Bundles without it are valid and simply have no themes.
+ * (content schema 1.1.0). Bundles without it are valid and simply have no themes.
  */
-import type { ContentBundle, Passage } from "../contracts/content-schema.ts";
+import { CONFESSION_THEMES, type ConfessionTheme, type ContentBundle, type Passage } from "../contracts/content-schema.ts";
 
-/** The one list of themes, in display order. Labels are `confessV3.theme.<slug>`. */
-export const CONFESSION_THEMES = ["peace-and-trust", "identity-in-christ", "faith-and-courage", "prayer-and-hope", "gratitude"] as const;
-export type ConfessionTheme = (typeof CONFESSION_THEMES)[number];
+export type { ConfessionTheme };
 
 /** A theme is offered only when it can fill a session. */
 export const THEME_MINIMUM = 3;
@@ -33,7 +31,7 @@ export function confessionItems(bundles: readonly ContentBundle[]): ConfessionIt
     for (const slug of bundle.unit.passages) {
       const passage = bundle.passages.find((p) => p.slug === slug);
       if (!passage?.confession || items.has(slug)) continue;
-      const themes = (passage.confession as { themes?: unknown }).themes;
+      const themes = passage.confession.themes;
       items.set(slug, { slug, path: passage.path, bundle, passage, themes: Array.isArray(themes) ? themes.filter(isTheme) : [] });
     }
   }

@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "3.1.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "3.2.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */

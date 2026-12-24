@@ -8,15 +8,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, EmptyState, LoadingState, ProgressBar, TAB_BAR_CLEARANCE, Text, useTheme } from "@/components/ui";
 import { CurvedPanel } from "@/features/art/WoodlandHero";
 import { ConfessHero } from "@/features/confess/ConfessHero";
-import { useConfessDay } from "@/features/confess/confessDay";
-import { useConfessFocus } from "@/features/confess/focus";
-import { LibraryRow, sessionHref, useConfessionItems } from "@/features/confess/library";
+import { LibraryRow, sessionHref } from "@/features/confess/library";
 import { useSavedConfessions } from "@/features/confess/savedConfessions";
-import { localized, useCurrentBundle } from "@/features/learn/content";
+import { useTodaySession } from "@/features/confess/todaySession";
+import { localized } from "@/features/learn/content";
 import { hrefForScreen } from "@/features/shell/deepLinks";
-import { confessHome } from "@/lib/learn/confessionDay";
-import { availableThemes } from "@/lib/learn/confessionThemes";
-import { dailySet } from "@/lib/learn/dailyConfessions";
 
 export default function ConfessScreen() {
   const theme = useTheme();
@@ -24,17 +20,8 @@ export default function ConfessScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const bundle = useCurrentBundle();
-  const { status, date, confirmed, dayActive, waiting: queued, retry } = useConfessDay();
-  const all = useConfessionItems();
+  const { status, loading, dayActive, retry, bundle, themes, focused, planned, count, done, waiting, session, before, state } = useTodaySession();
   const saved = useSavedConfessions();
-  const focus = useConfessFocus();
-  const themes = availableThemes(all);
-  const focused = themes.find((g) => g.theme === focus.on(date));
-  const planned = focus.planned !== focus.on(date) ? themes.find((g) => g.theme === focus.planned) : undefined;
-  const items = dailySet(focused?.items ?? all.filter((i) => i.bundle === bundle), date);
-  const { done, waiting, session, before, state } = confessHome(items, confirmed, queued);
-  const count = items.length;
 
   const start = () => router.push(sessionHref(session, before));
 
@@ -58,7 +45,7 @@ export default function ConfessScreen() {
         </View>
       </ConfessHero>
       <CurvedPanel>
-        {status === "loading" || !focus.loaded ? <LoadingState /> : !count ? (
+        {loading ? <LoadingState /> : !count ? (
           <EmptyState icon="book-outline" title={t("confessTab.empty.title")} body={t("confessTab.empty.body")} />
         ) : (
           <>
