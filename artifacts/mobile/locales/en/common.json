@@ -1907,8 +1907,8 @@
     "manage": "Your account, your control.",
     "email": "Email address",
     "out": "Sign out",
-    "outBody": "Unsynced activities may be lost. Alarms on this device may still ring. Sign out?",
-    "guestWarn": "You may lose access to guest progress and unsynced activities. Device alarms may still ring. Sign out?",
+    "outBody": "Your alarms on this phone will be turned off until you sign in again. Unsynced activities may be lost. Sign out?",
+    "guestWarn": "You may lose access to guest progress, your alarms and unsynced activities. Alarms on this phone will be turned off. Sign out?",
     "remove": "Delete account",
     "removeBody": "Permanently delete your account and its data?",
     "final": "This cannot be undone",
@@ -1921,7 +1921,9 @@
     "manageSub": "Manage subscription",
     "cancelInfo": "Continue to your store to manage or cancel your subscription.",
     "deviceOnly": "This setting is available on a supported phone.",
-    "supportMail": "support@trybiblewake.com"
+    "supportMail": "support@trybiblewake.com",
+    "stillSetTitle": "Some alarms may still ring",
+    "stillSetBody": "You're signed out, but this phone didn't confirm that every alarm was turned off. Sign in again to check them in Alarms."
   },
   "flock": {
     "you": "You",
