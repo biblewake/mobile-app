@@ -53,7 +53,7 @@ export default function MemorizeGallery() {
   const peace = sampleBranch("sample-peace", "Peace & trust", 2);
   const faith = sampleBranch("sample-faith", "Faith & courage", 3);
   const bundles = state === "tree-today" ? [shipped] : [shipped, peace, faith, sampleBranch("sample-prayer", "Prayer & hope", 4), sampleBranch("sample-identity", "Identity in Christ", 5)];
-  const kept = [...learned(shipped, 0, 40, [39, 20]), ...learned(shipped, 1, 5, [4])];
+  const kept = [...learned(shipped, 0, 40, [39, 35, 27, 13]), ...learned(shipped, 1, 3, [2])];
   const history: Record<string, LearningHistoryEntry[]> = {
     review: [...kept, ...learned(shipped, 2, 3), ...learned(shipped, 3, 2), ...learned(faith, 0, 9)],
     backlog: [...[0, 1, 2, 3, 4].flatMap((i) => learned(shipped, i, 9 - i)), ...[0, 1, 2, 3].flatMap((i) => learned(peace, i, 6))],
