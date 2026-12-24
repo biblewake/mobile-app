@@ -1,4 +1,5 @@
 // Test helper: the installed Supabase library on a made-up phone, with a made-up auth server.
+import { Buffer } from "node:buffer";
 import { createClient } from "@supabase/supabase-js";
 
 const URL_ = "https://project.test";
