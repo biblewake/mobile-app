@@ -2349,5 +2349,64 @@
         "title_other": "{{count}} passages mastered"
       }
     }
+  },
+  "goals": {
+    "title": "Your goals",
+    "subtitle": "Set a pace that fits your life. You can change it any time.",
+    "back": "Back",
+    "failed": "Not saved. Check your connection and try again.",
+    "enough": {
+      "title": "One is enough",
+      "body": "Any one Scripture activity makes your day count. Everything else is optional."
+    },
+    "weekly": {
+      "title": "Weekly goal",
+      "subtitle": "Choose how many passages you’d like to master each week.",
+      "none": "Not chosen yet",
+      "progress": "{{done}} of {{count}} mastered this week",
+      "option_one": "{{count}} passage",
+      "option_other": "{{count}} passages",
+      "pace": {
+        "1": "A gentle pace",
+        "3": "A balanced rhythm",
+        "5": "An ambitious pace",
+        "7": "A new passage every day"
+      },
+      "thisWeek_zero": "This week so far: none mastered yet. Weeks start on Monday.",
+      "thisWeek_one": "This week so far: {{count}} passage mastered. Weeks start on Monday.",
+      "thisWeek_other": "This week so far: {{count}} passages mastered. Weeks start on Monday.",
+      "note": {
+        "title": "Make room for review",
+        "body": "A passage is mastered when you recall it well on two different days. Due reviews come first, so new passages may wait."
+      },
+      "save": "Save goal",
+      "set": "Your weekly goal is set.",
+      "aWeek_one": "{{count}} passage a week",
+      "aWeek_other": "{{count}} passages a week",
+      "sameReviews": "Your review schedule stays the same.",
+      "finish": "Done",
+      "unavailable": "We couldn’t load your weekly goal. Please try again.",
+      "signedOut": "Sign in to set a weekly goal.",
+      "account": "Open Me"
+    },
+    "routine": {
+      "title": "Daily routine",
+      "subtitle": "Choose what appears on Home.",
+      "save": "Save routine",
+      "atLeastOne": "Choose at least one activity.",
+      "alarms": "Turning Wake off here doesn’t change or turn off your alarms.",
+      "wake": {
+        "title": "Wake",
+        "body": "Scheduled Scripture alarm"
+      },
+      "memorize": {
+        "title": "Memorize",
+        "body": "Learn or review a passage"
+      },
+      "confess": {
+        "title": "Confess",
+        "body": "Speak or read Scripture truths"
+      }
+    }
   }
 }

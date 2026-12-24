@@ -22,6 +22,7 @@ import { timeOfDayForHour } from "@/lib/companion/companionMachine";
 import { GOAL_PILLARS } from "@/lib/home/goals";
 import { homeWeekDates, nextAlarmDay, nextHomeAlarm } from "@/lib/home/homeV2";
 import { dayPart, minutesUntil, planHome } from "@/lib/home/homeV3";
+import { readWeeklyGoal } from "@/lib/home/weeklyGoal";
 import { dailySet } from "@/lib/learn/dailyConfessions";
 import { localDateOf } from "@/lib/learn/reviewQueue";
 
@@ -83,16 +84,20 @@ export default function HomeScreen() {
         return go(hrefForScreen("tabs.memorize", {}));
       case "library":
         return go(`${hrefForScreen("tabs.memorize", {})}?library=1`);
+      case "confession":
+        return go(hrefForScreen("activity.confession", { confession: "today" })); // Starts or resumes it, with the chosen focus.
       case "confess":
         return go(hrefForScreen("tabs.confess", {}));
       case "goals":
-        return go(hrefForScreen("me.goals", {}));
+        return go(`${hrefForScreen("me.goals", {})}?panel=weekly`);
     }
   };
 
   const active = home?.streak.status === "active_today";
   const ready = home && isLoaded && practice.loaded;
   const mastered = practice.mastered;
+  const goal = readWeeklyGoal(home?.weeklyGoal);
+  const weekly = goal?.goal ? { goal: goal.goal, mastered: goal.masteredThisWeek } : null;
   const plan = ready
     ? planHome({
         active,
@@ -103,7 +108,7 @@ export default function HomeScreen() {
         alarmInMinutes: next ? minutesUntil(next, now) : next,
         activeDays: home.streak.activeDaysTotal,
         hour: now.getHours(),
-        weekly: null,
+        weekly,
         mastered,
       })
     : null;
@@ -154,7 +159,7 @@ export default function HomeScreen() {
             sessionSize={dailySet(orderedPassages(practice.bundle).filter((p) => p.confession), today).length}
             alarm={alarm}
             missed={detail?.missed ?? false}
-            weekly={null}
+            weekly={weekly}
             mastered={mastered}
             onOpen={open}
           />
