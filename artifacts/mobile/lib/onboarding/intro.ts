@@ -90,7 +90,7 @@ export function previousIntroStep(step: IntroStep): IntroStep | null {
 }
 
 /** Screens after the intro: practice, alarm, commitment and account (journey.ts AFTER_INTRO). */
-export const STEPS_AFTER = 17;
+export const STEPS_AFTER = 16;
 
 /** One bar for the whole of onboarding, 0 to 1. Null before the first question, where there is none. */
 export function introProgress(step: IntroStep): number | null {

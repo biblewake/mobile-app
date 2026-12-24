@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import { Platform, TurboModuleRegistry } from "react-native";
 
-import { guestSession, supabase, supabaseConfig } from "@/lib/supabase";
+import { supabaseConfig } from "@/lib/supabase";
 
 const { webClientId, iosClientId } = (Constants.expoConfig?.extra?.nativeGoogle ?? {}) as {
   webClientId?: string;
@@ -17,33 +17,23 @@ export const nativeGoogleConfigured =
   clientIdPattern.test(webClientId) &&
   (Platform.OS !== "ios" || (!!iosClientId && clientIdPattern.test(iosClientId)));
 
-export async function signInWithNativeGoogle(): Promise<"signedIn" | "cancelled" | "failed"> {
+/** Google's own sheet. Gives an ID token and changes no session: account/session.ts decides what it is for. */
+export async function nativeGoogleToken(): Promise<{ token: string } | "cancelled" | "failed"> {
   if (!nativeGoogleConfigured) return "failed";
-
-  let cancelled = false;
   try {
-    const success = await guestSession.changeIdentity(async () => {
-      // Load only on explicit sign-in so older binaries can still open onboarding.
-      const { GoogleSignin, isSuccessResponse } = await import("@react-native-google-signin/google-signin");
-      GoogleSignin.configure({
-        webClientId,
-        ...(Platform.OS === "ios" ? { iosClientId } : {}),
-      });
-      if (Platform.OS === "android") {
-        if (!(await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true }))) return false;
-      }
-      const response = await GoogleSignin.signIn();
-      if (!isSuccessResponse(response)) {
-        cancelled = response.type === "cancelled";
-        return false;
-      }
-      const token = response.data.idToken;
-      if (!token) return false;
-
-      const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token });
-      return !error && !!data.session && !!data.user && !data.user.is_anonymous;
+    // Load only on explicit sign-in so older binaries can still open onboarding.
+    const { GoogleSignin, isSuccessResponse } = await import("@react-native-google-signin/google-signin");
+    GoogleSignin.configure({
+      webClientId,
+      ...(Platform.OS === "ios" ? { iosClientId } : {}),
     });
-    return success ? "signedIn" : cancelled ? "cancelled" : "failed";
+    if (Platform.OS === "android") {
+      if (!(await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true }))) return "failed";
+    }
+    const response = await GoogleSignin.signIn();
+    if (!isSuccessResponse(response)) return response.type === "cancelled" ? "cancelled" : "failed";
+    const token = response.data.idToken;
+    return token ? { token } : "failed";
   } catch {
     // Provider errors can contain credential or account details.
     return "failed";

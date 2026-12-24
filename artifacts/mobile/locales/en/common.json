@@ -2588,5 +2588,88 @@
       "unsupportedBody": "Everything else in Bible Wake works. You can still practice every day.",
       "older": "Scripture alarms need iOS 26 or later. Everything else works on this iPhone."
     }
+  },
+  "onboardingAccount": {
+    "commit": {
+      "title": "My commitment to God’s Word",
+      "body": "I commit to making God’s Word a part of my everyday life, hiding it in my heart, speaking it in faith, and growing closer to Him.",
+      "hold": "Press and hold to commit",
+      "holding": "Keep holding…",
+      "tap": "Tap to commit instead",
+      "skip": "Not now"
+    },
+    "prepare": {
+      "title": "Preparing your journey…",
+      "ready": "You’re all set.",
+      "verses": "Your first verses",
+      "goal": "Your weekly goal",
+      "practice": "Today’s practice",
+      "alarm": "Your alarm",
+      "working": "In progress",
+      "done": "Ready",
+      "later": "Will finish when you’re online",
+      "none": "None for now",
+      "failed": "Not set yet",
+      "alarmFailed": "We couldn’t set your alarm. Try again, or continue without one and add it later in Alarms.",
+      "without": "Continue without an alarm"
+    },
+    "save": {
+      "title": "Save your progress",
+      "body": "Keep your Scriptures, streak and alarm, even on a new phone.",
+      "apple": "Continue with Apple",
+      "google": "Continue with Google",
+      "email": "Continue with email",
+      "later": "Not now",
+      "linked": "You’re signed in. Your progress is saved to your account.",
+      "existing": "Already have an account? Sign in",
+      "legal": "By continuing you agree to our",
+      "terms": "Terms of service",
+      "and": "and",
+      "privacy": "Privacy policy"
+    },
+    "signIn": {
+      "title": "Welcome back",
+      "body": "Sign in to pick up where you left off.",
+      "none": "Sign-in isn’t available on this device yet.",
+      "back": "Back"
+    },
+    "switch": {
+      "title": "This login already has an account",
+      "titleSignIn": "Sign in to your account?",
+      "moves": "Your alarm comes with you.",
+      "stays": "The lessons and streak from this visit will not move to that account.",
+      "confirm": "Sign in to that account",
+      "keep": "Stay with this progress"
+    },
+    "email": {
+      "title": "What’s your email?",
+      "body": "We’ll send you a 6-digit code to verify your email address.",
+      "label": "Email address",
+      "send": "Send code"
+    },
+    "code": {
+      "title": "Check your email",
+      "body": "Enter the 6-digit code we sent to",
+      "change": "Change email",
+      "label": "6-digit code",
+      "verify": "Verify email",
+      "none": "Didn’t receive a code?",
+      "resend": "Resend code",
+      "wait": "Resend code in {{count}} s"
+    },
+    "problem": {
+      "refused": "We can’t connect this login to your progress right now. Nothing has changed: your lessons, streak and alarm are safe on this phone. You can continue and try again another time.",
+      "failed": "That didn’t work. Nothing has changed. Check your connection and try again.",
+      "offline": "We can’t reach the server. Check your connection and try again. Your progress is safe on this phone.",
+      "queued": "Today’s practice is still syncing. Please try again in a moment, so it isn’t lost.",
+      "email": "Please enter a valid email address.",
+      "code": "That code isn’t right, or it has expired. Check it or ask for a new one.",
+      "wait": "Please wait a minute before asking for another code.",
+      "noAccount": "There is no account with that email yet. Go back and tap Get started.",
+      "generic": "That didn’t work. Check your connection and try again."
+    },
+    "finish": {
+      "failed": "We couldn’t finish. Check your connection and try again. Your progress is safe on this phone."
+    }
   }
 }

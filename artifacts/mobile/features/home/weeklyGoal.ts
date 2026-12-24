@@ -25,11 +25,13 @@ const KEPT = "@bible_wake/weekly_goal_kept_v1";
 
 /**
  * Onboarding's goal. It is written to the device first, so an offline finish or a closed app doesn't
- * lose it, and removed once the server confirms it. `userId` ties it to the account that chose it.
+ * lose it, and removed once the server confirms it (then the answer is true). `userId` ties it to the account that chose it.
  */
-export async function keepWeeklyGoal(goal: WeeklyVerseGoal, userId: string | null): Promise<void> {
+export async function keepWeeklyGoal(goal: WeeklyVerseGoal, userId: string | null): Promise<boolean> {
   await AsyncStorage.setItem(KEPT, JSON.stringify({ goal, userId })).catch(() => {});
-  if (userId && (await saveWeeklyVerseGoal(goal))) await AsyncStorage.removeItem(KEPT).catch(() => {});
+  if (!userId || !(await saveWeeklyVerseGoal(goal))) return false;
+  await AsyncStorage.removeItem(KEPT).catch(() => {});
+  return true;
 }
 
 /**
