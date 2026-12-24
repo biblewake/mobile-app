@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import type { WordResult } from "@/lib/learn/recital";
-import { recallFeedback, type RecallFeedback } from "@/lib/learn/sessionResults";
 import { useTranslation } from "react-i18next";
 
-import type { ContentBundle, Passage } from "@/lib/contracts/content-schema";
+import type { ContentBundle } from "@/lib/contracts/content-schema";
+import type { BranchPassage } from "@/lib/learn/branches";
 import { buildReview, passageMaterial, type Exercise } from "@/lib/learn/exercises";
 import { statusOf, type LearnProgressView } from "@/lib/learn/progressView";
 import type { Assignment } from "@/lib/learn/scheduler";
@@ -14,6 +13,7 @@ import {
   finishExercise,
   isFinished,
   reviewBody,
+  sessionProgress,
   startSession,
   type ExerciseOutcome,
   type LearningSession,
@@ -25,8 +25,7 @@ import { RELEASE_EDITION, usePassageRef } from "../content";
 import { ExerciseStep } from "../lesson/LessonFlow";
 import { ReviewHeader } from "./ReviewOverview";
 
-interface Leg {
-  passage: Passage;
+interface Leg extends BranchPassage {
   sessionId: string;
   startedAtMs: number;
   session: LearningSession;
@@ -42,13 +41,13 @@ interface Leg {
  * Never on the alarm's stop path: reviews start only from Learn or Home.
  */
 export function ReviewFlow({
-  bundle,
+  bundles,
   assignments,
   progress,
   onClose,
   onFinished,
 }: {
-  bundle: ContentBundle;
+  bundles: readonly ContentBundle[];
   /** The due reviews, frozen when the flow opened (a settlement mid-session mustn't reorder them). */
   assignments: readonly Assignment[];
   progress: LearnProgressView;
@@ -58,12 +57,11 @@ export function ReviewFlow({
   const { t } = useTranslation();
   const refOf = usePassageRef();
   const passages = useMemo(
-    () => assignments.map((a) => bundle.passages.find((p) => p.path === a.passagePath)).filter((p): p is Passage => !!p),
-    [assignments, bundle],
+    () => assignments.flatMap((a) => bundles.flatMap((bundle) => bundle.passages.filter((p) => p.path === a.passagePath).map((passage): BranchPassage => ({ bundle, passage })))),
+    [assignments, bundles],
   );
-  const [firstStartedAt] = useState(() => Date.now());
   const { user } = useAuth();
-  const finished = useRef<{ sessionId: string; passage: Passage; outcome: SettleOutcome | null; completedAtUtc: string; recall: RecallFeedback }[]>([]);
+  const finished = useRef<{ sessionId: string; passage: BranchPassage["passage"]; outcome: SettleOutcome | null; completedAtUtc: string; score: number | null }[]>([]);
   // An earlier review may finish syncing while another passage is still open.
   useEffect(() => subscribeSettlement(event => {
     if (event.type === "pending") return;
@@ -75,8 +73,9 @@ export function ReviewFlow({
   }), []);
 
   const makeLeg = (index: number): Leg | null => {
-    const passage = passages[index];
-    if (!passage) return null;
+    const item = passages[index];
+    if (!item) return null;
+    const { bundle, passage } = item;
     const sessionId = newActivitySessionId();
     const p = progress.byPath.get(passage.path);
     const plan = buildReview(
@@ -85,12 +84,12 @@ export function ReviewFlow({
       { status: statusOf(progress, passage.path), lastBand: p?.lastBand ?? null },
       { edition: RELEASE_EDITION, seed: sessionId },
     );
-    return { passage, sessionId, startedAtMs: Date.now(), session: startSession("review", plan) };
+    return { bundle, passage, sessionId, startedAtMs: Date.now(), session: startSession("review", plan) };
   };
 
   const [index, setIndex] = useState(0);
   const [leg, setLeg] = useState<Leg | null>(() => makeLeg(0));
-  const material = useMemo(() => (leg ? passageMaterial(bundle, leg.passage.slug, RELEASE_EDITION) : null), [bundle, leg]);
+  const material = useMemo(() => (leg ? passageMaterial(leg.bundle, leg.passage.slug, RELEASE_EDITION) : null), [leg]);
   const ending = useRef(false);
 
   const publishResults = () => {
@@ -99,8 +98,7 @@ export function ReviewFlow({
       activitySessionId: done[0].sessionId,
       kind: "review",
       owner: user?.id ?? null,
-      passages: done.map((d) => ({ passagePath: d.passage.path, ref: d.passage.ref, ...d.recall })),
-      durationMs: Date.now() - firstStartedAt,
+      passages: done.map((d) => ({ passagePath: d.passage.path, ref: d.passage.ref, score: d.score })),
       outcomes: done.map((d) => ({
         activitySessionId: d.sessionId,
         outcome: d.outcome ?? pendingOutcome(d.sessionId, "review", d.completedAtUtc),
@@ -108,7 +106,7 @@ export function ReviewFlow({
     });
   };
 
-  const finish = (outcome: ExerciseOutcome, words?: readonly WordResult[]) => {
+  const finish = (outcome: ExerciseOutcome) => {
     if (!leg || ending.current) return;
     const next = finishExercise(leg.session, outcome);
     if (!isFinished(next)) {
@@ -118,7 +116,7 @@ export function ReviewFlow({
     // This passage's review is done: settle it now.
     const completedAtUtc = new Date().toISOString();
     const body = reviewBody(next, { activitySessionId: leg.sessionId, startedAtUtc: new Date(leg.startedAtMs).toISOString(), completedAtUtc }, true);
-    const record = { sessionId: leg.sessionId, passage: leg.passage, outcome: null as SettleOutcome | null, completedAtUtc, recall: recallFeedback(body.recallScore, words) };
+    const record = { sessionId: leg.sessionId, passage: leg.passage, outcome: null as SettleOutcome | null, completedAtUtc, score: body.recallScore };
     finished.current = [...finished.current, record];
     void settle("review", body)
       .then((o) => {
@@ -165,12 +163,12 @@ export function ReviewFlow({
       key={`${leg.sessionId}:${exercise.id}`}
       exercise={exercise}
       material={material}
-      bundle={bundle}
+      bundle={leg.bundle}
       reference={reference}
       hints={leg.session.hints}
       onHint={() => setLeg((l) => (l ? { ...l, session: addHint(l.session) } : l))}
       onDone={finish}
-      header={<ReviewHeader index={index} count={passages.length} close={close} />}
+      header={<ReviewHeader index={index} count={passages.length} progress={(index + sessionProgress(leg.session)) / passages.length} close={close} />}
     />
   );
 }

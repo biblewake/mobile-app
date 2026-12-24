@@ -25,6 +25,7 @@ import React, {
 import { Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { finishDeletes, setDeleted, withUsableId } from "@/lib/alarm/savedAlarms";
+import { onAlarmsMoved } from "@/lib/alarm/moveAlarms";
 import { encodeRecoveryCache } from "@/lib/alarm/recoveryCache";
 import { useAuth } from "@/context/AuthContext";
 import { pickRandomVerseBackground } from "@/lib/wakeHistory";
@@ -389,6 +390,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   const retryLoadAlarms = useCallback(() => {
     setReloadNonce((n) => n + 1);
   }, []);
+  // Alarms made without an account arrive just after sign-in, often after the first read.
+  useEffect(() => onAlarmsMoved(retryLoadAlarms), [retryLoadAlarms]);
 
   // ── Persist to AsyncStorage when in guest mode ───────────────────────────────
   useEffect(() => {

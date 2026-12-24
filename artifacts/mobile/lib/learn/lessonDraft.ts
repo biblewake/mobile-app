@@ -23,8 +23,6 @@ export interface LessonDraft {
   contentVersionRef: string;
   edition: string;
   startedAtMs: number;
-  /** Time spent in the lesson before the pause. */
-  activeMs: number;
   hints: number;
   results: ExerciseResult[];
 }
@@ -33,7 +31,6 @@ export interface DraftFacts {
   owner: string | null;
   sessionId: string;
   startedAtMs: number;
-  activeMs: number;
 }
 
 export function toDraft(session: LearningSession, facts: DraftFacts): LessonDraft {
@@ -51,7 +48,7 @@ export function parseDraft(raw: string | null): LessonDraft | null {
     if (!d || d.v !== LESSON_DRAFT_VERSION || !Array.isArray(d.results)) return null;
     if (d.owner !== null && typeof d.owner !== "string") return null;
     if (![d.sessionId, d.passagePath, d.contentVersionRef, d.edition].every((s) => typeof s === "string" && s !== "")) return null;
-    if (!isCount(d.startedAtMs) || !isCount(d.activeMs) || !isCount(d.hints)) return null;
+    if (!isCount(d.startedAtMs) || !isCount(d.hints)) return null;
     return d as LessonDraft;
   } catch {
     return null;
