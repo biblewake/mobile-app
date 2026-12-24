@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ONBOARDING_PAGES } from "../contracts/navigation.ts";
 import { introProgress, STEPS_AFTER } from "./intro.ts";
 import {
   advance,
@@ -13,9 +12,9 @@ import {
   SUBSTEPS,
 } from "./journey.ts";
 
-test("all 29 pages are distinct and the old draft resumes at its corresponding chapter", () => {
-  assert.equal(new Set(ONBOARDING_PAGES).size, 29);
-  assert.equal(ONBOARDING_PAGES.length, 29);
+test("a draft from any earlier version resumes at the nearest screen", () => {
+  const places = new Set(AFTER_INTRO.map((key) => parseInt(key, 10)).concat(1, 11));
+  for (let page = 1; page <= 29; page += 1) assert.ok(places.has(resumeJourney({ page }).page), `page ${page}`);
   assert.equal(resumeJourney(null, "onboarding.alarmPermission").page, 21);
   assert.equal(resumeJourney({ page: 30 }, "constructor").page, 1);
   assert.equal(resumeJourney({ page: 29 }).page, 26);

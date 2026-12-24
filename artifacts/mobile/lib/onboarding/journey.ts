@@ -1,4 +1,3 @@
-import { ONBOARDING_PAGES } from "../contracts/navigation.ts";
 import { INTRO_STEPS, introProgress, resumeIntro, type IntroState } from "./intro.ts";
 
 /** Page 1 is the whole intro (V2: `intro.step` says which screen). Practice starts here. */
@@ -28,6 +27,9 @@ export interface Journey {
   preparedFor?: string;
 }
 
+/** Drafts saved by earlier versions can name pages up to here; resumeJourney finds each a place. */
+const LAST_SAVED_PAGE = 29;
+/** And the oldest ones name a route instead. */
 const legacy: Record<string, number> = {
   "onboarding.welcome": 1,
   "onboarding.pillars": 2,
@@ -43,7 +45,7 @@ const legacy: Record<string, number> = {
   "onboarding.notifications": 26,
 };
 const valid = (page: unknown): page is number =>
-  typeof page === "number" && Number.isInteger(page) && page >= 1 && page <= ONBOARDING_PAGES.length;
+  typeof page === "number" && Number.isInteger(page) && page >= 1 && page <= LAST_SAVED_PAGE;
 const pages = (input: unknown) => (Array.isArray(input) ? [...new Set(input.filter(valid))] : []);
 const slug = (s: unknown) => (typeof s === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(s) ? s : undefined);
 

@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { EVENTS, FORBIDDEN_PROPERTY_NAMES } from "../contracts/events.ts";
-import { ONBOARDING_STEPS } from "../contracts/navigation.ts";
-import { onboardingCompletedEvent, onboardingStepSlug, stepCompletedEvent } from "./events.ts";
+import { onboardingCompletedEvent, STEP_SLUGS, stepCompletedEvent, stepSlug } from "./events.ts";
+import { AFTER_INTRO } from "./journey.ts";
 
 function assertMatchesContract(event) {
   const def = EVENTS[event.name];
@@ -18,22 +18,24 @@ function assertMatchesContract(event) {
   }
 }
 
-test("every step's event matches the contract, with its slug and place in the order", () => {
-  ONBOARDING_STEPS.forEach((step, i) => {
-    const event = stepCompletedEvent(step);
+test("every screen after the intro has a slug, and every event matches the contract", () => {
+  for (const key of AFTER_INTRO) assert.ok(stepSlug(parseInt(key, 10)), key);
+  assert.equal(new Set(STEP_SLUGS).size, STEP_SLUGS.length);
+  STEP_SLUGS.forEach((slug, i) => {
+    const event = stepCompletedEvent(slug);
     assertMatchesContract(event);
     assert.equal(event.properties.step_index, i);
     assert.match(event.properties.step, /^[a-z]+(-[a-z]+)*$/);
   });
-  assert.equal(onboardingStepSlug("onboarding.nameCompanion"), "name-companion");
-  assert.equal(onboardingStepSlug("onboarding.alarmPermission"), "alarm-permission");
+  assert.equal(stepSlug("notAlone"), "not-alone");
+  assert.equal(stepSlug(20), null, "a page only old drafts have");
 });
 
 test("onboarding_completed counts distinct skipped steps", () => {
   assertMatchesContract(onboardingCompletedEvent([]));
   assert.equal(onboardingCompletedEvent([]).properties.skipped_steps, 0);
   assert.equal(
-    onboardingCompletedEvent(["onboarding.yourName", "onboarding.alarm", "onboarding.yourName"]).properties.skipped_steps,
+    onboardingCompletedEvent(["page.verse", "intro.needs", "page.verse"]).properties.skipped_steps,
     2,
   );
 });
