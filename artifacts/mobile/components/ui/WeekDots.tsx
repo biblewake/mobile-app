@@ -15,6 +15,8 @@ export interface WeekDotsProps {
   today: string;
   /** home: green checks on a white card (Figma `29:22`); celebrate: larger gold dots (Figma `62:85`). */
   variant?: "home" | "celebrate";
+  /** home only (V3): today is a blue dot until it counts, then its column turns green. */
+  markToday?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
@@ -23,7 +25,7 @@ export interface WeekDotsProps {
  * This week's Scripture-active days, Monday to Sunday. A day is done only if
  * the server says so; today is highlighted but not filled until it is.
  */
-export function WeekDots({ dates, activeDates, today, variant = "home", testID, style }: WeekDotsProps) {
+export function WeekDots({ dates, activeDates, today, variant = "home", markToday = false, testID, style }: WeekDotsProps) {
   const theme = useTheme();
   const { t, i18n } = useTranslation();
   const days = useMemo(() => {
@@ -64,7 +66,9 @@ export function WeekDots({ dates, activeDates, today, variant = "home", testID, 
             : theme.colors["bg.sunken"]
           : done
             ? theme.colors["fill.success"]
-            : theme.colors["fill.track"];
+            : markToday && isToday
+              ? theme.colors["fill.brandBright"]
+              : theme.colors["fill.track"];
         return (
           <View
             key={day.date}
@@ -76,14 +80,14 @@ export function WeekDots({ dates, activeDates, today, variant = "home", testID, 
               gap: theme.space[1],
               paddingVertical: theme.space[1],
               borderRadius: 11,
-              backgroundColor: !celebrate && isToday ? theme.colors["bg.info"] : "transparent",
+              backgroundColor: !celebrate && isToday ? theme.colors[markToday && done ? "bg.success" : "bg.info"] : "transparent",
             }}
           >
             <Text variant="caption" color={isToday ? (celebrate ? "text.accent" : "text.link") : "text.secondary"}>
               {day.short}
             </Text>
             <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: fill, alignItems: "center", justifyContent: "center" }}>
-              {done ? <Ionicons name="checkmark" size={celebrate ? 17 : 12} color={theme.colors["text.onBrand"]} /> : null}
+              {done ? <Ionicons name="checkmark" size={celebrate ? 17 : 12} color={theme.colors["text.onBrand"]} /> : markToday && isToday && !celebrate ? <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: theme.colors["bg.surface"] }} /> : null}
             </View>
           </View>
         );

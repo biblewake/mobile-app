@@ -133,9 +133,8 @@ test("store: a download replaces the shipped unit, is cached, and a later launch
   const store = createContentStore({
     shipped: [shipped()],
     storage,
-    fetch: async (pathways) => {
+    fetch: async () => {
       calls += 1;
-      assert.deepEqual(pathways, ["rooted-in-the-word"]);
       return [{ pathway_slug: "rooted-in-the-word", unit_slug: "unit-01", version: 1, bundle: serverBundle() }];
     },
   });
@@ -204,6 +203,18 @@ test("store: a new unit from the server is added after the shipped one", async (
   });
   assert.equal(await store.ensureLoaded(), "updated");
   assert.deepEqual(store.list().map((b) => b.unit.path), [UNIT, "rooted-in-the-word/unit-02"]);
+});
+
+test("store: a new pathway from the server arrives without an app update", async () => {
+  const other = JSON.parse(JSON.stringify(shipped()).replaceAll("rooted-in-the-word", "peace-and-trust"));
+  other.pathway.position = 2;
+  const store = createContentStore({
+    shipped: [shipped()],
+    storage: memoryStorage(),
+    fetch: async () => [{ pathway_slug: "peace-and-trust", unit_slug: "unit-01", version: 1, bundle: other }],
+  });
+  assert.equal(await store.ensureLoaded(), "updated");
+  assert.deepEqual(store.list().map((b) => b.pathway.slug), ["rooted-in-the-word", "peace-and-trust"]);
 });
 
 test("store: a failing disk only costs the cache", async () => {

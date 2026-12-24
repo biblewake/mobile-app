@@ -1,3 +1,8 @@
+/**
+ * Alarm reliability (V3, Figma E02, E04, E05, E07 and Settings E02): what this phone reports, never a
+ * guess. Unknown stays unknown, and a finished test never claims that the next alarm will ring.
+ * Opening it asks for nothing, plays nothing and schedules nothing.
+ */
 import { Ionicons } from "@expo/vector-icons";
 import { getRecordingPermissionsAsync } from "expo-audio";
 import { Camera } from "expo-camera";
@@ -14,7 +19,6 @@ import { AppState, Linking, Platform, View } from "react-native";
 import {
   Button,
   Card,
-  IconButton,
   LoadingState,
   Screen,
   Text,
@@ -22,7 +26,7 @@ import {
 } from "@/components/ui";
 import { useAlarms } from "@/context/AlarmContext";
 import { nativeAlarm, alarmBridgeKind } from "@/features/alarm";
-import { Companion } from "@/features/companion";
+import { Pressable } from "@/components/ui/TapTarget";
 import {
   getAlarmSession,
   useAlarmSession,
@@ -130,22 +134,21 @@ export default function AlarmHelp() {
   const openAlarms = () =>
     router.navigate(hrefForScreen("tabs.alarms", {}) as Href);
   const back = () => (router.canGoBack() ? router.back() : openAlarms());
-  const header = (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-      <IconButton
-        icon="chevron-back"
-        accessibilityLabel={t("onboarding.back")}
-        onPress={back}
-      />
-      <Text variant="title.2" accessibilityRole="header" style={{ flex: 1 }}>
-        {t("nav.me.alarmHelp")}
-      </Text>
+  const header = (title: string, body?: string) => (
+    <View>
+      <Pressable haptic="none" accessibilityRole="button" accessibilityLabel={t("onboarding.back")} onPress={back}
+        style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, alignSelf: "flex-start", paddingRight: 12 }}>
+        <Ionicons name="chevron-back" size={18} color={theme.colors["text.link"]} />
+        <Text variant="callout" color="text.link">{t("alarmCheck.back")}</Text>
+      </Pressable>
+      <Text variant="title.1" accessibilityRole="header">{title}</Text>
+      {body ? <Text variant="callout" color="text.secondary">{body}</Text> : null}
     </View>
   );
   if (!device || !isLoaded)
     return (
       <Screen>
-        {header}
+        {header(t("alarmCheck.heading"))}
         <LoadingState />
       </Screen>
     );
@@ -163,6 +166,11 @@ export default function AlarmHelp() {
   const open = (action: () => Promise<unknown>) => {
     setMessage(null);
     void action().catch(() => setMessage("error"));
+  };
+  const recheck = () => {
+    setMessage(null);
+    refresh();
+    if (alarmsFetchError) retryLoadAlarms();
   };
   const settings = () => open(() => Linking.openSettings());
   const runTest = async () => {
@@ -197,55 +205,33 @@ export default function AlarmHelp() {
       setLaunching(false);
     }
   };
+  /** One fact about this phone. The icon repeats the words, so colour is never the only sign. */
   function row(
     title: string,
     detail: string,
     onPress: () => void,
     tone: "allowed" | "blocked" | "unknown" = "unknown",
   ) {
-    const ok = tone === "allowed",
-      bad = tone === "blocked";
+    const icon = tone === "allowed" ? "checkmark" : tone === "blocked" ? "alert-circle" : "chevron-forward";
+    const ink = tone === "allowed" ? "text.success" : tone === "blocked" ? "text.retry" : "text.secondary";
     return (
-      <Card
-        padding={12}
+      <Pressable
+        key={title}
+        accessibilityRole="button"
         accessibilityLabel={[title, detail].join(", ")}
         onPress={onPress}
+        style={({ pressed }) => ({
+          flexDirection: "row", alignItems: "center", gap: 12, minHeight: 68, paddingHorizontal: 14, paddingVertical: 12,
+          borderWidth: 1, borderColor: theme.colors["border.subtle"], borderRadius: theme.radius.lg,
+          backgroundColor: theme.colors["bg.surface"], opacity: pressed ? 0.85 : 1,
+        })}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View
-            style={{
-              width: 36,
-              height: 36,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: 12,
-              backgroundColor:
-                theme.colors[ok ? "bg.success" : bad ? "bg.retry" : "bg.info"],
-            }}
-          >
-            <Ionicons
-              name={ok ? "checkmark" : bad ? "alert" : "information"}
-              size={20}
-              color={
-                theme.colors[
-                  ok ? "text.success" : bad ? "text.retry" : "text.link"
-                ]
-              }
-            />
-          </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text variant="headline">{title}</Text>
-            <Text variant="callout" color="text.secondary">
-              {detail}
-            </Text>
-          </View>
-          <Ionicons
-            name="chevron-forward"
-            size={16}
-            color={theme.colors["text.secondary"]}
-          />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="headline">{title}</Text>
+          <Text variant="footnote" color={tone === "blocked" ? "text.retry" : "text.secondary"}>{detail}</Text>
         </View>
-      </Card>
+        <Ionicons name={icon} size={20} color={theme.colors[ink]} />
+      </Pressable>
     );
   }
   const statusRow = (
@@ -255,78 +241,57 @@ export default function AlarmHelp() {
   ) => row(label, t(`alarmCheck.${state}`), action, state);
   const result = returning && !answer;
   const warning = blocked || schedule === "unconfirmed" || answer === "no";
+  const note = (title: string, body: string, tone: "bg.info" | "bg.streak" = "bg.info", action?: React.ReactNode) => (
+    <Card tone={tone}>
+      <Text variant="title.3">{title}</Text>
+      <Text variant="callout" color="text.secondary" style={{ marginTop: 4 }}>{body}</Text>
+      {action}
+    </Card>
+  );
+  // Back from a test: what it was, and whether it was heard. Nothing about the next alarm.
+  if (result) {
+    return (
+      <Screen
+        testID="alarm-help-result"
+        footer={
+          <View style={{ gap: 8 }}>
+            <Button label={t("alarmCheck.yes")} onPress={() => setAnswer("yes")} />
+            <Button variant="secondary" label={t("alarmCheck.no")} onPress={() => setAnswer("no")} />
+          </View>
+        }
+      >
+        {header(t("alarmCheck.finished"), t("alarmCheck.limit"))}
+        {note(t("alarmCheck.practice"), t("alarmCheck.practiceBody"))}
+        <Text variant="title.2" accessibilityRole="header">{t("alarmCheck.result")}</Text>
+      </Screen>
+    );
+  }
+  const title = t(warning ? "alarmCheck.attention" : answer === "yes" ? "alarmCheck.success" : "alarmCheck.heading");
+  const lead = t(answer === "no" ? "alarmCheck.advice" : returning ? "alarmCheck.limit" : warning ? "alarmCheck.warning" : "alarmCheck.intro");
   return (
     <Screen
       testID="alarm-help"
       footer={
-        result ? (
+        platform === "web" ? undefined : blocked ? (
           <View style={{ gap: 8 }}>
-            <Button
-              label={t("alarmCheck.yes")}
-              onPress={() => setAnswer("yes")}
-            />
-            <Button
-              variant="secondary"
-              label={t("alarmCheck.no")}
-              onPress={() => setAnswer("no")}
-            />
+            <Button testID="help-settings" label={t("alarmCheck.open")} onPress={settings} />
+            <Button variant="secondary" label={t("alarmCheck.check")} onPress={recheck} />
           </View>
-        ) : testId ? (
-          <View style={{ gap: 8 }}>
-            <Button
-              testID="help-run-test"
-              label={t("alarmCheck.test")}
-              onPress={() => void runTest()}
-              loading={launching}
-              disabled={flow !== "none"}
-            />
-            <Text variant="footnote" align="center" color="text.secondary">
-              {t("alarmCheck.testNote")}
-            </Text>
-          </View>
-        ) : platform !== "web" && native ? (
-          <Button label={t("alarmCheck.manage")} onPress={openAlarms} />
+        ) : native ? (
+          <Button label={t(warning ? "alarmCheck.manage" : "actions.done")} onPress={warning ? openAlarms : back} />
         ) : undefined
       }
     >
-      {header}
-      <Card tone={result ? "bg.info" : warning ? "bg.retry" : "bg.success"}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View style={{ flex: 1, gap: 8 }}>
-            <Text variant="title.2">
-              {t(
-                result
-                  ? "alarmCheck.result"
-                  : warning
-                    ? "alarmCheck.attention"
-                    : answer === "yes"
-                      ? "alarmCheck.success"
-                      : "alarmCheck.heading",
-              )}
-            </Text>
-            <Text variant="callout" color="text.secondary">
-              {t(
-                answer === "no"
-                  ? "alarmCheck.advice"
-                  : returning
-                    ? "alarmCheck.limit"
-                    : warning
-                      ? "alarmCheck.warning"
-                      : "alarmCheck.intro",
-              )}
-            </Text>
-          </View>
-          <Companion pose="waving" size={82} />
-        </View>
-      </Card>
+      {header(title, lead)}
       {message ? (
         <Text accessibilityLiveRegion="polite" color="text.retry">
           {t(`alarmCheck.${message}`)}
         </Text>
       ) : null}
-      {!result && (
-        <>
-          <Text variant="title.3">{t("alarmCheck.checks")}</Text>
+      {warning && native && answer !== "no"
+        ? note(t("alarmCheck.next"), t(blocked ? "alarmCheck.nextAccess" : "alarmCheck.nextSchedule"), "bg.streak")
+        : null}
+      <>
           {!native ? (
             <Text>
               {t(
@@ -384,24 +349,22 @@ export default function AlarmHelp() {
               </Text>
             </>
           )}
-          {platform !== "web" && (
-            <Button
-              variant="secondary"
-              label={t("alarmCheck.open")}
-              onPress={settings}
-            />
-          )}
-          <Button
-            variant="secondary"
-            label={t("alarmCheck.check")}
-            onPress={() => {
-              setMessage(null);
-              refresh();
-              if (alarmsFetchError) retryLoadAlarms();
-            }}
-          />
+          {testId
+            ? note(
+                t("alarmCheck.try"),
+                t("alarmCheck.testNote"),
+                "bg.info",
+                <Button testID="help-run-test" variant="ghost" label={t("alarmCheck.test")} onPress={() => void runTest()} loading={launching} disabled={flow !== "none"} />,
+              )
+            : null}
+          {platform !== "web" && !blocked ? (
+            <View>
+              <Button variant="ghost" size="md" label={t("alarmCheck.open")} onPress={settings} style={{ alignSelf: "center" }} />
+              <Button variant="ghost" size="md" label={t("alarmCheck.check")} onPress={recheck} style={{ alignSelf: "center" }} />
+            </View>
+          ) : null}
           <Card>
-            <Text variant="headline">{t("alarmCheck.help")}</Text>
+            <Text variant="title.3">{t("alarmCheck.help")}</Text>
             <Text variant="callout" color="text.secondary">
               {t("alarmCheck.tip")}
             </Text>
@@ -413,8 +376,7 @@ export default function AlarmHelp() {
               }
             />
           </Card>
-        </>
-      )}
+      </>
     </Screen>
   );
 }

@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "3.0.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "3.1.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -103,10 +103,12 @@ export type ScreenId =
   | "activity.recital"
   | "activity.confession"
   | "activity.results"
+  | "activity.wakeResult"
   | "streak.today"
   // tabs layer
   | "tabs.home"
   | "tabs.memorize"
+  | "memorize.branches"
   | "memorize.unit"
   | "tabs.confess"
   | "tabs.alarms"
@@ -306,6 +308,18 @@ export const SCREENS: readonly ScreenSpec[] = [
     titleKey: "nav.activity.results",
   },
   {
+    // An alarm recital's result. Never under /alarm: the root layout takes every /alarm route for
+    // the alarm itself, so a second ring could not open over it.
+    id: "activity.wakeResult",
+    layer: "activity",
+    file: "(activity)/wake-result.tsx",
+    path: "/wake-result",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: false,
+    titleKey: "nav.activity.wakeResult",
+  },
+  {
     id: "streak.today",
     layer: "activity",
     file: "(activity)/streak.tsx",
@@ -338,6 +352,17 @@ export const SCREENS: readonly ScreenSpec[] = [
     presentation: "tab",
     deepLink: true,
     titleKey: "nav.tabs.memorize",
+  },
+  {
+    // The Scripture tree and its list of branches (V3). A branch itself is `memorize.unit`.
+    id: "memorize.branches",
+    layer: "tabs",
+    file: "(tabs)/memorize/branches.tsx",
+    path: "/memorize/branches",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: true,
+    titleKey: "nav.memorize.branches",
   },
   {
     id: "memorize.unit",

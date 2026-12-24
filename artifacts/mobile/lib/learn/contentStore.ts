@@ -30,8 +30,8 @@ export interface UnitVersionRow {
   bundle: unknown;
 }
 
-/** Fetches the visible unit versions of these pathways. Throws when offline or on any error. */
-export type ContentFetcher = (pathways: readonly string[]) => Promise<UnitVersionRow[]>;
+/** Fetches every visible unit version, so a newly published pathway arrives without an app update. Throws when offline or on any error. */
+export type ContentFetcher = () => Promise<UnitVersionRow[]>;
 
 export type RefreshResult = "updated" | "unchanged" | "offline";
 
@@ -130,10 +130,9 @@ export function createContentStore(options: ContentStoreOptions): ContentStore {
 
   async function refresh(): Promise<RefreshResult> {
     if (!options.fetch) return "offline";
-    const pathways = [...new Set([...units.values()].map((b) => b.pathway.slug))].sort();
     let rows: UnitVersionRow[];
     try {
-      rows = await options.fetch(pathways);
+      rows = await options.fetch();
     } catch {
       return "offline";
     }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { editorSearch, repeatDays, toggleCheck } from "./editor.ts";
+import { REPEAT_PRESETS, editorSearch, repeatDays, repeatPreset, toggleCheck } from "./editor.ts";
 import { wakeUpCheckSettingsForSave } from "../wakeUpChecks.ts";
 
 test("the new-alarm link clears both parameters and reads only a seeded choice", () => {
@@ -39,4 +39,22 @@ test("search handles book prefixes, codes and range dashes without fabricating m
     assert.deepEqual(editorSearch(rows, query, format), rows);
   }
   assert.deepEqual(editorSearch(rows, "Lam 9:5", format), []);
+});
+
+test("repeat presets match the saved week, and anything else is custom", () => {
+  assert.equal(repeatPreset(repeatDays()), "weekdays");
+  assert.equal(repeatPreset(REPEAT_PRESETS.everyDay), "everyDay");
+  assert.equal(repeatPreset(repeatDays({ days: [], scheduleType: "one-time" })), "once");
+  assert.equal(repeatPreset([true, false, false, false, false, false, true]), null);
+});
+
+test("sheets and pages change a draft, and only Save hands the alarm to the scheduler", () => {
+  const sheet = readFileSync(new URL("../../components/AlarmEditSheet.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(sheet.match(/await onSave\(/g).length, 1);
+  assert.match(sheet, /if \(busy\.current \|\| alarmUp \|\| \(scripture && !selected\)\) return;/);
+  assert.match(sheet, /if \(result && !result\.success\) \{\s*setFailed\(true\);\s*return;/, "a failed save keeps the editor open");
+  const back = sheet.slice(sheet.indexOf("const back = "), sheet.indexOf("const apply = "));
+  assert.doesNotMatch(back, /set(Days|Name|Type|Mode|Verse|Checks|Difficulty|Sound)\(/, "going back applies nothing");
+  // The sheets stay inside the one window that hides for a ringing alarm.
+  assert.equal(sheet.match(/<AlarmSafeModal/g).length, 1);
 });
