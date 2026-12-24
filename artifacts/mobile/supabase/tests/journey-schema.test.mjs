@@ -47,7 +47,7 @@ function interfaceFields(name) {
 }
 
 test("settlement contract 1.8.0: the journey milestone kind and the read", () => {
-  assert.equal(REWARD_SETTLEMENT_CONTRACT_VERSION, "1.9.0");
+  assert.equal(REWARD_SETTLEMENT_CONTRACT_VERSION, "1.10.0");
   assert.ok(MILESTONE_KINDS.includes("journey_milestone"));
   assert.equal(JOURNEY_FUNCTIONS.getJourney, "get_journey");
   assert.match(SQL, /'kind', 'journey_milestone', 'value', rule\.milestone/);

@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "3.4.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "4.0.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -82,18 +82,7 @@ export type ScreenId =
   | "alarm.ringing"
   | "alarm.recital"
   // gate layer
-  | "onboarding.welcome"
-  | "onboarding.pillars"
-  | "onboarding.meetCompanion"
-  | "onboarding.nameCompanion"
-  | "onboarding.yourName"
-  | "onboarding.firstLesson"
-  | "onboarding.firstConfession"
-  | "onboarding.results"
-  | "onboarding.introFlight"
-  | "onboarding.alarm"
-  | "onboarding.alarmPermission"
-  | "onboarding.notifications"
+  | "onboarding"
   | "auth.signIn"
   | "auth.callback"
   | "paywall"
@@ -158,23 +147,6 @@ const CONTENT_PARAMS: Readonly<Record<string, ParamSpec>> = {
   passage: { kind: "passageSlug", required: true },
 };
 
-function onboarding(
-  id: ScreenId,
-  step: string,
-  key: string,
-): ScreenSpec {
-  return {
-    id,
-    layer: "gate",
-    file: `onboarding/${step}.tsx`,
-    path: `/onboarding/${step}`,
-    params: NO_PARAMS,
-    presentation: "push",
-    deepLink: false,
-    titleKey: `nav.onboarding.${key}`,
-  };
-}
-
 /** Every Release 1 screen, in the order the root layout declares them. */
 export const SCREENS: readonly ScreenSpec[] = [
   // ── alarm layer: above everything ──
@@ -209,22 +181,19 @@ export const SCREENS: readonly ScreenSpec[] = [
   },
 
   // ── gate layer ──
-  // In order: first value before tomorrow (design direction v2 §4.2). The lesson,
-  // confession, results and intro flight steps are gate-layer routes that render
-  // the same feature components, and settle through the same functions, as the
-  // activity screens; activity routes can't open while the onboarding gate is up.
-  onboarding("onboarding.welcome", "welcome", "welcome"),
-  onboarding("onboarding.pillars", "pillars", "pillars"),
-  onboarding("onboarding.meetCompanion", "meet-companion", "meetCompanion"),
-  onboarding("onboarding.nameCompanion", "name-companion", "nameCompanion"),
-  onboarding("onboarding.yourName", "your-name", "yourName"),
-  onboarding("onboarding.firstLesson", "first-lesson", "firstLesson"),
-  onboarding("onboarding.firstConfession", "first-confession", "firstConfession"),
-  onboarding("onboarding.results", "results", "results"),
-  onboarding("onboarding.introFlight", "intro-flight", "introFlight"),
-  onboarding("onboarding.alarm", "alarm", "alarm"),
-  onboarding("onboarding.alarmPermission", "alarm-permission", "alarmPermission"),
-  onboarding("onboarding.notifications", "notifications", "notifications"),
+  {
+    // One route for all of onboarding: its screens are steps inside features/onboarding, never
+    // routes, so no link can land in the middle. The lesson and confession in it settle through the
+    // same functions as the activity screens.
+    id: "onboarding",
+    layer: "gate",
+    file: "onboarding/index.tsx",
+    path: "/onboarding",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: false,
+    titleKey: "nav.onboarding",
+  },
   {
     id: "auth.signIn",
     layer: "gate",
@@ -549,25 +518,6 @@ export const SCREENS: readonly ScreenSpec[] = [
     titleKey: "nav.me.alarmHelp",
   },
 ];
-
-/** Phase 3 internal page ids at /onboarding. Never accepted as external link targets. */
-export const ONBOARDING_PAGES = ["welcome","reason","obstacles","familiarity","translation","story","meet-companion","name-companion","rhythm","passage","recall","feedback","declaration","confession","milestone","streak","week","alarm-intro","wake-time","repeat","recital-mode","checks","alarm-permission","test-alarm","commitment","reminders","save-progress","plan","handoff"] as const;
-
-/** The legacy onboarding routes, in order (design direction v2 §4.2). Returning users see a short version: meet, name, intro flight. */
-export const ONBOARDING_STEPS = [
-  "onboarding.welcome",
-  "onboarding.pillars",
-  "onboarding.meetCompanion",
-  "onboarding.nameCompanion",
-  "onboarding.yourName",
-  "onboarding.firstLesson",
-  "onboarding.firstConfession",
-  "onboarding.results",
-  "onboarding.introFlight",
-  "onboarding.alarm",
-  "onboarding.alarmPermission",
-  "onboarding.notifications",
-] as const satisfies readonly ScreenId[];
 
 /** The five tabs, in order (D-037): Home, Memorize, Confess, Alarms, Flock. */
 export const TABS = ["tabs.home", "tabs.memorize", "tabs.confess", "tabs.alarms", "tabs.flock"] as const satisfies readonly ScreenId[];

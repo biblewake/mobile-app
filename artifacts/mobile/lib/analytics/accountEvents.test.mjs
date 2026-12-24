@@ -75,8 +75,9 @@ test("onboarding sends both events through the wrapper, once per real request or
   assert.match(finish, /if \(status === "signingIn" && hasIdentity\) \{[\s\S]*?trackAnonymousSignUp\(\);[\s\S]*?setStatus\("running"\)/);
   assert.equal((finish.match(/trackAnonymousSignUp\(\)/g) ?? []).length, 1);
 
-  const sheet = read("../../features/onboarding/SignInSheet.tsx");
-  assert.match(sheet, /if \(!ok\) \{[\s\S]*?return;\s*\}\s*trackProviderSignUp\(provider\);/);
+  // A failed or cancelled sign-in returns before the sign-up is counted.
+  const account = read("../../features/onboarding/account/AccountStep.tsx");
+  assert.match(account, /\(\) => signInProvider\(chosen\)\);\s*if \(result === "queued"\) return "queued";\s*if \(result === "failed"\) return "generic";\s*trackProviderSignUp\(chosen\.provider\);/);
   const analytics = read("../../features/onboarding/analytics.ts");
   assert.match(analytics, /if \(isNewlyCreatedAccount\(data\.session\?\.user\)\) track\("sign_up_completed", \{ method \}\)/);
   assert.match(analytics, /track\("sign_up_completed", \{ method: "anonymous" \}\)/);

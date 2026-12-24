@@ -638,54 +638,10 @@
         "invalidCharacter": "Use letters, numbers, spaces or emoji."
       }
     },
-    "defaultName": "Dove",
-    "caption": {
-      "resting": "{{name}} is watching the water",
-      "sleepy": "{{name}} is getting sleepy",
-      "asleep": "{{name}} is fast asleep",
-      "ready": "{{name}} is looking at the horizon",
-      "away": "{{name}} is out over the water",
-      "back": "{{name}} is back with something"
-    },
-    "chip": {
-      "building": "Readiness",
-      "readinessValue": "{{energy}} / {{cap}}",
-      "ready": "Let {{name}} fly",
-      "inFlight": "Out over the water · back around {{time}}",
-      "back": "Back with a discovery",
-      "flownToday": "Next flight tomorrow"
-    },
-    "sheet": {
-      "close": "Close",
-      "readiness": {
-        "title": "Readiness",
-        "body": "Scripture practice fills the bar: an alarm recital, a lesson or a confession adds 20, and a review adds 15. When it's full, {{name}} can fly.",
-        "flownToday": "{{name}} has flown today. Readiness keeps filling for tomorrow's flight."
-      },
-      "inFlight": {
-        "title": "{{name}} is out flying",
-        "body": "{{name}} will be back around {{time}}."
-      }
-    },
     "a11y": {
       "dove": "{{name}}, your dove",
       "tapHint": "Your dove looks around",
       "doveUnnamed": "Your dove"
-    },
-    "intro": {
-      "title": "First flight",
-      "lead": "{{name}} is ready to stretch those wings.",
-      "fly": "Let {{name}} fly",
-      "away": "{{name}} circles out over the water…",
-      "landing": "Here comes {{name}}!",
-      "keepsakeTitle": "{{name}} brought back a feather",
-      "keepsakeBody": "A small white feather from the sky above the Ark.",
-      "added": "Added to Keepsakes",
-      "done": "Done"
-    },
-    "return": {
-      "syncing": "Saved. It will sync when you're back online.",
-      "fromScripture": "From Scripture"
     }
   },
   "keepsake": {
@@ -732,128 +688,7 @@
     }
   },
   "onboarding": {
-    "back": "Back",
-    "progress": "Step {{step}} of {{count}}",
-    "continue": "Continue",
-    "skip": "Skip",
-    "welcome": {
-      "title": "Bible Wake",
-      "body": "A morning journey with a dove, beyond the horizon. Inspired by Noah's Ark.",
-      "start": "Get started",
-      "haveAccount": "I already have an account"
-    },
-    "pillars": {
-      "title": "What would you like help with?",
-      "subtitle": "Choose as many as you like. You can change this later.",
-      "wake": {
-        "title": "Wake",
-        "body": "Start the day with Scripture when your alarm rings."
-      },
-      "memorize": {
-        "title": "Memorize",
-        "body": "Hide God's word in your heart, a few words at a time."
-      },
-      "confess": {
-        "title": "Confess",
-        "body": "Speak His promises over your life each day."
-      }
-    },
-    "meetCompanion": {
-      "title": "Meet your dove",
-      "caption": "A young dove hops up onto the rail and looks your way.",
-      "continue": "Say hello"
-    },
-    "nameCompanion": {
-      "title": "Name your dove",
-      "placeholder": "Your dove's name",
-      "label": "Dove's name",
-      "shuffle": "Shuffle",
-      "shuffleHint": "Suggests a name",
-      "changeLater": "You can change this later.",
-      "suggestions": [
-        "Pip",
-        "Olive",
-        "Sky",
-        "Dawn",
-        "Pebble",
-        "Willow",
-        "Hope",
-        "Breeze",
-        "Juniper",
-        "Sunny",
-        "Cove",
-        "Maple"
-      ]
-    },
-    "yourName": {
-      "title": "What should we call you?",
-      "subtitle": "Optional. Your dove's story uses it now and then.",
-      "placeholder": "Your first name",
-      "label": "Your name"
-    },
-    "firstLesson": {
-      "title": "Your first passage"
-    },
-    "firstConfession": {
-      "title": "Your first confession",
-      "subtitle": "Say it aloud or read it quietly. Both count.",
-      "declare": "I believe it"
-    },
-    "results": {
-      "title": "A good start",
-      "body": "You met {{name}}, read your first passage and spoke your first confession.",
-      "lesson": "First passage",
-      "confession": "First confession"
-    },
-    "alarm": {
-      "title": "Set a morning alarm",
-      "subtitle": "Wake up to Scripture. You can change it any time.",
-      "time": "Alarm time",
-      "hour": "Hour",
-      "minutes": "Minutes",
-      "hourEarlier": "One hour earlier",
-      "hourLater": "One hour later",
-      "minuteEarlier": "Five minutes earlier",
-      "minuteLater": "Five minutes later",
-      "days": "Repeat on",
-      "set": "Set alarm",
-      "notNow": "Not now",
-      "weekdays": {
-        "sun": "Sun",
-        "mon": "Mon",
-        "tue": "Tue",
-        "wed": "Wed",
-        "thu": "Thu",
-        "fri": "Fri",
-        "sat": "Sat"
-      }
-    },
-    "alarmPermission": {
-      "title": "Let your alarm ring",
-      "body": "So your alarm rings on time, even with your phone locked, Bible Wake needs permission to show alarms.",
-      "allow": "Allow alarms",
-      "notNow": "Not now"
-    },
-    "notifications": {
-      "title": "Hear when {{name}} is back",
-      "previewApp": "Bible Wake",
-      "preview": "{{name}} is back with a discovery",
-      "allow": "Turn on notifications",
-      "later": "Maybe later",
-      "finishing": "Finishing your setup",
-      "failedTitle": "Let's try that again",
-      "failedBody": "Check your connection and alarm permissions, then try again."
-    },
-    "yourDove": "your dove",
-    "retry": "Try again",
-    "signIn": {
-      "title": "Welcome back",
-      "body": "Sign in to pick up where you left off. Your alarms stay as they are.",
-      "apple": "Continue with Apple",
-      "google": "Continue with Google",
-      "failed": "We couldn't sign you in. Please try again.",
-      "close": "Close"
-    }
+    "back": "Back"
   },
   "content": {
     "confession": {
@@ -1510,93 +1345,7 @@
     }
   },
   "makeYours": {
-    "chapter": "06 / Make it yours",
-    "commitTitle": "Start with a small step.",
-    "commitBody": "Choose how you’d like to begin your day.",
-    "promise": "I’ll make time for Scripture in the morning.",
-    "small": "One day at a time.",
-    "hold": "Hold to commit",
-    "symbol": "This gesture is symbolic. No fingerprint is collected.",
-    "tap": "Commit with a tap instead",
-    "skip": "Skip for now",
-    "confirmed": "You’re all set!",
-    "encourage": "Every morning is a fresh start.",
-    "later": "Not now",
-    "notify": "A gentle reminder",
-    "notifyBody": "Allow Bible Wake to send notifications on this device.",
-    "optional": "You’re in control",
-    "optionalBody": "You can change notification permissions anytime in device settings.",
-    "enabled": "Notifications are allowed",
-    "blocked": "Notifications are off. You can enable them in your device settings.",
-    "unsupported": "You can enable notifications on a supported phone.",
-    "settings": "Open device settings",
-    "allow": "Allow notifications",
-    "unavailable": "We couldn’t check your device settings. You can continue without reminders.",
-    "save": "Keep your journey safe.",
-    "saveBody": "Save your progress and take {{name}} with you.",
-    "guest": "Continue as guest",
-    "create": "Create an account with email",
-    "existing": "Already have an account? Sign in",
-    "login": "Sign in",
-    "welcome": "Welcome back.",
-    "recover": "Reset your password",
-    "sendReset": "Send reset email",
-    "sent": "If there’s an account for this email, check your inbox for a reset link.",
-    "email": "Email address",
-    "password": "Password",
-    "forgot": "Forgot password?",
-    "back": "Back",
-    "passwordNew": "Create a password",
-    "passwordHint": "Use at least eight characters.",
-    "invalid": "Enter a valid email address.",
-    "invalidPassword": "Enter a password with at least eight characters.",
-    "verify": "Check your email",
-    "verifyBody": "Open the confirmation link on this device, then return here to finish setting your password.",
-    "check": "I’ve verified my email",
-    "stillWaiting": "Your email isn’t confirmed yet. Try the link in your inbox and check again.",
-    "passwordTitle": "Finish saving your journey",
-    "passwordButton": "Save password",
-    "accountError": "We couldn’t complete that request. Check your connection and details, then try again.",
-    "switchTitle": "Keep this guest journey?",
-    "switchBody": "Signing in to a different account won’t move this guest’s progress to it. To keep your progress, link a new email instead.",
-    "switchAction": "Use an existing account",
-    "queued": "Your practice is still syncing. Keep this guest session until it finishes.",
-    "consent": "I agree to the Terms of Service and acknowledge the Privacy Policy.",
-    "terms": "Terms of Service",
-    "privacy": "Privacy Policy",
-    "continue": "Continue",
-    "linked": "Your account is connected.",
-    "loading": "Getting your plan ready…",
-    "failed": "We couldn’t finish setup. Check your connection and try again.",
-    "alarmFailed": "We couldn’t confirm your alarm. Check your alarm settings and keep a backup alarm.",
-    "without": "Continue without adding an alarm",
-    "morning": "Morning alarm",
-    "ready": "You’re ready!",
-    "journey": "Your journey starts now",
-    "next": "Make space for Scripture each day.",
-    "begin": "Begin my journey",
-    "preview": "Preview my first day",
-    "day": "Your first day",
-    "see": "You’re on your way!",
-    "path": "Your first pathway",
-    "scheduled": "Alarm scheduled",
-    "unconfirmed": "Schedule unconfirmed. Check Alarms and use a backup alarm.",
-    "noAlarm": "No new alarm set",
-    "noAlarmBody": "You can set one anytime in Alarms.",
-    "kept": "Your existing alarms are unchanged.",
-    "progress": "Today’s practice",
-    "lesson": "Memory practice",
-    "confess": "Daily confession",
-    "empty": "Start whenever you’re ready.",
-    "sync": "Saved, syncing",
-    "unknown": "Progress will appear when you’re connected.",
-    "review": "Review alarm",
-    "home": "Open Home",
-    "noProgress": "You can start from Home.",
-    "sessionChanged": "Your account changed. Return to account setup before continuing.",
-    "startOver": "Return to account setup",
-    "declare": "Declare",
-    "memory": "Memorize"
+    "morning": "Morning alarm"
   },
   "profileHub": {
     "best": "Best streak",
@@ -1765,7 +1514,7 @@
     "email": "Email address",
     "out": "Sign out",
     "outBody": "Your alarms on this phone will be turned off until you sign in again. Unsynced activities may be lost. Sign out?",
-    "guestWarn": "You may lose access to guest progress, your alarms and unsynced activities. Alarms on this phone will be turned off. Sign out?",
+    "guestWarn": "You are using Bible Wake as a guest. If you sign out, you lose your lessons, streak and saved confessions for good, and your alarms on this phone will be turned off. Save your progress to keep them.",
     "remove": "Delete account",
     "removeBody": "Permanently delete your account and its data?",
     "final": "This cannot be undone",
@@ -2587,6 +2336,111 @@
       "unsupported": "Alarms aren’t available here",
       "unsupportedBody": "Everything else in Bible Wake works. You can still practice every day.",
       "older": "Scripture alarms need iOS 26 or later. Everything else works on this iPhone."
+    }
+  },
+  "onboardingAccount": {
+    "commit": {
+      "title": "My commitment to God’s Word",
+      "body": "I commit to making God’s Word a part of my everyday life, hiding it in my heart, speaking it in faith, and growing closer to Him.",
+      "hold": "Press and hold to commit",
+      "holding": "Keep holding…",
+      "tap": "Tap to commit instead",
+      "skip": "Not now"
+    },
+    "prepare": {
+      "title": "Preparing your journey…",
+      "ready": "You’re all set.",
+      "verses": "Your first verses",
+      "goal": "Your weekly goal",
+      "practice": "Today’s practice",
+      "alarm": "Your alarm",
+      "working": "In progress",
+      "done": "Ready",
+      "later": "Will finish when you’re online",
+      "none": "None for now",
+      "failed": "Not set yet",
+      "alarmFailed": "We couldn’t set your alarm. Try again, or continue without one and add it later in Alarms.",
+      "without": "Continue without an alarm"
+    },
+    "save": {
+      "title": "Save your progress",
+      "body": "Keep your Scriptures, streak and alarm, even on a new phone.",
+      "apple": "Continue with Apple",
+      "google": "Continue with Google",
+      "email": "Continue with email",
+      "later": "Not now",
+      "linked": "You’re signed in. Your progress is saved to your account.",
+      "existing": "Already have an account? Sign in",
+      "legal": "By continuing you agree to our",
+      "terms": "Terms of service",
+      "and": "and",
+      "privacy": "Privacy policy"
+    },
+    "signIn": {
+      "title": "Welcome back",
+      "body": "Sign in to pick up where you left off.",
+      "none": "Sign-in isn’t available on this device yet.",
+      "back": "Back"
+    },
+    "switch": {
+      "title": "This login already has an account",
+      "titleSignIn": "Sign in to your account?",
+      "moves": "Your alarm comes with you.",
+      "stays": "The lessons and streak from this visit will not move to that account.",
+      "confirm": "Sign in to that account",
+      "keep": "Stay with this progress"
+    },
+    "email": {
+      "title": "What’s your email?",
+      "body": "We’ll send you a 6-digit code to verify your email address.",
+      "label": "Email address",
+      "send": "Send code"
+    },
+    "code": {
+      "title": "Check your email",
+      "body": "Enter the 6-digit code we sent to",
+      "change": "Change email",
+      "label": "6-digit code",
+      "verify": "Verify email",
+      "none": "Didn’t receive a code?",
+      "resend": "Resend code",
+      "wait": "Resend code in {{count}} s"
+    },
+    "problem": {
+      "refused": "We can’t connect this login to your progress right now. Nothing has changed: your lessons, streak and alarm are safe on this phone. You can continue and try again another time.",
+      "failed": "That didn’t work. Nothing has changed. Check your connection and try again.",
+      "offline": "We can’t reach the server. Check your connection and try again. Your progress is safe on this phone.",
+      "queued": "Today’s practice is still syncing. Please try again in a moment, so it isn’t lost.",
+      "email": "Please enter a valid email address.",
+      "code": "That code isn’t right, or it has expired. Check it or ask for a new one.",
+      "wait": "Please wait a minute before asking for another code.",
+      "noAccount": "There is no account with that email yet. Go back and tap Get started.",
+      "generic": "That didn’t work. Check your connection and try again."
+    },
+    "finish": {
+      "failed": "We couldn’t finish. Check your connection and try again. Your progress is safe on this phone."
+    }
+  },
+  "settingsAccount": {
+    "save": {
+      "title": "Save your progress",
+      "detail": "Add an account, so nothing is lost if you change phone."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "detail": "Pick up where you left off."
+    },
+    "saved": "Your progress is saved to your account.",
+    "signedIn": "You’re signed in.",
+    "outAnyway": "Sign out anyway",
+    "switch": {
+      "stays": "Your lessons, streak and saved confessions as a guest will not move to that account, and you can’t get them back afterwards.",
+      "moves": "Your alarms come with you."
+    },
+    "problem": {
+      "refused": "We can’t connect this login to your progress right now. Nothing has changed: your lessons, streak and alarms are safe on this phone. Please try again another time.",
+      "queued": "Some of your practice hasn’t been sent yet, and it would be lost. Check your connection and try again.",
+      "noAccount": "There is no account with that email. Check the address, or sign in another way."
     }
   }
 }

@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(source, {
 const webClientId = "test-web.apps.googleusercontent.com";
 const iosClientId = "test-ios.apps.googleusercontent.com";
 
-function setup({ os = "ios", installed = true, currentProject = true, reply, error, play = true } = {}) {
+function setup({ os = "ios", installed = true, currentProject = true, reply, play = true } = {}) {
   const calls = [];
   const exports = {};
   const modules = {
@@ -20,20 +20,6 @@ function setup({ os = "ios", installed = true, currentProject = true, reply, err
     "@/lib/supabase": {
       supabaseConfig: {
         url: currentProject ? "https://jxyevrzlzyekmbqyiloq.supabase.co" : "https://example.invalid",
-      },
-      guestSession: {
-        changeIdentity: async (run) => {
-          calls.push("identity");
-          return run();
-        },
-      },
-      supabase: {
-        auth: {
-          signInWithIdToken: async (payload) => {
-            calls.push(payload);
-            return { error, data: { session: {}, user: { is_anonymous: false } } };
-          },
-        },
       },
     },
     "@react-native-google-signin/google-signin": {
@@ -55,38 +41,30 @@ function setup({ os = "ios", installed = true, currentProject = true, reply, err
   return { ...exports, read: () => JSON.parse(JSON.stringify(calls)) };
 }
 
-test("native Google preserves the identity guard and sends only Google's ID token to Supabase", async () => {
+const result = async (app) => JSON.parse(JSON.stringify(await app.nativeGoogleToken()));
+
+test("native Google returns only its ID token and never touches a session", async () => {
   const app = setup();
-  assert.equal(await app.signInWithNativeGoogle(), "signedIn");
-  assert.deepEqual(app.read(), [
-    "identity",
-    { webClientId, iosClientId },
-    "native",
-    { provider: "google", token: "fixture-token" },
-  ]);
+  assert.deepEqual(await result(app), { token: "fixture-token" });
+  assert.deepEqual(app.read(), [{ webClientId, iosClientId }, "native"]);
 });
 
-test("cancel, missing credentials, and rejected exchanges cannot complete sign-in", async () => {
-  const cancelled = setup({ reply: { type: "cancelled" } });
-  assert.equal(await cancelled.signInWithNativeGoogle(), "cancelled");
-  assert.equal(cancelled.read().length, 3);
-  const missing = setup({ reply: { type: "success", data: {} } });
-  assert.equal(await missing.signInWithNativeGoogle(), "failed");
-  assert.equal(missing.read().length, 3);
-  assert.equal(await setup({ error: { message: "rejected" } }).signInWithNativeGoogle(), "failed");
+test("cancelling and missing credentials give no token", async () => {
+  assert.equal(await setup({ reply: { type: "cancelled" } }).nativeGoogleToken(), "cancelled");
+  assert.equal(await setup({ reply: { type: "success", data: {} } }).nativeGoogleToken(), "failed");
 });
 
 test("older binaries, web and other projects cannot start native Google sign-in", async () => {
   for (const options of [{ installed: false }, { os: "web" }, { currentProject: false }]) {
     const app = setup(options);
     assert.equal(app.nativeGoogleConfigured, false);
-    assert.equal(await app.signInWithNativeGoogle(), "failed");
+    assert.equal(await app.nativeGoogleToken(), "failed");
     assert.deepEqual(app.read(), []);
   }
 });
 
 test("Android uses the web audience and requires Google Play Services", async () => {
   const app = setup({ os: "android", play: false });
-  assert.equal(await app.signInWithNativeGoogle(), "failed");
-  assert.deepEqual(app.read(), ["identity", { webClientId }, "play"]);
+  assert.equal(await app.nativeGoogleToken(), "failed");
+  assert.deepEqual(app.read(), [{ webClientId }, "play"]);
 });

@@ -7,13 +7,16 @@ import Constants from "expo-constants";
 import type RevenueCatUIType from "react-native-purchases-ui";
 
 import { Button, Card, Screen, Text, TextField, useTheme } from "@/components/ui";
+import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { Companion } from "@/features/companion";
 import { useServerHomeState } from "@/features/home/useServerHome";
+import { AccountStep } from "@/features/onboarding/account/AccountStep";
 import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
 import { getAlarmSession } from "@/features/shell/alarmSession";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
-import { notificationState, reportDraft, canDelete } from "@/features/settings/panelRules";
+import { GuestSignOut } from "@/features/settings/GuestSignOut";
+import { accountOffer, notificationState, reportDraft, canDelete } from "@/features/settings/panelRules";
 import { Group, Header, Hero, Row } from "@/features/settings/Rows";
 import { isBillingActive } from "@/lib/access";
 import { requestBatteryOptimizationExemption } from "@/lib/batteryOptimization";
@@ -24,13 +27,32 @@ import { supabase } from "@/lib/supabase";
 type Page = "hub" | "profile" | "translation" | "notifications" | "alarms" | "accessibility" | "help" | "bug" | "about" | "legal" | "account";
 
 export default function SettingsScreen() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
+  const { alarms } = useAlarms();
   const { panel } = useLocalSearchParams<{ panel?: string }>();
-  const initial = panel === "alarms" || panel === "profile" ? panel : "hub";
-  return <Settings key={JSON.stringify([user?.id, initial])} initial={initial} />;
+  // Kept here, outside the part that starts again for another user: a switch must not close its own screen.
+  const [account, setAccount] = useState<"save" | "signIn" | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  if (account) {
+    return <AccountStep place="settings" progress={null} signingIn={account === "signIn"} hasAlarm={alarms.length > 0}
+      onBack={() => setAccount(null)}
+      onDone={(result) => {
+        if (result === "kept") setSavedId(user?.id ?? null);
+        setNotice(result === "kept" ? "saved" : "signedIn");
+        setAccount(null);
+      }} />;
+  }
+  const initial = !notice && (panel === "alarms" || panel === "profile") ? panel : "hub";
+  return <Settings key={JSON.stringify([user?.id, initial])} initial={initial} notice={notice}
+    offer={accountOffer({ loading: isLoading, user, savedId })} openAccount={(to) => { setNotice(null); setAccount(to); }} />;
 }
 
-function Settings({ initial }: { initial: Page }) {
+type Notice = "saved" | "signedIn";
+
+function Settings({ initial, notice, offer, openAccount }: {
+  initial: Page; notice: Notice | null; offer: "save" | "signIn" | null; openAccount: (to: "save" | "signIn") => void;
+}) {
   const { t } = useTranslation();
   const { reducedMotion } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -39,6 +61,7 @@ function Settings({ initial }: { initial: Page }) {
   const [stack, setStack] = useState<Page[]>([initial]);
   const page = stack[stack.length - 1];
   const [deleting, setDeleting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [report, setReport] = useState("");
   const [permission, setPermission] = useState<"checking" | "unknown" | "on" | "off">("checking");
   const [canRequest, setCanRequest] = useState(false);
@@ -105,7 +128,7 @@ function Settings({ initial }: { initial: Page }) {
       if (!canDelete(user.id, data.session?.user.id, safe())) return;
       const { error } = await supabase.rpc("delete_user");
       if (error) throw error;
-      await signOut();
+      await signOut({ deleted: true });
     } catch { fail(); }
     finally { removalLock.current=false; setDeleting(false); }
   };
@@ -113,6 +136,8 @@ function Settings({ initial }: { initial: Page }) {
     ask(t("settingsV2.final"), t("settingsV2.warning"), t("settingsV2.forever"), remove));
   const display = profile?.id === user?.id ? profile?.display_name : null;
   const name = display || t(isAnonymous ? "settingsV2.guest" : user ? "settingsV2.profile" : "settingsV2.signedOut");
+  const save = offer && <Row title={t(`settingsAccount.${offer}.title`)} detail={t(`settingsAccount.${offer}.detail`)}
+    icon={offer === "save" ? "cloud-upload-outline" : "log-in-outline"} onPress={deleting ? undefined : () => { if (safe()) openAccount(offer); }} />;
   const support = "mailto:support@trybiblewake.com";
   const edition = <Row title={t("settingsV2.translation")} value={t("settingsV2.short")} icon="book-outline" onPress={go("translation")} />;
   const bug = <Row title={t("settingsV2.bug")} onPress={go("bug")} />;
@@ -126,12 +151,14 @@ function Settings({ initial }: { initial: Page }) {
     <Header title={t(`settingsV2.${page}`)} back={back} />
     {page === "hub" && <>
       <Hero title={t("settingsV2.title")} detail={t("settingsV2.intro")} />
+      {notice && <Card tone="bg.success"><Text testID="account-notice" accessibilityLiveRegion="polite">{t(`settingsAccount.${notice}`)}</Text></Card>}
       <Card tone="bg.info">
         <Row title={name} detail={t("settingsV2.identity")}
           art={<Companion size={58} />} onPress={go("profile")} />
       </Card>
       <Group title={t("settingsV2.you")}>
         <Row title={t("settingsV2.profile")} icon="person-outline" onPress={go("profile")} />
+        {save}
       </Group>
       <Group title={t("settingsV2.routine")}>
         {edition}
@@ -216,10 +243,14 @@ function Settings({ initial }: { initial: Page }) {
       <Hero title={t("settingsV2.manage")} />
       <Group>
         <Row title={t("settingsV2.email")} detail={user?.email || t(isAnonymous ? "settingsV2.guest" : "settingsV2.signedOut")} />
-        {(user || isGuest) && <Row title={t("settingsV2.out")} onPress={deleting ? undefined : () =>
-          ask(t("settingsV2.out"), t(isAnonymous ? "settingsV2.guestWarn" : "settingsV2.outBody"), t("settingsV2.out"), signOut)} />}
+        {save}
+        {(user || isGuest) && <Row title={t("settingsV2.out")} onPress={deleting ? undefined : () => offer === "save" ? setLeaving(true) :
+          ask(t("settingsV2.out"), t("settingsV2.outBody"), t("settingsV2.out"), signOut)} />}
         {user && <Row destructive title={t("settingsV2.remove")} detail={t("settingsV2.warning")} onPress={deleting ? undefined : confirmDelete} />}
       </Group>
+      <GuestSignOut visible={leaving} onCancel={() => setLeaving(false)}
+        onSave={() => { setLeaving(false); if (safe()) openAccount("save"); }}
+        onSignOut={() => { setLeaving(false); if (safe()) void signOut(); }} />
       {deleting && <Text>{t("settingsV2.checking")}</Text>}
       {isBillingActive() && <Billing />}
     </>}

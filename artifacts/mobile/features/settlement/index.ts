@@ -26,13 +26,16 @@ import type { ActivityType, HomeState, SettlementRequest, SettlementResponse } f
 import { UUID_PATTERN } from "@/lib/contracts/ids";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
-import { createSettlementQueue, type QueueEvent, type SettleOutcome, type SettlementTransport } from "./queue";
+import { createPersonKeeper } from "./person";
+import { createSettlementQueue, type QueueEvent, type SettleOutcome } from "./queue";
 import { buildRequest, type SettleBody } from "./requests";
+import { createSettlementTransport } from "./transport";
 
 export type { QueueEvent, SettleOutcome } from "./queue";
 export type { SettleBody } from "./requests";
 
 const QUEUE_KEY = "@bible_wake/settlement_queue_v1";
+const PERSON_KEY = "@bible_wake/settlement_person_v1";
 const INSTALLATION_KEY = "@bible_wake/installation_id";
 
 /** A new activity session id (UUIDv4), created when an activity starts (ids contract). */
@@ -64,18 +67,19 @@ function deviceTimeZone(): string {
 
 const appVersion = (): string => Constants.expoConfig?.version ?? "0.0.0";
 
-/** Sends through Supabase. No session: answered as not_authenticated so the request waits. */
-const transport: SettlementTransport = {
-  async send(rpc: string, request: SettlementRequest): Promise<SettlementResponse> {
-    const { data } = await supabase.auth.getSession();
-    if (!isSupabaseConfigured || !data.session) {
-      return { status: "rejected", activitySessionId: request.activitySessionId, error: "not_authenticated", retryable: true };
-    }
-    const { data: response, error } = await supabase.rpc(rpc, { request });
-    if (error || !response) throw new Error(error?.message ?? "empty settlement response");
-    return response as SettlementResponse;
+/** Sends through Supabase, with the token of the session that was checked. */
+const transport = createSettlementTransport({
+  session: async () => {
+    if (!isSupabaseConfigured) return null;
+    const { session } = (await supabase.auth.getSession()).data;
+    return session ? { userId: session.user.id, token: session.access_token } : null;
   },
-};
+  call: async (rpc, request, token) => {
+    const { data, error } = await supabase.rpc(rpc, { request }).setHeader("Authorization", `Bearer ${token}`);
+    if (error || !data) throw new Error(error?.message ?? "empty settlement response");
+    return data as SettlementResponse;
+  },
+});
 
 const queue = createSettlementQueue({
   storage: {
@@ -85,6 +89,26 @@ const queue = createSettlementQueue({
   transport,
   now: () => Date.now(),
 });
+
+/** Whose phone it is. An expired session changes nothing here; see person.ts. */
+const person = createPersonKeeper({
+  storage: {
+    load: () => AsyncStorage.getItem(PERSON_KEY),
+    save: (userId) => AsyncStorage.setItem(PERSON_KEY, userId),
+    clear: () => AsyncStorage.removeItem(PERSON_KEY),
+  },
+  session: async () => (await supabase.auth.getSession()).data.session?.user.id ?? null,
+  onChange: (userId) => queue.setPerson(userId),
+});
+
+/**
+ * They signed out on purpose: what is done from now on is no longer theirs. `drop` also forgets what
+ * they had waiting, for a guest or a deleted account, which can never come back for it.
+ */
+export async function leavePerson(userId: string | null, { drop }: { drop: boolean }): Promise<void> {
+  await person.forget();
+  if (drop && userId) await queue.drop(userId).catch(() => {});
+}
 
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -109,11 +133,13 @@ let stopSync: (() => void) | null = null;
 /** Flushes now, then on every foreground and sign-in. Idempotent; returns a stop function. */
 export function startSettlementSync(): () => void {
   if (stopSync) return stopSync;
-  void queue.flush().finally(scheduleRetry);
+  void person.ready().then(() => queue.flush()).finally(scheduleRetry);
   const appState = AppState.addEventListener("change", (state) => {
     if (state === "active") void queue.flush().finally(scheduleRetry);
   });
   const auth = supabase.auth.onAuthStateChange((event, session) => {
+    // First, so the flush below is already for them. Losing a session is not signing out.
+    if (session) void person.seen(session.user.id);
     if (session && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION")) {
       void queue.flush({ signedIn: true }).finally(scheduleRetry);
     }
@@ -139,13 +165,14 @@ export function useSettlementSync(): void {
  */
 export async function settle<K extends ActivityType>(kind: K, body: SettleBody<K>): Promise<SettleOutcome> {
   startSettlementSync();
+  const owner = await person.current();
   const request = buildRequest(kind, body, {
     installationId: await getInstallationId(),
     appVersion: appVersion(),
     deviceTimeZone: deviceTimeZone(),
     nowMs: Date.now(),
   });
-  return queue.settle(request as SettlementRequest);
+  return queue.settle(request as SettlementRequest, owner);
 }
 
 /** Results of queued settlements as they arrive (and the pending list when it changes). */
@@ -153,20 +180,43 @@ export function subscribeSettlement(listener: (event: QueueEvent) => void): () =
   return queue.subscribe(listener);
 }
 
-/** What is waiting to sync, for "saved, syncing" UI. */
+/** What the current person has waiting to sync, for "saved, syncing" UI. Never another person's. */
 export async function pendingSettlements() {
+  await person.ready();
   await queue.load();
   return queue.pending();
 }
 
 /**
- * The bodies still waiting to settle, as built when each activity finished. For the device's own
+ * Sends everything the current person has waiting, now. True only when nothing is left: still offline,
+ * too slow or an unreadable queue is false. Ask before a guest switches account: nobody can sign in as
+ * that guest again, so what is left would never be counted.
+ */
+export async function sendPending(waitMs = 10_000): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await person.ready();
+    await queue.load();
+    if (!queue.pending().length) return true;
+    await Promise.race([queue.flush({ all: true }), new Promise((resolve) => { timer = setTimeout(resolve, waitMs); })]);
+    return queue.pending().length === 0;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+    scheduleRetry();
+  }
+}
+
+/**
+ * The current person's bodies still waiting to settle, as built when each activity finished. For the device's own
  * view of what the user did (a lesson finished offline unlocks the next passage); never for XP,
  * streaks or mastery, which only settlement decides.
  */
 export async function pendingRequests(): Promise<SettlementRequest[]> {
+  await person.ready();
   await queue.load();
-  return queue.entries().map((e) => e.request);
+  return queue.mine().map((e) => e.request);
 }
 
 /** Home's server state (balances, streak, the active flight, story, server clock). Null when signed out or offline. */

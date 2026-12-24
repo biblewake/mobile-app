@@ -63,7 +63,7 @@ matching, so links sent before 2.0.0 keep working: `/learn` opens `tabs.memorize
 |---|---|---|---|---|---|
 | alarm | `alarm.ringing` | `/alarm/ringing` | `alarmId`, `occurrenceId`, `scheduledForUtc?`, `kind?` (query) | full-screen modal | yes |
 | alarm | `alarm.recital` | `/alarm/recital` | `alarmId`, `occurrenceId` (query) | full-screen modal | no |
-| gate | `onboarding.welcome` … `onboarding.notifications` | `/onboarding/<step>` | — | push | no |
+| gate | `onboarding` | `/onboarding` | — | push | no |
 | gate | `auth.signIn` | `/auth/sign-in` | — | modal | no |
 | gate | `auth.callback` | `/auth/callback` | read by the auth client only | modal | yes |
 | gate | `paywall` | `/paywall` | — | full-screen modal | no (dormant, D-011) |
@@ -89,26 +89,14 @@ matching, so links sent before 2.0.0 keep working: `/learn` opens `tabs.memorize
 | tabs | `me.goals`, `me.progress`, `me.journal`, `me.settings`, `me.alarmHelp` | `/me/<name>` | — | push | yes |
 | tabs | `me.alarmHelp` | `/me/settings/alarm` | — | push | yes |
 
-Phase 3 runs inside the non-linkable /onboarding gate. ONBOARDING_PAGES defines the order of the 29 page designs. The page number and visited history resume locally. The first lesson owns its internal exercise sequence. Page 29 is an optional preview. Returning sign-in preserves account data and alarms. Internal page positions are never parsed from links. Only page slugs and zero-based positions may leave this flow as step events, with analytics still disabled.
+**Onboarding is one gate route.** Its screens are steps inside `features/onboarding`, never routes, so no
+link can land in the middle. The place reached is saved on the phone and resumes there; drafts saved by
+earlier versions are placed by `lib/onboarding/journey.ts`. Only step names and their order may leave this
+flow as events, never an answer.
 
-The older route aliases and their event identifiers remain available for compatibility. The legacy onboarding steps follow DESIGN_DIRECTION.md §4.2, in this order (`ONBOARDING_STEPS`):
-`welcome`, `pillars`, `meet-companion`, `name-companion`, `your-name`, `first-lesson`,
-`first-confession`, `results`, `intro-flight`, `alarm`, `alarm-permission`, `notifications`.
-This is the addendum's *first value before tomorrow*: the user meets and names the dove, learns,
-confesses and sees the first discovery before being asked for an alarm. A user who says "Not now"
-to the alarm still progresses. Returning users of the current app get the short version
-(`meet-companion`, `name-companion`, `intro-flight`, then Home), and their alarms are never reset.
-
-**The lesson, confession, results and intro flight are onboarding steps, not the activity
-screens.** While the onboarding gate is up, `resolveRootLayer` shows the gate layer only, and
-activity routes sit below it (§3.4). Letting them open inside the gate would weaken the gating
-rule that keeps the alarm safe. So these four steps are gate routes that render the **same
-feature components** as `activity.lesson`, `activity.confession`, `activity.results` and
-`adventure.return`, and settle through the **same settlement functions** with the same activity
-session ids. They have no deep links.
-
-There is no account wall before the companion is named; `auth.signIn` is offered once there is
-progress worth saving.
+The lesson and confession in it are not the activity screens: while the gate is up, `resolveRootLayer` shows
+the gate layer only (§3.4), which is what keeps a ringing alarm safe. They reuse the same feature components
+and settle through the same settlement functions. Signing in is offered last and can always be declined.
 
 ### 3.3 expo-router layout for G2
 
@@ -123,10 +111,7 @@ app/
     ringing.tsx               alarm.ringing
     recital.tsx               alarm.recital
   onboarding/
-    _layout.tsx
-    welcome.tsx  pillars.tsx  meet-companion.tsx  name-companion.tsx  your-name.tsx
-    first-lesson.tsx  first-confession.tsx  results.tsx  intro-flight.tsx
-    alarm.tsx  alarm-permission.tsx  notifications.tsx
+    _layout.tsx  index.tsx     one route; the steps live in features/onboarding
   auth/
     sign-in.tsx  callback.tsx
   paywall.tsx                 dormant
@@ -337,6 +322,7 @@ And by review in G2:
 
 | Version | Date | Change |
 |---|---|---|
+| 4.0.0 | 2026-12-24 | **Breaking (D-038).** The twelve `onboarding.*` steps, `ONBOARDING_STEPS` and `ONBOARDING_PAGES` are removed. Onboarding is one route, `onboarding` (`/onboarding`), still not linkable. **Alarm links and the gating rule are unchanged.** |
 | 3.4.0 | 2026-12-24 | Adds `memorize.library` (`/memorize/library`) and `memorize.passage` (`/memorize/:pathway/:unit/:passage`), both linkable. `/memorize?library=1` still opens the library. |
 | 3.3.0 | 2026-12-24 | Adds five linkable screens inside Confess: `confess.saved`, `confess.item`, `confess.themes`, `confess.theme` and `confess.focus`. `/confession/today` is reserved: it starts or resumes today's session, and no passage slug can equal it. |
 | 3.2.0 | 2026-12-24 | Adds `alarms.missed` (`/alarms/missed`, not linkable): another way to make the day count after a missed Scripture alarm. |

@@ -60,6 +60,11 @@ export async function noteUser(storage: Storage, user: { id: string; anonymous: 
   else if (before) await storage.removeItem(KEY.anonymous);
 }
 
+/** Whether this user is still only a guest here. False when unknown, or once a login was linked. */
+export async function isAnonymousUser(storage: Storage, userId: string | null): Promise<boolean> {
+  return !!userId && (await storage.getItem(KEY.anonymous).catch(() => null)) === userId;
+}
+
 /** Signing out on purpose ends the anonymous session: whoever signs in next is someone else. */
 export async function forgetAnonymous(storage: Storage): Promise<void> {
   await storage.removeItem(KEY.anonymous);

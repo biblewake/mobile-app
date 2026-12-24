@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.9.0 |
+| Version | 1.10.0 |
 | Status | draft |
 | Owner | A1 Backend |
 | Ticket | BW-G1-02 |
@@ -127,7 +127,7 @@ claimed by this step); a `not_eligible` rejection carries `notEligibleReason`; `
 
 | `error` | Retry? | When |
 |---|---|---|
-| `not_authenticated` | yes, after sign-in | No session yet. The request stays queued |
+| `not_authenticated` | yes, after sign-in | No session yet. The request stays queued. The app also gives itself this answer when the session is not the owner's (§ "Whose practice it is") |
 | `server_error` | yes, with backoff | Anything unexpected; the transaction rolled back |
 | `schema_unsupported` | no | Unknown major `schemaVersion` |
 | `invalid_request`, `invalid_id` | no | Malformed body or ID |
@@ -285,6 +285,28 @@ settlement applies for the mastery bonuses.
 4. Up to 14 days late (corrected time), the activity earns its reward and streak credit. Later than
    that, it is recorded only (`outside_offline_window`).
 5. Work done before sign-in is queued under its session ids and settled once a session exists.
+
+### Whose practice it is (1.10.0)
+
+Waiting practice is only ever sent, shown and counted for the person who did it. The server counts a
+request for whoever's session sends it, so this is the app's job:
+
+- Every queue entry has an `owner`: the user id at the moment the activity finished, or null when
+  nobody had signed in yet.
+- **After a session expires**, new practice still belongs to the last known user, until someone signs in
+  or that person signs out on purpose. The phone remembers them across restarts.
+- **An entry with an owner** is sent only while that user is signed in. For anyone else it stays on the
+  phone, unsent and unseen, and is sent when its owner returns. The app checks this again right before
+  sending and sends with the token it checked, so a change of account during a flush can't slip through.
+- **An entry without an owner** belongs to the first person who signs in. That is written down before it
+  is sent, so a lost answer can't lead to it being sent again for the next person.
+- "Saved, syncing", pending bodies and the check before a switch see only the current person's entries and
+  those without an owner. A settlement that arrives after its owner has left is not announced.
+- **Dropped:** a deleted account's entries, and a guest's when they sign out on purpose, because neither
+  can come back. A guest who linked a login keeps their user id, and so their entries. A guest who switches
+  to another account sends everything first.
+- Entries stored before 1.10.0 have no `owner` and count as null. The storage version is still 1, so an
+  older app can read the queue; it doesn't know about owners.
 
 ### What the client shows before settlement
 
@@ -482,7 +504,8 @@ The rules above cover offline completion, skew, retries and pending display. In 
   dedups them.
 - **Account deletion:** settlement rows cascade with the user (`on delete cascade`).
 - **Queue on the device:** keyed by `activitySessionId`, so the same activity can't be queued twice.
-  It survives app restarts and is cleared only by a `settled` response or a non-retryable rejection.
+  It survives app restarts and is cleared only by a `settled` response, a non-retryable rejection, or
+  its owner leaving for good (§ "Whose practice it is").
 
 ## Companion record
 
@@ -588,6 +611,7 @@ $$;
 
 | Version | Date | Change |
 |---|---|---|
+| 1.10.0 | 2026-12-24 | Client only, no migration: waiting practice belongs to the person who did it (§ "Whose practice it is"). Requests, responses and RPCs are unchanged. |
 | 1.9.0 | 2026-12-24 | Additive (V3 Wave 1): the weekly verse goal (§ "Weekly verse goal"): `HomeState.weeklyGoal` (`WeeklyGoal`, optional) and `set_weekly_verse_goal()` (`HOME_FUNCTIONS`, `WEEKLY_VERSE_GOALS`). Implemented in migration 028. Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.8.0 | 2026-12-12 | Additive (G3.5, D-031, D-033): Journey milestones by Scripture-active days (§ "Journey by Scripture-active days"): the `journey_milestone` milestone kind, `HomeState.journey` (`JourneySummary`) and the read-only `get_journey()` (`JOURNEY_FUNCTIONS`, `JourneyState`). Implemented in migration 026. Flights and energy are deprecated, not removed. Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |
 | 1.7.0 | 2026-12-10 | Additive (BW-G2-07): `HomeState.today` (`localDate`, `wake`, `memorize`, `confess`), today's Scripture pillars by the streak's own qualifying decision, for Home's goal rings. Implemented in migration 023 (`private.settlement_qualifies`). Requests and `SETTLEMENT_SCHEMA_VERSION` (1.1.0) are unchanged. |

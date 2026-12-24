@@ -107,16 +107,22 @@ test("hung access requests settle with a retryable error", async () => {
 
 test("onboarding has no rendered paywall or RevenueCat hook, and saves free access before opening Home", () => {
   // The v2 onboarding (BW-G2-07): the finish lives in features/onboarding/finish.ts.
-  const dir = new URL("../app/onboarding/", import.meta.url);
-  for (const file of fs.readdirSync(dir)) {
-    assert.doesNotMatch(fs.readFileSync(new URL(file, dir), "utf8"), /useSubscription|<Paywall/, file);
+  for (const folder of ["../app/onboarding/", "../features/onboarding/"]) {
+    const dir = new URL(folder, import.meta.url);
+    for (const file of fs.readdirSync(dir, { recursive: true }).filter((name) => /\.tsx?$/.test(name))) {
+      assert.doesNotMatch(fs.readFileSync(new URL(file.replaceAll("\\", "/"), dir), "utf8"), /useSubscription|<Paywall/, file);
+    }
   }
   const finish = fs.readFileSync(new URL("../features/onboarding/finish.ts", import.meta.url), "utf8");
   assert.doesNotMatch(finish, /useSubscription|<Paywall/);
   assert.match(finish, /await startFreeTrial\(\);[\s\S]*?await completeOnboarding\(\)/);
   assert.match(finish, /setStatus\("failed"\)/);
-  assert.match(finish, /alarmCreatedRef/);
-  const last = fs.readFileSync(new URL("../app/onboarding/notifications.tsx", import.meta.url), "utf8");
+  // Finishing, and trying again, can't make an alarm. The preparing screen does, once: the id is
+  // saved before the alarm is added under it (behaviour: lib/onboarding/prepare.test.mjs).
+  assert.doesNotMatch(finish, /addAlarm|useAlarms/);
+  const prepare = fs.readFileSync(new URL("../features/onboarding/usePrepare.ts", import.meta.url), "utf8");
+  assert.match(prepare, /await savePatch\(\{ registrationId: plan\.id \}\)[\s\S]*?addAlarm\([\s\S]*?\{ id: plan\.id, owner \}\)/);
+  const last = fs.readFileSync(new URL("../features/onboarding/Onboarding.tsx", import.meta.url), "utf8");
   assert.match(last, /failed/);
 });
 

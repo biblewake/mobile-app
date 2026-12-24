@@ -20,7 +20,7 @@ export interface IntroAction {
   loading?: boolean;
 }
 
-export function IntroFrame({ progress, onBack, tint = "white", children, action, secondary, center, testID }: {
+export function IntroFrame({ progress, onBack, tint = "white", children, action, secondary, center, quiet, testID }: {
   /** 0 to 1; null draws no bar (before the first question). */
   progress: number | null;
   onBack?: () => void;
@@ -28,6 +28,8 @@ export function IntroFrame({ progress, onBack, tint = "white", children, action,
   children: ReactNode;
   action: IntroAction;
   secondary?: IntroAction;
+  /** The button isn't the main choice on this screen (other buttons are): draw it as a link. */
+  quiet?: boolean;
   /** Centres the content in the space above the button. */
   center?: boolean;
   testID: string;
@@ -52,7 +54,7 @@ export function IntroFrame({ progress, onBack, tint = "white", children, action,
         {children}
       </ScrollView>
       <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 24, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16), gap: 4 }}>
-        <Button testID="onboarding-continue" label={action.label} onPress={action.onPress} disabled={action.disabled} loading={action.loading} />
+        <Button testID="onboarding-continue" variant={quiet ? "ghost" : "primary"} fullWidth label={action.label} onPress={action.onPress} disabled={action.disabled} loading={action.loading} />
         {secondary ? <Button testID="onboarding-secondary" variant="ghost" fullWidth label={secondary.label} onPress={secondary.onPress} disabled={secondary.disabled} /> : null}
       </View>
     </View>
