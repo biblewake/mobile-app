@@ -35,6 +35,7 @@ export interface AlarmsHomeViewProps {
   onToggle: (alarm: HomeAlarm) => void;
   onFixPermission: () => void;
   onRetrySchedule: () => void;
+  onDeleteAgain: (alarm: HomeAlarm) => void;
   onRetryLoad: () => void;
   /** Opens the alarm check-up. */
   onHelp: () => void;
@@ -208,6 +209,18 @@ function Hero(props: AlarmsHomeViewProps & { view: Extract<View_, { kind: "list"
     );
   }
   const named = hero.alarm ? { time: alarmClockText(hero.alarm), name: alarmName(hero.alarm, t) } : null;
+  if (hero.kind === "undeleted") {
+    return (
+      <MessageCard testID="alarms-undeleted" title={t("alarmsHome.undeleted.title")} body={t("alarmsHome.undeleted.body", named ?? {})}>
+        <Button
+          label={t("alarmsHome.undeleted.action")}
+          loading={busyIds?.has(hero.alarm.id)}
+          onPress={() => props.onDeleteAgain(hero.alarm)}
+          testID="alarms-delete-again"
+        />
+      </MessageCard>
+    );
+  }
   if (hero.kind === "permission") {
     return (
       <MessageCard
