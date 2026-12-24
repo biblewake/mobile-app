@@ -18,6 +18,18 @@ export function reportDraft(subject: string, report: string): string | null {
   }
 }
 
+/**
+ * What Settings offers about the account: a guest can save their progress, someone signed out can
+ * sign in. `savedId` is a guest who has just linked a login, while the session may still say guest.
+ */
+export function accountOffer({ loading, user, savedId }: {
+  loading: boolean; user: { id: string; is_anonymous?: boolean } | null; savedId: string | null;
+}): "save" | "signIn" | null {
+  if (loading) return null;
+  if (!user) return "signIn";
+  return user.is_anonymous && user.id !== savedId ? "save" : null;
+}
+
 export function canDelete(owner: string, sessionUser: string | undefined, idle: boolean) {
   return idle && !!owner && owner === sessionUser;
 }

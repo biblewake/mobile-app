@@ -1,60 +1,10 @@
 // Onboarding's alarm, from "Set my alarm" to signed in: listed once and armed once, on every path.
-// The account move is the app's own (lib/alarm/moveAlarms.ts), with a phone and a server made of maps.
+// The phone and the server are in alarmWorld.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MOVE_KEYS, moveAlarms, noteUser } from "../alarm/moveAlarms.ts";
+import { noteUser } from "../alarm/moveAlarms.ts";
+import { listedAndArmed, newId, world } from "./alarmWorld.mjs";
 import { alarmOwner, planAlarm } from "./prepare.ts";
-
-const ALARM = { hour: 6, minute: 30 };
-const uuid = (n) => `0000000${n}-0000-4000-8000-000000000000`;
-let made = 0;
-const newId = () => uuid((made += 1));
-
-function world() {
-  const store = new Map();
-  const storage = {
-    getItem: async (k) => store.get(k) ?? null,
-    setItem: async (k, v) => void store.set(k, v),
-    removeItem: async (k) => void store.delete(k),
-  };
-  const armed = new Map(); // on the phone, by id: the same id replaces
-  const rows = new Map(); // on the server, by id
-  const w = {
-    storage, armed, rows, user: null, permitted: true,
-    /** The list the Alarms tab shows. */
-    listed: () => (w.user ? [...rows.values()].filter((r) => r.owner === w.user.id) : JSON.parse(store.get(MOVE_KEYS.local) ?? "[]")),
-    /** AlarmContext.addAlarm, with a registration id. `crash` stops it part way. */
-    async add(id, crash) {
-      if (!w.permitted) return false;
-      if (w.user) {
-        if (rows.has(id)) return false;
-        rows.set(id, { ...ALARM, id, owner: w.user.id });
-        if (crash === "saved") throw new Error("closed");
-      }
-      armed.set(id, w.user?.id ?? "local");
-      if (crash === "armed") throw new Error("closed");
-      if (!w.user) store.set(MOVE_KEYS.local, JSON.stringify([...w.listed(), { ...ALARM, id }]));
-      await w.remember();
-      return true;
-    },
-    async remember() {
-      store.set(MOVE_KEYS.cache, JSON.stringify({ owner: w.user?.id ?? null, alarms: w.listed() }));
-    },
-    /** AuthContext's per-user setup, which runs when the user id changes. */
-    async signedIn(user) {
-      w.user = user;
-      await noteUser(storage, user);
-      await moveAlarms(storage, user.id, {
-        newId: (old) => `m${old.slice(1)}`,
-        insert: async (moves) => { for (const m of moves) if (!rows.has(m.id)) rows.set(m.id, { ...m.alarm, id: m.id, owner: user.id }); },
-        arm: async (alarm) => void armed.set(alarm.id, user.id),
-        cancel: async (id) => void armed.delete(id),
-      });
-      await w.remember();
-    },
-  };
-  return w;
-}
 
 /** The preparing screen, as often as it takes. `saved` is the draft on the phone. */
 async function prepare(w, saved, { chosen = true, crash } = {}) {
@@ -70,11 +20,7 @@ async function prepare(w, saved, { chosen = true, crash } = {}) {
   return "done";
 }
 
-const once = (w, what) => {
-  assert.equal(w.listed().length, 1, `${what}: listed once`);
-  assert.equal(w.armed.size, 1, `${what}: armed once`);
-  assert.equal([...w.armed.keys()][0], w.listed()[0].id, `${what}: the listed alarm is the armed one`);
-};
+const once = (w, what) => listedAndArmed(w, 1, what);
 
 test("a guest who links a login keeps the same alarm", async () => {
   const w = world();
