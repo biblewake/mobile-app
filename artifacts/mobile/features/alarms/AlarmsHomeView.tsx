@@ -30,7 +30,6 @@ export interface AlarmsHomeViewProps {
   busyIds?: ReadonlySet<string>;
   retrying?: boolean;
   onAdd: () => void;
-  onAddType: (type: "verse" | "normal") => void;
   onEdit: (alarm: HomeAlarm) => void;
   onToggle: (alarm: HomeAlarm) => void;
   onFixPermission: () => void;
@@ -114,7 +113,7 @@ function Body(props: AlarmsHomeViewProps) {
       return (
         <>
           <MessageCard testID="alarms-empty" title={t("alarmsHome.empty.title")} body={t("alarmsHome.empty.body")}>
-            <Button label={t("alarmsHome.empty.action")} onPress={() => props.onAddType("verse")} testID="alarms-first" />
+            <Button label={t("alarmsHome.empty.action")} onPress={props.onAdd} testID="alarms-first" />
           </MessageCard>
           <Text variant="title.2" accessibilityRole="header" style={{ marginTop: theme.space[3] }}>
             {t("alarmsHome.empty.mornings")}
