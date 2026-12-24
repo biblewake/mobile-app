@@ -6,7 +6,7 @@ import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import type RevenueCatUIType from "react-native-purchases-ui";
 
-import { Button, Card, ConfirmDialog, Screen, Text, TextField, useTheme } from "@/components/ui";
+import { Button, Card, Screen, Text, TextField, useTheme } from "@/components/ui";
 import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
 import { Companion } from "@/features/companion";
@@ -15,6 +15,7 @@ import { AccountStep } from "@/features/onboarding/account/AccountStep";
 import { DeveloperLinks } from "@/features/shell/DeveloperLinks";
 import { getAlarmSession } from "@/features/shell/alarmSession";
 import { alarmSafeAlert } from "@/features/shell/alarmSafeAlert";
+import { GuestSignOut } from "@/features/settings/GuestSignOut";
 import { accountOffer, notificationState, reportDraft, canDelete } from "@/features/settings/panelRules";
 import { Group, Header, Hero, Row } from "@/features/settings/Rows";
 import { isBillingActive } from "@/lib/access";
@@ -247,10 +248,9 @@ function Settings({ initial, notice, offer, openAccount }: {
           ask(t("settingsV2.out"), t("settingsV2.outBody"), t("settingsV2.out"), signOut)} />}
         {user && <Row destructive title={t("settingsV2.remove")} detail={t("settingsV2.warning")} onPress={deleting ? undefined : confirmDelete} />}
       </Group>
-      <ConfirmDialog testID="guest-sign-out" visible={leaving} title={t("settingsV2.out")} message={t("settingsV2.guestWarn")}
-        confirmLabel={t("settingsAccount.save.title")} onConfirm={() => { setLeaving(false); if (safe()) openAccount("save"); }}
-        other={{ label: t("settingsAccount.outAnyway"), onPress: () => { setLeaving(false); if (safe()) void signOut(); } }}
-        cancelLabel={t("settingsV2.cancel")} onCancel={() => setLeaving(false)} />
+      <GuestSignOut visible={leaving} onCancel={() => setLeaving(false)}
+        onSave={() => { setLeaving(false); if (safe()) openAccount("save"); }}
+        onSignOut={() => { setLeaving(false); if (safe()) void signOut(); }} />
       {deleting && <Text>{t("settingsV2.checking")}</Text>}
       {isBillingActive() && <Billing />}
     </>}

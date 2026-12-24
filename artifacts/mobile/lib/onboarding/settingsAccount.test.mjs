@@ -138,10 +138,11 @@ test("Settings keeps the account screen outside the part that starts again for a
 });
 
 test("the guest sign-out warning offers saving first, then signing out, then cancel", () => {
+  const dialog = read("../../features/settings/GuestSignOut.tsx");
+  assert.match(dialog, /confirmLabel=\{t\("settingsAccount\.save\.title"\)\} onConfirm=\{onSave\}\s*other=\{\{ label: t\("settingsAccount\.outAnyway"\), onPress: onSignOut \}\}\s*cancelLabel=/);
   const page = read("../../app/me/settings/index.tsx");
-  const dialog = page.slice(page.indexOf("<ConfirmDialog"), page.indexOf("onCancel={() => setLeaving(false)}"));
-  assert.match(dialog, /confirmLabel=\{t\("settingsAccount\.save\.title"\)\}[\s\S]*other=\{\{ label: t\("settingsAccount\.outAnyway"\)[\s\S]*cancelLabel=/);
   assert.match(page, /offer === "save" \? setLeaving\(true\)/);
+  assert.match(page, /onSave=\{[^}]*openAccount\("save"\)[^}]*\}/);
   const kit = read("../../components/ui/ConfirmDialog.tsx").split(") : (")[1];
   assert.ok(kit.indexOf("onConfirm") < kit.indexOf("other.onPress") && kit.indexOf("other.onPress") < kit.indexOf("onCancel"));
 });
