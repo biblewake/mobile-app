@@ -52,6 +52,7 @@ export type HomeTarget = "alarm" | "newAlarm" | "alarms" | "review" | "lesson" |
 
 export function HomeToday(props: HomeTodayProps) {
   const { t } = useTranslation();
+  const alarmText = useAlarmText();
   const { plan, active, streak, syncing, onOpen } = props;
   const banner = active
     ? t(streak > 1 ? "homeV3.counts.kept" : "homeV3.counts.started")
@@ -69,28 +70,29 @@ export function HomeToday(props: HomeTodayProps) {
       <Lead {...props} />
       {plan.rows.map((pillar) => <Row key={pillar} pillar={pillar} {...props} />)}
       <Tile {...props} />
-      {plan.alarmLine && props.alarm ? <AlarmLine label={t("homeV3.alarmLine", { when: whenText(t, props.alarm) })} onPress={() => onOpen("alarms")} /> : null}
+      {plan.alarmLine && props.alarm ? <AlarmLine label={t("homeV3.alarmLine", { when: alarmText.when(props.alarm) })} onPress={() => onOpen("alarms")} /> : null}
     </View>
   );
 }
 
-type T = ReturnType<typeof useTranslation>["t"];
-
-function whenText(t: T, { inDays, time, weekday }: HomeAlarm): string {
-  if (inDays === 0) return t("homeV3.when.today", { time });
-  return inDays === 1 ? t("homeV3.when.tomorrow", { time }) : t("homeV3.when.day", { time, day: weekday });
-}
-
-/** "6:30 AM · Psalm 23:1", or the time alone when the alarm has no verse yet. */
-function alarmText(t: T, { time, verse }: HomeAlarm): string {
-  return verse ? t("homeV3.alarmVerse", { time, verse }) : time;
+/** An alarm in words. */
+function useAlarmText() {
+  const { t } = useTranslation();
+  return {
+    /** "tomorrow at 6:30 AM" */
+    when: ({ inDays, time, weekday }: HomeAlarm): string =>
+      inDays === 0 ? t("homeV3.when.today", { time }) : inDays === 1 ? t("homeV3.when.tomorrow", { time }) : t("homeV3.when.day", { time, day: weekday }),
+    /** "6:30 AM · Psalm 23:1", or the time alone when the alarm has no verse yet. */
+    full: ({ time, verse }: HomeAlarm): string => (verse ? t("homeV3.alarmVerse", { time, verse }) : time),
+  };
 }
 
 function Lead({ plan, part, due, lessonRef, alarm, onOpen }: HomeTodayProps) {
   const { t } = useTranslation();
+  const alarmText = useAlarmText();
   switch (plan.primary) {
     case "alarm":
-      return <PrimaryCard pillar="wake" colors={CARD.wake} title={t("homeV3.lead.alarm.title")} body={alarm ? alarmText(t, alarm) : ""} action={t("homeV3.lead.alarm.action")} onPress={() => onOpen("alarm")} />;
+      return <PrimaryCard pillar="wake" colors={CARD.wake} title={t("homeV3.lead.alarm.title")} body={alarm ? alarmText.full(alarm) : ""} action={t("homeV3.lead.alarm.action")} onPress={() => onOpen("alarm")} />;
     case "setAlarm":
       return <PrimaryCard pillar="wake" colors={CARD.wake} title={t("homeV3.lead.setAlarm.title")} body={t("homeV3.lead.setAlarm.body")} action={t("homeV3.lead.setAlarm.action")} onPress={() => onOpen("newAlarm")} />;
     case "review":
@@ -108,6 +110,7 @@ function Lead({ plan, part, due, lessonRef, alarm, onOpen }: HomeTodayProps) {
 
 function Row({ pillar, done, active, due, lessonRef, doneToday, sessionSize, alarm, missed, onOpen }: HomeTodayProps & { pillar: GoalPillar }) {
   const { t } = useTranslation();
+  const alarmText = useAlarmText();
   const isDone = done[pillar];
   let body: string;
   let target: HomeTarget;
@@ -115,7 +118,7 @@ function Row({ pillar, done, active, due, lessonRef, doneToday, sessionSize, ala
     target = alarm === null && !isDone ? "newAlarm" : "alarms";
     body = isDone ? t("homeV3.row.wake.done")
       : missed ? t("homeV3.row.wake.missed")
-      : alarm ? whenText(t, alarm)
+      : alarm ? alarmText.when(alarm)
       : t(alarm === null ? "homeV3.row.wake.none" : "homeV3.row.wake.open");
   } else if (pillar === "memorize") {
     target = due ? "review" : lessonRef ? "lesson" : "memorize";
@@ -137,12 +140,13 @@ function Row({ pillar, done, active, due, lessonRef, doneToday, sessionSize, ala
 
 function Tile({ plan, alarm, weekly, mastered, onOpen }: HomeTodayProps) {
   const { t } = useTranslation();
+  const alarmText = useAlarmText();
   switch (plan.tile) {
     case "setAlarm":
       return <InfoTile label={t("homeV3.tile.setAlarm.label")} title={t("homeV3.tile.setAlarm.title")} action={t("homeV3.tile.setAlarm.action")} onPress={() => onOpen("newAlarm")} />;
     case "nextAlarm":
       return alarm ? (
-        <InfoTile purple={plan.primary === "confess" && plan.title === "speak"} title={alarmText(t, alarm)} action={t("homeV3.tile.nextAlarm.action")} onPress={() => onOpen("alarm")}
+        <InfoTile purple={plan.primary === "confess" && plan.title === "speak"} title={alarmText.full(alarm)} action={t("homeV3.tile.nextAlarm.action")} onPress={() => onOpen("alarm")}
           label={alarm.inDays === 0 ? t("homeV3.tile.nextAlarm.today") : alarm.inDays === 1 ? t("homeV3.tile.nextAlarm.tomorrow") : t("homeV3.tile.nextAlarm.day", { day: alarm.weekday })} />
       ) : null;
     case "weeklyGoal":
