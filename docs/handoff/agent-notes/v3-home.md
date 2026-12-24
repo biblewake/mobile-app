@@ -7,8 +7,8 @@
 | #136 | Weekly goal and Daily routine screens (B03, B04, B06), goal card on Home | merged |
 | #144, #152 | Onboarding V2, parts A and B: intro, practice, alarm | merged |
 | #153 | Home suggests practice from every branch | merged |
-| #154 | Onboarding V2, part C: commitment, preparing, account | open |
-| `claude/v3-onboarding-cleanup` | Deletes the old onboarding; contains #154 until that merges | open after #154 |
+| #154 | Onboarding V2, part C: commitment, preparing, account | merged |
+| `claude/v3-onboarding-cleanup` | Deletes the old onboarding (navigation 4.0.0) | open |
 
 ## How Home decides
 `planHome()` in `lib/home/homeV3.ts` is pure: input in, title, primary card, rows, tracker and bottom card out.
