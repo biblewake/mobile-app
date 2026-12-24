@@ -1,6 +1,7 @@
 /**
  * Development only: Home's states with sample data, for review against Figma H01 to H08.
- * /dev/home?state=h01 … h08, plus tracker, weekly, syncing, no-alarm, missed. Buttons do nothing.
+ * /dev/home?state=h01 … h08, plus tracker, weekly, syncing, no-alarm.
+ * ?goals=list|weekly|routine draws the goal screens. Buttons do nothing.
  */
 import { Redirect, useLocalSearchParams } from "expo-router";
 import React from "react";
@@ -8,9 +9,11 @@ import { ScrollView, View } from "react-native";
 
 import { useTheme } from "@/components/ui";
 import { CurvedPanel, HeroPill, WoodlandHero } from "@/features/art/WoodlandHero";
+import { GoalsList, RoutinePanel, WeeklyPanel } from "@/features/home/GoalPanels";
 import { HomeToday, type HomeAlarm } from "@/features/home/HomeToday";
 import { HomeHeader } from "@/features/home/HomeV2Parts";
 import { timeOfDayForHour } from "@/lib/companion/companionMachine";
+import { GOAL_PILLARS } from "@/lib/home/goals";
 import { dayPart, planHome, type DoneToday, type HomeInput } from "@/lib/home/homeV3";
 
 const NONE = { wake: false, memorize: false, confess: false };
@@ -38,9 +41,16 @@ const STATES: Record<string, Sample> = {
 const noop = () => {};
 
 export default function HomeGallery() {
-  const { state = "h01" } = useLocalSearchParams<{ state?: string }>();
+  const { state = "h01", goals } = useLocalSearchParams<{ state?: string; goals?: string }>();
   const theme = useTheme();
   if (!__DEV__) return <Redirect href="/" />;
+  if (goals) {
+    const server = { home: null, status: "ready", retry: noop } as const;
+    const weekly = { goal: 3, masteredThisWeek: 1, weekStart: WEEK[0] } as const;
+    if (goals === "weekly") return <WeeklyPanel server={server} weekly={weekly} back={noop} />;
+    if (goals === "routine") return <RoutinePanel routine={GOAL_PILLARS} back={noop} />;
+    return <GoalsList server={server} weekly={weekly} routine={GOAL_PILLARS} open={noop} back={noop} />;
+  }
   const { doneToday = null, missed = false, syncing = false, ...over } = STATES[state] ?? {};
   const input = { ...BASE, ...over };
   const timeOfDay = timeOfDayForHour(input.hour);
