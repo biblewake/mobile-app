@@ -40,6 +40,8 @@ export interface AlarmsHomeViewProps {
   /** Opens the alarm check-up. */
   onHelp: () => void;
   onTest?: () => void;
+  /** Opens the missed alarm page. Given only while today's alarm was missed and today is open. */
+  onMissed?: () => void;
 }
 
 export function AlarmsHomeView(props: AlarmsHomeViewProps) {
@@ -142,6 +144,14 @@ function ListBody(props: AlarmsHomeViewProps & { view: Extract<View_, { kind: "l
   return (
     <>
       <Hero {...props} first={first} />
+      {props.onMissed ? (
+        <Card tone="bg.info" onPress={props.onMissed} accessibilityLabel={`${t("missedAlarm.title")} ${t("missedAlarm.body")}`} testID="alarms-missed">
+          <Text variant="headline">{t("missedAlarm.title")}</Text>
+          <Text variant="footnote" color="text.secondary">
+            {t("missedAlarm.body")}
+          </Text>
+        </Card>
+      ) : null}
       {view.staleBanner ? (
         <Card tone="bg.retry" onPress={props.onRetryLoad} accessibilityLabel={t("alarmsHome.fetchError.stale")} testID="alarms-stale">
           <Text variant="callout" color="text.retry">

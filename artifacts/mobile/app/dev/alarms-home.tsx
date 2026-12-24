@@ -53,6 +53,7 @@ const STATES: Record<string, Partial<AlarmsHomeInput>> = {
   "fetch-error": { alarms: [], fetchError: true },
   stale: { fetchError: true },
   loading: { loaded: false },
+  missed: {},
 };
 
 const noop = () => {};
@@ -75,6 +76,7 @@ export default function AlarmsHomeGallery() {
         onDeleteAgain={noop}
         onRetryLoad={noop}
         onHelp={noop}
+        onMissed={state === "missed" ? noop : undefined}
         onTest={noop}
       />
     </View>
