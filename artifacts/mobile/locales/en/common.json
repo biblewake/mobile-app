@@ -2035,6 +2035,97 @@
       "title": "You completed your session",
       "body": "We’ll update your Scripture day once your progress syncs.",
       "retry": "Retry sync"
+    },
+    "library": {
+      "back": "Back to Confess",
+      "open": "Open",
+      "notAvailable": "This isn’t available right now."
+    },
+    "item": {
+      "title": "Confession",
+      "practise": "Practice confession",
+      "save": "Save confession",
+      "saved": "Saved to your personal library.",
+      "savedShort": "Saved",
+      "remove": "Remove from saved",
+      "failed": "That didn’t work. Check your connection and try again."
+    },
+    "saved": {
+      "title": "Saved confessions",
+      "rowBody": "The words you want to return to",
+      "view": "View",
+      "subtitle": "Keep the words you want to return to.",
+      "search": "Search saved confessions",
+      "count_one": "One saved",
+      "count_other": "{{count}} saved",
+      "results_one": "One result",
+      "results_other": "{{count}} results",
+      "clear": "Clear search",
+      "emptyTitle": "Keep the words close",
+      "emptyBody": "Save confessions that speak to you, so you can come back to them anytime. You’ll find Save under the words in a session."
+    },
+    "remove": {
+      "title": "Remove from saved?",
+      "subtitle": "This takes the confession out of your library.",
+      "noteTitle": "Your progress stays",
+      "note": "You can save this confession again anytime.",
+      "confirm": "Remove confession",
+      "keep": "Keep saved"
+    },
+    "theme": {
+      "peace-and-trust": {
+        "title": "Peace & trust",
+        "body": "Rest in what God has promised"
+      },
+      "identity-in-christ": {
+        "title": "Identity in Christ",
+        "body": "Remember who you are in Him"
+      },
+      "faith-and-courage": {
+        "title": "Faith & courage",
+        "body": "Strength for your next step"
+      },
+      "prayer-and-hope": {
+        "title": "Prayer & hope",
+        "body": "Slow down and look to God"
+      },
+      "gratitude": {
+        "title": "Gratitude",
+        "body": "Remember God’s goodness"
+      }
+    },
+    "themes": {
+      "title": "Explore confessions",
+      "rowBody": "Find a topic for your season",
+      "subtitle": "Find Scripture for what you’re facing.",
+      "explore": "Explore",
+      "focusTitle": "Make this your daily focus",
+      "focusBody": "Your suggested sessions will come from this theme.",
+      "focusAction": "Choose as my focus",
+      "list": "Confessions in this theme",
+      "practise": "Practice this theme",
+      "about_one": "One guided confession",
+      "about_other": "{{count}} guided confessions · about 2 min",
+      "step": "{{number}}. {{ref}}",
+      "paceTitle": "At your own pace",
+      "pace": "Speak aloud, read, or reflect silently.",
+      "start": "Start practice"
+    },
+    "focus": {
+      "title": "What’s on your heart?",
+      "subtitle": "Choose a focus for your daily session. You can change it anytime.",
+      "change": "Change",
+      "none": "No focus",
+      "noneBody": "Follow the suggested passages",
+      "use": "Use this focus",
+      "changeTitle": "Change your focus?",
+      "changeSubtitle": "Choose what your next daily session will focus on.",
+      "current": "Current focus",
+      "next": "New focus",
+      "staysTitle": "Today’s session stays the same",
+      "stays": "Your new focus starts with tomorrow’s session.",
+      "confirm": "Confirm new focus",
+      "keep": "Keep current focus"
     }
   },
   "alarmAccess": {
