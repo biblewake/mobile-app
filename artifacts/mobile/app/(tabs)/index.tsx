@@ -12,7 +12,6 @@ import { CurvedPanel, HeroPill, WoodlandHero } from "@/features/art/WoodlandHero
 import { AlarmPermissionBanner } from "@/features/home/AlarmPermissionBanner";
 import { HomePractice, HomeToday, type HomeAlarm, type HomeTarget } from "@/features/home/HomeToday";
 import { HomeHeader } from "@/features/home/HomeV2Parts";
-import { useConfessionHref } from "@/features/home/confessionLink";
 import { formatAlarmTime } from "@/features/home/nextAlarm";
 import { useChosenPillars } from "@/features/home/pillars";
 import { useHomePractice } from "@/features/home/useHomePractice";
@@ -57,7 +56,6 @@ export default function HomeScreen() {
 
   const today = home?.today.localDate ?? deviceDay;
   const practice = useHomePractice(today);
-  const confessionHref = useConfessionHref(practice.bundle);
   const alarmsKnown = isLoaded && !alarmsFetchError;
   const next = alarmsKnown ? nextHomeAlarm(alarms.filter((a) => a.alarmType !== "normal"), now) : undefined;
   const alarm = next && describeAlarm(next, now, i18n.language);
@@ -87,7 +85,7 @@ export default function HomeScreen() {
       case "library":
         return go(`${hrefForScreen("tabs.memorize", {})}?library=1`);
       case "confession":
-        return go(confessionHref);
+        return go(hrefForScreen("activity.confession", { confession: "today" })); // Starts or resumes it, with the chosen focus.
       case "confess":
         return go(hrefForScreen("tabs.confess", {}));
       case "goals":
