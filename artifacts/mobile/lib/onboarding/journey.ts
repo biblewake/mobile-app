@@ -1,17 +1,15 @@
-import { questions } from "./introChapter.ts";
 import { ONBOARDING_PAGES } from "../contracts/navigation.ts";
+import { resumeIntro, type IntroState } from "./intro.ts";
 
-export interface Answers {
-  reason?: string;
-  obstacles?: string[];
-  familiarity?: string;
-}
+/** Page 1 is the whole intro (V2: `intro.step` says which screen). Practice starts here. */
+export const PRACTICE_PAGE = 10;
 
 export interface Journey {
   page: number;
   history: number[];
   skipped: number[];
-  answers: Answers;
+  /** Where the person is in the intro, and their answers (device only, D-032). */
+  intro: IntroState;
   /** An in-flight save must be reconciled with the alarm store after a restart. */
   savingAlarm?: boolean;
   registrationId?: string;
@@ -42,23 +40,19 @@ const slug = (s: unknown) => (typeof s === "string" && /^[a-zA-Z0-9_-]{1,64}$/.t
 /** Persist only bounded choices. No credentials, raw form input, or media. */
 export function resumeJourney(raw: unknown, last: string | null = null): Journey {
   const value = (raw && typeof raw === "object" ? raw : {}) as Partial<Journey>;
-  const answers = value.answers;
   const preparedFor = slug(value.preparedFor);
   let page = valid(value.page) ? value.page : last && Object.hasOwn(legacy, last) ? legacy[last] : 1;
   if (page >= 28 && !preparedFor) page = 27;
-  // The Ark story and naming the dove are retired (D-038): a draft saved there goes on to the rhythm page.
-  if (page >= 6 && page <= 8) page = 9;
+  // Pages 2 to 9 were the old questions and the Ark story. Someone who stopped there has met the app,
+  // so they go on at the first question. Anyone further along stays where they were.
+  const oldIntro = page > 1 && page < PRACTICE_PAGE;
+  if (oldIntro) page = 1;
   return {
     page,
-    history: pages(value.history).filter((p) => p < page),
+    history: [...new Set(pages(value.history).map((p) => (p < PRACTICE_PAGE ? 1 : p)))].filter((p) => p < page),
     skipped: pages(value.skipped),
-    answers: {
-      reason: questions[2].choices.find((v) => v === answers?.reason),
-      familiarity: questions[4].choices.find((v) => v === answers?.familiarity),
-      obstacles: Array.isArray(answers?.obstacles)
-        ? answers.obstacles.filter((v) => questions[3].choices.some((choice) => choice === v)).slice(0, 4)
-        : undefined,
-    },
+    // Beyond the intro, Back from practice returns to its last screen.
+    intro: resumeIntro(value.intro, oldIntro ? "routine" : page > 1 ? "rhythm" : "welcome"),
     registrationId: slug(value.registrationId),
     registrationOwner: slug(value.registrationOwner),
     savingAlarm: value.savingAlarm === true,

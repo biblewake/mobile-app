@@ -22,26 +22,21 @@ test("all 29 pages are distinct and the old draft resumes at its corresponding c
 });
 test("relaunch drops malformed choices and credentials", () => {
   const j = resumeJourney({
-    page: 7,
-    history: [0, 2, 2, 6, 9],
+    page: 12,
+    history: [0, 2, 2, 6, 11, 14],
     password: "secret",
-    answers: {
-      reason: "wake",
-      obstacles: ["phone", "other", "forget"],
-      familiarity: "unknown",
-      email: "secret",
-    },
+    intro: { step: "rhythm", answers: { growth: ["know", "other"], email: "secret" } },
   });
-  assert.deepEqual(j.history, [2, 6]);
-  assert.deepEqual(j.answers, { reason: "wake", obstacles: ["phone", "forget"], familiarity: undefined });
+  assert.deepEqual(j.history, [1, 11], "old intro pages are one page now");
+  assert.deepEqual(j.intro, { step: "rhythm", answers: { growth: ["know"] } });
   assert.equal(JSON.stringify(j).includes("secret"), false);
 });
 test("back follows visited pages, correcting a skip clears its marker", () => {
-  const alarm = advance(resumeJourney({ page: 9 }), 18, true);
+  const alarm = advance(resumeJourney({ page: 1 }), 18, true);
   const pledge = advance(advance(alarm, 19), 25, true);
-  assert.deepEqual(pledge.skipped, [9, 19]);
+  assert.deepEqual(pledge.skipped, [1, 19]);
   assert.equal(previous(pledge).page, 19);
-  assert.equal(previous(alarm).page, 9);
+  assert.equal(previous(alarm).page, 1);
   assert.deepEqual(advance(previous(alarm), 10).skipped, []);
 });
 test("back cannot replay a submission or register a second alarm", () => {
@@ -98,8 +93,18 @@ test("failed alarm saves remain bound to the first user even on retry", () => {
   assert.equal(differentOwner(failed, "first"), false);
   assert.equal(differentOwner(resumeJourney({ page: 27 }), "second"), false);
 });
-test("a draft saved on a retired story page goes on to the rhythm page (D-038)", () => {
-  for (const page of [6, 7, 8]) assert.equal(resumeJourney({ page }).page, 9);
-  assert.equal(resumeJourney(null, "onboarding.meetCompanion").page, 9);
-  assert.equal(resumeJourney({ page: 5 }).page, 5);
+test("a draft from the old intro goes on at the first question, and later ones stay put", () => {
+  for (const page of [2, 5, 6, 8, 9]) {
+    const j = resumeJourney({ page, answers: { reason: "wake" } });
+    assert.deepEqual([j.page, j.intro], [1, { step: "routine", answers: {} }]);
+  }
+  assert.deepEqual(resumeJourney(null, "onboarding.meetCompanion").intro.step, "routine");
+  assert.equal(resumeJourney({ page: 1 }).intro.step, "welcome");
+  const practising = resumeJourney({ page: 10, history: [1, 9] });
+  assert.equal(practising.page, 10);
+  assert.deepEqual([previous(practising).page, previous(practising).intro.step], [1, "rhythm"]);
+});
+test("the intro survives a relaunch where it was", () => {
+  const saved = { page: 1, intro: { step: "goal", answers: { verses: ["some"], goal: 3 } } };
+  assert.deepEqual(resumeJourney(JSON.parse(JSON.stringify(saved))).intro, saved.intro);
 });

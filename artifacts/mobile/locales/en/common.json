@@ -1390,110 +1390,6 @@
       "footer": "Don't rely on an alarm until it's scheduled."
     }
   },
-  "introChapter": {
-    "story": "01 / Your story",
-    "dove": "02 / Meet your dove",
-    "rhythm": "02 / Your daily rhythm",
-    "welcome": "Wake with\nthe Word.",
-    "welcomeBody": "Start with Scripture. Carry it with you all day.",
-    "signIn": "I already have an account",
-    "skip": "Skip for now",
-    "reason": "What brings you here?",
-    "reasonTalk": "Let’s find your reason to grow!",
-    "obstacles": "What gets in the way?",
-    "obstaclesTalk": "Mornings can be hard. I get it!",
-    "familiarity": "How well do you know Scripture?",
-    "familiarityTalk": "Everyone starts somewhere!",
-    "reasonReply": {
-      "wake": "What makes mornings tricky for you?",
-      "memorize": "What makes it hard to learn a verse?",
-      "confess": "What gets in the way of speaking the Word?",
-      "consistent": "What gets in the way of a daily habit?"
-    },
-    "obstacleReply": {
-      "snooze": "Sleepy mornings happen. Let’s start small.",
-      "phone": "Let’s make a little room for Scripture.",
-      "forget": "We can take it one verse at a time.",
-      "none": "Great! Let’s get to know each other."
-    },
-    "editionReply": {
-      "new": "We’ll read in everyday English.",
-      "few": "You might recognize a favorite verse!",
-      "regular": "Let’s meet the translation we’ll use."
-    },
-    "choices": {
-      "wake": [
-        "Start mornings with God",
-        "Wake up with Scripture"
-      ],
-      "memorize": [
-        "Know Scripture by heart",
-        "Build my memory"
-      ],
-      "confess": [
-        "Speak the Word daily",
-        "Practice faith confessions"
-      ],
-      "consistent": [
-        "Build consistency",
-        "Make time for Scripture"
-      ],
-      "snooze": [
-        "I hit snooze",
-        "I need a better wake-up routine"
-      ],
-      "phone": [
-        "I reach for my phone",
-        "I want a different first habit"
-      ],
-      "forget": [
-        "I forget to read Scripture",
-        "I need a simple reminder"
-      ],
-      "none": [
-        "Nothing in particular",
-        "I’m ready to begin"
-      ],
-      "new": [
-        "I’m just getting started",
-        "Begin with a short passage"
-      ],
-      "few": [
-        "I know a few verses",
-        "Practice remembering them"
-      ],
-      "regular": [
-        "I memorize regularly",
-        "Try independent recall"
-      ]
-    },
-    "editionTalk": "Here’s the Bible we’ll read together.",
-    "editionTitle": "Our Bible translation",
-    "edition": "World English Bible",
-    "editionBody": "Bible Wake uses the World English Bible (WEB) for every Scripture passage.",
-    "arkTalk": "I’m looking for a place to call home.",
-    "arkTitle": "Every journey starts somewhere.",
-    "arkBody": "Our story is inspired by the dove Noah sent out in Genesis 8. Together, we’ll explore one day at a time.",
-    "begin": "Let’s begin",
-    "skipStory": "Skip story",
-    "meetTitle": "Meet your little companion!",
-    "meetTalk": "Hi! I’ll grow alongside you.",
-    "meetBody": "Your Scripture practice powers our journey.",
-    "meet": "Meet my dove",
-    "nameTalk": "What will you call me?",
-    "nameTitle": "Give me a name.",
-    "nameBody": "This is your companion for the journey.",
-    "ideas": "A few ideas",
-    "suggested": "Use suggested name",
-    "named": "Meet {{name}}",
-    "rhythmTalk": "We’ll grow in three simple ways!",
-    "goals": "Choose at least one daily goal.",
-    "try": "Try my first Scripture",
-    "skipAlarm": "Skip to alarm setup",
-    "wake": "Start with Scripture",
-    "memorize": "Keep the Word in your heart",
-    "confess": "Speak biblical truth"
-  },
   "makeYours": {
     "chapter": "06 / Make it yours",
     "commitTitle": "Start with a small step.",
@@ -2216,6 +2112,187 @@
         "title_one": "{{count}} passage mastered",
         "title_other": "{{count}} passages mastered"
       }
+    }
+  },
+  "onboardingIntro": {
+    "progress": "Your progress",
+    "skip": "Skip this question",
+    "selectAll": "Select all that apply",
+    "quote": "“{{text}}”",
+    "source": "{{ref}} · World English Bible",
+    "welcome": {
+      "title": "Wake up with Scripture",
+      "start": "Get started",
+      "signIn": "I already have an account"
+    },
+    "guide": {
+      "says": "Hey! I’ll help you make God’s Word part of your everyday life.",
+      "action": "Let’s go!"
+    },
+    "prepare": {
+      "says": "A few quick questions, and then we’ll learn your first Bible verse together!"
+    },
+    "question": {
+      "routine": "What do your mornings usually look like?",
+      "feeling": "How do you usually feel when you wake up?",
+      "frequency": "How often do you start your day with God’s Word?",
+      "growth": "What would you like to grow in spiritually?",
+      "needs": "Where do you need God’s Word most right now?",
+      "obstacles": "What makes it difficult to spend time in God’s Word?",
+      "verses": "How many Bible verses do you know by heart?",
+      "recall": "When you need encouragement, how easily can you recall a Bible verse?"
+    },
+    "choice": {
+      "routine": {
+        "phone": "Check my phone",
+        "snooze": "Snooze my alarm",
+        "pray": "Pray or spend time with God",
+        "read": "Read the Bible",
+        "rush": "Rush to get ready",
+        "none": "I don’t have a consistent routine"
+      },
+      "feeling": {
+        "tired": "Tired and unmotivated",
+        "anxious": "Anxious or overwhelmed",
+        "motions": "Just going through the motions",
+        "calm": "Calm and refreshed",
+        "excited": "Excited for the day"
+      },
+      "frequency": {
+        "daily": "Every morning",
+        "often": "A few times a week",
+        "sometimes": "Occasionally",
+        "rarely": "Rarely",
+        "never": "Almost never"
+      },
+      "growth": {
+        "closer": "Growing closer to God",
+        "know": "Knowing Scripture better",
+        "faith": "Strengthening my faith",
+        "discipline": "Developing spiritual discipline",
+        "peace": "Finding peace in God’s Word",
+        "living": "Living out God’s Word"
+      },
+      "needs": {
+        "stress": "Stress and worry",
+        "fear": "Fear and uncertainty",
+        "temptation": "Temptation",
+        "identity": "Identity and self-worth",
+        "purpose": "Purpose and direction",
+        "trust": "Faith and trust in God",
+        "wisdom": "Everyday wisdom"
+      },
+      "obstacles": {
+        "busy": "My busy schedule",
+        "consistency": "Lack of consistency",
+        "distractions": "Too many distractions",
+        "forget": "I forget what I read",
+        "start": "I don’t know where to start",
+        "motivation": "Lack of motivation",
+        "nothing": "Nothing in particular"
+      },
+      "verses": {
+        "none": "None yet",
+        "few": "1–5 verses",
+        "some": "6–20 verses",
+        "many": "21–50 verses",
+        "most": "More than 50 verses",
+        "unsure": "I’m not sure"
+      },
+      "recall": {
+        "instant": "Almost instantly",
+        "effort": "With a little effort",
+        "parts": "I remember parts of verses",
+        "lookUp": "I usually need to look one up",
+        "struggle": "I struggle to recall any"
+      }
+    },
+    "focus": {
+      "title": "God’s Word, for the moments you need it most.",
+      "goal": "Your spiritual goal",
+      "need": "Where you need it",
+      "closer": "Let’s make His Word part of your everyday life.",
+      "remember": "Let’s help you remember God’s Word long after you’ve read it.",
+      "peace": "Let’s build a habit of remembering God’s promises, even on difficult days.",
+      "consistency": "You don’t need to change everything overnight. Let’s start with a few minutes each day.",
+      "moments": "Let’s equip you with Scripture for the moments you need it most."
+    },
+    "challenge": {
+      "title": "Complete the verse",
+      "blank": "blank",
+      "right": "Correct! Well done.",
+      "rightBody": "You found the missing word.",
+      "wrong": "Not quite!",
+      "wrongBody": "Give it another try."
+    },
+    "win": {
+      "title": "Your first small win!",
+      "beginner": "Everyone starts somewhere. Let’s put your first verse in your heart today!",
+      "growing": "You’ve already made a great start. Let’s help you remember even more of God’s Word.",
+      "experienced": "That’s amazing! Let’s build on what you know and keep Scripture fresh in your memory.",
+      "ready": "Imagine having God’s Word ready in your heart whenever you need it."
+    },
+    "notAlone": {
+      "title": "You’re not alone.",
+      "body": "Loving God’s Word and still forgetting what you read is part of being human.",
+      "begin": "Today is a good day to begin."
+    },
+    "heart": {
+      "title": "From the page to your heart."
+    },
+    "moments": {
+      "title": "When you need it most.",
+      "body": "What if God’s Word came to mind right when you needed it?",
+      "any": "For any day"
+    },
+    "method": {
+      "title": "Your brain can learn this.",
+      "body": "A little practice goes a long way.",
+      "read": "Read",
+      "readBody": "See the verse",
+      "recall": "Recall",
+      "recallBody": "Remember it",
+      "review": "Review",
+      "reviewBody": "Come back",
+      "why": "Practicing recall helps you remember longer than simply rereading.",
+      "source": "Roediger & Karpicke, 2006",
+      "action": "Let’s memorize"
+    },
+    "goal": {
+      "question": "How many verses do you want to memorize each week?",
+      "option_one": "verse a week",
+      "option_other": "verses a week",
+      "suggested_one": "Suggested for you: {{count}} verse a week",
+      "suggested_other": "Suggested for you: {{count}} verses a week",
+      "pace": {
+        "1": "Casual",
+        "3": "Regular",
+        "5": "Serious",
+        "7": "Intensive"
+      }
+    },
+    "projection": {
+      "title": "Look how far you could go!",
+      "pace_one": "{{count}} verse a week",
+      "pace_other": "{{count}} verses a week",
+      "year": "verses in one year",
+      "month": "4 weeks",
+      "quarter": "3 months",
+      "half": "6 months",
+      "full": "1 year",
+      "imagine": "Imagine carrying that much of God’s Word in your heart.",
+      "condition": "If you meet your weekly goal every week.",
+      "action": "Let’s do it"
+    },
+    "rhythm": {
+      "title": "Imagine a day rooted in God’s Word.",
+      "morning": "Morning",
+      "morningBody": "Wake up with Scripture.",
+      "day": "During the day",
+      "dayBody": "Speak God’s Word over your life.",
+      "evening": "Evening",
+      "eveningBody": "Review Scripture and strengthen your memory.",
+      "one": "Any one of these makes your day count."
     }
   }
 }
