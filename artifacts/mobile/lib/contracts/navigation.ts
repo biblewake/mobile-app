@@ -109,6 +109,11 @@ export type ScreenId =
   | "tabs.memorize"
   | "memorize.unit"
   | "tabs.confess"
+  | "confess.saved"
+  | "confess.item"
+  | "confess.themes"
+  | "confess.theme"
+  | "confess.focus"
   | "tabs.alarms"
   | "alarms.new"
   | "alarms.edit"
@@ -363,6 +368,23 @@ export const SCREENS: readonly ScreenSpec[] = [
     deepLink: true,
     titleKey: "nav.tabs.confess",
   },
+  // Pushed inside Confess (Confess V3, 5D and 5E). They share the tab's title key.
+  ...([
+    ["confess.saved", "saved", {}],
+    ["confess.item", "item/:confession", { confession: { kind: "contentSlug", required: true } }],
+    ["confess.themes", "themes", {}],
+    ["confess.theme", "themes/:theme", { theme: { kind: "contentSlug", required: true } }],
+    ["confess.focus", "focus", {}],
+  ] as const).map(([id, path, params]): ScreenSpec => ({
+    id,
+    layer: "tabs",
+    file: `(tabs)/confess/${id === "confess.themes" ? "themes/index" : path.replace(/:(\w+)/, "[$1]")}.tsx`,
+    path: `/confess/${path}`,
+    params,
+    presentation: "push",
+    deepLink: true,
+    titleKey: "nav.tabs.confess",
+  })),
   {
     id: "tabs.alarms",
     layer: "tabs",

@@ -9,11 +9,9 @@ import { useTranslation } from "react-i18next";
 
 import { EmptyState, Screen } from "@/components/ui";
 import { ConfessionFlow } from "@/features/confess/ConfessionFlow";
-import { useCurrentBundle } from "@/features/learn/content";
-import { contentStore } from "@/features/learn/contentStore";
+import { useConfessionItems } from "@/features/confess/library";
 import { LessonHeader } from "@/features/learn/lesson/frame";
 import { hrefForScreen } from "@/features/shell/deepLinks";
-import { findConfession } from "@/lib/learn/confession";
 import { sessionBefore } from "@/lib/learn/confessionDay";
 import { sessionItems } from "@/lib/learn/dailyConfessions";
 import { useAuth } from "@/context/AuthContext";
@@ -23,8 +21,8 @@ export default function ConfessionScreen() {
   const router = useRouter();
   const { confession, more, before } = useLocalSearchParams<{ confession: string; more?: string; before?: string }>();
   const { user } = useAuth();
-  useCurrentBundle(); // re-render when content loads
-  const found = findConfession(contentStore.list(), confession ?? "");
+  const all = useConfessionItems();
+  const found = all.find((i) => i.slug === confession);
 
   const close = () => {
     if (router.canGoBack()) router.back();
@@ -41,9 +39,9 @@ export default function ConfessionScreen() {
       </Screen>
     );
   }
-  const passages = sessionItems(found.passage, found.bundle.passages, more);
+  const items = sessionItems(found, all, more);
   return (
-    <ConfessionFlow key={[user?.id, confession, more, before].join(":")} bundle={found.bundle} passages={passages}
-      before={sessionBefore(passages, found.bundle.passages, before)} onClose={close} onHome={home} />
+    <ConfessionFlow key={[user?.id, confession, more, before].join(":")} items={items} before={sessionBefore(items, all, before)}
+      onClose={close} onHome={home} />
   );
 }
