@@ -36,7 +36,9 @@ export const QUESTIONS = {
   obstacles: { multiple: true, alone: "nothing", choices: ["busy", "consistency", "distractions", "forget", "start", "motivation", "nothing"] },
   verses: { multiple: false, choices: ["none", "few", "some", "many", "most", "unsure"] },
   recall: { multiple: false, choices: ["instant", "effort", "parts", "lookUp", "struggle"] },
-} as const satisfies Partial<Record<IntroStep, Question>>;
+  /** Asked before the first confession (P10.01). */
+  thoughts: { multiple: true, alone: "none", choices: ["notEnough", "future", "overwhelmed", "fear", "alone", "doubt", "none"] },
+} as const satisfies Record<string, Question>;
 export type QuestionId = keyof typeof QUESTIONS;
 
 export type IntroAnswers = Partial<Record<QuestionId, string[]>> & {
@@ -50,7 +52,7 @@ export interface IntroState {
   answers: IntroAnswers;
 }
 
-export function isQuestion(step: IntroStep): step is QuestionId {
+export function isQuestion(step: IntroStep): step is IntroStep & QuestionId {
   return Object.hasOwn(QUESTIONS, step);
 }
 
@@ -87,8 +89,8 @@ export function previousIntroStep(step: IntroStep): IntroStep | null {
   return INTRO_STEPS[INTRO_STEPS.indexOf(step) - 1] ?? null;
 }
 
-/** Screens after the intro: practice, alarm, commitment and account. */
-const STEPS_AFTER = 17;
+/** Screens after the intro: practice, alarm, commitment and account (journey.ts AFTER_INTRO). */
+export const STEPS_AFTER = 17;
 
 /** One bar for the whole of onboarding, 0 to 1. Null before the first question, where there is none. */
 export function introProgress(step: IntroStep): number | null {
@@ -135,6 +137,12 @@ export function suggestedGoal(answers: IntroAnswers): WeeklyVerseGoal {
 export const PROJECTION_WEEKS = [4, 13, 26, 52] as const;
 export function projection(goal: WeeklyVerseGoal): number[] {
   return PROJECTION_WEEKS.map((weeks) => weeks * goal);
+}
+
+/** The thought set beside the verse (P10.02): the first one chosen, or null for a general one. */
+export function heldThought(answers: IntroAnswers) {
+  const thought = first("thoughts", answers);
+  return thought === "none" ? null : thought;
 }
 
 // ── Scripture, from the seeded unit only ────────────────────────────────────

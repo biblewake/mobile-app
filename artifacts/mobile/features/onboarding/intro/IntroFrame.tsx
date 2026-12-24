@@ -9,14 +9,15 @@ import { Button, IconButton, ProgressBar, Text, useTheme } from "@/components/ui
 import { Pressable } from "@/components/ui/TapTarget";
 import { Art } from "@/features/art/Art";
 
-/** Figma's tinted screens. White is the default; text on all three meets AA. */
-export const TINT = { white: "#FFFFFF", sky: "#EDF7FC", sun: "#FFFDF0" } as const;
+/** Figma's tinted screens. White is the default. Dark text on the light ones and white on `night` meet AA. */
+export const TINT = { white: "#FFFFFF", sky: "#EDF7FC", sun: "#FFFDF0", night: "#142C4C" } as const;
 const INK = "#26343D";
 
 export interface IntroAction {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  loading?: boolean;
 }
 
 export function IntroFrame({ progress, onBack, tint = "white", children, action, secondary, center, testID }: {
@@ -35,7 +36,7 @@ export function IntroFrame({ progress, onBack, tint = "white", children, action,
   const insets = useSafeAreaInsets();
   return (
     <View testID={testID} style={{ flex: 1, backgroundColor: TINT[tint], paddingTop: insets.top }}>
-      <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 12, paddingRight: 24, width: "100%", maxWidth: 560, alignSelf: "center" }}>
+      <View style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: onBack ? 12 : 24, paddingRight: 24, width: "100%", maxWidth: 560, alignSelf: "center" }}>
         {onBack ? <IconButton icon="chevron-back" accessibilityLabel={t("onboarding.back")} onPress={onBack} /> : null}
         {progress !== null ? (
           <View style={{ flex: 1 }}>
@@ -51,8 +52,8 @@ export function IntroFrame({ progress, onBack, tint = "white", children, action,
         {children}
       </ScrollView>
       <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 24, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16), gap: 4 }}>
-        <Button testID="onboarding-continue" label={action.label} onPress={action.onPress} disabled={action.disabled} />
-        {secondary ? <Button testID="onboarding-secondary" variant="ghost" fullWidth label={secondary.label} onPress={secondary.onPress} /> : null}
+        <Button testID="onboarding-continue" label={action.label} onPress={action.onPress} disabled={action.disabled} loading={action.loading} />
+        {secondary ? <Button testID="onboarding-secondary" variant="ghost" fullWidth label={secondary.label} onPress={secondary.onPress} disabled={secondary.disabled} /> : null}
       </View>
     </View>
   );

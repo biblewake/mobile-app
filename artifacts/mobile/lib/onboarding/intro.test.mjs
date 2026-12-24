@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  buildChallenge, HEART_PASSAGE, INTRO_STEPS, introProgress, isQuestion, momentPassage, nextIntroStep, personalFocus,
+  buildChallenge, HEART_PASSAGE, heldThought, INTRO_STEPS, introProgress, isQuestion, momentPassage, nextIntroStep, personalFocus,
   previousIntroStep, projection, QUESTIONS, resumeIntro, suggestedGoal, toggleAnswer, winMessage,
 } from "./intro.ts";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const bundle = read("../../fixtures/content/unit-01-gods-love.json");
-const copy = read("../../locales/en/common.json").onboardingIntro;
+const { onboardingIntro: copy, onboardingPractice: practice } = read("../../locales/en/common.json");
 
 test("the bar starts at the first question and only ever moves forward", () => {
   assert.deepEqual(INTRO_STEPS.filter((s) => introProgress(s) === null), ["welcome", "guide", "prepare"]);
@@ -77,9 +77,19 @@ test("the puzzle is cut from the World English Bible text, with one right answer
 });
 
 test("every question and answer has its words, and no screen quotes a statistic", () => {
-  for (const step of INTRO_STEPS.filter(isQuestion)) {
+  assert.equal(INTRO_STEPS.filter(isQuestion).length, 8);
+  for (const step of Object.keys(QUESTIONS)) {
     assert.ok(copy.question[step], step);
     assert.deepEqual(Object.keys(copy.choice[step]).sort(), [...QUESTIONS[step].choices].sort(), step);
   }
   assert.doesNotMatch(JSON.stringify(copy), /%|percent|survey/i);
+});
+
+test("the thought beside the verse is the person's own, or a general one", () => {
+  assert.equal(heldThought({}), null);
+  assert.equal(heldThought({ thoughts: ["none"] }), null);
+  assert.equal(heldThought({ thoughts: ["alone", "future"] }), "future");
+  assert.deepEqual(toggleAnswer("thoughts", ["fear"], "none"), ["none"]);
+  for (const id of QUESTIONS.thoughts.choices.filter((c) => c !== "none")) assert.ok(practice.thought[id], id);
+  assert.ok(practice.thought.general);
 });
