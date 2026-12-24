@@ -2,11 +2,10 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Button, ScriptureCard, Text, useTheme } from "@/components/ui";
-import { usePassageRef } from "../content";
+import { Button, Text, useTheme } from "@/components/ui";
 import { gradeArrange, type ArrangePhrasesExercise } from "@/lib/learn/exercises";
 
-import { ExerciseFrame, FeedbackPanel } from "./frame";
+import { ExerciseFrame, FeedbackPanel, VerseCard } from "./frame";
 import type { StepProps } from "./types";
 import { WordTile } from "./WordTile";
 
@@ -17,7 +16,6 @@ import { WordTile } from "./WordTile";
  */
 export function ArrangeStep({ exercise, material, header, reference, onDone }: StepProps<ArrangePhrasesExercise>) {
   const theme = useTheme();
-  const refOf = usePassageRef();
   const { t } = useTranslation();
   const [order, setOrder] = useState<string[]>([]);
   const [checked, setChecked] = useState<boolean | null>(null);
@@ -37,17 +35,17 @@ export function ArrangeStep({ exercise, material, header, reference, onDone }: S
         onAction={() => onDone({ score: null, passed: checked })}
       >
         {checked ? null : (
-          <Text variant="scripture.md">
-            {material.text} <Text variant="scripture.ref">{reference}</Text>
-          </Text>
+          <VerseCard tone="bg.success" note={t("lesson.correctWording")}>
+            <Text variant="scripture.md">{material.text}</Text>
+          </VerseCard>
         )}
       </FeedbackPanel>
     );
 
   return (
-    <ExerciseFrame testID="lesson-step-arrange" header={header} prompt={t("lesson.prompt.arrange")} footer={footer}>
-      <ScriptureCard reference={refOf(exercise.ref)} aside={t("lesson.phraseCount", { shown: order.length, total: exercise.tiles.length })}>
-        <View accessibilityLabel={t("lesson.arrangeAnswer")} style={{ minHeight: 120, gap: theme.space[2] }}>
+    <ExerciseFrame testID="lesson-step-arrange" header={header} prompt={t("lesson.prompt.arrange")} subtitle={reference} footer={footer}>
+      <VerseCard eyebrow={t("lesson.arrangeAnswer")} note={order.length > 0 && checked === null ? t("lesson.arrangeUndo") : undefined}>
+        <View accessibilityLabel={t("lesson.arrangeAnswer")} style={{ minHeight: 56, gap: theme.space[2] }}>
           {order.length === 0 ? (
             <Text variant="body" color="text.secondary">
               {t("lesson.arrangeEmpty")}
@@ -65,15 +63,15 @@ export function ArrangeStep({ exercise, material, header, reference, onDone }: S
             ))
           )}
         </View>
-      </ScriptureCard>
+      </VerseCard>
       <View style={{ gap: theme.space[2] }}>
-        {exercise.tiles.map((tile) => (
+        {(checked === null ? exercise.tiles : []).map((tile) => (
           <WordTile
             key={tile.id}
             testID={`lesson-tile-${tile.id}`}
             label={tile.text}
             accessibilityLabel={t("lesson.tileLabel", { text: tile.text })}
-            used={order.includes(tile.id) || checked !== null}
+            used={order.includes(tile.id)}
             onPress={() => setOrder((o) => [...o, tile.id])}
           />
         ))}
