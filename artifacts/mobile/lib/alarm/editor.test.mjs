@@ -58,3 +58,27 @@ test("sheets and pages change a draft, and only Save hands the alarm to the sche
   // The sheets stay inside the one window that hides for a ringing alarm.
   assert.equal(sheet.match(/<AlarmSafeModal/g).length, 1);
 });
+
+test("the editor opens only after the type sheet has left the screen (iPhone ignores it otherwise)", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const screen = read("../../app/(tabs)/alarms/index.tsx");
+  assert.match(screen, /<Sheet visible=\{choosingType\}[^\n]+ onClosed=\{openPicked\}/);
+  assert.match(screen, /<AlarmTypeChoices onPick=\{pickType\} \/>/);
+  const pick = screen.slice(screen.indexOf("const pickType"), screen.indexOf("const openPicked"));
+  assert.match(pick, /setChoosingType\(false\)/);
+  assert.doesNotMatch(pick, /setNewAlarmType|startNew/);
+  // Both buttons on the Alarms tab ask for the type first.
+  const home = read("../../features/alarms/AlarmsHomeView.tsx");
+  assert.match(home, /onPress=\{onAdd\}[\s\S]*?testID="alarms-add"/);
+  assert.match(home, /onPress=\{props\.onAdd\} testID="alarms-first"/);
+  // The sheet reports it once: from iPhone's own dismissal, or a timer if that never comes.
+  const sheet = read("../../components/ui/Sheet.tsx");
+  assert.match(sheet, /onDismiss=\{closed\}/);
+  assert.match(sheet, /if \(!closing\.current\) return;\n\s+closing\.current = false;/);
+  assert.match(sheet, /setMounted\(false\);\n\s+closing\.current = true;/);
+});
+
+test("the time wheels never shrink their numbers to fit: iPhone keeps the shrunken size when one is selected", () => {
+  const wheel = readFileSync(new URL("../../components/AlarmEditSheet.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(wheel, /adjustsFontSizeToFit/);
+});

@@ -160,7 +160,6 @@ function WheelColumn({ label: wheelLabel, items, selectedIndex, onSelect, format
               <Text
                 variant="body"
                 numberOfLines={1}
-                adjustsFontSizeToFit
                 maxFontSizeMultiplier={1.2}
                 style={[
                   isSelected ? styles.wheelSelected : styles.wheelText,

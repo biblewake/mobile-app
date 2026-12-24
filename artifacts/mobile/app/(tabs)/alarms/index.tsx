@@ -216,8 +216,22 @@ export default function AlarmsScreen() {
 
   const startNew = (type: "verse" | "normal") => {
     setInitialPassagePath(undefined);
-    setChoosingType(false);
     setNewAlarmType(type);
+  };
+  /** The kind picked in the sheet. The editor opens only once the sheet has gone (Sheet.onClosed). */
+  const picked = useRef<"verse" | "normal" | null>(null);
+  const chooseType = () => {
+    picked.current = null;
+    setChoosingType(true);
+  };
+  const pickType = (type: "verse" | "normal") => {
+    picked.current = type;
+    setChoosingType(false);
+  };
+  const openPicked = () => {
+    const type = picked.current;
+    picked.current = null;
+    if (type) startNew(type);
   };
 
   /** A test ring of the next alarm: marked as a test, never rewarded. */
@@ -234,8 +248,7 @@ export default function AlarmsScreen() {
         permissionFullScreen={permission.fullScreen}
         busyIds={busyIds}
         retrying={retrying}
-        onAdd={() => setChoosingType(true)}
-        onAddType={startNew}
+        onAdd={chooseType}
         onEdit={edit}
         onToggle={toggle}
         onFixPermission={() => setPermissionSheet(true)}
@@ -247,8 +260,8 @@ export default function AlarmsScreen() {
         onTest={Platform.OS !== "web" ? testAlarm : undefined}
       />
 
-      <Sheet visible={choosingType} onClose={() => setChoosingType(false)} title={t("alarmsHome.type.choose")} closeLabel={t("actions.close")}>
-        <AlarmTypeChoices onPick={startNew} />
+      <Sheet visible={choosingType} onClose={() => setChoosingType(false)} onClosed={openPicked} title={t("alarmsHome.type.choose")} closeLabel={t("actions.close")}>
+        <AlarmTypeChoices onPick={pickType} />
       </Sheet>
 
       <AlarmPermissionSheet visible={permissionSheet} permissionType={permission.type} onClose={() => setPermissionSheet(false)} />

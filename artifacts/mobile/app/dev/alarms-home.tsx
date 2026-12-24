@@ -68,7 +68,6 @@ export default function AlarmsHomeGallery() {
         view={view}
         now={NOW}
         onAdd={noop}
-        onAddType={noop}
         onEdit={noop}
         onToggle={noop}
         onFixPermission={noop}
