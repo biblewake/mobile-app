@@ -141,7 +141,7 @@ export function ResultsBody({ kind, view, passages, pathwayTitle, signedOut, mor
     <Celebration
       testID="results"
       event={lead}
-      headline={t(firstRecall ? "results.headline.firstRecall" : `results.headline.${milestone}`)}
+      headline={t(firstRecall ? "results.headline.firstRecall" : milestone === "review" && only ? "results.headline.oneReview" : `results.headline.${milestone}`)}
       caption={caption}
       title={t(`results.title.${milestone}`)}
       body={body}
