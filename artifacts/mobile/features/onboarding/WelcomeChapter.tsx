@@ -168,7 +168,8 @@ function ChapterActions({ page, answers, saveAnswers, next }: Props) {
   if (page === 7) return <Actions label={t("introChapter.meet")} onPress={() => next(8)} />;
   if (page === 9) return <Actions label={t("introChapter.try")} disabled={!pillars.length} onPress={() => next(10)}
     secondary={pillars.length ? t("introChapter.skipAlarm") : undefined} onSecondary={() => next(18, true)} />;
-  return <Actions label={t("actions.continue")} onPress={() => next(6)} />;
+  // Pages 6 to 8 were the Ark story and naming the dove (retired, D-038).
+  return <Actions label={t("actions.continue")} onPress={() => next(9)} />;
 }
 
 function ChapterContent(props: Props) {

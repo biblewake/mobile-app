@@ -49,13 +49,13 @@ export function IllustrationGallery() {
     <View style={{ gap: theme.space[3] }} testID="illustration-gallery">
       <Card>
         <Text variant="headline">Poses (dove)</Text>
-        <View style={wrap}>{COMPANION_POSES.map((pose) => tile(pose, <Companion pose={pose} size={84} />, pose))}</View>
+        <View style={wrap}>{COMPANION_POSES.map((pose) => tile(pose, <Companion libraryArt pose={pose} size={84} />, pose))}</View>
       </Card>
       <Card>
         <Text variant="headline">Expressions (resolved pose)</Text>
         <View style={wrap}>
           {COMPANION_EXPRESSIONS.map((e) =>
-            tile(e, <Companion expression={e} size={84} />, `${e} → ${companionArtFor({ expression: e }).pose}`),
+            tile(e, <Companion libraryArt expression={e} size={84} />, `${e} → ${companionArtFor({ expression: e }).pose}`),
           )}
         </View>
       </Card>
@@ -63,7 +63,7 @@ export function IllustrationGallery() {
         <Text variant="headline">Fledgling (growth stage 0)</Text>
         <View style={wrap}>
           {(["standing", "waving", "holdingBranch"] as const).map((pose) =>
-            tile(pose, <Companion growthStage={0} pose={pose} size={84} />, pose),
+            tile(pose, <Companion libraryArt growthStage={0} pose={pose} size={84} />, pose),
           )}
         </View>
       </Card>
@@ -73,7 +73,7 @@ export function IllustrationGallery() {
           {Object.entries(POSE_FOR_STATE).map(([state, p]) =>
             tile(
               state,
-              p ? <Companion {...p} size={84} /> : <View style={{ width: 52, height: 84 }} />,
+              p ? <Companion libraryArt {...p} size={84} /> : <View style={{ width: 52, height: 84 }} />,
               p ? state : `${state} (none)`,
             ),
           )}
@@ -81,7 +81,7 @@ export function IllustrationGallery() {
       </Card>
       <Card>
         <Text variant="headline">Accessories (front standing)</Text>
-        <View style={wrap}>{COMPANION_ACCESSORIES.map((a) => tile(a, <Companion accessory={a} size={110} />, a))}</View>
+        <View style={wrap}>{COMPANION_ACCESSORIES.map((a) => tile(a, <Companion libraryArt accessory={a} size={110} />, a))}</View>
       </Card>
       <Card>
         <Text variant="headline">Scenes: chapter × time of day</Text>
@@ -96,7 +96,7 @@ export function IllustrationGallery() {
                   height={150}
                   style={{ borderRadius: theme.radius.lg }}
                   perch={(w) => (
-                    <Companion
+                    <Companion libraryArt
                       pose={tod === "night" ? "standing" : "waving"}
                       expression={tod === "night" ? "sleepy" : "neutral"}
                       size={w * 1.6}

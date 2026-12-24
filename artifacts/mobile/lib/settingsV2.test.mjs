@@ -39,7 +39,7 @@ test("settings deletion checks identity and the alarm layer after confirmation",
 });
 
 test("Settings delegates test alarms to Alarm Help", () => {
-  const page = readFileSync(new URL("../app/(tabs)/me/settings/index.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../app/me/settings/index.tsx", import.meta.url), "utf8");
   const help = readFileSync(new URL("../features/alarms/AlarmHelp.tsx", import.meta.url), "utf8");
   assert.ok(page.includes('/me/settings/alarm'));
   assert.ok(!page.includes('/alarm/ringing'));
@@ -60,7 +60,7 @@ test("guest and background writes require the loaded owner and a successful alar
 });
 
 test("the alarm help link opens the checkup, with tests requiring a separate action", () => {
-  const route = readFileSync(new URL("../app/(tabs)/me/settings/alarm.tsx", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../app/me/settings/alarm.tsx", import.meta.url), "utf8");
   const help = readFileSync(new URL("../features/alarms/AlarmHelp.tsx", import.meta.url), "utf8");
   assert.ok(route.includes('@/features/alarms/AlarmHelp'));
   assert.ok(!route.includes('/alarm/ringing'));

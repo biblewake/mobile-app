@@ -132,7 +132,7 @@
       "memorize": "Memorize",
       "confess": "Confess",
       "alarms": "Alarms",
-      "me": "Me"
+      "flock": "Flock"
     },
     "memorize": {
       "unit": "Unit"
@@ -145,11 +145,10 @@
       "goals": "Daily goals",
       "progress": "Progress",
       "journal": "Journal",
-      "companion": "Your dove",
       "settings": "Settings",
-      "alarmHelp": "Alarm help"
-    },
-    "journey": "Journey"
+      "alarmHelp": "Alarm help",
+      "hub": "Me"
+    }
   },
   "gate": {
     "loading": "Loading",
@@ -169,13 +168,6 @@
         "day": "Good afternoon",
         "evening": "Good evening",
         "night": "Good evening"
-      },
-      "companion": {
-        "status": "{{name}} · Level {{level}}",
-        "open": "Open the profile for {{name}}"
-      },
-      "location": {
-        "open": "See your journey in {{place}}"
       },
       "today": {
         "title": "Today in the Word",
@@ -200,12 +192,6 @@
           "meta": "CONTINUE"
         }
       },
-      "journey": {
-        "label": "Journey",
-        "allReached": "First Shore",
-        "allReachedBody": "Coming soon",
-        "days": "{{done}} of {{required}} Scripture days"
-      },
       "alarm": {
         "label": "Next alarm",
         "open": "Open alarms",
@@ -216,61 +202,22 @@
         "tomorrow": "Tomorrow · Edit",
         "onDay": "{{day}} · Edit"
       },
-      "signedOut": "Sign in to see your daily goals and Journey.",
+      "signedOut": "Sign in to see your daily goals.",
       "account": "Open Me",
-      "unavailable": "We couldn’t refresh your goals. Check your connection and try again."
+      "unavailable": "We couldn’t refresh your goals. Check your connection and try again.",
+      "profile": "Open your profile",
+      "counts": {
+        "yes": "Today counts. You’ve spent time in Scripture.",
+        "notYet": "One Scripture activity makes today count"
+      },
+      "greetingName": "{{greeting}}, {{name}}"
     },
-    "sceneCaption": "Your dove is watching the water",
+    "sceneCaption": "A quiet morning in the Word",
     "nextAlarm": {
       "title": "Next alarm",
       "none": "No alarm set yet",
       "setOne": "Set a morning alarm",
       "open": "Open alarms"
-    },
-    "nextStep": {
-      "eyebrow": {
-        "wake": "Wake",
-        "today": "Today",
-        "dove": "Your dove",
-        "evening": "This evening",
-        "done": "Done for today",
-        "confess": "Confess"
-      },
-      "setAlarm": {
-        "title": "Set your morning alarm",
-        "body": "Wake up to Scripture tomorrow. It only takes a minute.",
-        "action": "Set alarm"
-      },
-      "todayPassage": {
-        "body": "A few minutes in the Word. Read it, then learn it a few words at a time.",
-        "action": "Start"
-      },
-      "confessToday": {
-        "title": "Confess {{ref}}",
-        "body": "Speak today's verse over your life. Aloud or quietly, both count.",
-        "action": "Confess"
-      },
-      "flightBack": {
-        "title": "{{name}} is back",
-        "body": "See what {{name}} found on the way.",
-        "action": "Open"
-      },
-      "flightReady": {
-        "title": "{{name}} is ready to fly",
-        "body": "Your time in Scripture gave your dove the strength for a short flight.",
-        "action": "Let {{name}} fly"
-      },
-      "eveningCheck": {
-        "title": "Ready for tomorrow?",
-        "body": "Your next alarm rings at {{time}}.",
-        "bodyNone": "You have no alarm on for tomorrow.",
-        "action": "Check alarms"
-      },
-      "keepGoing": {
-        "title": "Keep going",
-        "body": "Practise another passage on your path, if you like.",
-        "action": "Open Memorize"
-      }
     },
     "streak": {
       "a11y_one": "Streak: {{count}} day",
@@ -952,70 +899,11 @@
     "continue": "Continue",
     "nothing": "There's nothing to show yet."
   },
-  "journey": {
-    "title": "Your journey",
-    "open": "Open the Journey",
-    "back": "Back",
-    "subtitle": "Beyond the Horizon",
-    "hero": {
-      "eyebrow": "The story so far",
-      "title": "Small steps. New horizons.",
-      "body": "Every day in the Word counts."
-    },
-    "chapters": {
-      "title": "Story chapters",
-      "started_one": "{{count}} of {{total}} started",
-      "started_other": "{{count}} of {{total}} started"
-    },
-    "chapter": {
-      "eyebrow": {
-        "current": "Chapter {{number}} · Now",
-        "completed": "Chapter {{number}} · Complete",
-        "upcoming": "Chapter {{number}} · Upcoming",
-        "comingSoon": "Chapter {{number}} · Coming soon"
-      },
-      "subtitle": {
-        "ark": "A new beginning",
-        "first_shore": "Discover dry land",
-        "olive_grove": "A place to call home"
-      },
-      "after": "After {{title}}",
-      "comingSoon": "Coming in a later update"
-    },
-    "milestone": {
-      "days_one": "{{done}} of {{count}} Scripture day",
-      "days_other": "{{done}} of {{count}} Scripture days",
-      "percent": "{{percent}}%",
-      "reached": "Reached",
-      "progressLabel": "{{title}}: {{done}} of {{count}} Scripture days",
-      "signs_of_hope": {
-        "title": "Signs of hope",
-        "story": "Story coming soon."
-      },
-      "land_in_sight": {
-        "title": "Land in sight",
-        "story": "Story coming soon."
-      },
-      "place_to_rest": {
-        "title": "A place to rest",
-        "story": "Story coming soon."
-      }
-    },
-    "discoveries": "Discoveries",
-    "footer": "The horizon is only the beginning.",
-    "cta": "Continue in the Word",
-    "next_one": "{{count}} more Scripture day unlocks {{title}}.",
-    "next_other": "{{count}} more Scripture days unlock {{title}}.",
-    "allReached": "Every milestone so far is reached. More of the story is coming.",
-    "signedOut": {
-      "title": "Your journey starts here",
-      "body": "Sign in to keep your Scripture days and see the story unfold."
-    }
-  },
   "dev": {
     "links": {
       "title": "Developer",
       "uiKit": "UI kit",
+      "celebrations": "Celebrations",
       "rive": "Rive dove",
       "companion": "Companion playground"
     }
@@ -1149,15 +1037,6 @@
       "title": "No confessions yet",
       "body": "Confessions arrive with your first pathway."
     }
-  },
-  "collectible": {
-    "leaf": "Leaf",
-    "white-feather": "White feather",
-    "golden-drop": "Golden drop",
-    "rock": "Rock",
-    "pink-shell": "Pink shell",
-    "yellow-flower": "Yellow flower",
-    "blue-butterfly": "Blue butterfly"
   },
   "alarmEditor": {
     "create": "Create alarm",
@@ -1682,7 +1561,6 @@
     "best": "Best streak",
     "days": "Scripture days",
     "fallback": "My profile",
-    "view": "{{name}} · View companion",
     "target": "{{total}} / {{target}} XP",
     "xp": "{{total}} XP",
     "level": "Level {{level}}",
@@ -1767,30 +1645,6 @@
     "passed": "Review passed",
     "retry": "Keep practicing",
     "details": "Session details"
-  },
-  "doveProfileV2": {
-    "subtitle": "A companion for your journey",
-    "rename": "Rename",
-    "failed": "Couldn’t save the name. Check your connection and try again.",
-    "young": "Fledgling",
-    "adult": "Dove",
-    "level": "Level {{level}} · Growing with you",
-    "xp": "{{xp}} / {{target}} XP",
-    "cap": "{{xp}} XP",
-    "together": "Scripture days together",
-    "days_one": "{{count}} Scripture day",
-    "days_other": "{{count}} Scripture days",
-    "unlocked": "Milestone unlocked",
-    "found": "Look what your dove discovered.",
-    "resume": "Continue journey",
-    "home": "Back to Home",
-    "leaf": "Olive leaf",
-    "white-feather": "White feather",
-    "golden-drop": "Golden drop",
-    "locked": "Not yet found",
-    "earned": "Discovered",
-    "tip": "Every day in Scripture is a step together.",
-    "refresh": "Couldn’t load your profile. Try again."
   },
   "settingsV2": {
     "hub": "Settings",
@@ -1884,5 +1738,15 @@
     "cancelInfo": "Continue to your store to manage or cancel your subscription.",
     "deviceOnly": "This setting is available on a supported phone.",
     "supportMail": "support@trybiblewake.com"
+  },
+  "flock": {
+    "you": "You",
+    "tagline": "Scripture is better together.",
+    "solo": {
+      "title": "Make room for your people",
+      "body": "Practise Scripture with friends, celebrate their wins and keep a streak together. Your own progress always stays yours.",
+      "building": "Friends are being built",
+      "buildingBody": "This is a development version. Everything else in Bible Wake works on your own."
+    }
   }
 }

@@ -7,7 +7,7 @@
 import React from "react";
 import Svg, { Path } from "react-native-svg";
 
-export type TabIconName = "home" | "book" | "mic" | "alarm" | "user";
+export type TabIconName = "home" | "book" | "mic" | "alarm" | "flock";
 
 const PATHS: Record<TabIconName, readonly string[]> = {
   home: [
@@ -24,9 +24,11 @@ const PATHS: Record<TabIconName, readonly string[]> = {
     "M20 13C20 17.4183 16.4183 21 12 21C7.58172 21 4 17.4183 4 13C4 8.58172 7.58172 5 12 5C16.4183 5 20 8.58172 20 13Z",
     "M12 9V13L15 15M4 3L2 5M20 3L22 5M6 19L4 22M18 19L20 22",
   ],
-  user: [
-    "M16 8C16 10.2091 14.2091 12 12 12C9.79086 12 8 10.2091 8 8C8 5.79086 9.79086 4 12 4C14.2091 4 16 5.79086 16 8Z",
-    "M4 21V19C4 17.4087 4.63214 15.8826 5.75736 14.7574C6.88258 13.6321 8.4087 13 10 13H14C15.5913 13 17.1174 13.6321 18.2426 14.7574C19.3679 15.8826 20 17.4087 20 19V21",
+  // Two people side by side (Figma "Icon / Flock").
+  flock: [
+    "M11.5 9A3 3 0 1 1 5.5 9A3 3 0 1 1 11.5 9Z",
+    "M2 19V17.5A4 4 0 0 1 6 13.5H11A4 4 0 0 1 15 17.5V19",
+    "M14.5 6.2A3 3 0 1 1 14.5 11.8M17.5 13.7A4 4 0 0 1 22 17.5V19",
   ],
 };
 

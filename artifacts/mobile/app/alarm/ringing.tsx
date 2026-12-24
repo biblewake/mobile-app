@@ -13,7 +13,7 @@
  *   sound when it begins (D-003: rewarded, never enforced).
  * - D-027: a check that can't run falls back to math, and after 3 failed tries or 2 minutes the
  *   checks show an in-app Stop (components/recital/WakeUpCheckFlow.tsx, lib/wakeUpCheckFallback.ts).
- * - The dove is the static sleeping still, never Rive: nothing here depends on the companion.
+ * - The dove is a bundled still, never Rive: nothing here depends on the companion.
  *
  * Every link form opens it (lib/incomingLink.ts): the legacy `alarm-ringing` link, its path, and
  * the contract's `alarm/ringing?alarmId&occurrenceId&scheduledForUtc&kind`. With no link (iOS
@@ -41,7 +41,6 @@ import { useAuth } from "@/context/AuthContext";
 import { nativeAlarm, occurrenceIdFor } from "@/features/alarm";
 import { trackAlarmRingShown } from "@/features/analytics";
 import { alarmVerseEditionLabel } from "@/features/learn/alarmVerses";
-import { COMPANION_STILLS } from "@/features/companion/assets";
 import { markAlarmStopped, useAlarmLayerScreen } from "@/features/shell/alarmSession";
 import {
   adoptOccurrenceId,
@@ -531,8 +530,8 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
       {Platform.OS !== "web" && <StatusBar hidden />}
       <ScrollView contentContainerStyle={styles.summary} style={{ flex: 1 }}>
         <View style={styles.scene}>
-          <Image source={require("@/assets/illustrations/scenes/ark-with-nest.webp")} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
-          <Image source={COMPANION_STILLS.sleeping} style={styles.dove} resizeMode="contain" accessible={false} />
+          <Image source={require("@/assets/illustrations/v3/forest-dawn.webp")} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
+          <Image source={require("@/assets/illustrations/v3/dove-v3-wave.webp")} style={styles.dove} resizeMode="contain" accessible={false} />
         </View>
         <View style={styles.top}>
           {isTest && <Text style={styles.badge}>{t("alarm.ringing.test")}</Text>}

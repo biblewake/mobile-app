@@ -12,13 +12,13 @@ import { TabIcon, type TabIconName } from "./TabIcons";
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>>[0];
 
-/** The five tabs (navigation contract §3.1, D-029), by expo-router route name. */
+/** The five tabs (navigation contract §3.1, D-037), by expo-router route name. */
 export const TAB_ROUTES: Readonly<Record<string, { screen: (typeof TABS)[number]; icon: TabIconName }>> = {
   index: { screen: "tabs.home", icon: "home" },
   memorize: { screen: "tabs.memorize", icon: "book" },
   confess: { screen: "tabs.confess", icon: "mic" },
   alarms: { screen: "tabs.alarms", icon: "alarm" },
-  me: { screen: "tabs.me", icon: "user" },
+  flock: { screen: "tabs.flock", icon: "flock" },
 };
 
 /** Height of the bar itself (Figma 74), above the bottom safe area. */

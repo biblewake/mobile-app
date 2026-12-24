@@ -46,6 +46,8 @@ export function resumeJourney(raw: unknown, last: string | null = null): Journey
   const preparedFor = slug(value.preparedFor);
   let page = valid(value.page) ? value.page : last && Object.hasOwn(legacy, last) ? legacy[last] : 1;
   if (page >= 28 && !preparedFor) page = 27;
+  // The Ark story and naming the dove are retired (D-038): a draft saved there goes on to the rhythm page.
+  if (page >= 6 && page <= 8) page = 9;
   return {
     page,
     history: pages(value.history).filter((p) => p < page),

@@ -142,7 +142,7 @@ test("safety rules, read from the screen's source", () => {
   assert.match(screen, /if \(phase === "recital" && alarmType === "verse"\) void stopAlarm\(\);/);
   // No Rive, no flight engine, no access, billing, paywall or gate on this screen.
   assert.doesNotMatch(screen, /RiveCompanion|@rive-app|CompanionView|useFlight|features\/companion\/(?!assets)/);
-  assert.match(screen, /COMPANION_STILLS\.sleeping/);
+  assert.match(screen, /source=\{require\("@\/assets\/illustrations\/v3\/dove-v3-wave\.webp"\)\}/);
   assert.doesNotMatch(screen, /from "[^"]*(paywall|GateView|revenuecat|accessGate|rootGate)[^"]*"/i);
   assert.doesNotMatch(screen, /useSubscription|router\.(push|replace)\("\/(paywall|onboarding|auth)/);
   // The JS player only previews a test ring nothing native is ringing; the native alarm owns the sound.

@@ -149,8 +149,8 @@ export const POSE_FOR_TRIGGER: Readonly<Record<CompanionInputTrigger, { pose: Co
 
 // ── Scenes ───────────────────────────────────────────────────────────────────
 
-/** A story chapter's scene (D-031: chapters, the regions of the flight contract). */
-export type SceneChapter = RegionKey;
+/** The V3 woodland (D-038), or a retired story region, which only the development gallery still draws. */
+export type SceneChapter = RegionKey | "woodland";
 
 export interface SceneArt {
   /** Full-bleed backdrop, drawn with `cover`. */
@@ -170,8 +170,36 @@ const SKY: Readonly<Record<CompanionTimeOfDay, readonly IllustrationId[]>> = {
   night: ["moon", "star"],
 };
 
+/** The woodland has one painting per time of day, with its own light: no sky symbols and no tint. */
+const WOODLAND: Readonly<Record<CompanionTimeOfDay, IllustrationId>> = {
+  morning: "forest-dawn",
+  day: "forest-day",
+  evening: "forest-golden",
+  night: "forest-twilight",
+};
+
+/** Where the top of the branch is, at the painting's centre, as a share of its height. Birds stand here. */
+export const WOODLAND_BRANCH: Readonly<Record<CompanionTimeOfDay, number>> = {
+  morning: 0.535,
+  day: 0.425,
+  evening: 0.39,
+  night: 0.37,
+};
+
+/**
+ * Where to draw the square painting so it covers a slot and its branch is `branchY` points from the
+ * slot's top. It never leaves a gap: the painting grows until both edges are covered.
+ */
+export function placeWoodland(slot: { width: number; height: number }, branchY: number, timeOfDay: CompanionTimeOfDay) {
+  const share = WOODLAND_BRANCH[timeOfDay];
+  const size = Math.max(slot.width, branchY / share, (slot.height - branchY) / (1 - share));
+  return { size, left: (slot.width - size) / 2, top: branchY - share * size };
+}
+
 export function sceneArtFor(chapter: SceneChapter, timeOfDay: CompanionTimeOfDay): SceneArt {
   switch (chapter) {
+    case "woodland":
+      return { backdrop: WOODLAND[timeOfDay], props: [], sky: [], release: "R1" };
     case "ark":
       return { backdrop: "ark-no-nest", props: ["nest"], sky: SKY[timeOfDay], release: "R1" };
     case "first_shore":

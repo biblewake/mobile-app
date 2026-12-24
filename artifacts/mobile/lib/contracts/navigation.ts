@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "2.3.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "3.0.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -70,7 +70,7 @@ export function isValidParam(kind: ParamKind, value: string): boolean {
  * - `alarm`: the ringing screen and the recital that follows it
  * - `gate`: loading, onboarding, sign-in, paywall
  * - `activity`: full-screen lesson, review, recital, confession, results
- * - `tabs`: the four tabs and the screens pushed inside them
+ * - `tabs`: the five tabs, Me, and the screens pushed inside them
  */
 export const LAYERS = ["alarm", "gate", "activity", "tabs"] as const;
 export type Layer = (typeof LAYERS)[number];
@@ -104,21 +104,19 @@ export type ScreenId =
   | "activity.confession"
   | "activity.results"
   | "streak.today"
-  | "adventure.return"
   // tabs layer
   | "tabs.home"
-  | "journey"
   | "tabs.memorize"
   | "memorize.unit"
   | "tabs.confess"
   | "tabs.alarms"
   | "alarms.new"
   | "alarms.edit"
-  | "tabs.me"
+  | "tabs.flock"
+  | "me.hub"
   | "me.goals"
   | "me.progress"
   | "me.journal"
-  | "me.companion"
   | "me.settings"
   | "me.alarmHelp";
 
@@ -317,19 +315,6 @@ export const SCREENS: readonly ScreenSpec[] = [
     deepLink: true,
     titleKey: "nav.streak.today",
   },
-  {
-    id: "adventure.return",
-    layer: "activity",
-    file: "(activity)/adventure.tsx",
-    path: "/adventure",
-    // No param (flight contract question 6): run ids are runtime UUIDs and
-    // stay out of URLs. The screen reads the current `ready` run from the
-    // flight store, like `activity.results` reads its session.
-    params: NO_PARAMS,
-    presentation: "fullScreenModal",
-    deepLink: true,
-    titleKey: "nav.adventure.return",
-  },
 
   // ── tabs layer ──
   {
@@ -341,18 +326,6 @@ export const SCREENS: readonly ScreenSpec[] = [
     presentation: "tab",
     deepLink: true,
     titleKey: "nav.tabs.home",
-  },
-  {
-    // The Journey pathway (D-020: a pathway, like Duolingo's, not a world map).
-    // A full-screen push from Home, not a tab (DESIGN_DIRECTION §3).
-    id: "journey",
-    layer: "tabs",
-    file: "journey/index.tsx",
-    path: "/journey",
-    params: NO_PARAMS,
-    presentation: "push",
-    deepLink: true,
-    titleKey: "nav.journey",
   },
   {
     // Memorize (D-029): the Scripture path. Was `tabs.learn` at /learn until 2.0.0;
@@ -421,19 +394,31 @@ export const SCREENS: readonly ScreenSpec[] = [
     titleKey: "nav.alarms.edit",
   },
   {
-    id: "tabs.me",
+    // Flock (D-037): friends, shared streaks and missions.
+    id: "tabs.flock",
     layer: "tabs",
-    file: "(tabs)/me/index.tsx",
-    path: "/me",
+    file: "(tabs)/flock/index.tsx",
+    path: "/flock",
     params: NO_PARAMS,
     presentation: "tab",
     deepLink: true,
-    titleKey: "nav.tabs.me",
+    titleKey: "nav.tabs.flock",
+  },
+  {
+    // Me opens from the Home avatar, over the tabs (D-037). Its path is unchanged.
+    id: "me.hub",
+    layer: "tabs",
+    file: "me/index.tsx",
+    path: "/me",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: true,
+    titleKey: "nav.me.hub",
   },
   {
     id: "me.goals",
     layer: "tabs",
-    file: "(tabs)/me/goals.tsx",
+    file: "me/goals.tsx",
     path: "/me/goals",
     params: NO_PARAMS,
     presentation: "push",
@@ -443,7 +428,7 @@ export const SCREENS: readonly ScreenSpec[] = [
   {
     id: "me.progress",
     layer: "tabs",
-    file: "(tabs)/me/progress.tsx",
+    file: "me/progress.tsx",
     path: "/me/progress",
     params: NO_PARAMS,
     presentation: "push",
@@ -453,7 +438,7 @@ export const SCREENS: readonly ScreenSpec[] = [
   {
     id: "me.journal",
     layer: "tabs",
-    file: "(tabs)/me/journal.tsx",
+    file: "me/journal.tsx",
     path: "/me/journal",
     params: NO_PARAMS,
     presentation: "push",
@@ -461,19 +446,9 @@ export const SCREENS: readonly ScreenSpec[] = [
     titleKey: "nav.me.journal",
   },
   {
-    id: "me.companion",
-    layer: "tabs",
-    file: "(tabs)/me/companion.tsx",
-    path: "/me/companion",
-    params: NO_PARAMS,
-    presentation: "push",
-    deepLink: true,
-    titleKey: "nav.me.companion",
-  },
-  {
     id: "me.settings",
     layer: "tabs",
-    file: "(tabs)/me/settings/index.tsx",
+    file: "me/settings/index.tsx",
     path: "/me/settings",
     params: NO_PARAMS,
     presentation: "push",
@@ -483,7 +458,7 @@ export const SCREENS: readonly ScreenSpec[] = [
   {
     id: "me.alarmHelp",
     layer: "tabs",
-    file: "(tabs)/me/settings/alarm.tsx",
+    file: "me/settings/alarm.tsx",
     path: "/me/settings/alarm",
     params: NO_PARAMS,
     presentation: "push",
@@ -511,9 +486,8 @@ export const ONBOARDING_STEPS = [
   "onboarding.notifications",
 ] as const satisfies readonly ScreenId[];
 
-/** The four tabs, left to right (DESIGN_DIRECTION.md §3). */
-/** The five tabs, in order (D-029): Home, Memorize, Confess, Alarms, Me. */
-export const TABS = ["tabs.home", "tabs.memorize", "tabs.confess", "tabs.alarms", "tabs.me"] as const satisfies readonly ScreenId[];
+/** The five tabs, in order (D-037): Home, Memorize, Confess, Alarms, Flock. */
+export const TABS = ["tabs.home", "tabs.memorize", "tabs.confess", "tabs.alarms", "tabs.flock"] as const satisfies readonly ScreenId[];
 
 /**
  * Old first path segments that still open their new screen. `/learn` (before

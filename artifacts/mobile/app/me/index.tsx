@@ -10,15 +10,14 @@ import {
   Button,
   Card,
   ErrorState,
+  IconButton,
   LoadingState,
   ProgressBar,
   Text,
-  TAB_BAR_CLEARANCE,
   useTheme,
 } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { Companion, Scene } from "@/features/companion";
-import { JourneyTile } from "@/features/home/HomeV2Parts";
 import { useServerHomeState } from "@/features/home/useServerHome";
 import { hrefForScreen } from "@/features/shell/deepLinks";
 import type { ScreenId } from "@/lib/contracts/navigation";
@@ -38,9 +37,8 @@ export default function MeScreen() {
   const { top, bottom } = useSafeAreaInsets();
   const { colors, layout } = useTheme();
   const { user, profile } = useAuth();
-  const { home, companionName, status, retry } = useServerHomeState();
+  const { home, status, retry } = useServerHomeState();
   const name = user && profile?.id === user.id ? profile.display_name?.trim() : null;
-  const dove = companionName ?? t("companion.defaultName");
   const total = home?.balances.xpTotal;
   const target = home ? xpForLevel(home.balances.level + 1) : 0;
   const xp =
@@ -57,9 +55,9 @@ export default function MeScreen() {
     <ScrollView
       testID="me-screen"
       style={{ flex: 1, backgroundColor: colors["bg.canvas"] }}
-      contentContainerStyle={{ paddingBottom: bottom + TAB_BAR_CLEARANCE }}
+      contentContainerStyle={{ paddingBottom: bottom + 24 }}
     >
-      <Scene chapter={home?.journey?.chapter ?? "ark"} timeOfDay="morning" height={height} widthHint={width}>
+      <Scene chapter="woodland" timeOfDay="morning" height={height} widthHint={width}>
         <LinearGradient
           colors={["rgba(241,249,255,1)", "rgba(241,249,255,0)"]}
           style={{ position: "absolute", width: "100%", height: height - 40 }}
@@ -73,7 +71,9 @@ export default function MeScreen() {
             justifyContent: "space-between",
           }}
         >
-          <Text variant="title.1" accessibilityRole="header">
+          <IconButton icon="chevron-back" accessibilityLabel={t("onboarding.back")}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/" as Href))} />
+          <Text variant="title.1" accessibilityRole="header" style={{ flex: 1, marginLeft: 12 }}>
             {t("me.title")}
           </Text>
           <Button
@@ -83,9 +83,6 @@ export default function MeScreen() {
             label={t("me.tiles.settings")}
             onPress={() => go("me.settings")}
           />
-        </View>
-        <View style={{ position: "absolute", right: inset + 16, bottom: 12 }}>
-          <Companion pose="standing" expression="neutral" size={100} />
         </View>
       </Scene>
       <View
@@ -99,7 +96,7 @@ export default function MeScreen() {
           gap: 14,
         }}
       >
-        <Card testID="me-tile-me.companion" style={{ marginTop: -38 }}>
+        <Card testID="me-profile-card" style={{ marginTop: -38 }}>
           <View style={{ flexDirection: compact ? "column" : "row", gap: 14, alignItems: "center" }}>
             <View style={{ borderRadius: 52, backgroundColor: colors["bg.success"], padding: 6 }}>
               <Companion pose="waving" expression="neutral" size={78} />
@@ -121,12 +118,6 @@ export default function MeScreen() {
                   />
                 )}
               </View>
-              <Button
-                variant="ghost"
-                size="md"
-                label={t("profileHub.view", { name: dove })}
-                onPress={() => go("me.companion")}
-              />
               {home && (
                 <>
                   <Text variant="headline" color="text.link">
@@ -177,11 +168,6 @@ export default function MeScreen() {
               ))}
             </View>
           </Card>
-        )}
-        {home?.journey && (
-          <View style={{ flexDirection: "row" }}>
-            <JourneyTile journey={home.journey} />
-          </View>
         )}
         <Text variant="title.2" accessibilityRole="header">
           {t("profileHub.account")}

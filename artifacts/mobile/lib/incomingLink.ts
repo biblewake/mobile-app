@@ -124,7 +124,7 @@ export function hrefForScreen(screen: ScreenId, params: Readonly<Record<string, 
 }
 
 /** Development-only screens under app/dev/ (each redirects to Home outside __DEV__). */
-export const DEV_SCREENS = ["rive", "companion", "ui-kit"] as const;
+export const DEV_SCREENS = ["rive", "companion", "ui-kit", "celebrations"] as const;
 
 /**
  * `biblewake://dev/rive` (and the other DEV_SCREENS) as an in-app path, so a
