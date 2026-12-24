@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import {
   CELEBRATIONS, HAPTIC_PROFILES, MILESTONES, SEEN_MAX, SOUND_CUES, THEME_COLORS,
-  firstBeat, parseSeen, planCelebration, rememberSeen, stageInk,
+  checkMarks, CHECK_MARKS_MAX, firstBeat, parseSeen, planCelebration, rememberSeen, stageInk,
 } from "./celebration.ts";
 import { ART_KEYS } from "../art/artRegistry.ts";
 
@@ -63,6 +63,19 @@ test("the large stage text is readable on every theme (3:1)", () => {
       assert.ok((Math.max(ink, bg) + 0.05) / (Math.min(ink, bg) + 0.05) >= 3, `${theme} ${stop}`);
     }
   }
+});
+
+test("check marks show confirmed steps, and nothing when the count makes no sense", () => {
+  assert.deepEqual(checkMarks(3, 3), [true, true, true]);
+  assert.deepEqual(checkMarks(1, 2), [true, false]);
+  assert.deepEqual(checkMarks(5, 3), [true, true, true]);
+  assert.equal(checkMarks(0, CHECK_MARKS_MAX).length, CHECK_MARKS_MAX);
+  for (const [done, total] of [[1, 0], [-1, 3], [1.5, 3], [NaN, 3], [1, CHECK_MARKS_MAX + 1]]) assert.deepEqual(checkMarks(done, total), []);
+});
+
+test("a theme for one use changes every stage colour together, so the ink always fits it", () => {
+  assert.match(screen, /const stage = stageTheme \?\? spec\.theme;/);
+  assert.equal(screen.match(/spec\.theme/g).length, 1);
 });
 
 test("the screen completes once, never waits for motion, and stays quiet during an alarm", () => {

@@ -279,7 +279,7 @@ test("2.0.0: Learn is Memorize, Confess has its own tab, and old /learn links st
   assert.equal(parseDeepLink("biblewake://alarm/learn").ok, false);
 });
 
-test("3.2.0: today's confession session has a plain link no passage can shadow", () => {
+test("3.3.0: today's confession session has a plain link no passage can shadow", () => {
   assert.deepEqual(parseDeepLink("biblewake://confession/today"), { ok: true, screen: "activity.confession", params: { confession: "today" } });
   assert.doesNotMatch("today", LINK_ID_PATTERNS.passageSlug);
   assert.equal(parseDeepLink("/confess/themes").screen, "confess.themes");

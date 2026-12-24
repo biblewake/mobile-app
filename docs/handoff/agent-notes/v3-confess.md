@@ -24,4 +24,10 @@ Not verified on a device: VoiceOver order, large text, Android back, a real offl
 - Focus is kept on the device per account. If any confession was finished today it starts tomorrow.
 - Sessions can now mix passages from several units (`ConfessionItem` carries its own bundle).
 - `/confession/today` starts or resumes today's session (`useTodaySession`). Use it from Home, reminders and the widget.
-- Contracts: content schema 1.1.0 (`confession.themes`), navigation 3.2.0.
+- Contracts: content schema 1.1.0 (`confession.themes`), navigation 3.3.0.
+
+## PR 2: session celebration (`claude/v3-confess-celebration`)
+
+- `SessionComplete.tsx` uses the shared `Celebration` once every item is confirmed. `sessionDay` picks C01 (this
+  session made the day count) or C02 (the day already counted). It never claims a streak.
+- The event id is the last item's activity session id, remembered with `markCelebrated`.

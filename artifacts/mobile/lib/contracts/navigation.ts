@@ -11,7 +11,7 @@
 
 import type { AlarmOccurrenceKind } from "./ids";
 
-export const NAVIGATION_CONTRACT_VERSION = "3.2.0" as const;
+export const NAVIGATION_CONTRACT_VERSION = "3.3.0" as const;
 export const NAVIGATION_CONTRACT_STATUS: "draft" | "frozen" = "draft";
 
 /** Custom URL scheme from app.json (`expo.scheme`). */
@@ -119,6 +119,7 @@ export type ScreenId =
   | "tabs.alarms"
   | "alarms.new"
   | "alarms.edit"
+  | "alarms.missed"
   | "tabs.flock"
   | "me.hub"
   | "me.goals"
@@ -429,6 +430,17 @@ export const SCREENS: readonly ScreenSpec[] = [
     presentation: "sheet",
     deepLink: true,
     titleKey: "nav.alarms.new",
+  },
+  {
+    // Before `/alarms/:alarmId`. The screen checks for itself that there is something to show.
+    id: "alarms.missed",
+    layer: "tabs",
+    file: "(tabs)/alarms/missed.tsx",
+    path: "/alarms/missed",
+    params: NO_PARAMS,
+    presentation: "push",
+    deepLink: false,
+    titleKey: "nav.alarms.missed",
   },
   {
     id: "alarms.edit",

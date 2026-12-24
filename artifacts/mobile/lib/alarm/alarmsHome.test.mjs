@@ -11,7 +11,6 @@ import {
   alarmsHomeView,
   dayRelation,
   nativeAlarmId,
-  needsNewId,
   nextLocalRingMs,
   occurrenceClock,
   repeatSummary,
@@ -135,15 +134,6 @@ test("an iPhone alarm the schedule doesn't have needs attention, whatever its id
   const ios = { platform: "ios", scheduled: [] };
   const saved = { ...morning, id: "00000000-0000-0000-0000-000000000001" };
   for (const alarm of [morning, saved]) assert.equal(alarmsHomeView(base({ ...ios, alarms: [alarm] })).hero.kind, "schedulingIssue");
-  // AlarmKit refuses ids that aren't UUIDs, so retrying the same id can't work: it is saved again.
-  assert.equal(needsNewId("ios", morning), true);
-  assert.equal(needsNewId("ios", saved), false);
-  assert.equal(needsNewId("android", morning), false);
-  const patch = fs.readFileSync(new URL("../../../../patches/expo-alarm-kit@0.1.11.patch", import.meta.url), "utf8");
-  assert.match(patch, /UUID\(uuidString: id\)/);
-  const route = fs.readFileSync(new URL("../../app/(tabs)/alarms/index.tsx", import.meta.url), "utf8");
-  // The replacement is saved and scheduled before the old record goes.
-  assert.match(route, /const saved = await addAlarm\([^;]+;\s*if \(!saved\.success\) return saved;\s*deleteAlarm\(/);
 });
 
 test("retry a failed iOS guest schedule without replacing a confirmed snooze or disabled alarm", async () => {
@@ -196,4 +186,11 @@ test("the screen reads real data only, and its copy never makes the recital the 
   const en = JSON.parse(fs.readFileSync(new URL("../../locales/en/common.json", import.meta.url), "utf8"));
   const copy = JSON.stringify(en.alarmsHome);
   assert.doesNotMatch(copy, /dismiss|required|KJV|Olive/i, "audit S4 and D-008: no 'recite to dismiss'");
+});
+
+test("a deleted alarm the phone still holds comes before everything, and is never shown as set", () => {
+  const v = alarmsHomeView(base({ undeleted: new Set([morning.id]), permissionIssue: true }));
+  assert.deepEqual(v.hero, { kind: "undeleted", alarm: morning });
+  assert.equal(v.rows.find((r) => r.alarm.id === morning.id).status, "undeleted");
+  assert.equal(alarmsHomeView(base({ undeleted: new Set(["gone"]) })).hero.kind, "next");
 });

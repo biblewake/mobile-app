@@ -29,7 +29,7 @@ export interface HomeAlarm {
 }
 
 /** Per alarm: off, on and confirmed by the native schedule, on but not confirmed, or unknown (no native list). */
-export type AlarmConfirmation = "off" | "confirmed" | "notConfirmed" | "unknown";
+export type AlarmConfirmation = "off" | "confirmed" | "notConfirmed" | "unknown" | "undeleted";
 
 export interface AlarmRow {
   alarm: HomeAlarm;
@@ -37,6 +37,8 @@ export interface AlarmRow {
 }
 
 export type AlarmsHero =
+  /** The user deleted it, but the phone did not confirm: it may still ring. Before anything else. */
+  | { kind: "undeleted"; alarm: HomeAlarm }
   /** The OS would stop alarms from ringing: the warning comes first, above any details. */
   | { kind: "permission"; alarm: HomeAlarm | null }
   /** An alarm is on but the native schedule doesn't have it (or AlarmKit couldn't configure). */
@@ -75,6 +77,8 @@ export interface AlarmsHomeInput {
   /** The native schedule; null when it can't be read (no engine, web, or not read yet). */
   scheduled: readonly ScheduledOccurrence[] | null;
   permissionIssue: boolean;
+  /** Deleted alarms the phone may still ring (AlarmContext). */
+  undeleted?: ReadonlySet<string>;
   /** iOS AlarmKit couldn't configure (App Group) or the module is missing from the build. */
   configureError: boolean;
   now: number;
@@ -152,8 +156,11 @@ export function alarmsHomeView(input: AlarmsHomeInput): AlarmsHomeView {
   const soonest = [...enabled].sort((a, b) => (nextLocalRingMs(a, now) ?? Infinity) - (nextLocalRingMs(b, now) ?? Infinity))[0] ?? null;
 
   const unconfirmed = enabled.filter((a) => status.get(a.id) === "notConfirmed");
+  const undeleted = alarms.find((a) => input.undeleted?.has(a.id));
   let hero: AlarmsHero;
-  if (input.permissionIssue && enabled.length > 0) {
+  if (undeleted) {
+    hero = { kind: "undeleted", alarm: undeleted };
+  } else if (input.permissionIssue && enabled.length > 0) {
     hero = { kind: "permission", alarm: next?.alarm ?? soonest };
   } else if ((input.configureError && enabled.length > 0) || unconfirmed.length > 0) {
     hero = { kind: "schedulingIssue", alarm: [...unconfirmed].sort(byTimeOfDay)[0] ?? null };
@@ -172,7 +179,7 @@ export function alarmsHomeView(input: AlarmsHomeInput): AlarmsHomeView {
     .sort(byTimeOfDay)
     .map((alarm): AlarmRow => ({
       alarm,
-      status: alarm.enabled && input.permissionIssue ? "notConfirmed" : status.get(alarm.id) ?? "unknown",
+      status: input.undeleted?.has(alarm.id) ? "undeleted" : alarm.enabled && input.permissionIssue ? "notConfirmed" : status.get(alarm.id) ?? "unknown",
     }));
   return { kind: "list", hero, rows, staleBanner: input.fetchError };
 }
@@ -203,14 +210,6 @@ export async function retryMissingSchedules(
 export function occurrenceClock(atMs: number) {
   const date = new Date(atMs);
   return { hour: date.getHours() % 12 || 12, minute: date.getMinutes(), isPM: date.getHours() >= 12 };
-}
-
-/**
- * AlarmKit takes only UUIDs. Alarms saved on an iPhone without an account used to get another kind
- * of id, so the phone could never schedule them: they have to be saved again under a new id.
- */
-export function needsNewId(platform: AlarmsHomeInput["platform"], alarm: Pick<HomeAlarm, "id">): boolean {
-  return platform === "ios" && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(alarm.id);
 }
 
 /** Which repeat summary a card shows ("Every day", "Mon–Fri", "Sat, Sun", one-time, or the days). */

@@ -201,7 +201,7 @@ export function ConfessionFlow({ items, before, onClose, onHome }: {
   if (step === "complete") {
     return (
       <SessionComplete entries={entries} total={total} waitingBefore={waitingBefore} guest={!userId}
-        onRetry={retryConfessions} onDone={onClose} />
+        resumed={session.before.length > 0} onRetry={retryConfessions} onDone={onClose} onHome={onHome} />
     );
   }
 

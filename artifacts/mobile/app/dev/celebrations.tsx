@@ -4,7 +4,7 @@ import React, { useState } from "react";
 
 import { Button, Screen } from "@/components/ui";
 import { Celebration } from "@/features/celebration/Celebration";
-import { MILESTONES, type Milestone } from "@/lib/celebration/celebration";
+import { MILESTONES, type CelebrationTheme, type Milestone } from "@/lib/celebration/celebration";
 
 const SAMPLE: Partial<Record<Milestone, { value?: string; previousValue?: string; caption?: string }>> = {
   streak_milestone: { value: "7", previousValue: "6" },
@@ -22,6 +22,7 @@ const SAMPLE: Partial<Record<Milestone, { value?: string; previousValue?: string
 export default function CelebrationsGallery() {
   const router = useRouter();
   const [open, setOpen] = useState<Milestone | null>(null);
+  const [theme, setTheme] = useState<CelebrationTheme | undefined>();
   if (!__DEV__) return <Redirect href="/" />;
   if (open) {
     const sample = SAMPLE[open];
@@ -30,6 +31,8 @@ export default function CelebrationsGallery() {
         key={open}
         testID="celebration"
         event={{ eventId: `dev:${open}`, milestone: open, value: sample?.value, previousValue: sample?.previousValue }}
+        theme={theme}
+        checks={open === "confession_session" ? { done: 3, total: 3, label: "3 of 3 done" } : open === "mastery" ? { done: 2, total: 2, label: "2 of 2 days" } : undefined}
         headline={open.replace(/_/g, " ")}
         title="Panel title"
         body="One line about what happened."
@@ -41,7 +44,8 @@ export default function CelebrationsGallery() {
   }
   return (
     <Screen title="Celebrations">
-      {MILESTONES.map((m) => <Button key={m} variant="secondary" size="md" label={m} onPress={() => setOpen(m)} />)}
+      {MILESTONES.map((m) => <Button key={m} variant="secondary" size="md" label={m} onPress={() => { setTheme(undefined); setOpen(m); }} />)}
+      <Button variant="secondary" size="md" label="confession_session, sky" onPress={() => { setTheme("sky"); setOpen("confession_session"); }} />
       <Button variant="ghost" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
     </Screen>
   );
