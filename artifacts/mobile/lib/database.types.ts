@@ -1313,6 +1313,7 @@ export type Database = {
           time_zone: string | null
           time_zone_since: string | null
           updated_at: string | null
+          weekly_verse_goal: number | null
         }
         ComputedFields: never
         Insert: {
@@ -1327,6 +1328,7 @@ export type Database = {
           time_zone?: string | null
           time_zone_since?: string | null
           updated_at?: string | null
+          weekly_verse_goal?: number | null
         }
         Update: {
           analytics_id?: string
@@ -1340,6 +1342,7 @@ export type Database = {
           time_zone?: string | null
           time_zone_since?: string | null
           updated_at?: string | null
+          weekly_verse_goal?: number | null
         }
         Relationships: []
       }
@@ -1556,6 +1559,7 @@ export type Database = {
       get_streak: { Args: Record<PropertyKey, never>; Returns: Json }
       set_companion_name: { Args: { request: Json }; Returns: Json }
       set_time_zone: { Args: { request: Json }; Returns: Json }
+      set_weekly_verse_goal: { Args: { request: Json }; Returns: Json }
       settle_adventure_step: { Args: { request: Json }; Returns: Json }
       settle_alarm_recital: { Args: { request: Json }; Returns: Json }
       settle_confession: { Args: { request: Json }; Returns: Json }
