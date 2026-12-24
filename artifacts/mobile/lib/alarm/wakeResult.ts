@@ -68,6 +68,9 @@ export function wakeEvents(result: WakeResult, response: SettledResponse): Celeb
       : { eventId: id, milestone: "wake_declared" },
   ];
   for (const m of response.milestones) {
+    // Mastered on its second day, by definition (MASTERY_RULES).
+    if (m.kind === "verse_mastered") events.push({ eventId: `${id}:${m.kind}`, milestone: "mastery", value: "2/2", previousValue: "1/2" });
+    if (m.kind === "retention_confirmed") events.push({ eventId: `${id}:${m.kind}`, milestone: "retention" });
     if (m.kind === "streak_milestone" || m.kind === "level_up") {
       events.push({ eventId: `${id}:${m.kind}`, milestone: m.kind, value: String(m.value) });
     }

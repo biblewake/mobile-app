@@ -12,6 +12,7 @@ import RecitalFinished from "./RecitalFinished";
 import WakeUpPhraseTyping from "./WakeUpPhraseTyping";
 import { useAlarms } from "@/context/AlarmContext";
 import { useAuth } from "@/context/AuthContext";
+import { alarmScripture } from "@/features/learn/alarmVerses";
 import { setWakeResult } from "@/features/alarms/wakeResultStore";
 import {
   alarmAttemptOutcome,
@@ -134,6 +135,7 @@ export default function RecitalFlow({
         occurrence,
         verseMode: effectiveVerseMode,
         outcome,
+        scripture: alarmScripture(verseReference, verseText),
         result,
         attempt: attemptsRef.current,
         scoredOffline,

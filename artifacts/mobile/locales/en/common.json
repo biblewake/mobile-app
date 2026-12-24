@@ -914,7 +914,7 @@
     "notHeard": "We couldn't hear you",
     "needed": "This recital passes at {{percent}}%.",
     "freshTitle": "Need a fresh start?",
-    "freshBody": "Switch to Declare to read the verse aloud with the words on screen.",
+    "freshBody": "Switch to Declare to read the verse aloud with the words on screen. It still counts for today, but not toward mastery.",
     "micOff": "Microphone not available",
     "stillOpen": "Your recital is still open",
     "practiceOnly": "Practice only",
@@ -1186,7 +1186,7 @@
     "historyTitle": "Your Scripture history stays",
     "historyBody": "Past recitals, XP, mastery and streak history aren't deleted.",
     "countTitle": "Make it count",
-    "countBody": "Finishing either one can make your day count.",
+    "countBody": "Finishing either one can make your day count. Reciting at least 90% from memory also builds toward mastery.",
     "flowTitle": "Your wake-up flow",
     "flowAlarm": "Alarm",
     "flowRecite": "Recite",
@@ -2084,7 +2084,9 @@
       "wake_recited": "You did it!",
       "wake_declared": "Amen!",
       "streak_milestone": "Day streak!",
-      "level_up": "New level!"
+      "level_up": "New level!",
+      "mastery": "Mastered!",
+      "retention": "Still with you!"
     },
     "title": {
       "memory": "Morning victory!",
@@ -2099,7 +2101,10 @@
       "level_up": "Level",
       "streak_milestone": "Day streak",
       "xp": "XP",
-      "streak": "Day streak"
+      "streak": "Day streak",
+      "mastery": "Recall days",
+      "retention": "Remembered",
+      "wake_declared": "Declared"
     }
   },
   "homeV3": {
