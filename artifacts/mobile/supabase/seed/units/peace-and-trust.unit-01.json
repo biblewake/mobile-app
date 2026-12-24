@@ -1,0 +1,171 @@
+{
+  "pathway": {
+    "slug": "peace-and-trust",
+    "position": 3,
+    "title": "Peace & Trust"
+  },
+  "unit": {
+    "slug": "unit-01",
+    "position": 1,
+    "title": "Rest for Today",
+    "contentVersion": 1,
+    "reviewStatus": "draft"
+  },
+  "theme": "peace-and-trust",
+  "passages": [
+    {
+      "ref": "1PE 5:7",
+      "cuts": [
+        6,
+        5
+      ],
+      "confession": "I give my worries to God, every one of them. I don't have to carry them alone, because He cares for me.",
+      "context": "Peter writing to believers under pressure. He has just asked them to humble themselves before God. Handing Him their worries is part of that.",
+      "terms": {
+        "casting": "throwing, handing over"
+      },
+      "nearMisses": {
+        "all your worries": [
+          "all your anxiety",
+          "all your anxieties",
+          "all your care"
+        ]
+      },
+      "reviewerNote": "The passage starts mid-sentence, exactly as in the source."
+    },
+    {
+      "ref": "PSA 46:1",
+      "cuts": [
+        6,
+        6
+      ],
+      "confession": "God is my refuge and my strength. When trouble comes, He is not far away. He is with me, and I can run to Him.",
+      "context": "The start of a song about God staying steady when everything else shakes: the earth, the sea and the nations.",
+      "terms": {
+        "refuge": "a safe place",
+        "very present": "close by and ready to help"
+      },
+      "nearMisses": {
+        "a very present help": [
+          "an ever present help"
+        ]
+      }
+    },
+    {
+      "ref": "ISA 26:3",
+      "cuts": [
+        7,
+        3,
+        5
+      ],
+      "confession": "I set my mind on God, and I trust Him. When worry comes, I can turn back to Him as often as I need to. He is the One who gives perfect peace.",
+      "context": "Part of a song in the book of Isaiah. It looks ahead to a day when the people of Judah will sing about how God keeps them safe.",
+      "terms": {
+        "steadfast": "firmly set, not easily moved"
+      },
+      "nearMisses": {
+        "whoever's mind is steadfast in perfect peace": [
+          "him in perfect peace whose mind is stayed on thee",
+          "in perfect peace those whose minds are steadfast"
+        ]
+      },
+      "reviewerNote": "The peace here is for a mind that rests on God. The confession avoids promising that anxiety will go away. Check the tone for people who live with anxiety."
+    },
+    {
+      "ref": "MAT 11:28",
+      "cuts": [
+        3,
+        8,
+        6
+      ],
+      "confession": "Jesus invites me to come to Him, tired as I am. I bring Him what is heavy today, and I receive the rest He gives.",
+      "context": "Jesus has just been thanking His Father. Now He invites everyone who is worn out to come to Him. He goes on to say that His burden is light.",
+      "terms": {
+        "heavily burdened": "carrying too much"
+      },
+      "nearMisses": {
+        "labor and are heavily burdened": [
+          "labor and are heavy laden",
+          "are weary and burdened"
+        ]
+      }
+    },
+    {
+      "ref": "JHN 14:27",
+      "cuts": [
+        5,
+        6,
+        9,
+        6,
+        5
+      ],
+      "confession": "Jesus has given me His peace. It isn't the kind the world gives. When my heart is troubled or afraid, I can hold on to the peace He gives.",
+      "context": "Jesus speaking to His closest friends the night before He died. The peace He gives does not depend on things going well.",
+      "terms": {},
+      "nearMisses": {
+        "neither let it be fearful": [
+          "neither let it be afraid",
+          "and do not be afraid"
+        ]
+      }
+    },
+    {
+      "ref": "PRO 3:5-6",
+      "cuts": [
+        8,
+        7,
+        6,
+        7
+      ],
+      "confession": "I trust the LORD with all my heart. I don't rely only on what I can figure out. In everything I do today, I look to Him to lead me.",
+      "context": "A father teaching his son how to live wisely.",
+      "terms": {
+        "lean on": "depend on",
+        "acknowledge him": "know Him and let Him lead"
+      },
+      "nearMisses": {
+        "don't lean on your own understanding": [
+          "lean not on your own understanding",
+          "lean not unto thine own understanding"
+        ],
+        "make your paths straight": [
+          "direct your paths",
+          "direct thy paths"
+        ]
+      }
+    },
+    {
+      "ref": "PHP 4:6-7",
+      "cuts": [
+        4,
+        9,
+        8,
+        5,
+        4,
+        7,
+        3
+      ],
+      "confession": "When I am anxious, I can bring everything to God, with thanks. His peace is bigger than I can understand, and it guards my heart and my mind.",
+      "context": "From a letter Paul wrote in prison. He is not pretending life is easy. He is telling his friends where to take their worry.",
+      "terms": {
+        "petition": "asking God for what you need",
+        "surpasses": "goes beyond"
+      },
+      "nearMisses": {
+        "in nothing be anxious": [
+          "be anxious for nothing",
+          "be careful for nothing",
+          "do not be anxious about anything"
+        ],
+        "surpasses all understanding": [
+          "passeth all understanding",
+          "transcends all understanding"
+        ],
+        "your thoughts": [
+          "your minds"
+        ]
+      },
+      "reviewerNote": "Check the tone for people who live with anxiety: this must never sound like blame."
+    }
+  ]
+}

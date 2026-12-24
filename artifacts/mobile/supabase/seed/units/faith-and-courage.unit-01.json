@@ -1,0 +1,162 @@
+{
+  "pathway": {
+    "slug": "faith-and-courage",
+    "position": 4,
+    "title": "Faith & Courage"
+  },
+  "unit": {
+    "slug": "unit-01",
+    "position": 1,
+    "title": "Strong and Courageous",
+    "contentVersion": 1,
+    "reviewStatus": "draft"
+  },
+  "theme": "faith-and-courage",
+  "passages": [
+    {
+      "ref": "PHP 4:13",
+      "cuts": [
+        5,
+        5
+      ],
+      "confession": "Whether I have plenty or very little today, I can face it through Christ. My strength comes from Him, not from how things are going.",
+      "context": "Paul wrote this while he was a prisoner. He had learned to be content with plenty and with very little. It is about getting through any situation, not about winning every time.",
+      "terms": {},
+      "nearMisses": {
+        "through christ who strengthens me": [
+          "through christ which strengtheneth me",
+          "through him who gives me strength",
+          "through him who strengthens me"
+        ]
+      },
+      "reviewerNote": "Often used to mean \"I can achieve anything\". The context and confession keep Paul's meaning."
+    },
+    {
+      "ref": "HEB 11:1",
+      "cuts": [
+        8,
+        5
+      ],
+      "confession": "I trust God with what I hope for and with what I can't see yet. My faith rests on Him, not on having every answer.",
+      "context": "The opening of a chapter about people who trusted God before they saw how things would turn out.",
+      "terms": {
+        "assurance": "being sure",
+        "proof": "what makes you sure something is real"
+      },
+      "nearMisses": {
+        "assurance of things hoped for": [
+          "the substance of things hoped for",
+          "confidence in what we hope for"
+        ],
+        "proof of things not seen": [
+          "the evidence of things not seen"
+        ]
+      }
+    },
+    {
+      "ref": "2TI 1:7",
+      "cuts": [
+        9,
+        6
+      ],
+      "confession": "God didn't give me a spirit of fear. He gives me power, love and self-control, and I can take the next step with Him.",
+      "context": "Paul encouraging Timothy, a younger leader, to use the gift God had given him.",
+      "terms": {},
+      "nearMisses": {
+        "self-control": [
+          "a sound mind",
+          "self-discipline"
+        ]
+      }
+    },
+    {
+      "ref": "PSA 27:1",
+      "cuts": [
+        8,
+        4,
+        8,
+        6
+      ],
+      "confession": "The LORD is my light and my salvation. He is the strength of my life. Whatever frightens me, I don't face it without Him.",
+      "context": "The heading names David, who had real enemies. The psalm asks the question out loud, as if to remind the singer of the answer.",
+      "terms": {
+        "salvation": "rescue"
+      },
+      "nearMisses": {
+        "the strength of my life": [
+          "the stronghold of my life"
+        ]
+      }
+    },
+    {
+      "ref": "JOS 1:9",
+      "cuts": [
+        4,
+        4,
+        6,
+        8,
+        3
+      ],
+      "confession": "God is with me wherever I go. I can be strong and take courage, not because I feel brave, but because I am not alone.",
+      "context": "God speaking to Joshua as he took over from Moses to lead Israel. The command was given to Joshua. God's care for His people did not end with him.",
+      "terms": {
+        "dismayed": "discouraged, losing heart"
+      },
+      "nearMisses": {
+        "don't be dismayed": [
+          "do not be discouraged",
+          "neither be thou dismayed"
+        ]
+      },
+      "reviewerNote": "Spoken to one person at one moment. Applied to believers by extension, and the context says so. The source has a closing quote mark with no opening one, because God's speech began earlier."
+    },
+    {
+      "ref": "DEU 31:6",
+      "cuts": [
+        4,
+        7,
+        6,
+        5,
+        8
+      ],
+      "confession": "God goes with me. He will not fail me, and He will not leave me. I can be strong because He is here.",
+      "context": "Moses, near the end of his life, speaking to Israel before they entered the land without him. \"Them\" means the nations they were about to face.",
+      "terms": {
+        "forsake": "leave behind, abandon"
+      },
+      "nearMisses": {
+        "fail you nor forsake you": [
+          "leave you nor forsake you",
+          "leave you or forsake you"
+        ]
+      },
+      "reviewerNote": "Spoken to Israel before a battle. The confession keeps only God's presence, which Hebrews 13:5 applies to believers. The source has a closing quote mark with no opening one."
+    },
+    {
+      "ref": "ISA 41:10",
+      "cuts": [
+        9,
+        8,
+        9,
+        5,
+        7
+      ],
+      "confession": "God is with me. He is my God. He strengthens me, He helps me, and He holds me up, even when I am afraid.",
+      "context": "God speaking to Israel in the book of Isaiah, a people who felt small and forgotten. He calls them His own.",
+      "terms": {
+        "dismayed": "discouraged, losing heart",
+        "uphold": "hold up, support",
+        "the right hand of my righteousness": "God's strong and faithful help"
+      },
+      "nearMisses": {
+        "don't you be afraid": [
+          "fear not",
+          "do not fear"
+        ],
+        "the right hand of my righteousness": [
+          "my righteous right hand"
+        ]
+      }
+    }
+  ]
+}

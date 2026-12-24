@@ -1,0 +1,180 @@
+{
+  "pathway": {
+    "slug": "prayer-and-hope",
+    "position": 5,
+    "title": "Prayer & Hope"
+  },
+  "unit": {
+    "slug": "unit-01",
+    "position": 1,
+    "title": "Hope That Holds",
+    "contentVersion": 1,
+    "reviewStatus": "draft"
+  },
+  "theme": "prayer-and-hope",
+  "passages": [
+    {
+      "ref": "1TH 5:16-18",
+      "cuts": [
+        2,
+        3,
+        4,
+        7,
+        5
+      ],
+      "confession": "I can rejoice in God, even on a hard day. I keep talking with Him, and in every situation I look for a reason to thank Him.",
+      "context": "Short closing words from Paul to a young church facing opposition. He says to give thanks in everything, which is not the same as for everything.",
+      "terms": {
+        "without ceasing": "again and again, all the time"
+      },
+      "nearMisses": {
+        "always rejoice": [
+          "rejoice evermore",
+          "rejoice always"
+        ],
+        "without ceasing": [
+          "continually"
+        ]
+      },
+      "extraThemes": [
+        "gratitude"
+      ]
+    },
+    {
+      "ref": "MAT 7:7",
+      "cuts": [
+        7,
+        5,
+        8
+      ],
+      "confession": "I can ask, seek and knock. God is a good Father, and He hears me. I will keep coming to Him and trust Him with the answer.",
+      "context": "Jesus teaching about prayer. He goes on to compare God to a good father who gives good gifts to his children.",
+      "terms": {},
+      "nearMisses": {
+        "opened for you": [
+          "opened to you",
+          "opened unto you"
+        ]
+      },
+      "reviewerNote": "The confession avoids suggesting that God gives whatever is asked for."
+    },
+    {
+      "ref": "PSA 34:18",
+      "cuts": [
+        4,
+        7,
+        8
+      ],
+      "confession": "When my heart is broken, the LORD is near me. I don't have to hide my hurt from Him. He is close, and He saves.",
+      "context": "The heading names David. The psalm doesn't say that hearts won't break. It says where God is when they do.",
+      "terms": {},
+      "nearMisses": {
+        "to those who have a broken heart": [
+          "to the brokenhearted",
+          "unto them that are of a broken heart"
+        ],
+        "those who have a crushed spirit": [
+          "such as be of a contrite spirit",
+          "those who are crushed in spirit"
+        ]
+      }
+    },
+    {
+      "ref": "HEB 4:16",
+      "cuts": [
+        6,
+        5,
+        5,
+        6,
+        4
+      ],
+      "confession": "I can come to God boldly, because Jesus understands me. When I need help, I will find mercy and grace with Him.",
+      "context": "The writer has just said that Jesus understands our weakness, because He was tempted too, yet never sinned. That is why we can come close.",
+      "terms": {
+        "boldness": "confidence, without fear",
+        "grace": "kindness we did not earn"
+      },
+      "nearMisses": {
+        "draw near with boldness": [
+          "come boldly",
+          "draw near with confidence"
+        ],
+        "in time of need": [
+          "in our time of need"
+        ]
+      }
+    },
+    {
+      "ref": "ROM 15:13",
+      "cuts": [
+        6,
+        9,
+        6,
+        7
+      ],
+      "confession": "My God is the God of hope. I ask Him to fill me with joy and peace as I trust Him, so that hope overflows in me by His Spirit.",
+      "context": "A prayer near the end of Paul's letter to the believers in Rome.",
+      "terms": {
+        "abound": "have more than enough"
+      },
+      "nearMisses": {
+        "abound in hope": [
+          "overflow with hope"
+        ]
+      }
+    },
+    {
+      "ref": "JER 29:11",
+      "cuts": [
+        5,
+        5,
+        3,
+        7,
+        7
+      ],
+      "confession": "God's thoughts toward His people are for peace, not for harm. I put my hope in Him, even when the wait is long.",
+      "context": "Part of a letter from the prophet Jeremiah to people taken from Jerusalem to Babylon. God told them that their return would come after seventy years. It was a promise to a people, not a guarantee of quick success.",
+      "terms": {},
+      "nearMisses": {
+        "the thoughts that i think toward you": [
+          "the plans i have for you"
+        ],
+        "thoughts of peace and not of evil": [
+          "plans to prosper you and not to harm you"
+        ],
+        "hope and a future": [
+          "an expected end",
+          "a future and a hope"
+        ]
+      },
+      "reviewerNote": "Often used as a personal promise of success. The context says who it was spoken to and how long they waited. The source has uneven quote marks, because God's speech runs on."
+    },
+    {
+      "ref": "ISA 40:31",
+      "cuts": [
+        7,
+        4,
+        8,
+        7,
+        6
+      ],
+      "confession": "I wait for the LORD and put my hope in Him. When I am worn out, I look to Him to renew my strength and help me keep going.",
+      "context": "From a part of Isaiah that speaks to people who were worn out and thought that God had forgotten them.",
+      "terms": {
+        "wait for": "trust and hope in",
+        "faint": "give up from tiredness"
+      },
+      "nearMisses": {
+        "wait for the lord": [
+          "wait upon the lord",
+          "hope in the lord"
+        ],
+        "with wings like eagles": [
+          "with wings as eagles",
+          "on wings like eagles"
+        ]
+      },
+      "reviewerNote": "The passage starts mid-sentence, exactly as in the source."
+    }
+  ]
+}
