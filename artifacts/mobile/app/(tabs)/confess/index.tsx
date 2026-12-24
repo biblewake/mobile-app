@@ -31,6 +31,7 @@ export default function ConfessScreen() {
   const focus = useConfessFocus();
   const themes = availableThemes(all);
   const focused = themes.find((g) => g.theme === focus.on(date));
+  const planned = focus.planned !== focus.on(date) ? themes.find((g) => g.theme === focus.planned) : undefined;
   const items = dailySet(focused?.items ?? all.filter((i) => i.bundle === bundle), date);
   const { done, waiting, session, before, state } = confessHome(items, confirmed, queued);
   const count = items.length;
@@ -91,7 +92,7 @@ export default function ConfessScreen() {
             ) : null}
             {themes.length ? (
               <>
-                <LibraryRow testID="confess-open-focus" title={t("confessV3.focus.title")} body={focused ? topic : t("confessV3.focus.none")} action={t("confessV3.focus.change")}
+                <LibraryRow testID="confess-open-focus" title={t("confessV3.focus.title")} body={planned ? t("confessV3.focus.tomorrow", { theme: t(`confessV3.theme.${planned.theme}.title`) }) : focused ? topic : t("confessV3.focus.none")} action={t("confessV3.focus.change")}
                   onPress={() => router.push(hrefForScreen("confess.focus", {}) as Href)} />
                 <LibraryRow testID="confess-open-themes" title={t("confessV3.themes.title")} body={t("confessV3.themes.rowBody")} action={t("confessV3.themes.explore")}
                   onPress={() => router.push(hrefForScreen("confess.themes", {}) as Href)} />

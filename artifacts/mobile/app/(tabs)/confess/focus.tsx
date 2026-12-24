@@ -25,7 +25,7 @@ export default function FocusScreen() {
   const [confirming, setConfirming] = useState(false);
   const title = t("confessV3.focus.title");
   if (!groups.length) return <NotAvailable title={title} />;
-  const selected = picked === undefined ? current : picked;
+  const selected = picked === undefined ? focus.planned : picked;
   const nameOf = (theme: ConfessionTheme | null) => (theme ? t(`confessV3.theme.${theme}.title`) : t("confessV3.focus.none"));
   const started = (day.confirmed?.size ?? 0) + day.waiting.size > 0;
 
@@ -58,7 +58,7 @@ export default function FocusScreen() {
   return (
     <LibraryScreen testID="confess-focus" title={title} subtitle={t("confessV3.focus.subtitle")} onBack={back}
       footer={loading ? undefined : (
-        <Button testID="confess-focus-use" label={t("confessV3.focus.use")} disabled={selected === current}
+        <Button testID="confess-focus-use" label={t("confessV3.focus.use")} disabled={selected === focus.planned}
           onPress={() => (started ? setConfirming(true) : void apply())} />
       )}>
       {loading ? <LoadingState /> : (
