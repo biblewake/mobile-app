@@ -23,7 +23,6 @@ export default function TryAgain({ accuracy, passMark, verseMode, onTryAgain, on
   const memory = verseMode === "memory";
   return (
     <ScrollView contentContainerStyle={{ flexGrow: 1, gap: 14, paddingHorizontal: 20, paddingTop: insets.top + 40, paddingBottom: 8 }}>
-      <Text variant="eyebrow" color="text.success" align="center">{t("wakeFlow.silent")}</Text>
       <Text variant="title.1" align="center" accessibilityRole="header">{t(heard ? "wakeFlow.closer" : "wakeFlow.notHeard")}</Text>
       <Text variant="callout" color="text.secondary" align="center">{t(heard ? "wakeFlow.pace" : "wakeFlow.nothing")}</Text>
       {heard ? (

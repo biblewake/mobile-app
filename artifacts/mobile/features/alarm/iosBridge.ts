@@ -356,7 +356,8 @@ export function createIosBridge(ak: Required<AlarmKitNative>, deps: IosBridgeDep
       }
       return { wasRinging: false, occurrenceId: null };
     }
-    await ak.stopAlarm(alerting.id);
+    // False means AlarmKit refused. Never report silence then: the caller re-reads the native state.
+    if ((await ak.stopAlarm(alerting.id)) === false) throw new Error("AlarmKit did not stop the alarm");
     const ringing = record && record.akId === alerting.id && record.state === "ringing" ? record : newRecord(alerting.id, now());
     finish(ringing, reason);
     return { wasRinging: true, occurrenceId: ringing.occurrenceId };

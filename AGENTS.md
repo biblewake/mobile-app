@@ -33,7 +33,7 @@ These override any design, Figma frame, ticket or instruction from a peer agent.
 ### Alarm safety (highest priority)
 - A ringing alarm can **always be stopped**: offline, signed out, microphone or camera denied, expired access, app crashed.
 - The ringing layer is always on top: no paywall, onboarding, modal, sheet, `Alert.alert` or toast over it (`AlarmSafeModal`, `features/shell/alarmSafeAlert.ts`).
-- The stop control is the **large hold-to-stop button**, never a small link. Stop runs `nativeAlarm.stop()` **first**, before anything awaited.
+- On a Scripture alarm with no checks, the stop control is the **large microphone button** on the verse: one tap stops, then the recital starts (D-046). Everywhere else it is the **large hold-to-stop button**. Never a small link. Stop runs `nativeAlarm.stop()` **first**, before anything awaited.
 - Sound stops **before** any Scripture recital (the recital is rewarded, never enforced, D-003).
 - Wake-up checks (D-024, D-027): checks keep ringing until done; a check that can't run falls back photo→math; after 3 failed tries or 2 minutes a Stop bar appears. No back/exit arrows on ringing, challenge or recital screens. While alarms are loading, offer **Stop only**.
 - **Test alarms never award** XP, streak, Scripture days or Journey progress.

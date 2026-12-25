@@ -568,3 +568,16 @@ test("legacy alarms convert to specs: weekdays to ISO, 12-hour to 24-hour, one-t
   const later = legacyAlarmToSpec({ id: "x", hour: 9, minute: 0, isPM: true, days: [false, true], enabled: true, scheduleType: "one-time" }, now);
   assert.deepEqual(later.schedule, { kind: "once", localDate: "2026-12-07", localTime: "21:00" });
 });
+
+test("ios: a stop AlarmKit refuses is never reported as silence, and the alarm can be stopped again", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  const { module, ak, events } = await iosRinging();
+  const stopAlarm = ak.stopAlarm;
+  ak.stopAlarm = async () => false;
+  assert.equal((await module.stop({ reason: "slide" })).wasRinging, false);
+  assert.ok(await module.getRinging(), "still ringing, so the caller keeps its Stop");
+  assert.equal(events.filter((e) => e.type === "stopped").length, 0);
+  ak.stopAlarm = stopAlarm;
+  assert.equal((await module.stop({ reason: "slide" })).wasRinging, true);
+  assert.equal(await module.getRinging(), null);
+});

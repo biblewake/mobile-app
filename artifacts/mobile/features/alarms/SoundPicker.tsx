@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { createAudioPlayer, type AudioPlayer } from "expo-audio";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, StyleSheet, View } from "react-native";
@@ -17,7 +17,10 @@ export function SoundPicker({ selected, onSelect }: { selected: string; onSelect
   const [playing, setPlaying] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const player = useRef<AudioPlayer | null>(null);
+  /** Counts previews, so one that is still getting ready can't start after Stop or another choice. */
+  const run = useRef(0);
   const stop = useCallback(() => {
+    run.current++;
     const current = player.current;
     player.current = null;
     current?.remove();
@@ -33,18 +36,31 @@ export function SoundPicker({ selected, onSelect }: { selected: string; onSelect
       stop();
     };
   }, [alarmUp, stop]);
-  const preview = (sound: AlarmSound) => {
+  const preview = async (sound: AlarmSound) => {
     stop();
     setFailed(false);
     if (alarmUp || playing === sound.id) return;
+    const mine = run.current;
+    setPlaying(sound.id);
+    // Without this an iPhone on silent plays nothing, though the alarm itself would ring. If the
+    // mode can't be set, still try to play.
+    await setAudioModeAsync({
+      playsInSilentMode: true,
+      interruptionMode: "doNotMix",
+      allowsRecording: false,
+      shouldPlayInBackground: false,
+      shouldRouteThroughEarpiece: false,
+    }).catch(() => {});
+    if (run.current !== mine) return;
     try {
       const audio = createAudioPlayer(sound.getSource());
       player.current = audio;
       audio.addListener("playbackStatusUpdate", (status) => {
-        if (status.didJustFinish && player.current === audio) stop();
+        if (player.current !== audio) return;
+        if (status.error) setFailed(true);
+        if (status.error || status.didJustFinish) stop();
       });
       audio.play();
-      setPlaying(sound.id);
     } catch {
       stop();
       setFailed(true);
@@ -79,7 +95,7 @@ export function SoundPicker({ selected, onSelect }: { selected: string; onSelect
               accessibilityLabel={
                 listening ? t("alarmEditor.stop") : t("alarmEditor.play", { sound: sound.label })
               }
-              onPress={() => preview(sound)}
+              onPress={() => void preview(sound)}
               style={styles.play}
             >
               <Ionicons name={listening ? "stop" : "play"} size={22} color={colors["text.link"]} />
