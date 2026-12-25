@@ -109,11 +109,12 @@ test("both verse modes use the same automatic recording handoff; checks still ru
   assert.doesNotMatch(screen + ready, /CameraView|useCameraPermissions|Alert\.alert/);
   assert.doesNotMatch(ready, /requestRecordingPermissions|useVoiceRecorder/);
   assert.match(ready, /onPress=\{onContinue\} hitSlop=\{16\} testID="recital-mic"/);
-  assert.match(screen, /isDeclare \? <RevealedVerse text=\{text\} reading=\{isRecording\}/);
+  assert.match(screen, /isDeclare \? <RevealedVerse text=\{text\} reading=\{isRecording\} showAll=\{failed\}/);
   // D-046: no typing or leaving button while reciting, but always a way out once it can't go on.
-  assert.doesNotMatch(ready, /typeInstead|wakeFlow\.leave/);
-  assert.match(screen, /\{failed && onTypeInstead &&/);
-  assert.match(screen, /\{failed && onLeave &&/);
+  assert.doesNotMatch(ready, /typeInstead/);
+  assert.match(screen, /\{wayOut && onTypeInstead &&/);
+  assert.match(screen, /\{wayOut && onLeave &&/);
+  assert.match(screen, /const wayOut = failed \|\| slow;/);
   assert.match(flow, /onLeave=\{onDismiss\}/);
   assert.match(flow, /\(step === "reciteTyped" \|\| step === "tryAgain"\) && \(/);
   assert.match(flow, /variant="ghost" size="md" label=\{t\("wakeFlow.leave"\)\} onPress=\{onDismiss\}/);

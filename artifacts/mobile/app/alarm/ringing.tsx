@@ -155,6 +155,11 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   /** When a confirmed snooze rings again, shown for a moment before leaving. */
   const [snoozedUntil, setSnoozedUntil] = useState<string | null>(null);
   const sawRealRing = useRef(false);
+  const sawNativeRing = useRef(false);
+  /** This ring is over (system Stop, or the unlock was refused) but the verse is still open: offer a way out. */
+  const [ended, setEnded] = useState(false);
+  const [held, setHeld] = useState(false);
+  const beginning = useRef(false);
 
   const { alarms, isLoaded: alarmsLoaded, markOneTimeAlarmConsumed } = useAlarms();
   const { user } = useAuth();
@@ -165,6 +170,15 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const [ringing, setRinging] = useState<RingingState | null | undefined>(undefined);
   const [engineSnoozes, setEngineSnoozes] = useState(false);
   const [listed, setListed] = useState<readonly ScheduledOccurrence[]>([]);
+  const phaseRef = useRef<"ringing" | "checks" | "recital">("ringing");
+  /** Say when it rings again, then go. Never stay: the ring needs this route free. */
+  const showSnoozed = (reringAtUtc: string) => {
+    const at = generation.current;
+    setSnoozedUntil(new Date(reringAtUtc).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
+    setTimeout(() => {
+      if (generation.current === at) router.replace("/(tabs)");
+    }, 1800);
+  };
   useEffect(() => {
     let live = true;
     let signalled = false;
@@ -176,8 +190,10 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         if (identified.current) generation.current++;
         lastNativeId.current = value.occurrenceId;
         setSnoozedUntil(null);
+        setEnded(false);
         setGoodMorning(false);
       }
+      if (value) sawNativeRing.current = true;
       identified.current = true;
       if (value?.kind === "scheduled") sawRealRing.current = true;
       setRinging(value);
@@ -192,7 +208,13 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
       }
       if (event.type === "stopped" || event.type === "snoozed") {
         signalled = true;
-        if (lastNativeId.current === event.occurrenceId) lastNativeId.current = null;
+        const mine = lastNativeId.current === event.occurrenceId;
+        if (mine) lastNativeId.current = null;
+        // Stopped or snoozed from the system's own buttons while the verse is open.
+        if (mine && phaseRef.current === "ringing" && !beginning.current) {
+          if (event.type === "stopped") setEnded(true);
+          else showSnoozed(event.reringAtUtc);
+        }
         setRinging((r) => (r && r.occurrenceId !== event.occurrenceId ? r : null));
       }
     });
@@ -235,6 +257,9 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   }, [checkRun]);
 
   const [phase, setPhase] = useState<"ringing" | "checks" | "recital">("ringing");
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
   /** The verse fixed when the checks or recital begin, so a record that loads later can't swap it mid-recital. */
   const [startedVerse, setStartedVerse] = useState<RecitalVerse | null>(null);
   const recital = startedVerse ?? verse;
@@ -301,7 +326,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const playbackTaskRef = useRef<Promise<void>>(Promise.resolve());
   const previewSound = isTest && ringing === null && !fromAlarmKit;
   useEffect(() => {
-    if (!previewSound || !alarm || sawRealRing.current) return;
+    if (!previewSound || !alarm || sawRealRing.current || sawNativeRing.current) return;
     let mounted = true;
     playbackTaskRef.current = playbackTaskRef.current.then(async () => {
       if (!mounted || stoppedRef.current) return;
@@ -402,10 +427,15 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
 
   /** The microphone on the ringing verse was tapped: go straight to listening. */
   const [startNow, setStartNow] = useState(false);
-  const beginning = useRef(false);
-  /** One start at a time: a second tap would read the ring after native has forgotten it. */
+  /**
+   * One start at a time: a second tap would read the ring after native has forgotten it. A repeat
+   * tap still silences, so a stalled start can never leave the alarm without a Stop.
+   */
   const beginOnce = async () => {
-    if (beginning.current) return;
+    if (beginning.current) {
+      void nativeAlarm.stop({ reason: "slide" }).catch(() => {});
+      return;
+    }
     beginning.current = true;
     try {
       await beginChallenge.current();
@@ -427,7 +457,10 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     // Silencing never waits for an unlock (contract §4.6): stop first; the unlock only guards
     // the checks and the recital that follow.
     if (plan.stopRingingNow && !await stopAlarm(true).then(() => stillCurrent(), () => false)) return;
-    if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) return;
+    if (Platform.OS === "android" && !(await requestAndroidDeviceUnlock())) {
+      if (plan.stopRingingNow && stillCurrent()) setEnded(true);
+      return;
+    }
     if (!stillCurrent()) return;
     // The ring's occurrence and snooze count, captured before native forgets the ring.
     setStartedAlarm(alarm ?? null);
@@ -445,13 +478,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
 
   const snooze = async () => {
     const result = await nativeAlarm.snooze({ occurrenceId: ring?.occurrenceId }).catch(() => null);
-    if (result?.snoozed && stillCurrent()) {
-      // Say when it rings again, then go. Never stay: the ring needs this route free.
-      setSnoozedUntil(new Date(result.reringAtUtc).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }));
-      setTimeout(() => {
-        if (stillCurrent()) router.replace("/(tabs)");
-      }, 1800);
-    }
+    if (result?.snoozed && stillCurrent()) showSnoozed(result.reringAtUtc);
   };
 
   const handleReturnToRinging = () => setPhase("ringing");
@@ -462,6 +489,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const stopHeld = useRef(stopAndLeave);
   stopHeld.current = stopAndLeave;
   const onHoldStart = () => {
+    setHeld(true);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     holding.current = Animated.timing(hold, { toValue: 1, duration: STOP_HOLD_MS, easing: Easing.linear, useNativeDriver: false });
     holding.current.start(({ finished }) => {
@@ -470,6 +498,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     });
   };
   const onHoldEnd = () => {
+    setHeld(false);
     holding.current?.stop();
     Animated.timing(hold, { toValue: 0, duration: 150, useNativeDriver: false }).start();
   };
@@ -557,7 +586,8 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const minutes = ring?.cached?.spec.snooze.minutes ?? 9;
 
   // D-046: straight to the verse. Its microphone needs no permission or network to stop the alarm.
-  if (canBegin && verse && !checks.length && !goodMorning && !snoozedUntil) {
+  // Not while Stop is being held: swapping the page would cancel the hold.
+  if (canBegin && verse && !checks.length && !goodMorning && !snoozedUntil && !held) {
     return (
       <View style={styles.fill} testID="alarm-ringing-verse">
         {Platform.OS !== "web" && <StatusBar hidden />}
@@ -565,8 +595,9 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
           reference={verse.reference}
           text={verse.text}
           verseMode={alarm?.verseMode ?? "memory"}
-          ringing
+          ringing={!ended}
           onContinue={() => void beginOnce()}
+          onLeave={ended ? () => void leave(true) : undefined}
         />
       </View>
     );

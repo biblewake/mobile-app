@@ -137,7 +137,7 @@ test("safety rules, read from the screen's source", () => {
   assert.doesNotMatch(ring.slice(guard, stopAt), /ringing ===|ringing &&|alarm &&|ring &&/);
   // Stopping uses the native module, silences first, and never waits on the recital or network.
   assert.match(screen, /await Promise\.all\(\[\s+nativeAlarm\.stop\(\{ occurrenceId: ring\?\.occurrenceId, reason \}\),/);
-  assert.match(screen, /if \(plan\.stopRingingNow && !await stopAlarm\(true\)\.then\(\(\) => stillCurrent\(\), \(\) => false\)\) return;\n\s+if \(Platform\.OS === "android" && !\(await requestAndroidDeviceUnlock\(\)\)\) return;/);
+  assert.match(screen, /if \(plan\.stopRingingNow && !await stopAlarm\(true\)\.then\(\(\) => stillCurrent\(\), \(\) => false\)\) return;\n\s+if \(Platform\.OS === "android" && !\(await requestAndroidDeviceUnlock\(\)\)\) \{/);
   // D-024 and D-003: checks keep ringing (no stop before them); the verse recital stops the sound.
   assert.match(screen, /if \(phase === "recital" && alarmType === "verse"\) void stopAlarm\(\);/);
   // No Rive, no flight engine, no access, billing, paywall or gate on this screen.
@@ -311,14 +311,18 @@ test("a Stop held while native first names the ring is never void", () => {
 test("D-046: a Scripture alarm opens on its verse, and the microphone stops the sound first", () => {
   const ring = screen.slice(screen.indexOf("// ── The ring"));
   // Only with a loaded verse and no wake-up checks; everything else keeps the page with Stop.
-  assert.match(ring, /if \(canBegin && verse && !checks\.length && !goodMorning && !snoozedUntil\) \{/);
+  assert.match(ring, /if \(canBegin && verse && !checks\.length && !goodMorning && !snoozedUntil && !held\) \{/);
   assert.ok(ring.indexOf("<ReciteVisible") < ring.indexOf('testID="alarm-ringing-stop"'));
-  assert.match(ring, /ringing\n\s+onContinue=\{\(\) => void beginOnce\(\)\}/);
+  assert.match(ring, /ringing=\{!ended\}\n\s+onContinue=\{\(\) => void beginOnce\(\)\}/);
   // With no checks the plan silences before the unlock, the phase change and the recorder.
   const begin = screen.slice(screen.indexOf("beginChallenge.current = async"), screen.indexOf("const snooze = async"));
   assert.ok(begin.indexOf("stopAlarm(true)") < begin.indexOf("requestAndroidDeviceUnlock"));
   assert.ok(begin.indexOf("requestAndroidDeviceUnlock") < begin.indexOf("setSilent(true)"));
   assert.ok(begin.indexOf("setSilent(true)") < begin.indexOf("setPhase(plan.nextPhase)"));
+  // A repeat tap still silences, and a ring that ended another way leaves an exit.
+  assert.match(screen, /if \(beginning\.current\) \{\n\s+void nativeAlarm\.stop/);
+  assert.match(ring, /onLeave=\{ended \?/);
+  assert.match(screen, /if \(event\.type === "stopped"\) setEnded\(true\);\n\s+else showSnoozed/);
   // The button is outside the scroll area and never disabled.
   const page = fs.readFileSync(new URL("../../components/recital/ReciteVisible.tsx", import.meta.url), "utf8");
   assert.ok(page.indexOf("</ScrollView>") < page.indexOf('testID="recital-mic"'));

@@ -25,6 +25,8 @@ interface ReciteFromMemoryProps {
   onLeave?: () => void;
 }
 
+const SLOW_MS = 8000;
+
 export default function ReciteFromMemory({
   reference,
   text = "",
@@ -88,6 +90,16 @@ export default function ReciteFromMemory({
   }, [isRecording]);
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   const failed = state === "error";
+  // A microphone or a check that takes too long gets the same way out as one that failed.
+  const waiting = !isRecording && !failed;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!waiting) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  const wayOut = failed || slow;
   const status = isRecording ? "listening" : busy ? "processing" : "starting";
   return (
     <View style={{ flex: 1, paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 8) + 8, paddingHorizontal: 20, gap: 14 }}>
@@ -99,7 +111,7 @@ export default function ReciteFromMemory({
         <UiText variant="callout" color="text.secondary" align="center">
           {t("ui.scripture.reference", { reference, edition: t("bible.editionShort.engwebp") })}
         </UiText>
-        {isDeclare ? <RevealedVerse text={text} reading={isRecording} /> : null}
+        {isDeclare ? <RevealedVerse text={text} reading={isRecording} showAll={failed} /> : null}
         {failed ? (
           <Card tone="bg.streak">
             <UiText variant="title.3">{t(needsSettings ? "wakeFlow.micOff" : "wakeFlow.stillOpen")}</UiText>
@@ -139,10 +151,10 @@ export default function ReciteFromMemory({
         </Pressable>
       )}
       {/* Typing and leaving are for when speaking can't work, so the page stays quiet while reciting (D-046). */}
-      {failed && onTypeInstead && <Button label={t("alarmRecital.typeInstead")} variant={typingFirst ? "primary" : "secondary"}
+      {wayOut && onTypeInstead && <Button label={t("alarmRecital.typeInstead")} variant={typingFirst ? "primary" : "secondary"}
         onPress={() => onTypeInstead(typingFirst && plan.scoredOffline)}
         testID={typingFirst ? "type-verse-fallback" : "type-verse-instead"} />}
-      {failed && onLeave && <Button label={t("wakeFlow.leave")} variant="ghost" size="md" haptic="none" onPress={onLeave} testID="leave-verse-recital" />}
+      {wayOut && onLeave && <Button label={t("wakeFlow.leave")} variant="ghost" size="md" haptic="none" onPress={onLeave} testID="leave-verse-recital" />}
     </View>
   );
 }

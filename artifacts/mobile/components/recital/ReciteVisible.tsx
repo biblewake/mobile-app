@@ -14,6 +14,8 @@ interface Props {
   ringing?: boolean;
   onContinue: () => void;
   onDeclare?: () => void;
+  /** The alarm ended some other way while this was open: leave without reciting. */
+  onLeave?: () => void;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  * shows, and also the page to start again from. This screen requests no permissions: while the alarm
  * rings, the microphone button silences it before anything else happens.
  */
-export default function ReciteVisible({ reference, text, verseMode, ringing = false, onContinue, onDeclare }: Props) {
+export default function ReciteVisible({ reference, text, verseMode, ringing = false, onContinue, onDeclare, onLeave }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -44,6 +46,7 @@ export default function ReciteVisible({ reference, text, verseMode, ringing = fa
         </Pressable>
         <Text align="center" variant="callout" color="text.link">{action}</Text>
         {memory && onDeclare ? <Button label={t("wakeFlow.switch")} variant="secondary" fullWidth onPress={onDeclare} /> : null}
+        {onLeave ? <Button label={t("wakeFlow.leave")} variant="ghost" size="md" haptic="none" onPress={onLeave} /> : null}
       </View>
     </View>
   );

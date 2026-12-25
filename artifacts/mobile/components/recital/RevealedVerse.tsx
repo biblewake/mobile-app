@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { memo, useEffect, useMemo, useRef } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import { NATIVE_DRIVER, useTheme } from "@/components/ui";
 import { WORD_FADE_MS, wordReveal } from "@/lib/alarm/wordReveal";
@@ -10,7 +10,7 @@ const WAITING = 0.22;
  * The Declare verse, its words fading in at reading speed once `reading` starts. With Reduce Motion
  * on, the whole verse shows at once. Screen readers get the verse as one text.
  */
-export default function RevealedVerse({ text, reading }: { text: string; reading: boolean }) {
+function RevealedVerse({ text, reading, showAll = false }: { text: string; reading: boolean; showAll?: boolean }) {
   const { colors, reducedMotion } = useTheme();
   const clock = useRef(new Animated.Value(0)).current;
   const { words, totalMs } = useMemo(() => wordReveal(text), [text]);
@@ -30,7 +30,7 @@ export default function RevealedVerse({ text, reading }: { text: string; reading
             styles.word,
             {
               color: colors["text.primary"],
-              opacity: reducedMotion
+              opacity: reducedMotion || showAll
                 ? 1
                 : clock.interpolate({ inputRange: [startMs, startMs + WORD_FADE_MS], outputRange: [WAITING, 1], extrapolate: "clamp" }),
             },
@@ -42,6 +42,9 @@ export default function RevealedVerse({ text, reading }: { text: string; reading
     </View>
   );
 }
+
+/** Memoized: the recorder re-renders the page several times a second. */
+export default memo(RevealedVerse);
 
 const styles = StyleSheet.create({
   verse: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 7 },
