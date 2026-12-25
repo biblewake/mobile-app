@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "@/components/ui/TapTarget";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { Button, Card, Text as UiText, useTheme } from "@/components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import RevealedVerse from "./RevealedVerse";
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder";
 import { planRecitalInput, type TranscriptionFailure } from "@/lib/learn/recital";
 
@@ -20,6 +21,8 @@ interface ReciteFromMemoryProps {
    */
   onTypeInstead?: (scoredOffline: boolean) => void;
   onBeforeRecording?: () => void | Promise<void>;
+  /** Leave without reciting. Offered only when the recording can't go on (D-003: never enforced). */
+  onLeave?: () => void;
 }
 
 export default function ReciteFromMemory({
@@ -29,6 +32,7 @@ export default function ReciteFromMemory({
   onTranscript,
   onTypeInstead,
   onBeforeRecording,
+  onLeave,
 }: ReciteFromMemoryProps) {
   const { t } = useTranslation();
   const [failures, setFailures] = useState<TranscriptionFailure[]>([]);
@@ -86,18 +90,16 @@ export default function ReciteFromMemory({
   const failed = state === "error";
   const status = isRecording ? "listening" : busy ? "processing" : "starting";
   return (
-    <View style={{ flex: 1, paddingTop: insets.top + 16, paddingHorizontal: 20, gap: 14 }}>
+    <View style={{ flex: 1, paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 8) + 8, paddingHorizontal: 20, gap: 14 }}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={{ gap: 18 }}>
-        <UiText variant="eyebrow" color="text.success" align="center">{t("wakeFlow.silent")}</UiText>
-        <UiText variant="eyebrow" color="text.link" align="center">{t(isDeclare ? "wakeFlow.declareTag" : "wakeFlow.memoryTag")}</UiText>
         <UiText variant="title.1" align="center" accessibilityRole="header">
           {t(failed ? "wakeFlow.notHeard" : isDeclare ? "wakeFlow.read" : "wakeFlow.keepGoing")}
         </UiText>
         <UiText variant="callout" color="text.secondary" align="center">
           {t("ui.scripture.reference", { reference, edition: t("bible.editionShort.engwebp") })}
         </UiText>
-        {isDeclare ? <Text style={styles.declareVerseText}>{text}</Text> : null}
+        {isDeclare ? <RevealedVerse text={text} reading={isRecording} /> : null}
         {failed ? (
           <Card tone="bg.streak">
             <UiText variant="title.3">{t(needsSettings ? "wakeFlow.micOff" : "wakeFlow.stillOpen")}</UiText>
@@ -136,15 +138,16 @@ export default function ReciteFromMemory({
           <UiText variant="button" color="text.onBrand">{t(isDeclare ? "wakeFlow.finishDeclare" : "wakeFlow.finish")}</UiText>
         </Pressable>
       )}
-      {onTypeInstead && <Button label={t("alarmRecital.typeInstead")} variant={typingFirst ? "primary" : "secondary"}
+      {/* Typing and leaving are for when speaking can't work, so the page stays quiet while reciting (D-046). */}
+      {failed && onTypeInstead && <Button label={t("alarmRecital.typeInstead")} variant={typingFirst ? "primary" : "secondary"}
         onPress={() => onTypeInstead(typingFirst && plan.scoredOffline)}
         testID={typingFirst ? "type-verse-fallback" : "type-verse-instead"} />}
+      {failed && onLeave && <Button label={t("wakeFlow.leave")} variant="ghost" size="md" haptic="none" onPress={onLeave} testID="leave-verse-recital" />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  declareVerseText: { fontSize: 24, lineHeight: 34, fontFamily: "Inter_700Bold", color: "#19384B", textAlign: "center" },
   mic: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
   finish: { alignItems: "center", justifyContent: "center", borderRadius: 18, minHeight: 56 },
 });

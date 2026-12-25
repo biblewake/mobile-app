@@ -46,6 +46,8 @@ interface RecitalFlowProps {
   verseText?: string;
   verseMode?: "memory" | "declare";
   isTest?: boolean;
+  /** The microphone was already tapped on the ringing verse, so listening starts at once (D-046). */
+  startNow?: boolean;
   onDismiss: () => void;
   /** The recital passed: leave the alarm screen for the result. */
   onFinished: () => void;
@@ -69,6 +71,7 @@ export default function RecitalFlow({
   verseText = "",
   verseMode,
   isTest = false,
+  startNow = false,
   onDismiss,
   onFinished,
   onReturnToRinging,
@@ -84,7 +87,7 @@ export default function RecitalFlow({
   const [reading, setReading] = useState(false);
   const { user } = useAuth();
   const [step, setStep] = useState<Step>(
-    alarmType === "normal" ? "wakeUpPhrase" : "reciteVisible"
+    alarmType === "normal" ? "wakeUpPhrase" : startNow ? "reciteMemory" : "reciteVisible"
   );
   const [lastAccuracy, setLastAccuracy] = useState<number | null>(null);
   const [lastPassMark, setLastPassMark] = useState<number | null>(null);
@@ -177,7 +180,6 @@ export default function RecitalFlow({
             text={verseText}
             verseMode={effectiveVerseMode}
             onDeclare={() => setReading(true)}
-            onType={() => { typedOfflineRef.current = false; setStep("reciteTyped"); }}
             onContinue={() => {
               recitalStartRef.current = Date.now();
               setStep("reciteMemory");
@@ -197,6 +199,7 @@ export default function RecitalFlow({
               setStep("reciteTyped");
             }}
             onBeforeRecording={onBeforeRecording ?? onAlarmStop}
+            onLeave={onDismiss}
           />
         );
       case "reciteTyped":
@@ -239,7 +242,8 @@ export default function RecitalFlow({
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors["bg.canvas"] }}>
       {renderStep()}
-      {(step === "reciteVisible" || step === "reciteMemory" || step === "reciteTyped" || step === "tryAgain") && (
+      {/* Not on the verse or while reciting (D-046): the retry page and a failed recording keep the way out. */}
+      {(step === "reciteTyped" || step === "tryAgain") && (
         <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 8) }}>
           <Button haptic="none" fullWidth variant="ghost" size="md" label={t("wakeFlow.leave")} onPress={onDismiss} />
         </View>

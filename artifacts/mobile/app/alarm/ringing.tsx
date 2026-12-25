@@ -5,7 +5,10 @@
  * - Renders from native state (`nativeAlarm.getRinging()`), never from the JS alarm list or the
  *   network. Stop is on screen from the first frame and needs nothing but native state: no
  *   record, cache, account, access, microphone, network or unlock.
- * - Stop is press-and-hold (about 1 s, against pocket taps) with a fill ring; screen readers get a
+ * - D-046: a Scripture alarm with no wake-up checks opens straight on its verse. The large microphone
+ *   is its Stop: one tap silences natively first, then listening starts. The hold-to-stop page below
+ *   remains for normal alarms, alarms with checks, and while the alarm or its verse isn't loaded.
+ * - Stop there is press-and-hold (about 1 s, against pocket taps) with a fill ring; screen readers get a
  *   one-step "activate" action. Stopping without reciting is never shamed: it says good morning.
  * - No paywall, gate, sign-in or access check here (lib/access.test.mjs). The alarm layer keeps
  *   every gate off this screen (useAlarmLayerScreen).
@@ -33,6 +36,7 @@ import Svg, { Circle } from "react-native-svg";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { ErrorFallbackProps } from "@/components/ErrorFallback";
+import ReciteVisible from "@/components/recital/ReciteVisible";
 import RecitalFlow from "@/components/recital/RecitalFlow";
 import WakeUpCheckFlow from "@/components/recital/WakeUpCheckFlow";
 import { getSoundById } from "@/constants/alarmSounds";
@@ -396,6 +400,20 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     setTimeout(() => void leave(true), 900);
   };
 
+  /** The microphone on the ringing verse was tapped: go straight to listening. */
+  const [startNow, setStartNow] = useState(false);
+  const beginning = useRef(false);
+  /** One start at a time: a second tap would read the ring after native has forgotten it. */
+  const beginOnce = async () => {
+    if (beginning.current) return;
+    beginning.current = true;
+    try {
+      await beginChallenge.current();
+    } finally {
+      beginning.current = false;
+    }
+  };
+
   /** "Say today's verse": wake-up checks first while it rings (D-024), then the recital. */
   const beginChallenge = useRef<() => Promise<void>>(async () => {});
   beginChallenge.current = async () => {
@@ -416,6 +434,11 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
     setStartedTest(isTest);
     setStartedVerse(verse);
     setOccurrence(occurrenceFromRing(ringParamsForRecital(params, ring, listed), occurrenceIdFor));
+    if (plan.nextPhase === "recital") {
+      // Silence was confirmed above, so the recital opens without a Stop page in between.
+      setSilent(true);
+      setStartNow(true);
+    }
     if (plan.nextPhase === "checks") beginCheckRun();
     setPhase(plan.nextPhase);
   };
@@ -512,6 +535,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         verseText={recital.text}
         interrupted={interrupted}
         verseMode={startedAlarm?.verseMode}
+        startNow={startNow}
         isTest={(startedTest ?? isTest) || occurrence?.kind === "test"}
         completedWakeUpChecks={checks}
         occurrence={occurrence}
@@ -532,6 +556,22 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
   const time = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const minutes = ring?.cached?.spec.snooze.minutes ?? 9;
 
+  // D-046: straight to the verse. Its microphone needs no permission or network to stop the alarm.
+  if (canBegin && verse && !checks.length && !goodMorning && !snoozedUntil) {
+    return (
+      <View style={styles.fill} testID="alarm-ringing-verse">
+        {Platform.OS !== "web" && <StatusBar hidden />}
+        <ReciteVisible
+          reference={verse.reference}
+          text={verse.text}
+          verseMode={alarm?.verseMode ?? "memory"}
+          ringing
+          onContinue={() => void beginOnce()}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.fill} testID="alarm-ringing-screen">
       {Platform.OS !== "web" && <StatusBar hidden />}
@@ -549,7 +589,7 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
             <View style={styles.passage}>
               <Text style={styles.label}>{t("wakeFlow.word")}</Text>
               <Text style={styles.reference}>{reference} · {alarmVerseEditionLabel()}</Text>
-              <Text style={styles.reference}>{checks.length ? t("wakeFlow.checkFirst") : t("wakeFlow.afterStop")}</Text>
+              <Text style={styles.reference}>{t("wakeFlow.checkFirst")}</Text>
             </View>
           )}
         </View>
@@ -559,12 +599,12 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         {canBegin && !goodMorning && !snoozedUntil && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={checks.length ? t("alarm.ringing.wakeUpCheck") : t("wakeFlow.begin")}
-            onPress={() => void beginChallenge.current()}
+            accessibilityLabel={t("alarm.ringing.wakeUpCheck")}
+            onPress={() => void beginOnce()}
             style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
             testID="alarm-ringing-recital"
           >
-            <Text style={styles.primaryText}>{checks.length ? t("alarm.ringing.wakeUpCheck") : t("wakeFlow.begin")}</Text>
+            <Text style={styles.primaryText}>{t("alarm.ringing.wakeUpCheck")}</Text>
           </Pressable>
         )}
 

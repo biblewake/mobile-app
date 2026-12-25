@@ -307,3 +307,27 @@ test("a Stop held while native first names the ring is never void", () => {
   assert.match(screen, /if \(finished\) void stopHeld\.current\(\);/);
   assert.match(screen, /stopHeld\.current = stopAndLeave;/);
 });
+
+test("D-046: a Scripture alarm opens on its verse, and the microphone stops the sound first", () => {
+  const ring = screen.slice(screen.indexOf("// ── The ring"));
+  // Only with a loaded verse and no wake-up checks; everything else keeps the page with Stop.
+  assert.match(ring, /if \(canBegin && verse && !checks\.length && !goodMorning && !snoozedUntil\) \{/);
+  assert.ok(ring.indexOf("<ReciteVisible") < ring.indexOf('testID="alarm-ringing-stop"'));
+  assert.match(ring, /ringing\n\s+onContinue=\{\(\) => void beginOnce\(\)\}/);
+  // With no checks the plan silences before the unlock, the phase change and the recorder.
+  const begin = screen.slice(screen.indexOf("beginChallenge.current = async"), screen.indexOf("const snooze = async"));
+  assert.ok(begin.indexOf("stopAlarm(true)") < begin.indexOf("requestAndroidDeviceUnlock"));
+  assert.ok(begin.indexOf("requestAndroidDeviceUnlock") < begin.indexOf("setSilent(true)"));
+  assert.ok(begin.indexOf("setSilent(true)") < begin.indexOf("setPhase(plan.nextPhase)"));
+  // The button is outside the scroll area and never disabled.
+  const page = fs.readFileSync(new URL("../../components/recital/ReciteVisible.tsx", import.meta.url), "utf8");
+  assert.ok(page.indexOf("</ScrollView>") < page.indexOf('testID="recital-mic"'));
+  assert.doesNotMatch(page, /disabled/);
+  assert.match(page, /width: 96, height: 96/);
+});
+
+test("a sound preview plays on a silenced iPhone, and a stopped one can't start late", () => {
+  const picker = fs.readFileSync(new URL("../../features/alarms/SoundPicker.tsx", import.meta.url), "utf8");
+  assert.ok(picker.indexOf("playsInSilentMode: true") < picker.indexOf("createAudioPlayer(sound"));
+  assert.match(picker, /if \(run\.current !== mine\) return;/);
+});
