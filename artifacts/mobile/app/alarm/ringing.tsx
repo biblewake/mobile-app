@@ -193,8 +193,8 @@ function AlarmRingingScreen({ params }: { params: RingRouteParams }) {
         setEnded(false);
         setGoodMorning(false);
       }
-      if (value) sawNativeRing.current = true;
       identified.current = true;
+      if (value) sawNativeRing.current = true;
       if (value?.kind === "scheduled") sawRealRing.current = true;
       setRinging(value);
     };
